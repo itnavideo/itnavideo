@@ -115,24 +115,28 @@ export async function probeMediaDurationSeconds(inputUrl: string): Promise<numbe
 export async function trimMediaToMp3AndUpload({
   inputUrl,
   inputStream,
+  startSeconds = 0,
   maxSeconds = 300,
   userId = 'guest_user',
   fileName = 'faceless-trimmed.mp3',
 }: {
   inputUrl?: string;
   inputStream?: Readable;
+  startSeconds?: number;
   maxSeconds?: number;
   userId?: string;
   fileName?: string;
 }): Promise<{ mediaKey: string; audioUrl: string }> {
   const ffmpegBin = resolveFfmpegBinary();
   const tmpOut = path.join(os.tmpdir(), `faceless-trim-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp3`);
+  const safeStart = Math.max(0, Math.floor(startSeconds));
+  const seekArgs = safeStart > 0 ? ['-ss', String(safeStart)] : [];
 
   try {
     await new Promise<void>((resolve, reject) => {
       const args = inputUrl
-        ? ['-y', '-i', inputUrl, '-t', String(maxSeconds), '-vn', '-acodec', 'libmp3lame', '-ab', '96k', '-ac', '1', '-ar', '44100', tmpOut]
-        : ['-y', '-i', 'pipe:0', '-t', String(maxSeconds), '-vn', '-acodec', 'libmp3lame', '-ab', '96k', '-ac', '1', '-ar', '44100', tmpOut];
+        ? ['-y', ...seekArgs, '-i', inputUrl, '-t', String(maxSeconds), '-vn', '-acodec', 'libmp3lame', '-ab', '96k', '-ac', '1', '-ar', '44100', tmpOut]
+        : ['-y', '-i', 'pipe:0', ...seekArgs, '-t', String(maxSeconds), '-vn', '-acodec', 'libmp3lame', '-ab', '96k', '-ac', '1', '-ar', '44100', tmpOut];
 
       const proc = spawn(ffmpegBin, args, {
         stdio: [inputStream ? 'pipe' : 'ignore', 'ignore', 'pipe'],
@@ -182,14 +186,24 @@ export async function trimMediaToMp3AndUpload({
   }
 }
 
+function formatMmSs(totalSec: number): string {
+  const mins = Math.floor(totalSec / 60);
+  const secs = String(totalSec % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
 export async function extractYoutubeFirstFiveMinutesToMp3({
   canonicalUrl,
   videoId,
+  startSeconds = 0,
+  endSeconds,
   maxSeconds = 300,
   userId = 'guest_user',
 }: {
   canonicalUrl: string;
   videoId: string;
+  startSeconds?: number;
+  endSeconds?: number;
   maxSeconds?: number;
   userId?: string;
 }): Promise<{
@@ -215,16 +229,21 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
   const originalDurationSeconds = Math.round(Number(meta?.duration) || 0);
   const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || videoId;
 
-  const endMin = Math.floor(maxSeconds / 60);
-  const endSec = String(maxSeconds % 60).padStart(2, '0');
-  const sectionRange = `*0:00-${endMin}:${endSec}`;
+  const safeStart = Math.max(0, Math.floor(startSeconds));
+  const requestedSpan =
+    endSeconds !== undefined && endSeconds > safeStart
+      ? Math.floor(endSeconds) - safeStart
+      : maxSeconds;
+  const clipSeconds = Math.max(5, Math.min(maxSeconds, requestedSpan));
+  const effectiveEnd = safeStart + clipSeconds;
+  const sectionRange = `*${formatMmSs(safeStart)}-${formatMmSs(effectiveEnd)}`;
 
   const tmpPrefix = path.join(os.tmpdir(), `yt-5m-${videoId}-${Date.now()}`);
   const tmpOutTemplate = `${tmpPrefix}.%(ext)s`;
   const expectedMp3 = `${tmpPrefix}.mp3`;
 
   try {
-    // 2. Download ONLY the first 5 minutes of audio and convert to mono MP3
+    // 2. Download ONLY the requested time range (default 0:00-5:00) and convert to mono MP3
     const dlArgs = [
       '--no-playlist',
       '--no-warnings',
@@ -238,7 +257,7 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
       '--audio-quality',
       '4',
       '--postprocessor-args',
-      `ffmpeg:-t ${maxSeconds} -ac 1 -ar 44100`,
+      `ffmpeg:-t ${clipSeconds} -ac 1 -ar 44100`,
       ...(ffmpegDir ? ['--ffmpeg-location', ffmpegDir] : []),
       '-o',
       tmpOutTemplate,
@@ -248,7 +267,7 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
     try {
       await runProcess(ytdlpBin, dlArgs, 180_000);
     } catch (sectionErr) {
-      // Fallback: grab direct audio stream URL and let FFmpeg trim at -t 300
+      // Fallback: grab direct audio stream URL and let FFmpeg trim [safeStart, clipSeconds]
       console.warn('[YOUTUBE_AUDIO] --download-sections failed, trying stream URL + FFmpeg trim:', sectionErr);
       const urlRes = await runProcess(
         ytdlpBin,
@@ -261,18 +280,21 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
       }
       const trimmed = await trimMediaToMp3AndUpload({
         inputUrl: streamUrl,
-        maxSeconds,
+        startSeconds: safeStart,
+        maxSeconds: clipSeconds,
         userId,
-        fileName: `yt-${safeSlug}-5m.mp3`,
+        fileName: `yt-${safeSlug}-${safeStart}s-${effectiveEnd}s.mp3`,
       });
       const trimmedDurationSeconds =
-        originalDurationSeconds > 0 ? Math.min(maxSeconds, originalDurationSeconds) : maxSeconds;
+        originalDurationSeconds > 0
+          ? Math.max(0, Math.min(clipSeconds, originalDurationSeconds - safeStart))
+          : clipSeconds;
       return {
         ...trimmed,
         title,
         originalDurationSeconds,
         trimmedDurationSeconds,
-        wasTrimmed: originalDurationSeconds > maxSeconds,
+        wasTrimmed: originalDurationSeconds > clipSeconds || safeStart > 0,
       };
     }
 
@@ -284,14 +306,16 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
     const { key } = await uploadTemporaryMediaObject({
       body: new Uint8Array(mp3Buffer),
       contentType: 'audio/mpeg',
-      fileName: `yt-${safeSlug}-5m.mp3`,
+      fileName: `yt-${safeSlug}-${safeStart}s-${effectiveEnd}s.mp3`,
       mode: 'audio',
       userId,
       purpose: 'trimmed-5m',
     });
     const audioUrl = await createReadUrl(key);
     const trimmedDurationSeconds =
-      originalDurationSeconds > 0 ? Math.min(maxSeconds, originalDurationSeconds) : maxSeconds;
+      originalDurationSeconds > 0
+        ? Math.max(0, Math.min(clipSeconds, originalDurationSeconds - safeStart))
+        : clipSeconds;
 
     return {
       mediaKey: key,
@@ -299,7 +323,7 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
       title,
       originalDurationSeconds,
       trimmedDurationSeconds,
-      wasTrimmed: originalDurationSeconds > maxSeconds,
+      wasTrimmed: originalDurationSeconds > clipSeconds || safeStart > 0,
     };
   } finally {
     if (fs.existsSync(expectedMp3)) {

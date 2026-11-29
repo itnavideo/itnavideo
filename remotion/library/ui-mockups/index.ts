@@ -42,12 +42,3 @@ export type { SearchBarProps } from './SearchBar';
 
 export { PricingCard } from './PricingCard';
 export type { PricingCardProps } from './PricingCard';
-
-export { LoginForm } from './LoginForm';
-export type { LoginFormProps } from './LoginForm';
-
-export { CursorPoint } from './CursorPoint';
-export type { CursorPointProps } from './CursorPoint';
-
-export { Tooltip } from './Tooltip';
-export type { TooltipProps } from './Tooltip';

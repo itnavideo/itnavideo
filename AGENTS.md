@@ -528,6 +528,22 @@ Itnavideo integrates a verified catalog of **1,282 modular broadcast motion grap
 - **Dynamic 3D Remotion Host**: `remotion/components/DynamicLibraryHost.tsx` renders matched components inside `FACELESS_SHORTS` (9:16) and `FACELESS_LONG_VIDEO` (16:9) with Vox-style 3D perspective tilt (`perspective(1000px) rotateX(4deg) rotateY(-3deg)`), subtle breathing float, and spring damping.
 - **Dedicated Specification**: [`docs/REMOTION_COMPONENT_LIBRARY.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/REMOTION_COMPONENT_LIBRARY.md)
 
+### 21.2 CREATIVE ASSETS Architecture (`remotion/creative-assets/`)
+- **Single Unified Name**: **`CREATIVE ASSETS`** (`remotion/creative-assets/`) is the central programmable visual engine shared across all 15 video studios.
+- **Strict Aspect-Ratio Isolation**:
+  - `remotion/creative-assets/16x9/register16x9.ts` — Auto-tags `aspectRatio: '16:9'` (`1920×1080`).
+  - `remotion/creative-assets/9x16/register9x16.ts` — Auto-tags `aspectRatio: '9:16'` (`1080×1920`).
+  - Assets are indexed by `(aspectRatio + id)` in `engine/registry.ts` so `16:9` and `9:16` packs never collide or mix.
+- **4-Stage Scene Composer (`engine/composer.ts`)**:
+  1. **Filter**: Aspect ratio, script word length, available media, and scene density constraints.
+  2. **Rank**: Semantic intent, length fit, recent-scene variety (with `supportsEditorialSeries` / `allowEditorialRepeat` for numbered steps).
+  3. **Combine & Validate**: Enforces `zIndex` layer ordering (`CATEGORY_Z_INDEX`), **max 1 Hero per scene**, **max 2 simultaneous entrance animations** (auto-staggering 3rd+ motions via `enterDurationMs`), **>= 30% remaining canvas whitespace**, and dynamic caption space reclamation when `captionsEnabled: false`.
+  4. **Adapt**: Each manifest supplies its own `adaptProps(req)` adapter (scales cleanly to 500+ assets).
+- **16:9 Heading & Subheading Stock (`FACELESS_LONG_VIDEO/components/`)**:
+  - **12 Main Headings** (`headings/headingRegistry.ts` + `headings/registerHeadings.ts`): `editorial-marker`, `mask-line-reveal`, `left-accent-bar`, `split-weight`, `outline-to-fill`, `numbered-chapter`, `bracket-frame`, `underline-draw`, `terminal-cursor`, `inverted-box`, `kinetic-skew`, `minimal-quote`.
+  - **6 Supporting Subheadings** (`subheadings/subheadingRegistry.ts` + `subheadings/registerSubheadings.ts`): `clean-muted`, `eyebrow-pill`, `hairline-rule`, `lead-dash`, `monospace-tag`, `accent-dot`.
+- **9:16 Shorts Pack (`FACELESS_SHORTS/components/registerShortsHeadingsToCreativeAssets.tsx`)**: Vertical-first `shorts-punch`, `shorts-box-hook`, and `shorts-centered`.
+
 ---
 
 ## 22. Layer Ownership Architecture & Precise Code Coordination

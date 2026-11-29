@@ -13,9 +13,6 @@
 export { Newspaper } from './Newspaper';
 export type { NewspaperProps } from './Newspaper';
 
-export { MagazineLayout } from './MagazineLayout';
-export type { MagazineLayoutProps } from './MagazineLayout';
-
 export { ArticleCards } from './ArticleCards';
 export type { ArticleCardsProps, ArticleItem } from './ArticleCards';
 

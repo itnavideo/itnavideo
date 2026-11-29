@@ -16,6 +16,11 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const youtubeUrl = String(body.youtubeUrl || '').trim();
     const userId = String(body.userId || 'guest_user').trim();
+    const startSeconds = Math.max(0, Math.floor(Number(body.startSeconds) || 0));
+    const rawEndSeconds = body.endSeconds !== undefined ? Math.floor(Number(body.endSeconds)) : startSeconds + MAX_FACELESS_AUDIO_SECONDS;
+    const requestedSpan = rawEndSeconds > startSeconds ? rawEndSeconds - startSeconds : MAX_FACELESS_AUDIO_SECONDS;
+    const clipMaxSeconds = Math.max(5, Math.min(MAX_FACELESS_AUDIO_SECONDS, requestedSpan));
+    const endSeconds = startSeconds + clipMaxSeconds;
 
     const videoId = extractYoutubeId(youtubeUrl);
     if (!videoId) {
@@ -27,12 +32,14 @@ export async function POST(req: Request) {
 
     const canonicalUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
-    // 1. Primary: yt-dlp + FFmpeg (--download-sections *0:00-5:00)
-    // Extracts ONLY the first 5 minutes of audio without downloading full 20+ min videos.
+    // 1. Primary: yt-dlp + FFmpeg (--download-sections *start-end, max 5 min)
+    // Extracts ONLY the requested audio range without downloading full 20+ min videos.
     try {
       const result = await extractYoutubeFirstFiveMinutesToMp3({
         canonicalUrl,
         videoId,
+        startSeconds,
+        endSeconds,
         maxSeconds: MAX_FACELESS_AUDIO_SECONDS,
         userId,
       });
@@ -80,15 +87,16 @@ export async function POST(req: Request) {
 
     const { mediaKey, audioUrl } = await trimMediaToMp3AndUpload({
       inputStream: ytStream,
-      maxSeconds: MAX_FACELESS_AUDIO_SECONDS,
+      startSeconds,
+      maxSeconds: clipMaxSeconds,
       userId,
-      fileName: `yt-${safeSlug}-5m.mp3`,
+      fileName: `yt-${safeSlug}-${startSeconds}s-${endSeconds}s.mp3`,
     });
 
     const trimmedDurationSeconds =
       originalDurationSeconds > 0
-        ? Math.min(MAX_FACELESS_AUDIO_SECONDS, originalDurationSeconds)
-        : MAX_FACELESS_AUDIO_SECONDS;
+        ? Math.max(0, Math.min(clipMaxSeconds, originalDurationSeconds - startSeconds))
+        : clipMaxSeconds;
 
     return NextResponse.json({
       ok: true,
@@ -98,7 +106,7 @@ export async function POST(req: Request) {
       audioUrl,
       originalDurationSeconds,
       trimmedDurationSeconds,
-      wasTrimmed: originalDurationSeconds > MAX_FACELESS_AUDIO_SECONDS,
+      wasTrimmed: originalDurationSeconds > clipMaxSeconds || startSeconds > 0,
     });
   } catch (err: any) {
     console.error('[YOUTUBE_AUDIO] Extraction failed:', err);

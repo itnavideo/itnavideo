@@ -451,7 +451,12 @@ export interface FacelessVideoStudioProps {
     wasTrimmed?: boolean;
     originalDurationSeconds?: number;
   } | null>;
-  onImportYoutubeAndPlan?: (youtubeUrl: string, brandNamesHint?: string) => Promise<{
+  onImportYoutubeAndPlan?: (
+    youtubeUrl: string,
+    brandNamesHint?: string,
+    startSeconds?: number,
+    endSeconds?: number
+  ) => Promise<{
     transcript: string;
     segments: Array<{ start: number; end: number; text: string }>;
     words?: Array<{ word: string; start: number; end: number }>;
@@ -1192,6 +1197,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [isDraggingBgm, setIsDraggingBgm] = useState(false);
   const [inputSourceTab, setInputSourceTab] = useState<"upload" | "youtube">("upload");
   const [youtubeLinkInput, setYoutubeLinkInput] = useState("");
+  const [ytStartTime, setYtStartTime] = useState("0:00");
+  const [ytEndTime, setYtEndTime] = useState("5:00");
   const [youtubeMediaLabel, setYoutubeMediaLabel] = useState("");
   const [originalAudioDurationSec, setOriginalAudioDurationSec] = useState<number>(0);
   const [wasAudioTrimmed, setWasAudioTrimmed] = useState<boolean>(false);
@@ -1304,15 +1311,33 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       });
   };
 
+  const parseTimeToSec = (val: string, fallback: number): number => {
+    const clean = val.trim();
+    if (!clean) return fallback;
+    if (clean.includes(":")) {
+      const [mStr, sStr] = clean.split(":");
+      const m = Number(mStr);
+      const s = Number(sStr);
+      if (!Number.isNaN(m) && !Number.isNaN(s) && m >= 0 && s >= 0) {
+        return Math.floor(m * 60 + s);
+      }
+    }
+    const num = Number(clean);
+    return !Number.isNaN(num) && num >= 0 ? Math.floor(num) : fallback;
+  };
+
   const handleYoutubeExtractAndPlan = async () => {
     const cleanUrl = youtubeLinkInput.trim();
     if (!cleanUrl || !onImportYoutubeAndPlan || isImportingYoutube) return;
+    const startSec = parseTimeToSec(ytStartTime, 0);
+    const rawEndSec = parseTimeToSec(ytEndTime, startSec + 300);
+    const endSec = rawEndSec > startSec ? Math.min(startSec + 300, rawEndSec) : startSec + 300;
     onClearPlanningError?.();
     setIsImportingYoutube(true);
     try {
-      const planRes = await onImportYoutubeAndPlan(cleanUrl, topicTitle);
+      const planRes = await onImportYoutubeAndPlan(cleanUrl, topicTitle, startSec, endSec);
       if (!planRes) return;
-      setYoutubeMediaLabel(planRes.title || "YouTube Audio (First 5:00)");
+      setYoutubeMediaLabel(planRes.title || `YouTube Audio (${ytStartTime}–${ytEndTime})`);
       if (planRes.mediaKey) setImportedMediaKey(planRes.mediaKey);
       if (planRes.audioUrl) setAudioPreviewUrl(planRes.audioUrl);
       if (planRes.wasTrimmed) setWasAudioTrimmed(true);
@@ -2322,14 +2347,41 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                           ) : (
                             <>
                               <Sparkles size={14} />
-                              <span>Extract First 5 Min</span>
+                              <span>Extract ({ytStartTime || "0:00"}–{ytEndTime || "5:00"})</span>
                             </>
                           )}
                         </button>
                       </div>
 
+                      <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-3 pt-1">
+                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
+                          <span className="text-[11px] font-bold text-slate-500">Start</span>
+                          <input
+                            type="text"
+                            value={ytStartTime}
+                            onChange={(e) => setYtStartTime(e.target.value)}
+                            placeholder="0:00"
+                            className="w-14 text-center text-xs font-bold text-slate-900 focus:outline-none"
+                          />
+                        </div>
+                        <span className="text-xs font-bold text-slate-400">to</span>
+                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
+                          <span className="text-[11px] font-bold text-slate-500">End</span>
+                          <input
+                            type="text"
+                            value={ytEndTime}
+                            onChange={(e) => setYtEndTime(e.target.value)}
+                            placeholder="5:00"
+                            className="w-14 text-center text-xs font-bold text-slate-900 focus:outline-none"
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-500">
+                          Max 5:00 per video (e.g. 5:00 to 9:00 for Part 2)
+                        </span>
+                      </div>
+
                       <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 shadow-2xs">
-                        <span>Supports 20+ min YouTube videos • Auto-trims beyond 5:00</span>
+                        <span>Default 0:00–5:00 • Only your chosen range is extracted</span>
                       </div>
                     </div>
                   ) : (

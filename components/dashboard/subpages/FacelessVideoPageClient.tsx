@@ -292,8 +292,13 @@ export default function FacelessVideoPageClient() {
     }
   };
 
-  // STEP 1 (YouTube Link): Extract first 5 min audio from YouTube & plan scenes
-  const handleImportYoutubeAndPlan = async (youtubeUrl: string, brandNamesHint?: string) => {
+  // STEP 1 (YouTube Link): Extract selected audio range (default 0:00-5:00) from YouTube & plan scenes
+  const handleImportYoutubeAndPlan = async (
+    youtubeUrl: string,
+    brandNamesHint?: string,
+    startSeconds = 0,
+    endSeconds = 300
+  ) => {
     if (!user) {
       router.push("/login?returnUrl=/dashboard/faceless-video");
       return null;
@@ -301,13 +306,14 @@ export default function FacelessVideoPageClient() {
 
     setIsPlanningAudio(true);
     setPlanningError(null);
-    setPlanningMessage("Extracting first 5 minutes of audio from YouTube link...");
+    const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    setPlanningMessage(`Extracting audio (${fmt(startSeconds)} – ${fmt(endSeconds)}) from YouTube link...`);
     try {
       const activeUserId = user?.id || "guest_user";
       const ytRes = await fetch("/api/media/youtube-audio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ youtubeUrl, userId: activeUserId }),
+        body: JSON.stringify({ youtubeUrl, userId: activeUserId, startSeconds, endSeconds }),
       });
       const ytData = await ytRes.json().catch(() => ({}));
       if (!ytRes.ok || !ytData.ok || !ytData.mediaKey) {
