@@ -1,4 +1,4 @@
-import { getAssetsByCategory } from './registry';
+import { getAssetsByCategory, getCreativeAssetById } from './registry';
 import type {
   AspectRatio,
   CanvasRegionId,
@@ -421,17 +421,32 @@ export function composeSceneAssets(
 ): SceneCompositionPlan {
   const captionsEnabled = req.captionsEnabled !== false;
   const canvas = getCanvasConfig(req.aspectRatio, captionsEnabled);
-  const hasVisualSide = Boolean(req.hasImage || req.image?.url || req.numberStat);
+  const hasStructuredVisual = Boolean(
+    req.steps?.length ||
+      req.chartData?.length ||
+      req.comparison ||
+      req.pros?.length ||
+      req.cons?.length
+  );
+  const hasVisualSide = Boolean(
+    req.hasImage || req.image?.url || req.numberStat || hasStructuredVisual || req.carryOver
+  );
   const density: SceneDensity =
     req.sceneDensity || (hasVisualSide ? 'split' : 'minimal');
   const rawSlots: SelectedAssetSlot[] = [];
   const durationMs = Math.round((req.runtime?.durationSec ?? 5) * 1000);
   const exitMs = Math.max(400, durationMs - 300);
 
-  // 1. Optional Background Layer (excluded from foreground whitespace)
+  // 1. Optional Background Layer (excluded from foreground whitespace; preserves chapter continuity)
   if (req.includeBackgroundLayer) {
     const bgShortlist = filterSuitableAssets('layer', req);
-    const chosenBg = rankAssets(bgShortlist, 'layer', req);
+    const sameChapter =
+      Boolean(req.chapterId && req.previousChapterId && req.chapterId === req.previousChapterId);
+    const chapterBg =
+      sameChapter && req.previousBackgroundAssetId
+        ? bgShortlist.find((a) => a.id === req.previousBackgroundAssetId)
+        : undefined;
+    const chosenBg = chapterBg || rankAssets(bgShortlist, 'layer', req);
     if (chosenBg) {
       rawSlots.push({
         slotId: 'layer-1',
@@ -463,7 +478,7 @@ export function composeSceneAssets(
   const headingRegion: CanvasRegionId = isSplit16x9 ? 'left-half' : 'top-band';
   const headingRect: RegionRect =
     isSplit16x9 && (req.subheadingText?.trim() || req.bulletItems?.length || req.bodyText?.trim())
-      ? { x: 120, y: canvas.safeTopY, w: 816, h: 320 }
+      ? { x: 120, y: canvas.safeTopY, w: 816, h: 220 }
       : { ...canvas.regions[headingRegion] };
 
   let headingWeight: VisualWeight | undefined;
@@ -502,7 +517,7 @@ export function composeSceneAssets(
     if (chosen) {
       const subRegion: CanvasRegionId = isSplit16x9 ? 'left-half' : 'middle-band';
       const subRect: RegionRect = isSplit16x9
-        ? { x: 120, y: canvas.safeTopY + 340, w: 816, h: 160 }
+        ? { x: 120, y: canvas.safeTopY + 236, w: 816, h: 120 }
         : { ...canvas.regions[subRegion] };
 
       rawSlots.push({
@@ -529,12 +544,13 @@ export function composeSceneAssets(
 
     if (chosen) {
       const textRegion: CanvasRegionId = isSplit16x9 ? 'left-half' : 'middle-band';
+      const textTopY = canvas.safeTopY + (req.subheadingText?.trim() ? 372 : 244);
       const textRect: RegionRect = isSplit16x9
         ? {
             x: 120,
-            y: canvas.safeTopY + 520,
+            y: textTopY,
             w: 816,
-            h: Math.max(120, canvas.maxHeroBottomY - (canvas.safeTopY + 520)),
+            h: Math.max(120, canvas.maxHeroBottomY - textTopY),
           }
         : { ...canvas.regions['middle-band'] };
 
@@ -589,6 +605,15 @@ export function composeSceneAssets(
           sceneFrame: req.runtime?.sceneFrame,
           durationSec: req.runtime?.durationSec,
         },
+        ...(req.anchorId
+          ? {
+              continuity: {
+                anchorId: req.anchorId,
+                state: req.carryOver?.anchorId === req.anchorId ? 'transformed' : 'introduced',
+                fromRegion: req.carryOver?.previousRegion,
+              },
+            }
+          : {}),
       });
       hasHero = true;
     }
@@ -608,13 +633,81 @@ export function composeSceneAssets(
         region: numRegion,
         rect: { ...canvas.regions[numRegion] },
         timing: { startMs: 260, enterDurationMs: 450, exitMs },
+        adaptedProps: chosen.adaptProps
+          ? chosen.adaptProps(req)
+          : {
+              toValue: req.numberStat.value,
+              prefix: req.numberStat.prefix,
+              suffix: req.numberStat.suffix,
+              label: req.numberStat.label,
+              theme: req.runtime?.palette?.isDark === false ? 'light' : 'dark',
+              color: req.runtime?.palette?.accent,
+            },
+      });
+      hasHero = true;
+    }
+  } else if (hasStructuredVisual) {
+    const visualCategory: CreativeAssetCategory = req.chartData?.length
+      ? 'chart'
+      : req.comparison || req.pros?.length || req.cons?.length
+        ? 'card'
+        : 'diagram';
+    const shortlist = filterSuitableAssets(
+      visualCategory,
+      req,
+      req.headingText || req.subheadingText || ''
+    );
+    const chosen = rankAssets(shortlist, visualCategory, req);
+    if (chosen) {
+      const visualRegion: CanvasRegionId =
+        req.aspectRatio === '9:16' ? 'middle-band' : 'right-half';
+      rawSlots.push({
+        slotId: `${visualCategory}-1`,
+        assetId: chosen.id,
+        category: visualCategory,
+        emphasisRole: hasHero ? 'primary' : 'hero',
+        zIndex: CATEGORY_Z_INDEX[visualCategory],
+        visualWeight: chosen.visualWeight,
+        region: visualRegion,
+        rect: { ...canvas.regions[visualRegion] },
+        timing: { startMs: 260, enterDurationMs: 440, exitMs },
+        adaptedProps: chosen.adaptProps ? chosen.adaptProps(req) : {},
+        ...(req.anchorId
+          ? {
+              continuity: {
+                anchorId: req.anchorId,
+                state: req.carryOver?.anchorId === req.anchorId ? 'transformed' : 'introduced',
+                fromRegion: req.carryOver?.previousRegion,
+              },
+            }
+          : {}),
+      });
+      hasHero = true;
+    }
+  } else if (req.carryOver) {
+    // Carry over object/character from previous scene to explain the next concept
+    const carriedAsset = getCreativeAssetById(req.carryOver.assetId, req.aspectRatio);
+    if (carriedAsset) {
+      const carryRegion: CanvasRegionId =
+        req.aspectRatio === '9:16' ? 'middle-band' : 'right-half';
+      rawSlots.push({
+        slotId: 'continuity-1',
+        assetId: carriedAsset.id,
+        category: carriedAsset.category,
+        emphasisRole: hasHero ? 'primary' : 'hero',
+        zIndex: CATEGORY_Z_INDEX[carriedAsset.category],
+        visualWeight: carriedAsset.visualWeight,
+        region: carryRegion,
+        rect: { ...canvas.regions[carryRegion] },
+        timing: { startMs: 120, enterDurationMs: 360, exitMs },
         adaptedProps: {
-          toValue: req.numberStat.value,
-          prefix: req.numberStat.prefix,
-          suffix: req.numberStat.suffix,
-          label: req.numberStat.label,
-          theme: req.runtime?.palette?.isDark === false ? 'light' : 'dark',
-          color: req.runtime?.palette?.accent,
+          ...(req.carryOver.adaptedProps || {}),
+          ...(carriedAsset.adaptProps ? carriedAsset.adaptProps(req) : {}),
+        },
+        continuity: {
+          anchorId: req.carryOver.anchorId,
+          state: req.carryOver.state || 'carried-over',
+          fromRegion: req.carryOver.previousRegion,
         },
       });
       hasHero = true;

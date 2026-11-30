@@ -3,6 +3,8 @@ import {
   type AssetPaletteInput,
   type CreativeAssetCategory,
   type CreativeAssetIntent,
+  type NarrativeBeat,
+  type SceneCarryOverInput,
   type SceneCompositionPlan,
   composeSceneAssets,
 } from '../../remotion/creative-assets';
@@ -18,6 +20,17 @@ export interface BridgeSceneInput {
   subheadingText?: string;
   bodyText?: string;
   bulletItems?: string[];
+  steps?: Array<{ title: string; description?: string; label?: string; badge?: string }>;
+  chartData?: Array<{ label: string; value: number; formattedValue?: string; color?: string }>;
+  comparison?: {
+    leftLabel?: string;
+    rightLabel?: string;
+    leftPoints?: string[];
+    rightPoints?: string[];
+    rows?: Array<{ featureName: string; optionA: string | boolean; optionB: string | boolean }>;
+  };
+  pros?: string[];
+  cons?: string[];
   intent?: CreativeAssetIntent;
   durationSec?: number;
   highlightWords?: string[];
@@ -27,6 +40,11 @@ export interface BridgeSceneInput {
   imageHasAlpha?: boolean;
   numberStat?: { value: number; prefix?: string; suffix?: string; label: string };
   allowEditorialRepeat?: boolean;
+  /** Scene continuity: introduce or carry over an object/character across scenes */
+  anchorId?: string;
+  carryOverFromPrev?: boolean;
+  chapterId?: string;
+  narrativeBeat?: NarrativeBeat;
 }
 
 export interface CreativeAssetsVideoPlan {
@@ -58,15 +76,57 @@ export function planCreativeAssetsForScenes(
 ): CreativeAssetsVideoPlan {
   const recentAssetIds: string[] = [];
   let previousSceneAssets: Partial<Record<CreativeAssetCategory, string>> = {};
+  let activeCarryOver: SceneCarryOverInput | undefined;
+  let carryOverStreak = 0;
+  let previousChapterId: string | undefined;
+  let previousBackgroundAssetId: string | undefined;
 
   const plannedScenes = scenes.map((scene, sceneIndex) => {
     const intent: CreativeAssetIntent = scene.intent || (sceneIndex === 0 ? 'hook' : 'concept');
+    const chapterId =
+      scene.chapterId || `auto-chapter-${Math.floor(sceneIndex / 3)}`;
+    const narrativeBeat: NarrativeBeat =
+      scene.narrativeBeat ||
+      (sceneIndex === 0
+        ? 'setup'
+        : sceneIndex === scenes.length - 1 || intent === 'cta'
+          ? 'resolution'
+          : intent === 'stat' || intent === 'comparison'
+            ? 'climax'
+            : 'escalation');
+
+    const hasExplicitNewVisual = Boolean(
+      scene.imageUrl ||
+        scene.steps?.length ||
+        scene.chartData?.length ||
+        scene.comparison ||
+        scene.pros?.length ||
+        scene.cons?.length ||
+        scene.numberStat
+    );
+
+    const sameExplicitAnchor =
+      Boolean(scene.anchorId) && scene.anchorId === activeCarryOver?.anchorId;
+    const differentExplicitAnchor =
+      Boolean(scene.anchorId) &&
+      Boolean(activeCarryOver?.anchorId) &&
+      scene.anchorId !== activeCarryOver?.anchorId;
+
+    // Automatic start-to-end continuity: carry over active object/character across beats
+    // unless the scene explicitly opts out, sets a new anchorId, or finishes a 2-scene carry beat.
+    const shouldCarryOver =
+      Boolean(activeCarryOver) &&
+      scene.carryOverFromPrev !== false &&
+      !differentExplicitAnchor &&
+      (scene.carryOverFromPrev === true ||
+        sameExplicitAnchor ||
+        (!hasExplicitNewVisual && carryOverStreak < 2));
 
     let resolvedImage = scene.imageUrl
       ? { url: scene.imageUrl, hasAlpha: scene.imageHasAlpha }
       : undefined;
 
-    if (!resolvedImage && options.autoAttachS3Images && scene.headingText) {
+    if (!resolvedImage && !shouldCarryOver && options.autoAttachS3Images && scene.headingText) {
       const s3Img =
         options.aspectRatio === '9:16'
           ? pickS3Image9x16(scene.headingText)
@@ -83,6 +143,11 @@ export function planCreativeAssetsForScenes(
       subheadingText: scene.subheadingText,
       bodyText: scene.bodyText,
       bulletItems: scene.bulletItems,
+      steps: scene.steps,
+      chartData: scene.chartData,
+      comparison: scene.comparison,
+      pros: scene.pros,
+      cons: scene.cons,
       intent,
       hasImage: Boolean(resolvedImage),
       imageHasAlpha: resolvedImage?.hasAlpha,
@@ -94,8 +159,14 @@ export function planCreativeAssetsForScenes(
       includeBackgroundLayer: true,
       previousSceneAssets,
       recentAssetIds: recentAssetIds.slice(-6),
-      allowEditorialRepeat: scene.allowEditorialRepeat,
+      allowEditorialRepeat: scene.allowEditorialRepeat || shouldCarryOver,
       sceneIndex,
+      anchorId: scene.anchorId || (shouldCarryOver ? activeCarryOver?.anchorId : `anchor-${sceneIndex}`),
+      carryOver: shouldCarryOver ? activeCarryOver : undefined,
+      chapterId,
+      previousChapterId,
+      previousBackgroundAssetId,
+      narrativeBeat,
       runtime: {
         highlightWords: scene.highlightWords,
         indexNumber: scene.indexNumber,
@@ -113,6 +184,35 @@ export function planCreativeAssetsForScenes(
       recentAssetIds.push(slot.assetId);
     }
     previousSceneAssets = nextPrev;
+
+    const visualSlot = plan.slots.find(
+      (s) =>
+        s.category === 'image' ||
+        s.category === 'diagram' ||
+        s.category === 'chart' ||
+        s.category === 'card' ||
+        s.category === 'ui-mockup' ||
+        s.category === 'graphic' ||
+        s.category === 'number'
+    );
+    if (visualSlot) {
+      const carriedSameAsset =
+        shouldCarryOver && visualSlot.assetId === activeCarryOver?.assetId;
+      carryOverStreak = carriedSameAsset ? carryOverStreak + 1 : 0;
+      activeCarryOver = {
+        anchorId: scene.anchorId || visualSlot.continuity?.anchorId || `anchor-${sceneIndex}`,
+        assetId: visualSlot.assetId,
+        category: visualSlot.category,
+        previousRegion: visualSlot.region,
+        adaptedProps: visualSlot.adaptedProps,
+      };
+    } else {
+      carryOverStreak = 0;
+    }
+
+    const bgSlot = plan.slots.find((s) => s.category === 'layer');
+    previousChapterId = chapterId;
+    previousBackgroundAssetId = bgSlot?.assetId;
 
     const sfx = pickS3SfxForIntent(intent);
     return {

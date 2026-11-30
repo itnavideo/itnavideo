@@ -623,5 +623,10 @@ flowchart TD
 - **Micro-Repair**: Only the specific defective layer is repaired. If the SFX is misaligned, the scene text and narration are untouched.
 - **Fail-Safe Fallback**: If a complex custom component fails structural checks, the compiler swaps in a certified fallback component (`StudioCard` or `SceneHeader`) so the user receives a flawless, ready-to-publish video in under 2 minutes.
 
+### 21.3 Dynamic Reusable Component Customization Policy
+- **Never Copy-Paste As-Is**: Reusable components in `remotion/library/` and `remotion/creative-assets/` must NEVER be rendered with static/hardcoded default text, step counts, labels, or placeholder chart values.
+- **Content-Driven Props (`adaptProps`)**: Every curated component registered in `remotion/creative-assets/16x9/registerCuratedLibrary.ts` uses `adaptCuratedComponentProps` (`remotion/creative-assets/16x9/curatedPropsAdapters.ts`) to dynamically bind `title`, `subtitle`, `steps` (exact item count: 3 if 3, 4 if 4, etc.), `chartData`, `comparison`/`pros`/`cons`, `numberStat`, and `theme`/`accentColor` from the actual video/scene content.
+
+
 
 

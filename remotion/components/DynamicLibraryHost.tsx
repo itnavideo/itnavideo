@@ -18,12 +18,6 @@ import * as Scenes from '../library/scenes';
 import * as MotionTemplates from '../library/motion-templates';
 import * as Overlays from '../library/overlays';
 import * as Editorial from '../library/editorial';
-import * as Engineering from '../library/engineering';
-import * as Finance from '../library/finance';
-import * as Geography from '../library/geography';
-import * as Isometric from '../library/isometric';
-import * as Mathematics from '../library/mathematics';
-import * as Scientific from '../library/scientific';
 import * as Library from '../library';
 import { REMOTION_COMPONENT_REGISTRY } from '../library/registry';
 
@@ -57,12 +51,6 @@ const SUITE_MODULES: Record<string, any>[] = [
   MotionTemplates,
   Overlays,
   Editorial,
-  Engineering,
-  Finance,
-  Geography,
-  Isometric,
-  Mathematics,
-  Scientific,
   Library,
 ];
 
@@ -300,14 +288,14 @@ export const DynamicLibraryHost: React.FC<DynamicLibraryHostProps> = ({
       });
   const exitScale = isInspectorMode ? 1.0 : interpolate(exitProgress, [0, 1], [0.96, 1.0]);
   const combinedOpacity = isInspectorMode ? 1.0 : Math.min(enterSpring, exitProgress);
-  const baseScale = isVertical ? 1.08 : 1.0;
+  const baseScale = isVertical ? 1.25 : 1.32;
   const effectiveScale = (scale || 1.0) * baseScale * entranceScale * exitScale;
 
   const isDark = palette?.isDark === true;
 
-  // Broadcast safe canvas sizing (stays inside 1920x1080 / 1080x1920 safe margins)
-  const containerWidth = isVertical ? 960 : 1680;
-  const containerHeight = isVertical ? 1720 : 900;
+  // Broadcast safe canvas sizing divided by baseScale so scaled output fills 1920x1080 / 1080x1920 safely
+  const containerWidth = Math.round((isVertical ? 960 : 1680) / baseScale);
+  const containerHeight = Math.round((isVertical ? 1720 : 900) / baseScale);
 
   // Generate sample props if none were passed
   const sampleProps = React.useMemo(
@@ -348,7 +336,7 @@ export const DynamicLibraryHost: React.FC<DynamicLibraryHostProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '24px 36px',
+          padding: '8px 12px',
           boxSizing: 'border-box',
         }}
       >

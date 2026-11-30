@@ -48,15 +48,25 @@ export const Timeline: React.FC<TimelineProps> = ({
   const borderColor = isDark ? '#334155' : '#E2E8F0';
 
   const items = events && events.length > 0 ? events : DEFAULT_TIMELINE_EVENTS;
+  const isFew = items.length <= 3;
+  const isMany = items.length >= 5;
+  const headingSize = isFew ? 32 : isMany ? 24 : 28;
+  const subSize = isFew ? 18 : isMany ? 14 : 16;
+  const markerSize = isFew ? 52 : isMany ? 38 : 44;
+  const listGap = isFew ? 26 : isMany ? 14 : 20;
 
   return (
     <div
       style={{
         width,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
         backgroundColor: 'transparent',
         border: 'none',
         borderRadius: '24px',
-        padding: '28px 32px',
+        padding: isFew ? '16px 20px' : '12px 16px',
         boxShadow: 'none',
         boxSizing: 'border-box',
         fontFamily: 'Inter, system-ui, sans-serif',
@@ -64,19 +74,19 @@ export const Timeline: React.FC<TimelineProps> = ({
       }}
     >
       {(title || subtitle) && (
-        <div style={{ marginBottom: '24px' }}>
-          {title && <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: textColor }}>{title}</h3>}
-          {subtitle && <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: 500, color: textMuted }}>{subtitle}</p>}
+        <div style={{ marginBottom: isFew ? '26px' : '20px' }}>
+          {title && <h3 style={{ margin: 0, fontSize: `${headingSize}px`, fontWeight: 800, lineHeight: 1.15, color: textColor }}>{title}</h3>}
+          {subtitle && <p style={{ margin: '6px 0 0 0', fontSize: `${subSize}px`, fontWeight: 500, color: textMuted }}>{subtitle}</p>}
         </div>
       )}
 
       {/* Timeline List */}
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: `${listGap}px` }}>
         {/* Continuous Vertical Spine Line */}
         <div
           style={{
             position: 'absolute',
-            left: '19px',
+            left: `${Math.round(markerSize / 2) - 1}px`,
             top: '12px',
             bottom: '12px',
             width: '2px',
@@ -108,8 +118,8 @@ export const Timeline: React.FC<TimelineProps> = ({
               {/* Glowing Timeline Marker */}
               <div
                 style={{
-                  width: '40px',
-                  height: '40px',
+                  width: `${markerSize}px`,
+                  height: `${markerSize}px`,
                   borderRadius: '50%',
                   backgroundColor: cardBg,
                   border: `3px solid ${nodeColor}`,
@@ -117,7 +127,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '12px',
+                  fontSize: isFew ? '18px' : '14px',
                   fontWeight: 900,
                   color: nodeColor,
                   flexShrink: 0,
@@ -133,23 +143,23 @@ export const Timeline: React.FC<TimelineProps> = ({
                   flex: 1,
                   backgroundColor: cardBg,
                   border: 'none',
-                  borderRadius: '16px',
-                  padding: '16px 20px',
+                  borderRadius: isFew ? '20px' : '16px',
+                  padding: isFew ? '22px 26px' : isMany ? '12px 16px' : '16px 20px',
                   boxShadow: 'none',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: nodeColor }}>
+                  <span style={{ fontSize: isFew ? '14px' : '12px', fontWeight: 700, color: nodeColor }}>
                     {event.timeOrDate}
                   </span>
                   {event.badge && (
                     <span
                       style={{
-                        padding: '2px 8px',
+                        padding: isFew ? '4px 10px' : '2px 8px',
                         borderRadius: '9999px',
                         backgroundColor: `${nodeColor}22`,
                         color: nodeColor,
-                        fontSize: '10px',
+                        fontSize: isFew ? '12px' : '10px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
                       }}
@@ -159,11 +169,11 @@ export const Timeline: React.FC<TimelineProps> = ({
                   )}
                 </div>
 
-                <div style={{ fontSize: '15px', fontWeight: 800, color: textColor }}>
+                <div style={{ fontSize: isFew ? '22px' : isMany ? '16px' : '19px', fontWeight: 800, lineHeight: 1.2, color: textColor }}>
                   {event.title}
                 </div>
                 {event.description && (
-                  <div style={{ fontSize: '12px', fontWeight: 500, color: textMuted, marginTop: '4px', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: isFew ? '16px' : isMany ? '12px' : '14px', fontWeight: 500, color: textMuted, marginTop: '5px', lineHeight: 1.4 }}>
                     {event.description}
                   </div>
                 )}

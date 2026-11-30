@@ -56,6 +56,7 @@ import { PricingCard } from '../../library/ui-mockups/PricingCard';
 import { SearchBar } from '../../library/ui-mockups/SearchBar';
 import { Terminal } from '../../library/ui-mockups/Terminal';
 import { type AssetManifest16x9, register16x9Assets } from './register16x9';
+import { adaptCuratedComponentProps } from './curatedPropsAdapters';
 
 let registered = false;
 
@@ -138,7 +139,12 @@ export function registerCurated16x9Library(): void {
     { id: 'graphic:problem-solution', category: 'graphic', label: 'Problem vs Solution', description: 'High-contrast problem/solution duel', intents: ['comparison', 'concept'], visualWeight: 'heavy', component: ProblemSolutionVisual },
   ];
 
-  register16x9Assets(curated);
+  register16x9Assets(
+    curated.map((item) => ({
+      ...item,
+      adaptProps: item.adaptProps || ((req) => adaptCuratedComponentProps(item.id, req)),
+    }))
+  );
 }
 
 registerCurated16x9Library();

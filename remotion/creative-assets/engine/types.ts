@@ -86,6 +86,25 @@ export interface CreativeAssetManifest<TProps = Record<string, unknown>> {
   component: React.ComponentType<TProps>;
 }
 
+export type NarrativeBeat = 'setup' | 'escalation' | 'climax' | 'resolution';
+
+export type ContinuityState = 'introduced' | 'carried-over' | 'transformed' | 'callback';
+
+export interface SlotContinuityMeta {
+  anchorId: string;
+  state: ContinuityState;
+  fromRegion?: CanvasRegionId;
+}
+
+export interface SceneCarryOverInput {
+  anchorId: string;
+  assetId: string;
+  category: CreativeAssetCategory;
+  previousRegion?: CanvasRegionId;
+  adaptedProps?: Record<string, any>;
+  state?: Extract<ContinuityState, 'carried-over' | 'transformed' | 'callback'>;
+}
+
 export interface SceneCompositionRequest {
   /** Target video aspect ratio — strictly isolates 16:9 vs 9:16 asset libraries */
   aspectRatio: AspectRatio;
@@ -110,6 +129,20 @@ export interface SceneCompositionRequest {
   /** Optional multi-element content payloads for full scene composition */
   bodyText?: string;
   bulletItems?: string[];
+  /** Dynamic step/timeline/diagram items (renders exact count: 3 if 3, 4 if 4, etc.) */
+  steps?: Array<{ title: string; description?: string; label?: string; badge?: string }>;
+  /** Dynamic chart data points */
+  chartData?: Array<{ label: string; value: number; formattedValue?: string; color?: string }>;
+  /** Dynamic comparison / before-after / pros-cons payloads */
+  comparison?: {
+    leftLabel?: string;
+    rightLabel?: string;
+    leftPoints?: string[];
+    rightPoints?: string[];
+    rows?: Array<{ featureName: string; optionA: string | boolean; optionB: string | boolean }>;
+  };
+  pros?: string[];
+  cons?: string[];
   image?: { url: string; caption?: string; hasAlpha?: boolean };
   numberStat?: { value: number; prefix?: string; suffix?: string; label: string };
   callout?: { term?: string; label: string; definition?: string };
@@ -122,6 +155,13 @@ export interface SceneCompositionRequest {
   allowEditorialRepeat?: boolean;
   /** Deterministic tie-breaker seed (e.g., scene index) */
   sceneIndex?: number;
+  /** Visual storytelling continuity across consecutive scenes */
+  anchorId?: string;
+  carryOver?: SceneCarryOverInput;
+  chapterId?: string;
+  previousChapterId?: string;
+  previousBackgroundAssetId?: string;
+  narrativeBeat?: NarrativeBeat;
   /** Dynamic runtime theme & content props injected in Stage 4 */
   runtime?: {
     highlightWords?: string[];
@@ -175,6 +215,7 @@ export interface SelectedAssetSlot {
   rect: RegionRect;
   timing: SlotTiming;
   adaptedProps: Record<string, unknown>;
+  continuity?: SlotContinuityMeta;
 }
 
 export interface LayoutSpaceMetrics {

@@ -47,15 +47,31 @@ export const ProcessSteps: React.FC<ProcessStepsProps> = ({
   const borderColor = isDark ? '#334155' : '#E2E8F0';
 
   const items = steps && steps.length > 0 ? steps : DEFAULT_PROCESS_STEPS;
+  const count = items.length;
+  const isFew = count <= 3;
+  const isMany = count >= 5;
+
+  const headingSize = isFew ? 32 : isMany ? 24 : 28;
+  const subSize = isFew ? 18 : isMany ? 14 : 16;
+  const stepTitleSize = isFew ? 23 : isMany ? 17 : 20;
+  const stepDescSize = isFew ? 16 : isMany ? 13 : 14;
+  const numBoxSize = isFew ? 58 : isMany ? 44 : 50;
+  const numFontSize = isFew ? 21 : isMany ? 16 : 18;
+  const cardPad = isFew ? '24px 28px' : isMany ? '13px 18px' : '18px 22px';
+  const listGap = isFew ? 20 : isMany ? 11 : 15;
 
   return (
     <div
       style={{
         width,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
         backgroundColor: 'transparent',
         border: 'none',
         borderRadius: '24px',
-        padding: '28px 32px',
+        padding: isFew ? '16px 20px' : '12px 16px',
         boxShadow: 'none',
         boxSizing: 'border-box',
         fontFamily: 'Inter, system-ui, sans-serif',
@@ -63,14 +79,14 @@ export const ProcessSteps: React.FC<ProcessStepsProps> = ({
       }}
     >
       {(title || subtitle) && (
-        <div style={{ marginBottom: '24px' }}>
-          {title && <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: textColor }}>{title}</h3>}
-          {subtitle && <p style={{ margin: '4px 0 0 0', fontSize: '13px', fontWeight: 500, color: textMuted }}>{subtitle}</p>}
+        <div style={{ marginBottom: isFew ? '26px' : '18px' }}>
+          {title && <h3 style={{ margin: 0, fontSize: `${headingSize}px`, fontWeight: 800, lineHeight: 1.15, color: textColor }}>{title}</h3>}
+          {subtitle && <p style={{ margin: '6px 0 0 0', fontSize: `${subSize}px`, fontWeight: 500, color: textMuted }}>{subtitle}</p>}
         </div>
       )}
 
       {/* Steps Grid */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: `${listGap}px` }}>
         {items.map((step, idx) => {
           const stepSpring = spring({
             frame: Math.max(0, frame - delayFrames - idx * 5),
@@ -87,11 +103,11 @@ export const ProcessSteps: React.FC<ProcessStepsProps> = ({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '18px',
-                padding: '16px 20px',
+                gap: isFew ? '22px' : '18px',
+                padding: cardPad,
                 backgroundColor: cardBg,
                 border: `1.5px solid ${isActive ? stepColor : borderColor}`,
-                borderRadius: '16px',
+                borderRadius: isFew ? '20px' : '16px',
                 boxShadow: isActive ? `0 0 24px ${stepColor}33` : undefined,
                 transform: `scale(${stepSpring}) translateY(${(1 - stepSpring) * 15}px)`,
                 opacity: stepSpring,
@@ -101,16 +117,16 @@ export const ProcessSteps: React.FC<ProcessStepsProps> = ({
               {/* Step Number Circle */}
               <div
                 style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '12px',
+                  width: `${numBoxSize}px`,
+                  height: `${numBoxSize}px`,
+                  borderRadius: isFew ? '16px' : '12px',
                   backgroundColor: `${stepColor}22`,
                   border: `2px solid ${stepColor}`,
                   color: stepColor,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '16px',
+                  fontSize: `${numFontSize}px`,
                   fontWeight: 900,
                   flexShrink: 0,
                 }}
@@ -120,18 +136,18 @@ export const ProcessSteps: React.FC<ProcessStepsProps> = ({
 
               {/* Title & Description */}
               <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '15px', fontWeight: 800, color: textColor }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: `${stepTitleSize}px`, fontWeight: 800, lineHeight: 1.2, color: textColor }}>
                     {step.title}
                   </span>
                   {step.badge && (
                     <span
                       style={{
-                        padding: '2px 8px',
+                        padding: isFew ? '4px 10px' : '2px 8px',
                         borderRadius: '9999px',
                         backgroundColor: `${stepColor}22`,
                         color: stepColor,
-                        fontSize: '10px',
+                        fontSize: isFew ? '12px' : '10px',
                         fontWeight: 800,
                         textTransform: 'uppercase',
                       }}
@@ -141,7 +157,7 @@ export const ProcessSteps: React.FC<ProcessStepsProps> = ({
                   )}
                 </div>
                 {step.description && (
-                  <div style={{ fontSize: '12px', fontWeight: 500, color: textMuted, marginTop: '3px' }}>
+                  <div style={{ fontSize: `${stepDescSize}px`, fontWeight: 500, color: textMuted, marginTop: '5px', lineHeight: 1.35 }}>
                     {step.description}
                   </div>
                 )}

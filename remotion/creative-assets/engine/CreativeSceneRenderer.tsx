@@ -1,7 +1,17 @@
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { getCreativeAssetById } from './registry';
-import type { SceneCompositionPlan } from './types';
+import type { CanvasRegionId, SceneCompositionPlan } from './types';
+
+const REGION_OFFSET_HINTS: Partial<Record<CanvasRegionId, { x: number; y: number }>> = {
+  'left-half': { x: -1, y: 0 },
+  'right-half': { x: 1, y: 0 },
+  'top-half': { x: 0, y: -1 },
+  'bottom-half': { x: 0, y: 1 },
+  'top-band': { x: 0, y: -1 },
+  'middle-band': { x: 0, y: 0 },
+  'bottom-band': { x: 0, y: 1 },
+};
 
 export interface CreativeSceneRendererProps {
   plan: SceneCompositionPlan;
@@ -39,6 +49,46 @@ export function CreativeSceneRenderer({
 
         const Component = manifest.component;
         const localSlotFrame = Math.max(0, frame - startFrame);
+        const isLibraryVisualSlot =
+          slot.category === 'diagram' ||
+          slot.category === 'chart' ||
+          slot.category === 'card' ||
+          slot.category === 'ui-mockup' ||
+          slot.category === 'number' ||
+          slot.category === 'graphic';
+        const stageScale = isLibraryVisualSlot
+          ? plan.aspectRatio === '9:16'
+            ? 1.22
+            : 1.32
+          : 1;
+
+        let continuityTransform = '';
+        if (
+          slot.continuity &&
+          (slot.continuity.state === 'carried-over' || slot.continuity.state === 'transformed')
+        ) {
+          const glide = spring({
+            frame: localSlotFrame,
+            fps,
+            config: { damping: 18, stiffness: 110 },
+          });
+          const fromHint = slot.continuity.fromRegion
+            ? REGION_OFFSET_HINTS[slot.continuity.fromRegion]
+            : undefined;
+          const toHint = REGION_OFFSET_HINTS[slot.region];
+          const dx =
+            fromHint && toHint && slot.continuity.fromRegion !== slot.region
+              ? (fromHint.x - toHint.x) * 140
+              : 0;
+          const dy =
+            fromHint && toHint && slot.continuity.fromRegion !== slot.region
+              ? (fromHint.y - toHint.y) * 90
+              : 0;
+          const tx = interpolate(glide, [0, 1], [dx, 0]);
+          const ty = interpolate(glide, [0, 1], [dy, 0]);
+          const morphScale = interpolate(glide, [0, 1], [0.94, 1]);
+          continuityTransform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${morphScale.toFixed(3)})`;
+        }
 
         return (
           <div
@@ -52,10 +102,24 @@ export function CreativeSceneRenderer({
               zIndex: slot.zIndex,
               display: 'flex',
               flexDirection: 'column',
+              alignItems: 'center',
               justifyContent: 'center',
+              transform: continuityTransform || undefined,
             }}
           >
-            <Component {...slot.adaptedProps} sceneFrame={localSlotFrame} />
+            <div
+              style={{
+                width: stageScale !== 1 ? Math.round(slot.rect.w / stageScale) : '100%',
+                height: stageScale !== 1 ? Math.round(slot.rect.h / stageScale) : '100%',
+                transform: stageScale !== 1 ? `scale(${stageScale})` : undefined,
+                transformOrigin: 'center center',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+              }}
+            >
+              <Component {...slot.adaptedProps} sceneFrame={localSlotFrame} />
+            </div>
           </div>
         );
       })}
