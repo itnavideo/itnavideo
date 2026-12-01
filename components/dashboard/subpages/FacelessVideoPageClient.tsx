@@ -66,7 +66,7 @@ export default function FacelessVideoPageClient() {
   const [facelessBgmVolume, setFacelessBgmVolume] = useState(0.12);
   const [facelessPacingStyle, setFacelessPacingStyle] = useState<"clean" | "cinematic" | "documentary" | "dynamic">("cinematic");
   const [facelessEnableSfx, setFacelessEnableSfx] = useState<boolean>(true);
-  const [subtitleStyle, setSubtitleStyle] = useState<string>("glow-viral");
+  const [subtitleStyle, setSubtitleStyle] = useState<string>("classic-clean");
   const [showCaptions, setShowCaptions] = useState<boolean>(true);
   const [captionAnimationStyle, setCaptionAnimationStyle] = useState<"mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt">("smooth");
   const [captionPosition, setCaptionPosition] = useState<"bottom" | "center" | "top">("bottom");
@@ -75,7 +75,7 @@ export default function FacelessVideoPageClient() {
   const [customBgUrl, setCustomBgUrl] = useState<string>("");
   const [customBgFile, setCustomBgFile] = useState<File | null>(null);
   const [fontFamily, setFontFamily] = useState<string>("Montserrat");
-  const [accentFont, setAccentFont] = useState<string>("Caveat");
+  const [accentFont, setAccentFont] = useState<string>("Lora");
   const [bgmEnabled, setBgmEnabled] = useState<boolean>(true);
   const [plannedBrollUrls, setPlannedBrollUrls] = useState<Record<number, string>>({});
 
@@ -537,6 +537,12 @@ export default function FacelessVideoPageClient() {
         }
       }
 
+      let resolvedCustomBgUrl = customBgUrl;
+      if (customBgFile instanceof File) {
+        const bgKey = await uploadFileViaPresign(customBgFile, "facelessVideo", user.id);
+        resolvedCustomBgUrl = await getReadUrlFromKey(bgKey);
+      }
+
       // 2. Submit Render Job with Approved Storyboard Blueprint
       const jobResponse = await fetch("/api/reels/jobs", {
         method: "POST",
@@ -583,7 +589,7 @@ export default function FacelessVideoPageClient() {
           sceneTransitionStyle: activeStoryboard?.sceneTransitionStyle || "crossfade",
           fontFamily: activeStoryboard?.fontFamily || fontFamily || "Montserrat",
           accentFont: activeStoryboard?.accentFont || accentFont || "Caveat",
-          customBgUrl: "",
+          customBgUrl: activeStoryboard?.customBgUrl || resolvedCustomBgUrl || "",
           sceneBlueprint: finalSceneBlueprint,
           brollUrls: finalBrollUrls,
           approvedCaptions: activeStoryboard?.approvedCaptions,

@@ -152,8 +152,8 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     icon: Scissors,
     iconBgClass: 'bg-amber-500/10 border border-amber-500/20',
     iconColorClass: 'text-amber-600',
-    publicHref: '/ai-shorts-polisher',
-    singleHref: '/dashboard/ai-shorts-polisher',
+    publicHref: '/talking-head-shorts',
+    singleHref: '/dashboard/talking-head-shorts',
     keywords: ['face head', 'face head video', 'talking head', 'shorts polisher', 'reels', 'zoom', 'silence', 'punch in'],
   },
 
@@ -332,7 +332,7 @@ export default function TenStudiosHubArchitecture() {
     return ALL_15_STUDIOS.filter((studio) => {
       // Category filter
       if (selectedCategory === 'popular') {
-        const popularIds = ['faceless-video', 'youtube-subtitles', 'long-video-clips', 'ai-video-generator', 'ai-shorts-polisher'];
+        const popularIds = ['faceless-video', 'youtube-subtitles', 'long-video-clips', 'ai-video-generator', 'talking-head-shorts'];
         if (!popularIds.includes(studio.id)) return false;
       } else if (selectedCategory === 'shorts') {
         if (studio.category !== 'shorts' && studio.aspectRatio !== '9:16 & 16:9') return false;

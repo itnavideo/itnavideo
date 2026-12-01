@@ -4,11 +4,11 @@ import type { AssetPaletteInput } from '../../engine/types';
 import {
   type CinematicPhotoEffect,
   CinematicPhotoFrame,
-} from '../../shared/cinematicPhotoMotion';
+} from '../../animations/VideoMotionGraphics';
 import {
   type TransparentCutoutEffect,
   TransparentCutoutSubject,
-} from '../../shared/transparentCutoutMotion';
+} from '../../animations/VideoMotionGraphics';
 import { type AssetManifest9x16, register9x16Assets } from '../register9x16';
 
 export interface ShortsImageProps {

@@ -64,8 +64,8 @@ app/  (Next.js Pages + API Routes)
 | `app/whiteboard-video/page.tsx` | `/whiteboard-video` | Landing page |
 | `app/image-to-video-ai/page.tsx` | `/image-to-video-ai` | Landing page |
 | `app/ai-video-generator/page.tsx` | `/ai-video-generator` | Landing page |
-| `app/ai-video-polisher/page.tsx` | `/ai-video-polisher` | Landing page |
-| `app/ai-shorts-polisher/page.tsx` | `/ai-shorts-polisher` | Landing page |
+| `app/talking-head-video/page.tsx` | `/talking-head-video` | Landing page |
+| `app/talking-head-shorts/page.tsx` | `/talking-head-shorts` | Landing page |
 | `app/ai-audio-cleaner/page.tsx` | `/ai-audio-cleaner` | Landing page |
 | `app/long-video-clips/page.tsx` | `/long-video-clips` | Landing page |
 | `app/long-video-promo/page.tsx` | `/long-video-promo` | Landing page |
@@ -96,8 +96,8 @@ app/  (Next.js Pages + API Routes)
 | `app/dashboard/book-summary/page.tsx` | Book Summary | 16:9 | No |
 | `app/dashboard/image-to-video/page.tsx` | Image to Video | 16:9 | No |
 | `app/dashboard/ai-video-generator/page.tsx` | AI Video Generator | 16:9 | No |
-| `app/dashboard/ai-video-polisher/page.tsx` | AI Video Polisher | 16:9 | No |
-| `app/dashboard/ai-shorts-polisher/page.tsx` | AI Shorts Polisher | 9:16 | No |
+| `app/dashboard/talking-head-video/page.tsx` | Talking Head Video (16:9) | 16:9 | No |
+| `app/dashboard/talking-head-shorts/page.tsx` | Talking Head Video (9:16) | 9:16 | No |
 | `app/dashboard/audio-cleaner/page.tsx` | Audio Cleaner | Audio | No |
 | `app/dashboard/long-video-clips/page.tsx` | Long Video Clips | 9:16 | No |
 | `app/dashboard/long-video-promo/page.tsx` | Long Video Promo | 9:16 | No |
@@ -559,7 +559,7 @@ engine/CreativeSceneRenderer.tsx
 | 3 | Image to Video AI | `image-to-video-ai` | 16:9 | 1/min | No |
 | 4 | YouTube Subtitles Generator | `youtube-subtitles-generator` | 16:9 | 0 | **5/day** |
 | 5 | AI Video Generator | `ai-video-generator` | 16:9 | 1/min | No |
-| 6 | AI YouTube Video Polisher | `ai-video-polisher` | 16:9 | 1/min | No |
+| 6 | Talking Head Video (16:9) | `talking-head-video` | 16:9 | 1/min | No |
 | 7 | Auto Caption Reel | `auto-caption-generator` | 9:16 | 0 | **5/day** |
 | 8 | Faceless Shorts | `faceless-shorts` | 9:16 | 1 flat | No |
 | 9 | Compare Explainer | `compare-explainer` | 9:16 | 1 flat | No |
@@ -567,7 +567,7 @@ engine/CreativeSceneRenderer.tsx
 | 11 | Long Video to Clips | `long-video-clips` | 9:16 | 1/clip | No |
 | 12 | Long Video Promo | `long-video-promo` | 9:16 | 1 flat | No |
 | 13 | Split Screen Explainer | `split-screen-explainer` | 9:16 | 1 flat | No |
-| 14 | AI Shorts Polisher | `ai-shorts-polisher` | 9:16 | 1 flat | No |
+| 14 | Talking Head Video (9:16) | `talking-head-shorts` | 9:16 | 1 flat | No |
 | 15 | AI Audio Cleaner | `ai-audio-cleaner` | Audio | 1 flat | No |
 
 ---

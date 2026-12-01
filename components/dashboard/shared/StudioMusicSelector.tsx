@@ -8,7 +8,7 @@ import {
   STUDIO_SECTION_SUBTITLE,
   STUDIO_LABEL,
 } from "./studioDesignSystem";
-import { AWS_BGM_TRACKS, type LibraryBgmTrack } from "../ImageToVideoStudio";
+import { AWS_BGM_TRACKS, type LibraryBgmTrack } from "@/components/creative-assets/BackgroundMusic";
 
 export interface StudioMusicSelectorProps {
   selectedTrackId: string;

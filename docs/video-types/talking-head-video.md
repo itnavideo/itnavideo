@@ -1,4 +1,4 @@
-# AI YouTube Video Polisher — Studio Specification
+# Talking Head Video (16:9) — Studio Specification
 
 ## Overview
 
@@ -58,10 +58,10 @@ The studio follows a guided 4-step workflow:
 
 ## 3. UI/UX Design and Components
 
-- **Studio Route**: `/dashboard/ai-video-polisher`
+- **Studio Route**: `/dashboard/talking-head-video`
 - **Frontend Studio Component**: `components/dashboard/AiVideoPolisherStudio.tsx`
 - **Subpage Client**: `components/dashboard/subpages/AiVideoPolisherPageClient.tsx`
-- **Public SEO Landing Page**: `/ai-video-polisher` (`app/ai-video-polisher/page.tsx`)
+- **Public SEO Landing Page**: `/talking-head-video` (`app/talking-head-video/page.tsx`)
 - **Design Structure**: Pure White canvas (`#FFFFFF`) with fine borders (`#E2E8F0`) and responsive 3-row layout (`Stepper Header`, `Preview Work Area`, `Sticky Action Bar`).
 
 ---

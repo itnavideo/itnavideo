@@ -1,4 +1,4 @@
-# AI Shorts Polisher (`13-ai-shorts-polisher`)
+# Talking Head Video (9:16) (`13-talking-head-shorts`)
 
 > **Single Source of Truth** for the 9:16 Vertical Shorts & Reels Polishing Workflow in [Itnavideo](https://www.itnavideo.com).
 > Specially designed for mobile vloggers, talking-head influencers, and vertical smartphone shoots on YouTube Shorts, Instagram Reels, and TikTok.
@@ -25,12 +25,12 @@ It automates the essential mobile creator editing workflow:
 
 | Attribute | Specification |
 | :--- | :--- |
-| **Video Type ID** | `aiShortsPolisher` / `ai-shorts-polisher` |
+| **Video Type ID** | `talkingHeadShorts` / `talking-head-shorts` |
 | **Remotion Composition ID**| `AI-SHORTS-POLISHER` |
 | **Template Location** | `remotion/templates/AI_SHORTS_POLISHER/template.tsx` |
 | **Dashboard Studio** | `components/dashboard/AiShortsPolisherStudio.tsx` |
 | **Subpage Client** | `components/dashboard/subpages/AiShortsPolisherPageClient.tsx` |
-| **Dashboard Route** | `/dashboard/ai-shorts-polisher` |
+| **Dashboard Route** | `/dashboard/talking-head-shorts` |
 | **Aspect Ratio** | **Strictly 9:16 Vertical Only** (`1080×1920` Full HD) |
 | **Frame Rate** | 30 FPS MP4 |
 | **Max Video Duration** | Up to **90 Seconds (90s / 2,700 frames)** |

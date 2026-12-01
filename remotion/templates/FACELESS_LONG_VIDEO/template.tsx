@@ -15,7 +15,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { UniversalCaptionLayer, splitCaptionChunksToShortPills, type CaptionChunk } from '../../components/library/UniversalCaptionLayer';
+import { VideoCaptions, splitCaptionChunksToShortPills, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
 import { UniversalLowerThird, type ChapterCardEvent } from '../../components/library/UniversalLowerThird';
 import { UniversalStickerLayer, type StickerEvent } from '../../components/library/UniversalStickerLayer';
 import { KineticEmojiLayer, type KineticEmojiEvent } from '../../components/library/KineticEmojiLayer';
@@ -2100,49 +2100,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         {/* Chapter Lower Third Cards */}
         <UniversalLowerThird chapterEvents={chapterEvents} lowerThirdId={templateConfig.lowerThirdId} />
 
-        {/* ── LAYER 6: Context-Aware Subtitles with Speech Adequacy Evaluation ── */}
+        {/* ── LAYER 6: Clean Broadcast Captions (VideoCaptions) ── */}
         {(() => {
           if (showCaptions === false || activeCaptions.length === 0) return null;
-
-          // Find active spoken chunk at the current timestamp
-          const activeChunk = activeCaptions.find(
-            (c) => currentTimeSec >= c.start && currentTimeSec <= c.end
-          );
-
-          // Check if on-screen text adequately represents current spoken words
-          let isAdequatelyRepresented = false;
-          if (currentScene && activeChunk?.text) {
-            const normalize = (str: string) => str.toLowerCase().replace(/[^\w\s]/g, '').trim();
-            const spoken = normalize(activeChunk.text);
-            if (spoken && spoken.length >= 5) {
-              const onScreenCandidates = [
-                currentScene.heading,
-                currentScene.supportingText,
-                currentScene.quoteAuthor ? `${currentScene.heading} ${currentScene.quoteAuthor}` : '',
-              ]
-                .filter(Boolean)
-                .map((t) => normalize(String(t)));
-
-              for (const text of onScreenCandidates) {
-                if (!text) continue;
-                if (text.includes(spoken) || spoken.includes(text)) {
-                  isAdequatelyRepresented = true;
-                  break;
-                }
-                const words = spoken.split(/\s+/).filter((w) => w.length > 2);
-                if (words.length > 0) {
-                  const matchCount = words.filter((w) => text.includes(w)).length;
-                  if (matchCount / words.length >= 0.75) {
-                    isAdequatelyRepresented = true;
-                    break;
-                  }
-                }
-              }
-            }
-          }
-
-          // Suppress subtitle ONLY when on-screen text already conveys the spoken words
-          if (isAdequatelyRepresented) return null;
 
           const resolvedThemeId =
             props.subtitleStyle && props.subtitleStyle !== 'bold_yellow' && props.subtitleStyle !== 'netflix-yellow'
@@ -2164,18 +2124,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           }
 
           return (
-            <UniversalCaptionLayer
-              chunks={activeCaptions}
-              themeId={resolvedThemeId}
-              animationStyle={props.captionAnimationStyle || 'smooth'}
+            <VideoCaptions
+              captions={activeCaptions}
+              styleId={resolvedThemeId}
               position={props.captionPosition || 'bottom'}
-              emphasisWords={currentScene?.highlightedWords || []}
-              backgroundTheme="solid-white"
-              styleOverrides={{
-                fontSize: 40,
-                fontFamily: typographyFont,
-                fontWeight: 800,
-              }}
+              fontFamily={typographyFont}
+              isLightCanvas={isLightBackground}
+              enabled={showCaptions !== false}
             />
           );
         })()}

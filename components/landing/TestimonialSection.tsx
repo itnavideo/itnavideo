@@ -58,7 +58,7 @@ const CREATOR_STORIES: CreatorStory[] = [
       'The cloud render speed is unbelievable. Zero laptop freezing, no overheating fans. We process 30+ client reels every single day entirely on AWS Lambda without a single hiccup.',
     keyMetric: '30+ Client Reels / Day on Lambda',
     studioName: 'Face Head Video Studio',
-    studioHref: '/dashboard/ai-shorts-polisher',
+    studioHref: '/dashboard/talking-head-shorts',
     aspectRatio: '9:16 Vertical',
     tagColor: 'text-purple-700 bg-purple-50 border-purple-200/80',
   },

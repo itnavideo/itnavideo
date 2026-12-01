@@ -23,7 +23,7 @@ const SHORTS_916_ITEMS: StudioShowcaseItem[] = [
     title: 'Face Head Video',
     aspect: '9:16',
     imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744108/Professional_Studio_Presenter_with_Dream_Plan_Grow_Decor_vooqtc.png',
-    slug: '/dashboard/ai-shorts-polisher',
+    slug: '/dashboard/talking-head-shorts',
     badgeLabel: '9:16 Face Head',
   },
   {

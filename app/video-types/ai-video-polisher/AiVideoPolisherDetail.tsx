@@ -37,8 +37,8 @@ export default function AiVideoPolisherDetail() {
 
   const faqData = [
     {
-      q: 'What is the AI YouTube Video Polisher, and how does it elevate raw camera footage?',
-      a: 'The AI YouTube Video Polisher turns raw, single-take 16:9 talking head video recordings into highly engaging, broadcast-ready YouTube videos. Instead of spending hours in Premiere Pro manually cutting pauses, inserting B-roll clips, zooming in on punchlines, and keyframing subtitles, our AI engine automatically detects speech pauses, applies smooth digital camera zoom cuts, inserts topic-matched stock visuals, auto-ducks focus background music, and burns in professional 16:9 landscape subtitles.',
+      q: 'What is Talking Head Video (16:9), and how does it elevate raw camera footage?',
+      a: 'Talking Head Video (16:9) turns raw, single-take 16:9 talking head video recordings into highly engaging, broadcast-ready YouTube videos. Instead of spending hours in Premiere Pro manually cutting pauses, inserting B-roll clips, zooming in on punchlines, and keyframing subtitles, our AI engine automatically detects speech pauses, applies smooth digital camera zoom cuts, inserts topic-matched stock visuals, auto-ducks focus background music, and burns in professional 16:9 landscape subtitles.',
     },
     {
       q: 'How does the AI determine when to zoom in or cut to B-roll?',
@@ -46,10 +46,10 @@ export default function AiVideoPolisherDetail() {
     },
     {
       q: 'Do I have to re-shoot if I make small speaking mistakes or hesitate?',
-      a: 'No. The AI Video Polisher identifies silent gaps, awkward pauses, and sentence retakes. It trims empty dead air cleanly without audio clicks or visual jumps, giving your final video the crisp, confident delivery of a seasoned creator.',
+      a: 'No. Talking Head Video (16:9) identifies silent gaps, awkward pauses, and sentence retakes. It trims empty dead air cleanly without audio clicks or visual jumps, giving your final video the crisp, confident delivery of a seasoned creator.',
     },
     {
-      q: 'What is the credit pricing and maximum duration for AI YouTube Video Polisher?',
+      q: 'What is the credit pricing and maximum duration for Talking Head Video (16:9)?',
       a: 'In accordance with Itnavideo’s master credit rules, 16:9 widescreen videos are billed strictly at 1 Minute = 1 Credit (1 min = 1 credit, 2 min = 2 credits, 3 min = 3 credits, 4 min = 4 credits, up to 5 minutes maximum = 5 credits). You can upload videos longer than 5 minutes; the system seamlessly processes the first 5 minutes (300 seconds). Rendered in full 1080p 30 FPS MP4.',
     },
     {
@@ -86,7 +86,7 @@ export default function AiVideoPolisherDetail() {
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/dashboard/ai-video-polisher"
+              href="/dashboard/talking-head-video"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#FF5722] via-[#FF7043] to-[#FFA000] px-8 py-4 text-base font-black text-white shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:brightness-110 active:scale-95 transition-all duration-200"
             >
               <Sparkles size={18} className="fill-white stroke-white" />
@@ -136,7 +136,7 @@ export default function AiVideoPolisherDetail() {
                 Viewer attention spans are shorter than ever. A static, unedited camera shot causes viewer fatigue within 15 seconds. Top-tier creators like Ali Abdaal, MrBeast, and Vox maintain sky-high watch time by changing camera angles every 4 to 6 seconds, inserting relevant b-roll graphics, and reinforcing points with on-screen text.
               </p>
               <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-                The <strong>AI YouTube Video Polisher</strong> gives solo creators, educators, and enterprise marketing teams the automated editing power of a 5-person post-production studio. Simply upload your raw camera file or podcast clip, and our engine automatically structures, paces, and polishes your content for maximum retention.
+                <strong>Talking Head Video (16:9)</strong> gives solo creators, educators, and enterprise marketing teams the automated editing power of a 5-person post-production studio. Simply upload your raw camera file or podcast clip, and our engine automatically structures, paces, and polishes your content for maximum retention.
               </p>
               <div className="mt-8 space-y-3">
                 <div className="flex items-start gap-3">
@@ -169,7 +169,7 @@ export default function AiVideoPolisherDetail() {
             <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
               <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                 <BarChart3 className="text-[#FF5722]" size={20} />
-                Traditional Video Editing vs. Itnavideo Polisher
+                Traditional Video Editing vs. Talking Head Video (16:9)
               </h3>
               <div className="space-y-4 text-sm">
                 <div className="rounded-xl border border-red-100 bg-red-50/50 p-4">
@@ -189,7 +189,7 @@ export default function AiVideoPolisherDetail() {
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                   <div className="font-bold text-emerald-900 flex items-center gap-2 mb-1">
                     <Check size={16} className="text-emerald-600" />
-                    Itnavideo AI YouTube Video Polisher
+                    Itnavideo Talking Head Video (16:9)
                   </div>
                   <ul className="list-disc list-inside text-emerald-700 text-xs sm:text-sm space-y-1 mt-2">
                     <li>Complete hands-free edit rendered in under 2 minutes</li>
@@ -333,7 +333,7 @@ export default function AiVideoPolisherDetail() {
               Built for Today’s Highest-Growth Content Formats
             </h2>
             <p className="mt-4 text-base sm:text-lg text-slate-600">
-              Whether you are an independent YouTube creator or an enterprise product marketer, AI Video Polisher cuts post-production bottlenecks.
+              Whether you are an independent YouTube creator or an enterprise product marketer, Talking Head Video (16:9) cuts post-production bottlenecks.
             </p>
           </div>
 
@@ -431,7 +431,7 @@ export default function AiVideoPolisherDetail() {
             Upload your raw talking-head footage and experience automated zoom cuts, B-roll overlays, and subtitles.
           </p>
           <Link
-            href="/dashboard/ai-video-polisher"
+            href="/dashboard/talking-head-video"
             className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#FF5722] via-[#FF7043] to-[#FFA000] px-8 py-4 text-base font-black text-white shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:brightness-110 active:scale-95 transition-all duration-200"
           >
             <Sparkles size={18} className="fill-white stroke-white" />

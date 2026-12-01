@@ -1,7 +1,7 @@
 /**
- * CREATIVE ASSETS — Unified Google Fonts Catalog
- * Single source of truth for all Display, Editorial, Body, Monospace, and Handwriting fonts.
- * All fonts are loaded directly from Google Fonts (@remotion/google-fonts + Google Fonts CSS2).
+ * CREATIVE ASSETS — Unified Google Fonts Listing & Loader
+ * Single source of truth for all Display, Editorial, Body, Monospace, and Handwriting fonts
+ * across every Itnavideo studio (16:9 & 9:16).
  */
 
 import { loadFont as loadPlusJakartaSans } from '@remotion/google-fonts/PlusJakartaSans';
@@ -14,8 +14,12 @@ import { loadFont as loadDMSans } from '@remotion/google-fonts/DMSans';
 import { loadFont as loadJetBrainsMono } from '@remotion/google-fonts/JetBrainsMono';
 import { loadFont as loadCaveat } from '@remotion/google-fonts/Caveat';
 import { loadFont as loadKalam } from '@remotion/google-fonts/Kalam';
+import { loadFont as loadPatrickHand } from '@remotion/google-fonts/PatrickHand';
+import { loadFont as loadShadowsIntoLight } from '@remotion/google-fonts/ShadowsIntoLight';
+import { loadFont as loadArchitectsDaughter } from '@remotion/google-fonts/ArchitectsDaughter';
+import { loadFont as loadIndieFlower } from '@remotion/google-fonts/IndieFlower';
 
-// Pre-load core Creative Assets Google Fonts for Remotion Lambda & Studio rendering
+// Pre-load core Creative Assets & Accent Google Fonts for Remotion Lambda & Studio rendering
 const loadedPlusJakarta = loadPlusJakartaSans();
 const loadedMontserrat = loadMontserrat();
 const loadedBebasNeue = loadBebasNeue();
@@ -26,6 +30,10 @@ const loadedDMSans = loadDMSans();
 const loadedJetBrainsMono = loadJetBrainsMono();
 const loadedCaveat = loadCaveat();
 const loadedKalam = loadKalam();
+const loadedPatrickHand = loadPatrickHand();
+const loadedShadowsIntoLight = loadShadowsIntoLight();
+const loadedArchitectsDaughter = loadArchitectsDaughter();
+const loadedIndieFlower = loadIndieFlower();
 
 export type CreativeFontRole =
   | 'display'
@@ -42,13 +50,64 @@ export interface CreativeFontDefinition {
   notes?: string;
 }
 
+export interface StudioFontOption {
+  id: string;
+  name: string;
+  role?: CreativeFontRole;
+  sample: string;
+  bodySample: string;
+  category: string;
+  desc: string;
+  recommended?: boolean;
+}
+
 export const CREATIVE_FONT_STACKS: Record<CreativeFontRole, string> = {
   display: `"${loadedPlusJakarta.fontFamily}", "${loadedMontserrat.fontFamily}", "${loadedInter.fontFamily}", sans-serif`,
   editorial: `"${loadedLora.fontFamily}", "${loadedPlayfairDisplay.fontFamily}", Georgia, serif`,
   body: `"${loadedInter.fontFamily}", "${loadedDMSans.fontFamily}", "${loadedPlusJakarta.fontFamily}", system-ui, sans-serif`,
   mono: `"${loadedJetBrainsMono.fontFamily}", "Fira Code", Menlo, Consolas, monospace`,
-  handwriting: `"${loadedCaveat.fontFamily}", "${loadedKalam.fontFamily}", cursive`,
+  handwriting: `"${loadedCaveat.fontFamily}", "${loadedKalam.fontFamily}", "${loadedPatrickHand.fontFamily}", cursive`,
 };
+
+/**
+ * Primary Studio Google Fonts Listing (20 curated fonts with live headline + body samples).
+ * Used by VideoFontPicker across 16:9 & 9:16 studios.
+ */
+export const POPULAR_STUDIO_FONTS: StudioFontOption[] = [
+  { id: 'Montserrat', name: 'Montserrat', role: 'display', sample: 'YOUTUBE IMPACT', bodySample: 'Bold geometric headings paired with crisp supporting copy.', category: 'Geometric Sans', desc: 'YouTube, Creators & SaaS', recommended: true },
+  { id: 'Inter', name: 'Inter', role: 'body', sample: 'Clarity & Focus', bodySample: 'Clean UI legibility across titles, cards, and subtitles.', category: 'Clean UI Sans', desc: 'Tech, Explainers & Neutral', recommended: true },
+  { id: 'Plus Jakarta Sans', name: 'Plus Jakarta Sans', role: 'display', sample: 'Modern Thinking', bodySample: 'Every breakthrough starts with a quiet insight.', category: 'Modern Sans', desc: 'Business & Global Content', recommended: true },
+  { id: 'Poppins', name: 'Poppins', role: 'display', sample: 'Smart Strategy', bodySample: 'Rounded contemporary rhythm that feels inviting.', category: 'Rounded Sans', desc: 'Education & Lifestyle', recommended: true },
+  { id: 'DM Sans', name: 'DM Sans', role: 'body', sample: 'CRISP & MINIMAL', bodySample: 'Friendly geometric letters engineered for widescreen.', category: 'Geometric', desc: 'Minimal & Crisp', recommended: true },
+  { id: 'Lora', name: 'Lora', role: 'editorial', sample: 'Mastery & Vision', bodySample: 'Refined editorial storytelling from hook to takeaway.', category: 'Editorial Serif', desc: 'Documentary, Essays & Vox', recommended: true },
+  { id: 'Space Grotesk', name: 'Space Grotesk', role: 'display', sample: 'Future of AI', bodySample: 'Sharp technical personality for AI and coding videos.', category: 'Tech Display', desc: 'AI, Coding & Startups' },
+  { id: 'Outfit', name: 'Outfit', role: 'display', sample: 'Clean Growth', bodySample: 'Sleek modern proportions built for SaaS explainers.', category: 'Geometric', desc: 'Sleek SaaS & Startups' },
+  { id: 'Playfair Display', name: 'Playfair Display', role: 'editorial', sample: 'Timeless Luxury', bodySample: 'High-contrast authority for finance and mindset.', category: 'Luxury Serif', desc: 'Finance, Mindset & Luxury' },
+  { id: 'Merriweather', name: 'Merriweather', role: 'editorial', sample: 'Deep Research', bodySample: 'Thoughtful, pleasant reading pace for book summaries.', category: 'Classic Serif', desc: 'History, Books & Research' },
+  { id: 'Nunito', name: 'Nunito', role: 'body', sample: 'Warm & Natural', bodySample: 'Balanced human warmth that makes narration effortless.', category: 'Warm Sans', desc: 'Friendly & Courses' },
+  { id: 'Raleway', name: 'Raleway', role: 'display', sample: 'MINIMAL DESIGN', bodySample: 'Elegant light-to-black weight range for lifestyle.', category: 'Elegant Sans', desc: 'Minimalist & Lifestyle' },
+  { id: 'Work Sans', name: 'Work Sans', role: 'body', sample: 'Editorial Focus', bodySample: 'Optimized for crisp on-screen headings and paragraphs.', category: 'Editorial Sans', desc: 'Modern Article Look' },
+  { id: 'Manrope', name: 'Manrope', role: 'body', sample: 'Fintech Clarity', bodySample: 'Precision geometry built for data and dashboards.', category: 'Precision', desc: 'Fintech & Data Clarity' },
+  { id: 'Bricolage Grotesque', name: 'Bricolage Grotesque', role: 'display', sample: 'Creator Studio', bodySample: 'Expressive modern storytelling with bold character.', category: 'Expressive', desc: 'Trendy Storytelling' },
+  { id: 'Rubik', name: 'Rubik', role: 'display', sample: 'Learn Faster', bodySample: 'Soft, approachable geometry for tech and education.', category: 'Soft Bold', desc: 'Tech & Education' },
+  { id: 'Source Sans 3', name: 'Source Sans 3', role: 'body', sample: 'Long-Form Flow', bodySample: 'Effortless long-form readability without fatigue.', category: 'Doc Sans', desc: 'Long-Form Explanations' },
+  { id: 'Lato', name: 'Lato', role: 'body', sample: 'Business Ready', bodySample: 'Balanced warmth and professionalism in every line.', category: 'Balanced', desc: 'Business & Explainers' },
+  { id: 'Roboto', name: 'Roboto', role: 'body', sample: 'Universal Clarity', bodySample: 'Trusted clarity across mobile and widescreen.', category: 'Standard Sans', desc: 'Classic YouTube Clarity' },
+  { id: 'Open Sans', name: 'Open Sans', role: 'body', sample: 'Clear Lessons', bodySample: 'Comfortable reading pace for educational videos.', category: 'Humanist', desc: 'Educational Copy' },
+];
+
+/**
+ * Handwritten Accent & Annotation Fonts Listing (6 curated Google Fonts).
+ * Selective annotations & margin callouts only (never regular headings/captions).
+ */
+export const POPULAR_ACCENT_FONTS: StudioFontOption[] = [
+  { id: 'Caveat', name: 'Caveat', role: 'handwriting', sample: 'Key insight right here!', bodySample: '', category: 'Handwritten', desc: 'Natural Marker Callouts', recommended: true },
+  { id: 'Patrick Hand', name: 'Patrick Hand', role: 'handwriting', sample: 'Remember this step', bodySample: '', category: 'Clean Script', desc: 'Neat Whiteboard Notes', recommended: true },
+  { id: 'Kalam', name: 'Kalam', role: 'handwriting', sample: 'Why this matters ->', bodySample: '', category: 'Pen Note', desc: 'Bold Expressive Ink', recommended: true },
+  { id: 'Shadows Into Light', name: 'Shadows Into Light', role: 'handwriting', sample: 'Quick takeaway!', bodySample: '', category: 'Marker', desc: 'Friendly Margin Notes' },
+  { id: 'Architects Daughter', name: 'Architects Daughter', role: 'handwriting', sample: 'Step 1: Start small', bodySample: '', category: 'Sketch', desc: 'Crisp Diagram Labels' },
+  { id: 'Indie Flower', name: 'Indie Flower', role: 'handwriting', sample: 'Big difference here', bodySample: '', category: 'Casual Ink', desc: 'Warm Creator Annotations' },
+];
 
 export const CREATIVE_FONT_CATALOG: CreativeFontDefinition[] = [
   {
@@ -111,7 +170,7 @@ export const CREATIVE_FONT_CATALOG: CreativeFontDefinition[] = [
     id: 'caveat',
     label: 'Caveat',
     role: 'handwriting',
-    stack: CREATIVE_FONT_STACKS.handwriting,
+    stack: `"${loadedCaveat.fontFamily}", cursive`,
     notes: 'Selective short annotations & hand-drawn notes only (never regular headings/subtitles)',
   },
   {
@@ -121,31 +180,48 @@ export const CREATIVE_FONT_CATALOG: CreativeFontDefinition[] = [
     stack: `"${loadedKalam.fontFamily}", "${loadedCaveat.fontFamily}", cursive`,
     notes: 'Selective whiteboard & creator-style side notes',
   },
+  {
+    id: 'patrick-hand',
+    label: 'Patrick Hand',
+    role: 'handwriting',
+    stack: `"${loadedPatrickHand.fontFamily}", "${loadedCaveat.fontFamily}", cursive`,
+    notes: 'Neat whiteboard & study annotations',
+  },
+  {
+    id: 'shadows-into-light',
+    label: 'Shadows Into Light',
+    role: 'handwriting',
+    stack: `"${loadedShadowsIntoLight.fontFamily}", cursive`,
+    notes: 'Friendly margin notes',
+  },
+  {
+    id: 'architects-daughter',
+    label: 'Architects Daughter',
+    role: 'handwriting',
+    stack: `"${loadedArchitectsDaughter.fontFamily}", cursive`,
+    notes: 'Crisp diagram labels',
+  },
+  {
+    id: 'indie-flower',
+    label: 'Indie Flower',
+    role: 'handwriting',
+    stack: `"${loadedIndieFlower.fontFamily}", cursive`,
+    notes: 'Warm creator annotations',
+  },
 ];
 
 export const CREATIVE_GOOGLE_FONT_FAMILIES: readonly string[] = [
-  'Plus Jakarta Sans',
-  'Montserrat',
-  'Inter',
-  'DM Sans',
-  'Poppins',
-  'Outfit',
-  'Space Grotesk',
-  'Bebas Neue',
-  'Anton',
-  'Oswald',
-  'Lora',
-  'Playfair Display',
-  'Newsreader',
-  'Merriweather',
-  'JetBrains Mono',
-  'Fira Code',
-  'Roboto',
-  'Work Sans',
-  'Manrope',
-  'Syne',
-  'Caveat',
-  'Kalam',
+  ...new Set([
+    ...POPULAR_STUDIO_FONTS.map((f) => f.id),
+    'Bebas Neue',
+    'Anton',
+    'Oswald',
+    'Newsreader',
+    'JetBrains Mono',
+    'Fira Code',
+    'Syne',
+    ...POPULAR_ACCENT_FONTS.map((f) => f.id),
+  ]),
 ];
 
 export function getGoogleFontStylesheetUrl(family: string): string {

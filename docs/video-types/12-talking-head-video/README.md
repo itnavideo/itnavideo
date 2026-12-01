@@ -1,4 +1,4 @@
-# AI YouTube Video Polisher (`12-ai-video-polisher`)
+# Talking Head Video (16:9) (`12-talking-head-video`)
 
 > **Single Source of Truth** for the 16:9 Widescreen YouTube Video Polishing & Auto-Editing Workflow in [Itnavideo](https://www.itnavideo.com).
 > Engineered for YouTube creators, vloggers, educators, podcasters, and multi-take shoots that need publication-ready jump-cuts, dynamic punch-in zooms, and picture-in-picture graphics.
@@ -25,12 +25,12 @@ It automates the tedious post-production steps that YouTubers spend hours doing 
 
 | Attribute | Specification |
 | :--- | :--- |
-| **Video Type ID** | `aiVideoPolisher` / `ai-video-polisher` |
+| **Video Type ID** | `talkingHeadVideo` / `talking-head-video` |
 | **Remotion Composition ID**| `AI_VIDEO_POLISHER` |
 | **Template Location** | `remotion/templates/AI_VIDEO_POLISHER/template.tsx` |
 | **Dashboard Studio** | `components/dashboard/AiVideoPolisherStudio.tsx` |
 | **Subpage Client** | `components/dashboard/subpages/AiVideoPolisherPageClient.tsx` |
-| **Dashboard Route** | `/dashboard/ai-video-polisher` |
+| **Dashboard Route** | `/dashboard/talking-head-video` |
 | **Aspect Ratio** | **Strictly 16:9 Widescreen Only** (`1920×1080` Full HD) |
 | **Frame Rate** | 30 FPS MP4 |
 | **Max Video Duration** | Up to **5 Minutes (300 seconds / 9,000 frames)** |

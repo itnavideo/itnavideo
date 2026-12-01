@@ -95,13 +95,13 @@ export async function getPublicSitemapUrls(): Promise<PublicSitemapUrl[]> {
       priority: 0.95,
     },
     {
-      path: "/ai-video-polisher",
+      path: "/talking-head-video",
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,
     },
     {
-      path: "/ai-shorts-polisher",
+      path: "/talking-head-shorts",
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,

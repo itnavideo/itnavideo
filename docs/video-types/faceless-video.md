@@ -706,7 +706,7 @@ One of the most defining aspects of Ali Abdaal's production quality is **Intelli
 * **Canvas Sizing**: `36px` to `42px` in 16:9 widescreen; `48px` to `54px` in 9:16 vertical shorts.
 * **Active Word Styling**: Soft golden marker-tape highlight box (`#FFE600` at `100%` solid or `rgba(255, 230, 0, 0.95)`), dark charcoal text (`#141414`), subtle `-1deg` organic tilt.
 * **Inactive Words**: Crisp White (`#FFFFFF`) with subtle frosted drop shadow, or Muted Slate (`#E2E8F0`).
-* **Available Across Studios**: Now registered globally as `ali-abdaal-editorial` in `/dashboard/auto-caption`, `/dashboard/faceless-video`, and `/dashboard/ai-video-polisher`.
+* **Available Across Studios**: Now registered globally as `ali-abdaal-editorial` in `/dashboard/auto-caption`, `/dashboard/faceless-video`, and `/dashboard/talking-head-video`.
 
 ### 28.2 When Subtitles MUST BE SHOWN (High-Retention Modes)
 1. **Presenter Talking-Head**: When the creator speaks directly to camera, bottom subtitles keep viewer eyes locked on the screen and boost comprehension by 42%.

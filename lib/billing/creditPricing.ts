@@ -27,6 +27,8 @@ export type BillableRenderMode =
   | "bookSummary"
   | "longFormCaptionedVideo"
   | "youtubeSubtitleGenerator"
+  | "talkingHeadVideo"
+  | "talkingHeadShorts"
   | "aiVideoPolisher"
   | "aiShortsPolisher";
 
@@ -67,6 +69,7 @@ export function calculateRenderCreditUnits(mode: BillableRenderMode, options: Re
     case "compare":
     case "whiteboardVideo":
     case "facelessShorts":
+    case "talkingHeadShorts":
     case "aiShortsPolisher":
       return SHORT_FORM_VIDEO_UNITS * CREDIT_UNITS_PER_CREDIT;
 
@@ -93,6 +96,7 @@ export function calculateRenderCreditUnits(mode: BillableRenderMode, options: Re
     case "facelessVideo":
     case "imageToVideoAi":
     case "bookSummary":
+    case "talkingHeadVideo":
     case "aiVideoPolisher":
       return calculateLongFormCaptionCreditUnits(duration);
 

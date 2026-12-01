@@ -57,10 +57,10 @@ The studio follows a guided 4-step workflow:
 
 ## 3. UI/UX Design and Components
 
-- **Studio Route**: `/dashboard/ai-shorts-polisher`
+- **Studio Route**: `/dashboard/talking-head-shorts`
 - **Frontend Studio Component**: `components/dashboard/AiShortsPolisherStudio.tsx`
 - **Subpage Client**: `components/dashboard/subpages/AiShortsPolisherPageClient.tsx`
-- **Public SEO Landing Page**: `/ai-shorts-polisher` (`app/ai-shorts-polisher/page.tsx`)
+- **Public SEO Landing Page**: `/talking-head-shorts` (`app/talking-head-shorts/page.tsx`)
 - **Design Structure**: Pure White canvas (`#FFFFFF`) with fine borders (`#E2E8F0`) and responsive 3-row layout (`Stepper Header`, `Preview Work Area`, `Sticky Action Bar`).
 
 ---
@@ -128,7 +128,7 @@ The studio follows a guided 4-step workflow:
 | **Topic / Series** | *"Durood Sharif, Part 1 of 3"* (Islamic Reflections over Artisan Leather Crafting) |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS) |
 | **Video Duration** | ~45 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -233,7 +233,7 @@ flowchart TD
 | **Engagement Telemetry** | 380+ Likes, 535+ Comments (*Comment "FUNDS" for 62 pre-seed funds list*) |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Smartphone Selfie Camera) |
 | **Video Duration** | ~32 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -344,7 +344,7 @@ flowchart TD
 | **Engagement Telemetry** | 660+ Likes, high thoughtful comment discussions among parents & educators |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Smartphone Selfie Camera) |
 | **Video Duration** | ~38 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -448,7 +448,7 @@ flowchart TD
 | **Engagement Telemetry** | **73,000+ Likes**, 468 Comments, 1.2M+ Organic Views |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Talking Head Studio Reel) |
 | **Video Duration** | ~34 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -556,7 +556,7 @@ flowchart TD
 | **Engagement Telemetry** | 13,000+ Likes, **16,000+ Comments** (Astounding viral ManyChat conversion rate), 800K+ Views |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Studio Talking Head with Boom Mic) |
 | **Video Duration** | ~35 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -661,7 +661,7 @@ flowchart TD
 | **Content Niche** | Luxury Real Estate, High-Ticket Case Studies, Client Success Breakdown |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Outdoor Walking Shot in Front of Estate) |
 | **Video Duration** | ~38 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -872,7 +872,7 @@ flowchart TD
 | **Visual Staging** | Presenter stands on concrete walkway extending open palm to the right; a 3D aerial drone preview card floats directly above her hand. |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Talking Head / Walking Reel) |
 | **Video Duration** | ~30 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -982,7 +982,7 @@ flowchart TD
 | **Visual Staging** | Presenter standing in a luxury designer kitchen with flat-panel oak cabinets and quartz waterfall island, resting hand on counter. |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Talking Head / Advisory Reel) |
 | **Video Duration** | ~33 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -1092,7 +1092,7 @@ flowchart TD
 | **Visual Staging** | Presenter walking through a luxury penthouse lounge with moody lighting, floor-to-ceiling glass, and modern wicker seating. |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Walking Presenter Reel) |
 | **Video Duration** | ~34 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 
@@ -1205,7 +1205,7 @@ flowchart TD
 | **Visual Staging** | Presenter walking forward down front porch stairs while 3 vertical smartphone cards (floating reel mosaic) hover directly in front of her mid-torso showing past sold listings and video clips. |
 | **Video Format / Ratio** | 9:16 Vertical (`1080×1920` @ 30 FPS, Walking Presenter Reel) |
 | **Video Duration** | ~35 seconds (Strictly within the 90s Short-Form limit) |
-| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/ai-shorts-polisher`) |
+| **Itnavideo Mapping** | `aiShortsPolisher` Studio (`/dashboard/talking-head-shorts`) |
 | **Credit Billing** | **Strictly 1 Credit** flat (Master Rule 4.1 for 9:16 Short-Form) |
 | **Watermark Enforcement** | `<BrandWatermark watermark={watermark} />` (Enforced for free/trial users) |
 

@@ -284,12 +284,12 @@ export default function GeneratedVideosTab({
             </Link>
 
             <Link
-              href="/dashboard/ai-shorts-polisher"
+              href="/dashboard/talking-head-shorts"
               className="p-3.5 rounded-2xl bg-[#15151D] hover:bg-[#1C1C26] border border-white/10 hover:border-orange-500/40 transition group flex items-center justify-between"
             >
               <div>
                 <div className="text-xs font-black text-white group-hover:text-orange-400">
-                   AI Shorts Polisher
+                   Talking Head Video (9:16)
                 </div>
                 <div className="text-[10px] text-zinc-400">Punch-in cuts & viral audio</div>
               </div>

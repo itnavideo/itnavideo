@@ -4,20 +4,13 @@ import React, { useEffect, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Search, Type, X } from "lucide-react";
 import {
   THIRTY_TWO_CAPTION_STYLES,
+  GITHUB_REMOTION_CAPTION_STYLES,
+  ALL_VIDEO_CAPTION_STYLES,
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-} from "@/components/dashboard/ImageToVideoStudio";
+} from "@/remotion/creative-assets/captions/captionStyles";
 
-export const GITHUB_REMOTION_CAPTION_STYLES = [
-  { id: "Flame Gradient", name: "Flame Gradient", color: "#ff5722", fontFamily: "Inter, system-ui, sans-serif", category: "Kinetic", badge: "GitHub Pro", desc: "Animated fiery gradient sweep with warm drop glow" },
-  { id: "Spectrum Shift", name: "Spectrum Shift", color: "#06b6d4", fontFamily: "Inter, system-ui, sans-serif", category: "Modern", badge: "GitHub Pro", desc: "Continuous HSL spectrum shift with crisp neon shadow" },
-  { id: "Chromatic Depth", name: "Chromatic Depth", color: "#ff3158", fontFamily: "Inter, system-ui, sans-serif", category: "Viral", badge: "GitHub Pro", desc: "RGB chromatic split depth effect for high retention" },
-  { id: "Typewriter Reveal", name: "Typewriter Reveal", color: "#facc15", fontFamily: "ui-monospace, SFMono-Regular, monospace", category: "Creative", badge: "GitHub Pro", desc: "Smooth clip-path monospace typewriter reveal" },
-  { id: "Letter Wave", name: "Letter Wave", color: "#8b5cf6", fontFamily: "Inter, system-ui, sans-serif", category: "Kinetic", badge: "GitHub Pro", desc: "Fluid per-character sine wave bounce animation" },
-  { id: "Soft Focus", name: "Soft Focus", color: "#e2e8f0", fontFamily: "Georgia, serif", category: "Editorial", badge: "GitHub Pro", desc: "Cinematic editorial serif with focus-pull reveal" },
-];
-
-export const ALL_VIDEO_CAPTION_STYLES = [...THIRTY_TWO_CAPTION_STYLES, ...GITHUB_REMOTION_CAPTION_STYLES];
+export { GITHUB_REMOTION_CAPTION_STYLES, ALL_VIDEO_CAPTION_STYLES };
 
 export type CaptionPosition = "bottom" | "center" | "top";
 export type PacingStyle = "clean" | "cinematic" | "documentary" | "dynamic";
@@ -71,7 +64,7 @@ export function VideoCaptionStylePicker({
   });
 
   const isDefaultView = captionFilter === "all" && !captionSearchQuery.trim();
-  const topCuratedCount = 9;
+  const topCuratedCount = 12;
   const visibleCaptionStyles =
     isDefaultView && !showAllCaptionStyles
       ? filteredCaptionStyles.filter((_, idx) => idx < topCuratedCount || filteredCaptionStyles[idx]?.id === subtitleStyle)

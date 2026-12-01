@@ -40,7 +40,7 @@ const faqs: FAQItem[] = [
   },
   {
     question: "Which AI video types are available?",
-    answer: "Our 15 video studios include AI Video Generator, Faceless Video, AI YouTube Video Polisher, Book Summary Video, Image to Video AI, YouTube Subtitles (16:9 Widescreen), Auto Caption Generator, AI Shorts Polisher, Split-Screen Explainer, Whiteboard Animation, Compare Explainer, Faceless Shorts, Long Video to Clips, Long Video Promo (9:16 Shorts), and AI Audio Cleaner.",
+    answer: "Our 15 video studios include AI Video Generator, Faceless Video, Talking Head Video (16:9), Book Summary Video, Image to Video AI, YouTube Subtitles (16:9 Widescreen), Auto Caption Generator, Talking Head Video (9:16), Split-Screen Explainer, Whiteboard Animation, Compare Explainer, Faceless Shorts, Long Video to Clips, Long Video Promo (9:16 Shorts), and AI Audio Cleaner.",
     category: 'workflows',
     categoryLabel: 'Video Workflows',
     action: { label: 'Explore All Dedicated Studio Pages & Specs', href: '/video-types' },

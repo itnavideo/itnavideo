@@ -583,31 +583,33 @@ export const UniversalCaptionLayer: React.FC<UniversalCaptionLayerProps> = ({
           transform: `scale(${scale})`,
           opacity,
           direction: isArabic ? 'rtl' : 'ltr',
-          fontSize: isArabic ? 48 : 44,
+          fontSize: isArabic ? 40 : isLandscape ? 34 : 38,
           fontFamily: isArabic
             ? "'Amiri', 'Noto Naskh Arabic', 'Cairo', serif"
-            : styleConfig.fontFamily,
-          fontWeight: 800,
+            : styleConfig.fontFamily
+                .replace(/'Impact'|'Anton'|'Courier Prime'|'Courier New'|'Caveat'|'Kalam'|'Cinzel'/g, "'Montserrat'")
+                .replace(/cursive/g, 'sans-serif'),
+          fontWeight: 700,
           textAlign: 'center',
-          lineHeight: 1.35,
+          lineHeight: 1.32,
           color: styleConfig.inactiveColor || '#FFFFFF',
-          // Clean, crisp subtle text shadow (NO heavy black muddy double drop-shadows!)
-          textShadow: isLightCanvas
+          // Crisp, readable contrast — zero heavy muddy double shadows
+          textShadow: shouldWrapPill || isLightCanvas
             ? 'none'
-            : '0 2px 5px rgba(0, 0, 0, 0.65)',
-          backgroundColor: shouldWrapPill ? 'rgba(15, 23, 42, 0.90)' : undefined,
-          border: shouldWrapPill ? '1px solid rgba(255, 255, 255, 0.14)' : undefined,
+            : '0 1px 4px rgba(0, 0, 0, 0.45)',
+          backgroundColor: shouldWrapPill ? 'rgba(15, 23, 42, 0.84)' : undefined,
+          border: shouldWrapPill ? '1px solid rgba(255, 255, 255, 0.12)' : undefined,
           borderRadius: shouldWrapPill ? '9999px' : undefined,
-          padding: shouldWrapPill ? (isLandscape ? '14px 40px' : '12px 32px') : undefined,
+          padding: shouldWrapPill ? (isLandscape ? '10px 28px' : '10px 24px') : undefined,
           display: 'inline-flex',
           flexWrap: 'nowrap',       // ← never wrap: each chunk is already ≤7 words, must stay 1 line
           justifyContent: 'center',
           alignItems: 'center',
-          gap: isLandscape ? '18px' : '14px',
-          letterSpacing: '0.015em',
-          maxWidth: '92%',
+          gap: isLandscape ? '12px' : '10px',
+          letterSpacing: '0.01em',
+          maxWidth: '90%',
           whiteSpace: 'nowrap',     // ← belt-and-suspenders: pill text never breaks across lines
-          boxShadow: shouldWrapPill ? '0 10px 25px -5px rgba(0, 0, 0, 0.35)' : undefined,
+          boxShadow: undefined,
           ...(isArabic
             ? { ...styleOverrides, fontFamily: "'Amiri', 'Noto Naskh Arabic', 'Cairo', serif" }
             : styleOverrides),
@@ -643,8 +645,8 @@ export const UniversalCaptionLayer: React.FC<UniversalCaptionLayerProps> = ({
               fps,
               config: { damping: 18, stiffness: 140 },
             });
-            const targetScale = Math.min(styleConfig.activeScale || 1.1, 1.14);
-            wordScale = interpolate(wordSpring, [0, 1], [0.97, targetScale]);
+            const targetScale = Math.min(styleConfig.activeScale || 1.05, 1.08);
+            wordScale = interpolate(wordSpring, [0, 1], [0.98, targetScale]);
             wordRotation = styleConfig.activeRotation || 0;
           }
 
@@ -666,7 +668,6 @@ export const UniversalCaptionLayer: React.FC<UniversalCaptionLayerProps> = ({
           const wordRadius = isActive ? styleConfig.activeBorderRadius : undefined;
           const wordBorder = isActive ? styleConfig.activeBorder : undefined;
           const wordUnderline = isActive ? styleConfig.underline : undefined;
-          const wordGlow = isActive && styleConfig.activeGlow ? styleConfig.activeGlow : undefined;
 
           // Gradient text styling
           const isGradientActive = isActive && styleConfig.isGradient;
@@ -688,7 +689,7 @@ export const UniversalCaptionLayer: React.FC<UniversalCaptionLayerProps> = ({
                 borderBottom: wordUnderline,
                 fontStyle: styleConfig.italic ? 'italic' : 'normal',
                 transform: `scale(${wordScale}) rotate(${wordRotation}deg)`,
-                textShadow: wordGlow || (isLightCanvas ? undefined : '0 1px 3px rgba(0, 0, 0, 0.4)'),
+                textShadow: shouldWrapPill || isLightCanvas ? 'none' : '0 1px 3px rgba(0, 0, 0, 0.35)',
                 display: 'inline-block',
                 margin: 0,
               }}

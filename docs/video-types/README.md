@@ -30,7 +30,7 @@ All 16:9 studios export exclusively in **1920×1080 Full HD at 30 FPS MP4** for 
 | # | Video Creation Tool | Dedicated Documentation | Max Duration | Credit Pricing | Primary Focus & Output | Remotion Composition ID |
 |---|---|---|:---:|:---:|---|---|
 | **1** | **AI Video Generator** | [`ai-video-generator.md`](./ai-video-generator.md) | **5 Min (300s)** | **1 Min = 1 Credit** | Prompt-to-video creative launchpad, Gemini scene planning, CapCut multitrack timeline | `AI-VIDEO-GENERATOR` |
-| **2** | **AI YouTube Video Polisher** | [`ai-video-polisher.md`](./ai-video-polisher.md) | **5 Min (300s)** | **1 Min = 1 Credit** | Auto dead-air trimming, dynamic zoom punch-ins, topic B-roll, scrubber-safe subtitles | `AI_VIDEO_POLISHER` |
+| **2** | **Talking Head Video (16:9)** | [`talking-head-video.md`](./talking-head-video.md) | **5 Min (300s)** | **1 Min = 1 Credit** | Auto dead-air trimming, dynamic zoom punch-ins, topic B-roll, scrubber-safe subtitles | `AI_VIDEO_POLISHER` |
 | **3** | **Faceless Video Generator** | [`faceless-video.md`](./faceless-video.md) | **5 Min (300s)** | **1 Min = 1 Credit** | Voiceover to documentary video with procedural SVG diagrams, vignettes & subtitles | `FACELESS-VIDEO` |
 | **4** | **Book Summary Video** | [`book-summary.md`](./book-summary.md) | **5 Min (300s)** | **1 Min = 1 Credit** | Book notes & audio to 3D cover tilt reveals, animated chapter cards & focus music | `BOOK-SUMMARY` |
 | **5** | **Image to Video AI** | [`image-to-video-ai.md`](./image-to-video-ai.md) | **5 Min (300s)** | **1 Min = 1 Credit** | Photos & voiceover to Ken Burns camera motion, crossfade transitions & 2.5D frosted subtitles | `IMAGE-TO-VIDEO-AI` |
@@ -45,7 +45,7 @@ All 9:16 studios export exclusively in **1080×1920 Full HD at 30 FPS MP4** opti
 | # | Video Creation Tool | Dedicated Documentation | Max Duration | Credit Pricing | Primary Focus & Output | Remotion Composition ID |
 |---|---|---|:---:|:---:|---|---|
 | **1** | **Auto Caption Generator** | [`auto-caption-generator.md`](./auto-caption-generator.md) | **90s Max** | **FREE • 5 Daily** | Word-synced animated karaoke subtitles with 32 presets & safe zones | `AUTO_CAPTION_GENERATOR` |
-| **2** | **AI Shorts Polisher** | [`ai-shorts-polisher.md`](./ai-shorts-polisher.md) | **90s Max** | **1 Credit** | Phone video polisher with auto zoom cuts, silence trimming, kinetic emojis & sound effects | `AI-SHORTS-POLISHER` |
+| **2** | **Talking Head Video (9:16)** | [`talking-head-shorts.md`](./talking-head-shorts.md) | **90s Max** | **1 Credit** | Phone video polisher with auto zoom cuts, silence trimming, kinetic emojis & sound effects | `AI-SHORTS-POLISHER` |
 | **3** | **Faceless Shorts** | [`faceless-shorts.md`](./faceless-shorts.md) | **90s Max** | **1 Credit** | Voiceover to viral vertical clips with 16-layer modular crew, SVG art & kinetic text | `FACELESS-SHORTS` |
 | **4** | **Whiteboard Animation Maker** | [`whiteboard-video.md`](./whiteboard-video.md) | **90s Max** | **1 Credit** | Spoken audio to hand-drawn marker strokes, blueprint schematics & concept takeaways | `WHITEBOARD-VIDEO` |
 | **5** | **Compare Explainer Generator**| [`compare-explainer.md`](./compare-explainer.md) | **90s Max** | **1 Credit** | Side-by-side product comparisons with 16 animated sticker presenter characters & VS badge | `comparisonImages` |

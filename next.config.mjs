@@ -233,12 +233,32 @@ const nextConfig = {
       },
       {
         source: '/typography-video',
-        destination: '/video-types/ai-shorts-polisher',
+        destination: '/talking-head-shorts',
         permanent: true,
       },
       {
         source: '/video-types/typography-video',
-        destination: '/video-types/ai-shorts-polisher',
+        destination: '/talking-head-shorts',
+        permanent: true,
+      },
+      {
+        source: '/ai-video-polisher',
+        destination: '/talking-head-video',
+        permanent: true,
+      },
+      {
+        source: '/ai-shorts-polisher',
+        destination: '/talking-head-shorts',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/ai-video-polisher',
+        destination: '/dashboard/talking-head-video',
+        permanent: true,
+      },
+      {
+        source: '/dashboard/ai-shorts-polisher',
+        destination: '/dashboard/talking-head-shorts',
         permanent: true,
       },
       {

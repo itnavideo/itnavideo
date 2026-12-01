@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { AlertCircle, Mic, Pause, Play, Sliders } from "lucide-react";
-import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/components/dashboard/ImageToVideoStudio";
+import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/components/creative-assets/BackgroundMusic";
 
 export type DuckingStrength = "gentle" | "balanced" | "podcast";
 

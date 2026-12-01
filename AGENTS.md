@@ -134,7 +134,7 @@ itnavideo-project/
 │       ├── image-to-video-ai.md        # 16:9 Image to Video AI
 │       ├── youtube-subtitles-generator.md # 16:9 YouTube Subtitles Generator
 │       ├── ai-video-generator.md       # 16:9 AI Video Generator
-│       ├── ai-video-polisher.md        # 16:9 AI YouTube Video Polisher
+│       ├── talking-head-video.md       # 16:9 Talking Head Video
 │       ├── auto-caption-generator.md   # 9:16 Auto Caption Reel
 │       ├── faceless-shorts.md          # 9:16 Faceless Shorts
 │       ├── compare-explainer.md        # 9:16 Compare Explainer
@@ -142,7 +142,7 @@ itnavideo-project/
 │       ├── long-video-clips.md         # 9:16 Long Video to Clips
 │       ├── long-video-promo.md         # 9:16 Long Video Promo
 │       ├── split-screen-explainer.md   # 9:16 Split Screen Explainer
-│       ├── ai-shorts-polisher.md       # 9:16 AI Shorts Polisher
+│       ├── talking-head-shorts.md      # 9:16 Talking Head Video (Shorts)
 │       └── ai-audio-cleaner.md         # Audio Studio Utility
 ├── lib/                                # Core Utilities & Service Integrations
 │   ├── remotion/                       # Lambda dispatching client and composition helpers
@@ -197,7 +197,7 @@ itnavideo-project/
 - **Zero-Error Mandate**: Every code modification must pass `npx tsc --noEmit` with zero errors and zero warnings before completion.
 - **Safe Prop Defaults**: All Remotion composition props must have robust defaults in `services/ai/reelPlanner.ts` and `app/api/reels/jobs/route.ts` to ensure backward compatibility with in-flight render jobs.
 - **Preserve Existing Comments**: Maintain existing code comments, docstrings, and architectural annotations.
-- **Zero Automatic Git Push**: Never run `git push` automatically. Git push is strictly executed only upon explicit command from the founder.
+- **GitHub Data-Safety Push Permitted**: Agents may run `git add`, `git commit`, and `git push origin main` after completing verified work so code remains safely backed up on GitHub, as the local 4GB RAM laptop freezes/stucks frequently.
 
 ### 7.1 API Key & Secret Security Policy
 
@@ -445,7 +445,7 @@ All video operations are handled by secure serverless route handlers:
 | **16:9 Long-Form** | **Image to Video AI** | `image-to-video-ai` | 16:9 | 5 Minutes | 1 Min = 1 Credit | 1080p MP4 |
 | **16:9 Long-Form** | **YouTube Subtitles Generator** | `youtube-subtitles-generator` | 16:9 | 5 Minutes | **FREE • 5 Daily** | 1080p MP4 / SRT / VTT |
 | **16:9 Long-Form** | **AI Video Generator** | `ai-video-generator` | 16:9 | 5 Minutes | 1 Min = 1 Credit | 1080p MP4 |
-| **16:9 Long-Form** | **AI YouTube Video Polisher** | `ai-video-polisher` | 16:9 | 5 Minutes | 1 Min = 1 Credit | 1080p MP4 |
+| **16:9 Long-Form** | **Talking Head Video (16:9)** | `talking-head-video` | 16:9 | 5 Minutes | 1 Min = 1 Credit | 1080p MP4 |
 | **9:16 Short-Form** | **Auto Caption Reel Generator** | `auto-caption-generator` | 9:16 | 90 Seconds | **FREE • 5 Daily** | 1080p Vertical MP4 |
 | **9:16 Short-Form** | **Faceless Shorts Generator** | `faceless-shorts` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
 | **9:16 Short-Form** | **Compare Explainer Video** | `compare-explainer` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
@@ -453,7 +453,7 @@ All video operations are handled by secure serverless route handlers:
 | **9:16 Short-Form** | **Long Video to Shorts Clips** | `long-video-clips` | 9:16 | Up to 2h input | 1 Credit / Clip | 1080p Vertical MP4 |
 | **9:16 Short-Form** | **Long Video Promo Generator** | `long-video-promo` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
 | **9:16 Short-Form** | **Split Screen Explainer** | `split-screen-explainer` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
-| **9:16 Short-Form** | **AI Shorts Polisher** | `ai-shorts-polisher` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
+| **9:16 Short-Form** | **Talking Head Video (9:16)** | `talking-head-shorts` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
 | **Audio Utility** | **AI Audio Cleaner & Enhancer** | `ai-audio-cleaner` | Audio | 5 Minutes | 1 Credit Flat | Enhanced WAV / MP3 |
 
 ---
@@ -469,7 +469,7 @@ Detailed technical specifications, Remotion composition props, pipeline diagrams
   3. [`docs/video-types/image-to-video-ai.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/image-to-video-ai.md)
   4. [`docs/video-types/youtube-subtitles-generator.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/youtube-subtitles-generator.md)
   5. [`docs/video-types/ai-video-generator.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/ai-video-generator.md)
-  6. [`docs/video-types/ai-video-polisher.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/ai-video-polisher.md)
+  6. [`docs/video-types/talking-head-video.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/talking-head-video.md)
 - **9:16 Short-Form Specifications**:
   7. [`docs/video-types/auto-caption-generator.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/auto-caption-generator.md)
   8. [`docs/video-types/faceless-shorts.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/faceless-shorts.md)
@@ -478,7 +478,7 @@ Detailed technical specifications, Remotion composition props, pipeline diagrams
   11. [`docs/video-types/long-video-clips.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/long-video-clips.md)
   12. [`docs/video-types/long-video-promo.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/long-video-promo.md)
   13. [`docs/video-types/split-screen-explainer.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/split-screen-explainer.md)
-  14. [`docs/video-types/ai-shorts-polisher.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/ai-shorts-polisher.md)
+  14. [`docs/video-types/talking-head-shorts.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/talking-head-shorts.md)
 - **Audio Utility Specification**:
   15. [`docs/video-types/ai-audio-cleaner.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/ai-audio-cleaner.md)
 

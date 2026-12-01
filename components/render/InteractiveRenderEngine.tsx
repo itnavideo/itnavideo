@@ -82,6 +82,7 @@ interface StepDef {
 // ── MODE-SPECIFIC PIPELINE DEFINITIONS (Rule 8: Video Type Independence) ──
 function getModeSteps(mode: string): StepDef[] {
   switch (mode) {
+    case 'talkingHeadVideo':
     case 'aiVideoPolisher':
     case 'AI_VIDEO_POLISHER':
       return [
@@ -90,6 +91,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Jump-Cuts & Zoom', label: 'Cutting silences & adding dynamic zoom', detail: 'Smart pacing & motion', doneAt: 75, icon: Sparkles },
         { shortLabel: 'Final Export', label: 'Rendering your polished video', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
       ];
+    case 'talkingHeadShorts':
     case 'aiShortsPolisher':
     case 'AI_SHORTS_POLISHER':
       return [
@@ -324,7 +326,7 @@ export default function InteractiveRenderEngine({
   const isFailed = status.state === 'error';
   const isReady = status.state === 'ready' || Boolean(status.outputFile);
   const isVerticalMode = [
-    'aiShortsPolisher', 'autoCaption', 'whiteboardVideo', 'longVideoClips', 'compare',
+    'talkingHeadShorts', 'aiShortsPolisher', 'autoCaption', 'whiteboardVideo', 'longVideoClips', 'compare',
     'longVideoPromo', 'splitScreenExplainer', 'facelessShorts', 'AI_SHORTS_POLISHER',
     'AUTO_CAPTION_GENERATOR', 'WHITEBOARD_VIDEO', 'LONG_VIDEO_CLIPS', 'COMPARE_EXPLAINER',
     'LONG_VIDEO_PROMO', 'SPLIT_SCREEN_EXPLAINER', 'FACELESS_SHORTS'
@@ -394,7 +396,7 @@ export default function InteractiveRenderEngine({
   }, [isReady, isFailed]);
 
   // Estimate remaining time accurately using elapsed and estimated duration
-  const isLongMode = mode === 'imageToVideoAi' || mode === 'youtubeSubtitles' || mode === 'facelessVideo' || mode === 'longVideoClips' || mode === 'aiVideoPolisher';
+  const isLongMode = mode === 'imageToVideoAi' || mode === 'youtubeSubtitles' || mode === 'facelessVideo' || mode === 'longVideoClips' || mode === 'talkingHeadVideo' || mode === 'aiVideoPolisher';
   const defaultEstimate = isLongMode ? 300 : 90;
   const totalEstimated = status.estimatedSeconds || defaultEstimate;
   const calculatedRemaining = Math.max(5, Math.round(totalEstimated - liveElapsed));

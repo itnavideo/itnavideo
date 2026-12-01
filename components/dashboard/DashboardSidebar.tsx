@@ -58,7 +58,7 @@ const CINEMA_169_ITEMS = [
   { id: "ai-video-generator", title: "AI Video Generator", href: "/dashboard/ai-video-generator", isNew: true },
   { id: "faceless-video", title: "Faceless Video (16:9)", href: "/dashboard/faceless-video" },
   { id: "youtube-subtitles", title: "Auto Caption (16:9 YouTube)", href: "/dashboard/youtube-subtitles" },
-  { id: "ai-video-polisher", title: "AI Video Polisher (16:9)", href: "/dashboard/ai-video-polisher" },
+  { id: "talking-head-video", title: "Talking Head Video (16:9)", href: "/dashboard/talking-head-video" },
   { id: "screen-recording", title: "Screen Recording AI", href: "/dashboard/screen-recording", isNew: true },
   { id: "image-to-video", title: "Image to Video AI", href: "/dashboard/image-to-video" },
   { id: "book-summary", title: "Book Summary Video", href: "/dashboard/book-summary" },
@@ -68,7 +68,7 @@ const CINEMA_169_ITEMS = [
 const SHORTS_916_ITEMS = [
   { id: "faceless-shorts", title: "Faceless Video (9:16)", href: "/dashboard/faceless-shorts" },
   { id: "auto-caption", title: "Auto Caption (9:16)", href: "/dashboard/auto-caption" },
-  { id: "ai-shorts-polisher", title: "AI Video Polisher (9:16)", href: "/dashboard/ai-shorts-polisher" },
+  { id: "talking-head-shorts", title: "Talking Head Video (9:16)", href: "/dashboard/talking-head-shorts" },
   { id: "whiteboard-video", title: "Whiteboard Animation", href: "/dashboard/whiteboard-video" },
   { id: "compare-explainer", title: "Compare Explainer", href: "/dashboard/compare-explainer" },
   { id: "long-video-clips", title: "Viral Video Clips", href: "/dashboard/long-video-clips" },

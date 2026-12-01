@@ -147,10 +147,10 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
     },
   },
 
-  // 3. AI Video Polisher (Unified Dual Format)
+  // 3. Talking Head Video (Unified Dual Format: 16:9 & 9:16)
   {
-    id: "ai-video-polisher",
-    title: "AI Video Polisher",
+    id: "talking-head-video",
+    title: "Talking Head Video",
     description: "Auto silence jump-cuts, dynamic camera zoom punch-ins (+12%), and picture-in-picture overlay layers.",
     badge: "9:16 & 16:9 Dual Aspect",
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png",
@@ -160,22 +160,22 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
     category: "dual",
     hasDualFormat: true,
     aspectRatio: "9:16 & 16:9",
-    publicHref: "/ai-video-polisher",
+    publicHref: "/talking-head-video",
     modalData: {
-      id: "ai-video-polisher",
-      title: "AI Video Polisher",
+      id: "talking-head-video",
+      title: "Talking Head Video",
       description: "Choose between vertical short-form polish or horizontal widescreen YouTube polish.",
       categoryBadge: "AI Co-Pilot Studio",
       options: [
         {
           aspectRatio: "9:16",
-          label: "9:16 Shorts Polisher",
-          sublabel: "Reels & Shorts Talking Head Co-Pilot",
+          label: "Talking Head Video (9:16)",
+          sublabel: "Reels, Shorts & TikTok Talking Head Co-Pilot",
           resolution: "1080×1920 Full HD",
           duration: "Up to 90 Seconds",
           pricing: "1 Credit / Video",
           image: "https://res.cloudinary.com/dhouh9idx/image/upload/v1794744108/Professional_Studio_Presenter_with_Dream_Plan_Grow_Decor_vooqtc.png",
-          href: "/dashboard/ai-shorts-polisher",
+          href: "/dashboard/talking-head-shorts",
           features: [
             "Face-Tracked Smart Punch-Ins (+12%)",
             "Silence & Breath Auto-Trimmer (>0.4s)",
@@ -185,13 +185,13 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
         },
         {
           aspectRatio: "16:9",
-          label: "16:9 YouTube Polisher",
-          sublabel: "YouTube Long-Form Talking Head Polish",
+          label: "Talking Head Video (16:9)",
+          sublabel: "YouTube Long-Form Talking Head Co-Pilot",
           resolution: "1920×1080 Full HD",
           duration: "Up to 5 Minutes",
           pricing: "1 Credit / Min",
           image: "https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png",
-          href: "/dashboard/ai-video-polisher",
+          href: "/dashboard/talking-head-video",
           features: [
             "Widescreen Jump-Cut Removal",
             "Dual Multi-Camera Zoom Pacing",

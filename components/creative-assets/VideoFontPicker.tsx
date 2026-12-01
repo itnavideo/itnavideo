@@ -1,49 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Search, Type } from "lucide-react";
+import {
+  POPULAR_STUDIO_FONTS,
+  POPULAR_ACCENT_FONTS,
+  loadGoogleFontStylesheet,
+  type StudioFontOption,
+} from "@/remotion/creative-assets/fonts/fontCatalog";
 
-export interface StudioFontOption {
-  id: string;
-  name: string;
-  sample: string;
-  bodySample: string;
-  category: string;
-  desc: string;
-  recommended?: boolean;
-}
-
-export const POPULAR_STUDIO_FONTS: StudioFontOption[] = [
-  { id: "Montserrat", name: "Montserrat", sample: "YOUTUBE IMPACT", bodySample: "Bold geometric headings paired with crisp supporting copy.", category: "Geometric Sans", desc: "YouTube, Creators & SaaS", recommended: true },
-  { id: "Inter", name: "Inter", sample: "Clarity & Focus", bodySample: "Clean UI legibility across titles, cards, and subtitles.", category: "Clean UI Sans", desc: "Tech, Explainers & Neutral", recommended: true },
-  { id: "Plus Jakarta Sans", name: "Plus Jakarta Sans", sample: "Modern Thinking", bodySample: "Every breakthrough starts with a quiet insight.", category: "Modern Sans", desc: "Business & Global Content", recommended: true },
-  { id: "Poppins", name: "Poppins", sample: "Smart Strategy", bodySample: "Rounded contemporary rhythm that feels inviting.", category: "Rounded Sans", desc: "Education & Lifestyle", recommended: true },
-  { id: "DM Sans", name: "DM Sans", sample: "CRISP & MINIMAL", bodySample: "Friendly geometric letters engineered for widescreen.", category: "Geometric", desc: "Minimal & Crisp", recommended: true },
-  { id: "Lora", name: "Lora", sample: "Mastery & Vision", bodySample: "Refined editorial storytelling from hook to takeaway.", category: "Editorial Serif", desc: "Documentary, Essays & Vox", recommended: true },
-  { id: "Space Grotesk", name: "Space Grotesk", sample: "Future of AI", bodySample: "Sharp technical personality for AI and coding videos.", category: "Tech Display", desc: "AI, Coding & Startups" },
-  { id: "Outfit", name: "Outfit", sample: "Clean Growth", bodySample: "Sleek modern proportions built for SaaS explainers.", category: "Geometric", desc: "Sleek SaaS & Startups" },
-  { id: "Playfair Display", name: "Playfair Display", sample: "Timeless Luxury", bodySample: "High-contrast authority for finance and mindset.", category: "Luxury Serif", desc: "Finance, Mindset & Luxury" },
-  { id: "Merriweather", name: "Merriweather", sample: "Deep Research", bodySample: "Thoughtful, pleasant reading pace for book summaries.", category: "Classic Serif", desc: "History, Books & Research" },
-  { id: "Nunito", name: "Nunito", sample: "Warm & Natural", bodySample: "Balanced human warmth that makes narration effortless.", category: "Warm Sans", desc: "Friendly & Courses" },
-  { id: "Raleway", name: "Raleway", sample: "MINIMAL DESIGN", bodySample: "Elegant light-to-black weight range for lifestyle.", category: "Elegant Sans", desc: "Minimalist & Lifestyle" },
-  { id: "Work Sans", name: "Work Sans", sample: "Editorial Focus", bodySample: "Optimized for crisp on-screen headings and paragraphs.", category: "Editorial Sans", desc: "Modern Article Look" },
-  { id: "Manrope", name: "Manrope", sample: "Fintech Clarity", bodySample: "Precision geometry built for data and dashboards.", category: "Precision", desc: "Fintech & Data Clarity" },
-  { id: "Bricolage Grotesque", name: "Bricolage Grotesque", sample: "Creator Studio", bodySample: "Expressive modern storytelling with bold character.", category: "Expressive", desc: "Trendy Storytelling" },
-  { id: "Rubik", name: "Rubik", sample: "Learn Faster", bodySample: "Soft, approachable geometry for tech and education.", category: "Soft Bold", desc: "Tech & Education" },
-  { id: "Source Sans 3", name: "Source Sans 3", sample: "Long-Form Flow", bodySample: "Effortless long-form readability without fatigue.", category: "Doc Sans", desc: "Long-Form Explanations" },
-  { id: "Lato", name: "Lato", sample: "Business Ready", bodySample: "Balanced warmth and professionalism in every line.", category: "Balanced", desc: "Business & Explainers" },
-  { id: "Roboto", name: "Roboto", sample: "Universal Clarity", bodySample: "Trusted clarity across mobile and widescreen.", category: "Standard Sans", desc: "Classic YouTube Clarity" },
-  { id: "Open Sans", name: "Open Sans", sample: "Clear Lessons", bodySample: "Comfortable reading pace for educational videos.", category: "Humanist", desc: "Educational Copy" },
-];
-
-export const POPULAR_ACCENT_FONTS: StudioFontOption[] = [
-  { id: "Caveat", name: "Caveat", sample: "Key insight right here!", bodySample: "", category: "Handwritten", desc: "Natural Marker Callouts", recommended: true },
-  { id: "Patrick Hand", name: "Patrick Hand", sample: "Remember this step", bodySample: "", category: "Clean Script", desc: "Neat Whiteboard Notes", recommended: true },
-  { id: "Kalam", name: "Kalam", sample: "Why this matters ->", bodySample: "", category: "Pen Note", desc: "Bold Expressive Ink", recommended: true },
-  { id: "Shadows Into Light", name: "Shadows Into Light", sample: "Quick takeaway!", bodySample: "", category: "Marker", desc: "Friendly Margin Notes" },
-  { id: "Architects Daughter", name: "Architects Daughter", sample: "Step 1: Start small", bodySample: "", category: "Sketch", desc: "Crisp Diagram Labels" },
-  { id: "Indie Flower", name: "Indie Flower", sample: "Big difference here", bodySample: "", category: "Casual Ink", desc: "Warm Creator Annotations" },
-];
+export { POPULAR_STUDIO_FONTS, POPULAR_ACCENT_FONTS, type StudioFontOption };
 
 export interface VideoFontPickerProps {
   primaryFont: string;
@@ -73,6 +39,18 @@ export function VideoFontPicker({
       f.category.toLowerCase().includes(fontSearch.toLowerCase()) ||
       f.desc.toLowerCase().includes(fontSearch.toLowerCase())
   );
+
+  // Pre-load Google Font stylesheets so every card & live preview renders in its true typeface
+  useEffect(() => {
+    void loadGoogleFontStylesheet(primaryFont);
+    void loadGoogleFontStylesheet(accentFont);
+  }, [primaryFont, accentFont]);
+
+  useEffect(() => {
+    const fontsToLoad = showAllFonts ? filteredFonts : filteredFonts.slice(0, 6);
+    fontsToLoad.forEach((f) => void loadGoogleFontStylesheet(f.id));
+    POPULAR_ACCENT_FONTS.forEach((f) => void loadGoogleFontStylesheet(f.id));
+  }, [showAllFonts, fontSearch]);
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 lg:p-10 shadow-sm space-y-6">

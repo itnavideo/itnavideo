@@ -32,7 +32,7 @@ import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 
 const SHORT_STUDIOS = [
   { label: 'Auto Caption Generator', desc: 'Kinetic animated captions for Reels & Shorts', href: '/auto-caption-generator', icon: Smartphone, emoji: '💬' },
-  { label: 'AI Shorts Polisher', desc: 'Auto zoom cuts, emojis & captions for viral reels', href: '/ai-shorts-polisher', icon: Zap, emoji: '⚡' },
+  { label: 'Talking Head Video (9:16)', desc: 'Reels, Shorts & TikTok — auto zoom cuts, emojis & captions', href: '/talking-head-shorts', icon: Zap, emoji: '⚡' },
   { label: 'Faceless Shorts', desc: 'Auto B-roll, voiceovers & captions', href: '/faceless-shorts', icon: Film, emoji: '🎬' },
   { label: 'Split Screen Explainer', desc: 'Presenter webcam paired with screencasts & demos', href: '/split-screen-explainer', icon: Columns, emoji: '📱' },
   { label: 'Whiteboard Animation', desc: 'Stickman & sketch doodle explainers', href: '/whiteboard-video', icon: PenTool, emoji: '✏️' },
@@ -43,7 +43,7 @@ const SHORT_STUDIOS = [
 
 const WIDESCREEN_STUDIOS = [
   { label: 'AI Video Generator', desc: 'Turn voiceovers & scripts into 1080p videos', href: '/ai-video-generator', icon: Film, emoji: '✨' },
-  { label: 'AI Video Polisher', desc: 'Auto zoom cuts & b-roll for YouTube talking heads', href: '/ai-video-polisher', icon: Sparkles, emoji: '🌟' },
+  { label: 'Talking Head Video (16:9)', desc: 'Long YouTube videos — auto zoom cuts, b-roll & subtitles', href: '/talking-head-video', icon: Sparkles, emoji: '🌟' },
   { label: 'Screen Recording AI', desc: 'Multi-clip AI trim & semantic smart zoom for tutorials', href: '/dashboard/screen-recording', icon: MonitorPlay, emoji: '🖥️' },
   { label: 'Faceless Long Video', desc: 'AI documentary & cinematic stories', href: '/faceless-video', icon: MonitorPlay, emoji: '🎥' },
   { label: 'Book Summary Video', desc: 'Turn book narration into cinematic lesson cards', href: '/book-summary', icon: BookOpen, emoji: '📚' },
@@ -65,7 +65,7 @@ const RESOURCE_ITEMS = PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [mobileStudiosOpen, setMobileStudiosOpen] = useState(false);
+  const [mobileStudioTab, setMobileStudioTab] = useState<'9:16' | '16:9'>('9:16');
   const [activeMenu, setActiveMenu] = useState<'products' | 'resources' | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -119,7 +119,6 @@ export default function Navbar() {
 
   const closeMobileMenu = () => {
     setIsOpen(false);
-    setMobileStudiosOpen(false);
   };
 
   return (
@@ -458,17 +457,19 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* MOBILE FLYOUT DRAWER — CLEAN FULL-HEIGHT ACCORDION LAYOUT */}
+      {/* MOBILE FLYOUT DRAWER — MODERN STUDIO BENTO LAYOUT */}
       {isOpen && (
-        <div className="fixed inset-0 z-[120] flex flex-col bg-white text-slate-900 lg:hidden animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[120] flex flex-col bg-zinc-950/98 backdrop-blur-2xl text-white lg:hidden animate-in fade-in duration-200">
+          {/* Subtle Ambient Top Glow */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(234,88,12,0.22),transparent_70%)]" />
 
           {/* Top Brand & Close Bar */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-            <BrandLogo size="md" showBadge={false} variant="light" />
+          <div className="relative flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
+            <BrandLogo size="md" showBadge={false} variant="dark" />
             <button
               type="button"
               onClick={closeMobileMenu}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 transition cursor-pointer"
               aria-label="Close menu"
             >
               <X size={18} />
@@ -476,196 +477,182 @@ export default function Navbar() {
           </div>
 
           {/* Scrollable Navigation Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2">
+          <div className="relative flex-1 overflow-y-auto px-5 py-4 space-y-5">
 
-            {/* 1. Video Studios Accordion */}
-            <div className="border-b border-slate-100 pb-2">
-              <button
-                type="button"
-                onClick={() => setMobileStudiosOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between py-3 text-base font-bold text-slate-900 hover:text-orange-600 transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <span>Video Studios</span>
-                  <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-700">
-                    10 Modes
-                  </span>
+            {/* 1. Segmented Studio Hub (9:16 vs 16:9) */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                  AI Video Studios
                 </span>
-                <ChevronDown
-                  size={18}
-                  className={`text-slate-400 transition-transform duration-200 ${mobileStudiosOpen ? 'rotate-180 text-orange-600' : ''
-                    }`}
-                />
-              </button>
-
-              {mobileStudiosOpen && (
-                <div className="space-y-4 pt-1 pb-3 animate-in fade-in slide-in-from-top-2 duration-150">
-                  {/* 9:16 Shorts */}
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600 px-2 block mb-1.5">
-                      📱 9:16 Shorts &amp; Reels
-                    </span>
-                    <div className="space-y-1">
-                      {SHORT_STUDIOS.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={closeMobileMenu}
-                          className="flex items-center gap-3 p-2 rounded-xl hover:bg-orange-50/70 transition"
-                        >
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-base shrink-0">
-                            {item.emoji}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 truncate">{item.label}</p>
-                            <p className="text-[11px] text-slate-500 truncate">{item.desc}</p>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 16:9 Cinema & Long-Form */}
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-orange-700 px-2 block mb-1.5">
-                      🖥️ 16:9 Cinema &amp; Long-Form
-                    </span>
-                    <div className="space-y-1">
-                      {WIDESCREEN_STUDIOS.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={closeMobileMenu}
-                          className="flex items-center gap-3 p-2 rounded-xl hover:bg-orange-50/70 transition"
-                        >
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-base shrink-0">
-                            {item.emoji}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 truncate">{item.label}</p>
-                            <p className="text-[11px] text-slate-500 truncate">{item.desc}</p>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  <Link
-                    href="/video-types"
-                    onClick={closeMobileMenu}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-orange-50/80 text-xs font-bold text-orange-700 hover:bg-orange-100 transition"
-                  >
-                    <span>Browse All 10 Video Types &amp; Specs</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* 2. Primary Navigation Links */}
-            <nav className="flex flex-col divide-y divide-slate-100">
-              <Link
-                href="/features"
-                onClick={closeMobileMenu}
-                className={`flex items-center justify-between py-3.5 text-base font-bold transition-colors ${isActive('/features') ? 'text-orange-600' : 'text-slate-900 hover:text-orange-600'
-                  }`}
-              >
-                <span>Features</span>
-                <ChevronRight size={17} className="text-slate-300" />
-              </Link>
-
-              {!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS && (
                 <Link
-                  href="/pricing"
+                  href="/video-types"
                   onClick={closeMobileMenu}
-                  className={`flex items-center justify-between py-3.5 text-base font-bold transition-colors ${isActive('/pricing') ? 'text-orange-600' : 'text-slate-900 hover:text-orange-600'
-                    }`}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-400 hover:text-orange-300 transition"
                 >
-                  <span>Pricing</span>
-                  <ChevronRight size={17} className="text-slate-300" />
+                  <span>All Specs</span>
+                  <ArrowRight size={12} />
                 </Link>
-              )}
+              </div>
 
-              <Link
-                href="/blog"
-                onClick={closeMobileMenu}
-                className={`flex items-center justify-between py-3.5 text-base font-bold transition-colors ${isActive('/blog') ? 'text-orange-600' : 'text-slate-900 hover:text-orange-600'
-                  }`}
-              >
-                <span>Blog</span>
-                <ChevronRight size={17} className="text-slate-300" />
-              </Link>
-
-              <Link
-                href="/video-types"
-                onClick={closeMobileMenu}
-                className={`flex items-center justify-between py-3.5 text-base font-bold transition-colors ${isActive('/video-types') ? 'text-orange-600' : 'text-slate-900 hover:text-orange-600'
-                  }`}
-              >
-                <span>Video Types &amp; Specs</span>
-                <ChevronRight size={17} className="text-slate-300" />
-              </Link>
-
-              <Link
-                href="/about"
-                onClick={closeMobileMenu}
-                className={`flex items-center justify-between py-3.5 text-base font-bold transition-colors ${isActive('/about') ? 'text-orange-600' : 'text-slate-900 hover:text-orange-600'
-                  }`}
-              >
-                <span>About Us</span>
-                <ChevronRight size={17} className="text-slate-300" />
-              </Link>
-
-              <Link
-                href="/contact"
-                onClick={closeMobileMenu}
-                className={`flex items-center justify-between py-3.5 text-base font-bold transition-colors ${isActive('/contact') ? 'text-orange-600' : 'text-slate-900 hover:text-orange-600'
-                  }`}
-              >
-                <span>Contact Us</span>
-                <ChevronRight size={17} className="text-slate-300" />
-              </Link>
-            </nav>
-          </div>
-
-          {/* Bottom Sticky Action Bar */}
-          <div className="p-6 border-t border-slate-100 bg-white shrink-0 space-y-2.5">
-            {user ? (
-              <div className="flex flex-col gap-2">
-                <Link
-                  href="/dashboard"
-                  onClick={closeMobileMenu}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-500/25 active:scale-98 transition-all"
-                >
-                  <Sparkles size={16} className="text-white" />
-                  <span>Open Dashboard</span>
-                  <ArrowRight size={16} />
-                </Link>
+              {/* Aspect Ratio Segmented Control */}
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1">
                 <button
                   type="button"
-                  onClick={() => { closeMobileMenu(); void logout(); }}
-                  className="w-full text-center text-xs font-semibold text-slate-500 py-1.5 hover:text-rose-600 transition cursor-pointer"
+                  onClick={() => setMobileStudioTab('9:16')}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
+                    mobileStudioTab === '9:16'
+                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-500/25'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
                 >
-                  Log Out
+                  <Smartphone size={13} />
+                  <span>9:16 Shorts</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileStudioTab('16:9')}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
+                    mobileStudioTab === '16:9'
+                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-500/25'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <MonitorPlay size={13} />
+                  <span>16:9 Long-Form</span>
                 </button>
               </div>
-            ) : (
-              <div className="flex flex-col gap-2">
+
+              {/* 2-Column Studio Bento Cards */}
+              <div className="grid grid-cols-2 gap-2">
+                {(mobileStudioTab === '9:16' ? SHORT_STUDIOS : WIDESCREEN_STUDIOS).map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeMobileMenu}
+                      className={`group flex flex-col gap-2 rounded-2xl border p-3 transition-all active:scale-[0.98] ${
+                        active
+                          ? 'border-orange-500/50 bg-orange-500/15'
+                          : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
+                            mobileStudioTab === '9:16'
+                              ? 'border-orange-500/25 bg-orange-500/15 text-orange-400'
+                              : 'border-amber-500/25 bg-amber-500/15 text-amber-400'
+                          }`}
+                        >
+                          <Icon size={15} />
+                        </span>
+                        <ChevronRight
+                          size={14}
+                          className="text-zinc-600 group-hover:text-zinc-300 transition-colors"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">{item.label}</p>
+                        <p className="mt-0.5 text-[10px] leading-snug text-zinc-400 line-clamp-1">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Quick Navigation Grid */}
+            <div className="space-y-2.5">
+              <span className="block px-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                Explore
+              </span>
+              <nav className="grid grid-cols-2 gap-2">
+                {[
+                  { label: 'Features', href: '/features', icon: Sparkles },
+                  ...(!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS
+                    ? [{ label: 'Pricing', href: '/pricing', icon: CreditCard }]
+                    : []),
+                  { label: 'Blog', href: '/blog', icon: FileText },
+                  { label: 'Video Types', href: '/video-types', icon: BookOpen },
+                  { label: 'About Us', href: '/about', icon: LayoutDashboard },
+                  { label: 'Contact', href: '/contact', icon: Mic },
+                ].map((navItem) => {
+                  const NavIcon = navItem.icon;
+                  const active = isActive(navItem.href);
+                  return (
+                    <Link
+                      key={navItem.href}
+                      href={navItem.href}
+                      onClick={closeMobileMenu}
+                      className={`flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-xs font-bold transition-all active:scale-[0.98] ${
+                        active
+                          ? 'border-orange-500/50 bg-orange-500/15 text-orange-300'
+                          : 'border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07] hover:text-white'
+                      }`}
+                    >
+                      <NavIcon size={14} className={active ? 'text-orange-400' : 'text-zinc-400'} />
+                      <span className="truncate">{navItem.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+
+          {/* Bottom Sticky Glass Action Dock */}
+          <div className="relative px-5 py-4 border-t border-white/10 bg-zinc-950/90 backdrop-blur-xl shrink-0">
+            {user ? (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30">
+                      <User size={13} />
+                    </span>
+                    <span className="truncate text-xs font-medium text-zinc-300">
+                      {user.email}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { closeMobileMenu(); void logout(); }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-rose-400 transition cursor-pointer shrink-0"
+                  >
+                    <LogOut size={12} />
+                    <span>Log Out</span>
+                  </button>
+                </div>
                 <Link
                   href="/dashboard"
                   onClick={closeMobileMenu}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-500/25 active:scale-98 transition-all"
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all"
                 >
                   <Sparkles size={16} className="text-white" />
-                  <span>Get Started</span>
+                  <span>Open Studio Dashboard</span>
                   <ArrowRight size={16} />
                 </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-5 gap-2.5">
                 <Link
                   href="/login"
                   onClick={closeMobileMenu}
-                  className="w-full text-center rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shadow-2xs"
+                  className="col-span-2 flex items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05] py-3.5 text-xs font-bold text-zinc-200 hover:bg-white/10 hover:text-white active:scale-[0.98] transition"
                 >
                   Log In
+                </Link>
+                <Link
+                  href="/dashboard"
+                  onClick={closeMobileMenu}
+                  className="col-span-3 flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-xs font-bold text-white shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all"
+                >
+                  <Sparkles size={14} className="text-white" />
+                  <span>Get Started</span>
+                  <ArrowRight size={14} />
                 </Link>
               </div>
             )}

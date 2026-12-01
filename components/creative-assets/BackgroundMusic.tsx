@@ -11,11 +11,43 @@ import {
   UploadCloud,
   VolumeX,
 } from "lucide-react";
-import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
+export interface LibraryBgmTrack {
+  id: string;
+  label: string;
+  category: string;
+  path: string;
+  desc: string;
+}
+
+// Master AWS S3 Media Library Background Music Tracks
+export const AWS_BGM_TRACKS: LibraryBgmTrack[] = [
+  { id: 'parasail', label: 'Calm Lofi (Recommended)', category: 'Lo-Fi', path: 'assets/reusable/music/parasail-silent-partner.mp3', desc: 'Warm, relaxing lo-fi guitar' },
+  { id: '19th-floor', label: 'Deep Focus & Ambient', category: 'Piano', path: 'assets/reusable/music/19th-floor-bobby-richards.mp3', desc: 'Inspiring subtle piano tone' },
+  { id: 'dutty-vibe', label: 'Optimistic Beat', category: 'Upbeat', path: 'assets/reusable/music/dutty-vibe-tracks.mp3', desc: 'Gentle, positive guitar rhythm' },
+  { id: 'book-rental', label: 'Energetic Storyteller', category: 'Narrative', path: 'assets/reusable/music/book-the-rental-wit-it-rage.mp3', desc: 'Dynamic narrative flow' },
+  { id: 'crimson-fly', label: 'Cinematic Drama', category: 'Cinematic', path: 'assets/reusable/music/crimson-fly-huma-huma.mp3', desc: 'Emotional documentary drive' },
+  { id: 'crock-pot', label: 'Funky Chill Groove', category: 'Chill', path: 'assets/reusable/music/crock-pot-diamond-ortiz.mp3', desc: 'Playful lofi pulse' },
+  { id: 'illusions', label: 'Modern Swagger Beat', category: 'Beats', path: 'assets/reusable/music/illusions-anno-domini-beats.mp3', desc: 'Modern high-production beat' },
+  { id: 'not-for-nothing', label: 'Lounge Instrumental', category: 'Lounge', path: 'assets/reusable/music/not-for-nothing-otis-mcdonald.mp3', desc: 'Smooth brass & relaxed tempo' },
+  { id: 'something-going', label: 'Philosophical Mystery', category: 'Deep', path: 'assets/reusable/music/something-is-going-on-godmode.mp3', desc: 'Pensive intrigue & discovery' },
+  { id: 'bar-scene', label: 'Warm Guitar', category: 'Guitar', path: 'assets/reusable/music/that-one-bar-scene-rkvc.mp3', desc: 'Gentle, relaxing guitar storytelling' },
+  { id: 'true-messiah', label: 'Victorious Inspiration', category: 'Epic', path: 'assets/reusable/music/true-messiah-dj-freedem.mp3', desc: 'Triumphant motivational melody' },
+  { id: 'vishnu', label: 'Zen Reflection', category: 'Zen', path: 'assets/reusable/music/vishnu-patrick-patrikios.mp3', desc: 'Serene ambient meditation' },
+  { id: 'what-it-is', label: 'Smooth Motown', category: 'Motown', path: 'assets/reusable/music/what-it-is-silent-partner.mp3', desc: 'Catchy positive baseline' },
+  { id: 'none', label: 'No Background Music', category: 'Mute', path: 'none', desc: 'Pure spoken narration voiceover only' },
+];
+
+export const ITNAVIDEO_LIBRARY_BGM = AWS_BGM_TRACKS;
+
+// Cloud AWS S3 Media Library Resolver for BGM audio playback (safely accepts string path OR track object)
+export const getBgmTrackAudioUrl = (input?: string | LibraryBgmTrack | { path?: string } | null): string => {
+  if (!input) return '';
+  const resolvedPath = typeof input === 'object' && input !== null ? (input as any).path : input;
+  if (!resolvedPath || typeof resolvedPath !== 'string' || resolvedPath === 'none') return '';
+  if (resolvedPath.startsWith('http://') || resolvedPath.startsWith('https://') || resolvedPath.startsWith('blob:') || resolvedPath.startsWith('data:')) return resolvedPath;
+  const cleanPath = resolvedPath.replace(/^\/+/, '');
+  return `https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/${cleanPath}`;
+};
 
 export interface BackgroundMusicProps {
   enabled: boolean;

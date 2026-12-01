@@ -2,7 +2,12 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { VideoBackgroundColorPicker } from "@/components/creative-assets/VideoBackgroundColorPicker";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
+import {
+  BackgroundMusic,
+  AWS_BGM_TRACKS,
+  getBgmTrackAudioUrl,
+  type LibraryBgmTrack,
+} from "@/components/creative-assets/BackgroundMusic";
 import { AudioDucking } from "@/components/creative-assets/AudioDucking";
 import { SoundEffects } from "@/components/creative-assets/SoundEffects";
 import {
@@ -11,6 +16,7 @@ import {
 } from "@/components/creative-assets/VideoCaptionStylePicker";
 import { VideoFontPicker } from "@/components/creative-assets/VideoFontPicker";
 import { VideoScenes } from "@/components/creative-assets/videoscenes";
+import { VideoNarrationInput } from "@/components/creative-assets/VideoNarrationInput";
 import type { CanvasTexture } from "@/remotion/creative-assets/backgrounds/backgroundColors";
 import {
   Sparkles,
@@ -62,17 +68,13 @@ import { StudioStepper, StudioStepperRow } from "@/components/dashboard/shared/S
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@remotion/player";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
-import { splitCaptionChunksToShortPills } from "@/remotion/components/library/UniversalCaptionLayer";
+import { splitCaptionChunksToShortPills } from "@/remotion/creative-assets/captions/videocaptions";
 import {
   ThreeDClapperboardIcon,
 } from "@/components/ui/ThreeDimensionalIcons";
 import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-  type LibraryBgmTrack,
 } from "@/components/dashboard/ImageToVideoStudio";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 import {
@@ -95,51 +97,15 @@ export const FACELESS_STEPS = [
   { step: 9, title: "Edit & Download", desc: "Preview & Export" },
 ] as const;
 
-// ── Font Selection (Single Font Family + Weight Hierarchy via Google Fonts) ──
-export interface StudioFontOption {
-  id: string;
-  name: string;
-  sample: string;
-  bodySample: string;
-  category: string;
-  desc: string;
-  recommended?: boolean;
-}
+import {
+  POPULAR_STUDIO_FONTS,
+  POPULAR_ACCENT_FONTS,
+  type StudioFontOption,
+} from "@/remotion/creative-assets/fonts/fontCatalog";
 
-export const POPULAR_STUDIO_FONTS: StudioFontOption[] = [
-  { id: "Montserrat", name: "Montserrat", sample: "YOUTUBE IMPACT", bodySample: "Bold geometric headings paired with crisp supporting copy.", category: "Geometric Sans", desc: "YouTube, Creators & SaaS", recommended: true },
-  { id: "Inter", name: "Inter", sample: "Clarity & Focus", bodySample: "Clean UI legibility across titles, cards, and subtitles.", category: "Clean UI Sans", desc: "Tech, Explainers & Neutral", recommended: true },
-  { id: "Plus Jakarta Sans", name: "Plus Jakarta Sans", sample: "Modern Thinking", bodySample: "Every breakthrough starts with a quiet insight.", category: "Modern Sans", desc: "Business & Global Content", recommended: true },
-  { id: "Poppins", name: "Poppins", sample: "Smart Strategy", bodySample: "Rounded contemporary rhythm that feels inviting.", category: "Rounded Sans", desc: "Education & Lifestyle", recommended: true },
-  { id: "DM Sans", name: "DM Sans", sample: "CRISP & MINIMAL", bodySample: "Friendly geometric letters engineered for widescreen.", category: "Geometric", desc: "Minimal & Crisp", recommended: true },
-  { id: "Lora", name: "Lora", sample: "Mastery & Vision", bodySample: "Refined editorial storytelling from hook to takeaway.", category: "Editorial Serif", desc: "Documentary, Essays & Vox", recommended: true },
-  { id: "Space Grotesk", name: "Space Grotesk", sample: "Future of AI", bodySample: "Sharp technical personality for AI and coding videos.", category: "Tech Display", desc: "AI, Coding & Startups" },
-  { id: "Outfit", name: "Outfit", sample: "Clean Growth", bodySample: "Sleek modern proportions built for SaaS explainers.", category: "Geometric", desc: "Sleek SaaS & Startups" },
-  { id: "Playfair Display", name: "Playfair Display", sample: "Timeless Luxury", bodySample: "High-contrast authority for finance and mindset.", category: "Luxury Serif", desc: "Finance, Mindset & Luxury" },
-  { id: "Merriweather", name: "Merriweather", sample: "Deep Research", bodySample: "Thoughtful, pleasant reading pace for book summaries.", category: "Classic Serif", desc: "History, Books & Research" },
-  { id: "Nunito", name: "Nunito", sample: "Warm & Natural", bodySample: "Balanced human warmth that makes narration effortless.", category: "Warm Sans", desc: "Friendly & Courses" },
-  { id: "Raleway", name: "Raleway", sample: "MINIMAL DESIGN", bodySample: "Elegant light-to-black weight range for lifestyle.", category: "Elegant Sans", desc: "Minimalist & Lifestyle" },
-  { id: "Work Sans", name: "Work Sans", sample: "Editorial Focus", bodySample: "Optimized for crisp on-screen headings and paragraphs.", category: "Editorial Sans", desc: "Modern Article Look" },
-  { id: "Manrope", name: "Manrope", sample: "Fintech Clarity", bodySample: "Precision geometry built for data and dashboards.", category: "Precision", desc: "Fintech & Data Clarity" },
-  { id: "Bricolage Grotesque", name: "Bricolage Grotesque", sample: "Creator Studio", bodySample: "Expressive modern storytelling with bold character.", category: "Expressive", desc: "Trendy Storytelling" },
-  { id: "Rubik", name: "Rubik", sample: "Learn Faster", bodySample: "Soft, approachable geometry for tech and education.", category: "Soft Bold", desc: "Tech & Education" },
-  { id: "Source Sans 3", name: "Source Sans 3", sample: "Long-Form Flow", bodySample: "Effortless long-form readability without fatigue.", category: "Doc Sans", desc: "Long-Form Explanations" },
-  { id: "Lato", name: "Lato", sample: "Business Ready", bodySample: "Balanced warmth and professionalism in every line.", category: "Balanced", desc: "Business & Explainers" },
-  { id: "Roboto", name: "Roboto", sample: "Universal Clarity", bodySample: "Trusted clarity across mobile and widescreen.", category: "Standard Sans", desc: "Classic YouTube Clarity" },
-  { id: "Open Sans", name: "Open Sans", sample: "Clear Lessons", bodySample: "Comfortable reading pace for educational videos.", category: "Humanist", desc: "Educational Copy" },
-];
-
+export { POPULAR_STUDIO_FONTS, POPULAR_ACCENT_FONTS, type StudioFontOption };
 export const POPULAR_HEADING_FONTS = POPULAR_STUDIO_FONTS;
 export const POPULAR_BODY_FONTS = POPULAR_STUDIO_FONTS;
-
-export const POPULAR_ACCENT_FONTS: StudioFontOption[] = [
-  { id: "Caveat", name: "Caveat", sample: "Key insight right here!", bodySample: "", category: "Handwritten", desc: "Natural Marker Callouts", recommended: true },
-  { id: "Patrick Hand", name: "Patrick Hand", sample: "Remember this step", bodySample: "", category: "Clean Script", desc: "Neat Whiteboard Notes", recommended: true },
-  { id: "Kalam", name: "Kalam", sample: "Why this matters ->", bodySample: "", category: "Pen Note", desc: "Bold Expressive Ink", recommended: true },
-  { id: "Shadows Into Light", name: "Shadows Into Light", sample: "Quick takeaway!", bodySample: "", category: "Marker", desc: "Friendly Margin Notes" },
-  { id: "Architects Daughter", name: "Architects Daughter", sample: "Step 1: Start small", bodySample: "", category: "Sketch", desc: "Crisp Diagram Labels" },
-  { id: "Indie Flower", name: "Indie Flower", sample: "Big difference here", bodySample: "", category: "Casual Ink", desc: "Warm Creator Annotations" },
-];
 
 // ── 1-Click Creator-Inspired Style Bundles (Font + Background + Subtitle only) ──
 // Each bundle applies ONLY: fontFamily, backgroundTheme, subtitleStyle (if captions are on).
@@ -2146,587 +2112,83 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              STEP 1: UPLOAD (Voiceover Audio)
+              STEP 1: UPLOAD (Shared VideoNarrationInput)
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 1 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              {/* Optional Video Title Input */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5 shrink-0">
-                  <label htmlFor="faceless-video-title" className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                    <Edit3 size={13} className="text-orange-500" />
-                    <span>Video Title</span>
-                    <span className="text-[10px] font-bold lowercase text-slate-400 font-sans">(optional)</span>
-                  </label>
-                  <p className="text-[11px] text-slate-500">
-                    Used to name your video and guide scene visuals
-                  </p>
-                </div>
-                <input
-                  id="faceless-video-title"
-                  type="text"
-                  value={topicTitle}
-                  onChange={(e) => onTopicTitleChange?.(e.target.value)}
-                  placeholder="e.g., How to Build Better Habits"
-                  maxLength={120}
-                  className="w-full sm:max-w-md px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none transition"
-                />
-              </div>
-
-              {!hasNarrationSource ? (
-                <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-10 shadow-sm relative overflow-hidden group space-y-5">
-                  {/* Source Mode Toggle: Audio Upload vs YouTube Link */}
-                  <div className="flex items-center justify-center relative z-10">
-                    <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200 shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={() => setInputSourceTab("upload")}
-                        className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
-                          inputSourceTab === "upload"
-                            ? "bg-white text-orange-600 shadow-xs"
-                            : "text-slate-600 hover:text-slate-900"
-                        }`}
-                      >
-                        <Upload size={13} />
-                        <span>Upload Audio / Video</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setInputSourceTab("youtube")}
-                        className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
-                          inputSourceTab === "youtube"
-                            ? "bg-white text-orange-600 shadow-xs"
-                            : "text-slate-600 hover:text-slate-900"
-                        }`}
-                      >
-                        <LinkIcon size={13} />
-                        <span>Paste Video Link</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {inputSourceTab === "youtube" ? (
-                    <div className="py-8 sm:py-12 px-4 sm:px-8 border-2 border-dashed border-slate-300 rounded-3xl bg-slate-50/70 flex flex-col items-center justify-center gap-5 relative z-10">
-                      <div className="text-center space-y-1.5 max-w-lg">
-                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                          Paste Any Video Link — Build a Fresh 16:9 Video
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                          Supports YouTube, Instagram Reels, Facebook videos, TikTok, and Twitter/X. We extract only the audio, trim to 5 minutes, and build fresh 16:9 visuals.
-                        </p>
-                        {/* Platform badges */}
-                        <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
-                          {[
-                            { label: "YouTube", color: "bg-red-100 text-red-700" },
-                            { label: "Instagram", color: "bg-pink-100 text-pink-700" },
-                            { label: "Facebook", color: "bg-blue-100 text-blue-700" },
-                            { label: "TikTok", color: "bg-slate-900 text-white" },
-                            { label: "Twitter/X", color: "bg-slate-100 text-slate-700" },
-                          ].map((p) => (
-                            <span key={p.label} className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${p.color}`}>
-                              {p.label}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="w-full max-w-xl flex flex-col sm:flex-row gap-2.5">
-                        <input
-                          type="url"
-                          value={youtubeLinkInput}
-                          onChange={(e) => setYoutubeLinkInput(e.target.value)}
-                          placeholder="https://youtube.com/watch?v=... or instagram.com/reel/..."
-                          className="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none shadow-2xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleYoutubeExtractAndPlan}
-                          disabled={!youtubeLinkInput.trim() || isImportingYoutube || isPlanning}
-                          className="px-5 py-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white text-xs sm:text-sm font-black shadow-md shadow-orange-500/25 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer flex items-center justify-center gap-2 shrink-0"
-                        >
-                          {isImportingYoutube || isPlanning ? (
-                            <>
-                              <RefreshCw size={14} className="animate-spin" />
-                              <span>Extracting...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Sparkles size={14} />
-                              <span>Extract ({ytStartTime || "0:00"}–{ytEndTime || "5:00"})</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-3 pt-1">
-                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
-                          <span className="text-[11px] font-bold text-slate-500">Start</span>
-                          <input
-                            type="text"
-                            value={ytStartTime}
-                            onChange={(e) => setYtStartTime(e.target.value)}
-                            placeholder="0:00"
-                            className="w-14 text-center text-xs font-bold text-slate-900 focus:outline-none"
-                          />
-                        </div>
-                        <span className="text-xs font-bold text-slate-400">to</span>
-                        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
-                          <span className="text-[11px] font-bold text-slate-500">End</span>
-                          <input
-                            type="text"
-                            value={ytEndTime}
-                            onChange={(e) => setYtEndTime(e.target.value)}
-                            placeholder="5:00"
-                            className="w-14 text-center text-xs font-bold text-slate-900 focus:outline-none"
-                          />
-                        </div>
-                        <span className="text-[11px] font-medium text-slate-500">
-                          Max 5:00 per video (e.g. 5:00 to 9:00 for Part 2)
-                        </span>
-                      </div>
-
-                      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 shadow-2xs">
-                        <span>Default 0:00–5:00 • Only your chosen range is extracted</span>
-                      </div>
-                      <p className="text-[10px] text-slate-400 text-center max-w-sm leading-relaxed">
-                        Itnavideo extracts audio for creative transformation only. Responsibility for content rights, copyright, and publishing rests entirely with you.
-                      </p>
-                    </div>
-                  ) : (
-                  <>
-                  <div className="absolute -top-24 -right-24 w-48 h-48 bg-gradient-to-br from-orange-500/10 via-amber-500/10 to-transparent rounded-full blur-2xl pointer-events-none" />
-                  <button
-                    type="button"
-                    onClick={() => audioInputRef.current?.click()}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setIsDraggingNarration(true);
-                    }}
-                    onDragLeave={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setIsDraggingNarration(false);
-                    }}
-                    onDrop={handleNarrationDrop}
-                    className={`w-full py-12 sm:py-20 md:py-24 border-2 border-dashed rounded-3xl transition-all duration-300 flex flex-col items-center justify-center gap-4 sm:gap-5 cursor-pointer group relative z-10 ${
-                      isDraggingNarration
-                        ? "border-orange-500 bg-orange-50/40 scale-[1.01] shadow-md"
-                        : "border-slate-300 hover:border-orange-500 bg-slate-50/70 hover:bg-orange-50/20"
-                    }`}
-                  >
-                    {/* High-Clarity Professional Audio Upload Icon */}
-                    <div className="relative">
-                      {/* Ambient Breathing Soundwave Glow */}
-                      <div className="absolute -inset-3 bg-gradient-to-tr from-orange-500/20 via-amber-500/25 to-orange-500/20 rounded-3xl blur-xl opacity-75 group-hover:opacity-100 group-hover:scale-110 transition duration-500" />
-
-                      {/* Main Audio Upload Plate */}
-                      <div className="relative h-18 w-18 sm:h-24 sm:w-24 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 p-0.5 shadow-xl shadow-orange-500/25 group-hover:scale-105 group-hover:shadow-orange-500/40 transition-all duration-300">
-                        <div className="w-full h-full rounded-[14px] sm:rounded-[22px] bg-gradient-to-b from-white/15 to-transparent flex items-center justify-center relative overflow-hidden">
-                          {/* Subtle pulsating equalizer bars in the background */}
-                          <div className="absolute inset-0 flex items-center justify-center gap-1 sm:gap-1.5 opacity-25 pointer-events-none">
-                            <span className="w-1 h-5 sm:h-7 bg-white rounded-full animate-pulse" style={{ animationDelay: "0ms" }} />
-                            <span className="w-1 h-8 sm:h-11 bg-white rounded-full animate-pulse" style={{ animationDelay: "150ms" }} />
-                            <span className="w-1 h-12 sm:h-16 bg-white rounded-full animate-pulse" style={{ animationDelay: "300ms" }} />
-                            <span className="w-1 h-9 sm:h-12 bg-white rounded-full animate-pulse" style={{ animationDelay: "450ms" }} />
-                            <span className="w-1 h-6 sm:h-8 bg-white rounded-full animate-pulse" style={{ animationDelay: "600ms" }} />
-                          </div>
-
-                          {/* Center Universal Microphone Glyph */}
-                          <div className="relative z-10 text-white flex items-center justify-center">
-                            <Mic size={34} className="sm:hidden drop-shadow-md" strokeWidth={2.4} />
-                            <Mic size={44} className="hidden sm:block drop-shadow-md" strokeWidth={2.4} />
-                          </div>
-
-                          {/* Bottom-Right Floating Upload Badge */}
-                          <div className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-white text-orange-600 shadow-md flex items-center justify-center border border-orange-100 group-hover:scale-110 group-hover:-translate-y-0.5 transition-transform duration-300">
-                            <Upload size={12} className="sm:hidden" strokeWidth={2.6} />
-                            <Upload size={14} className="hidden sm:block" strokeWidth={2.6} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-center px-4 space-y-1 sm:space-y-2">
-                      <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight group-hover:text-orange-600 transition-colors flex items-center justify-center gap-2">
-                        <span>Upload Audio / Voiceover</span>
-                        <ArrowRight size={18} className="hidden sm:inline-block text-orange-500 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                        Drag &amp; drop audio file here or tap to browse (files over 5:00 auto-trim to first 5:00)
-                      </p>
-                    </div>
-                    <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-600 shadow-2xs">
-                      <span>MP3, WAV, M4A, or MP4 • Any length accepted</span>
-                    </div>
-                  </button>
-                  </>
-                  )}
-                </div>
-              ) : (
-                <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-11 w-11 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/25 shrink-0">
-                          <CheckCircle2 size={20} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-black text-slate-900 truncate">
-                            {selectedFile?.name || youtubeMediaLabel}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
-                            <span className="font-mono font-bold text-slate-700">
-                              {formatSec(audioDurationSec)}
-                            </span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-emerald-600 font-extrabold flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              Ready for 16:9 Cinema
-                            </span>
-                            {wasAudioTrimmed && originalAudioDurationSec > 300 && (
-                              <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-bold text-[11px]">
-                                Original {formatSec(originalAudioDurationSec)} → First 5:00 used
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (selectedFile) {
-                              audioInputRef.current?.click();
-                            } else {
-                              setYoutubeMediaLabel("");
-                              setWasAudioTrimmed(false);
-                              setOriginalAudioDurationSec(0);
-                              setInputSourceTab("youtube");
-                            }
-                          }}
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer flex items-center gap-1.5"
-                        >
-                          <RefreshCw size={12} />
-                          <span>Replace</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectFile(null);
-                            setYoutubeMediaLabel("");
-                            setImportedMediaKey("");
-                            setYoutubeLinkInput("");
-                            setWasAudioTrimmed(false);
-                            setOriginalAudioDurationSec(0);
-                            setAudioPreviewUrl("");
-                            setAudioDurationSec(0);
-                            setTranscriptText("");
-                            setSceneBlueprint([]);
-                          }}
-                          className="p-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Waveform Visualizer Bar with Quick Take-Check Controls */}
-                    <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                      <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-slate-500 font-mono">
-                        <div className="flex items-center gap-1.5 sm:gap-2 font-bold text-slate-800">
-                          <button
-                            type="button"
-                            onClick={togglePlayAudio}
-                            title={isPlayingAudio ? "Pause audio" : "Play audio"}
-                            className="h-8 w-8 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white flex items-center justify-center transition cursor-pointer shadow-xs shadow-orange-500/30"
-                          >
-                            {isPlayingAudio ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSkipAudio(-5)}
-                            title="Rewind 5 seconds"
-                            className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
-                          >
-                            -5s
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSkipAudio(5)}
-                            title="Forward 5 seconds"
-                            className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
-                          >
-                            +5s
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleTogglePlaybackRate}
-                            title="Toggle playback speed"
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
-                              audioPlaybackRate === 1.5
-                                ? "border-orange-300 bg-orange-50 text-orange-700"
-                                : "border-slate-200 hover:bg-slate-100 text-slate-600"
-                            }`}
-                          >
-                            {audioPlaybackRate}x
-                          </button>
-                          <button
-                            type="button"
-                            onClick={toggleMuteAudio}
-                            title={isAudioMuted ? "Unmute" : "Mute"}
-                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                          >
-                            {isAudioMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                          </button>
-                          {isPlayingAudio && (
-                            <div className="flex items-end gap-0.5 h-3 px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-600">
-                              <span className="w-0.5 bg-orange-500 rounded-full animate-pulse h-2.5" />
-                              <span className="w-0.5 bg-orange-500 rounded-full animate-bounce h-3" />
-                              <span className="w-0.5 bg-orange-500 rounded-full animate-pulse h-2" />
-                            </div>
-                          )}
-                          <span className="ml-1">{formatSec(audioCurrentTime)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="hidden sm:inline font-sans text-[11px] font-semibold text-slate-400">
-                            Tap waveform to scrub
-                          </span>
-                          <span>{formatSec(audioDurationSec)}</span>
-                        </div>
-                      </div>
-
-                      {/* Natural High-Density Studio Waveform Scrubber */}
-                      {(() => {
-                        const currentProgress = audioDurationSec > 0 ? Math.min(1, Math.max(0, audioCurrentTime / audioDurationSec)) : 0;
-                        const totalBars = 140;
-                        const svgWidth = totalBars * 4;
-                        const svgHeight = 56;
-                        const midY = svgHeight / 2;
-                        const bars = Array.from({ length: totalBars }, (_, i) => {
-                          // Natural speech envelope: phrase bursts + syllable variation + micro-pauses
-                          const phrase = Math.max(0.15, Math.sin(i * 0.14) * 0.5 + 0.55);
-                          const syllable = Math.abs(Math.sin(i * 0.63 + 0.7) * Math.cos(i * 0.29));
-                          const microPause = (i % 27 >= 23 && i % 27 <= 25) ? 0.18 : 1;
-                          const amp = Math.min(0.95, Math.max(0.12, (0.22 + syllable * 0.78) * phrase * microPause));
-                          return Math.round(amp * (svgHeight - 8));
-                        });
-                        return (
-                          <div
-                            onClick={(e) => {
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                              handleWaveformSeek(ratio);
-                            }}
-                            className="relative h-14 w-full px-2 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center cursor-pointer overflow-hidden select-none group"
-                          >
-                            <svg
-                              viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                              preserveAspectRatio="none"
-                              className="w-full h-11 overflow-visible"
-                            >
-                              <defs>
-                                <linearGradient id="step1WavePlayed" x1="0" y1="0" x2="0" y2="1">
-                                  <stop offset="0%" stopColor="#F59E0B" />
-                                  <stop offset="50%" stopColor="#EA580C" />
-                                  <stop offset="100%" stopColor="#F59E0B" />
-                                </linearGradient>
-                                <clipPath id="step1PlayedClip">
-                                  <rect x="0" y="0" width={currentProgress * svgWidth} height={svgHeight} />
-                                </clipPath>
-                              </defs>
-
-                              {/* Unplayed Waveform */}
-                              <g fill="#CBD5E1" className="group-hover:fill-slate-400 transition-colors">
-                                {bars.map((h, i) => (
-                                  <rect
-                                    key={i}
-                                    x={i * 4}
-                                    y={midY - h / 2}
-                                    width="2.4"
-                                    height={h}
-                                    rx="1.2"
-                                  />
-                                ))}
-                              </g>
-
-                              {/* Played Waveform */}
-                              <g fill="url(#step1WavePlayed)" clipPath="url(#step1PlayedClip)">
-                                {bars.map((h, i) => (
-                                  <rect
-                                    key={i}
-                                    x={i * 4}
-                                    y={midY - h / 2}
-                                    width="2.4"
-                                    height={h}
-                                    rx="1.2"
-                                  />
-                                ))}
-                              </g>
-
-                              {/* Crisp Playhead Line */}
-                              <line
-                                x1={currentProgress * svgWidth}
-                                y1="2"
-                                x2={currentProgress * svgWidth}
-                                y2={svgHeight - 2}
-                                stroke="#EA580C"
-                                strokeWidth="2.5"
-                                strokeLinecap="round"
-                              />
-                            </svg>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Planning or Error Banner */}
-              {isPlanning && (
-                <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 flex items-center gap-3 text-sm font-bold text-slate-800 shadow-xs animate-pulse">
-                  <Sparkles size={18} className="animate-spin text-orange-500" />
-                  <span>{planningMessage || "Transcribing speech and structuring 16:9 visual scene beats..."}</span>
-                </div>
-              )}
-
-              {planningError && (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 flex flex-wrap items-center justify-between gap-3 text-red-800 text-sm font-bold shadow-xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <AlertCircle size={18} className="text-red-500 shrink-0" />
-                    <div className="min-w-0">
-                      <div>{planningError}</div>
-                      <div className="text-[11px] font-medium text-red-600 mt-0.5">
-                        No credits were used. You can safely retry.
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    {selectedFile && onTranscribeAndPlan && (
-                      <button
-                        type="button"
-                        onClick={() => triggerTranscription(selectedFile)}
-                        disabled={isPlanning}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition cursor-pointer shadow-xs disabled:opacity-50"
-                      >
-                        <RefreshCw size={12} />
-                        <span>Retry</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={onClearPlanningError}
-                      className="text-xs text-red-600 hover:text-red-800 underline font-semibold cursor-pointer"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Collapsible Editable Transcript Preview (Post-Upload) */}
-              {transcriptText && (
-                <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-all">
-                  <button
-                    type="button"
-                    onClick={() => setShowTranscriptEditor(!showTranscriptEditor)}
-                    className="w-full px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition text-left cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-9 w-9 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-orange-600 shrink-0">
-                        <FileText size={17} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm font-black text-slate-900">
-                            Review &amp; Fix Transcript
-                          </h3>
-                          <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
-                            {transcriptText.trim().split(/\s+/).filter(Boolean).length} words
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 truncate mt-0.5">
-                          {showTranscriptEditor
-                            ? "Fix brand names, numbers, or spelling before captions & scenes render"
-                            : transcriptText}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 shrink-0">
-                      <span className="hidden sm:inline">
-                        {showTranscriptEditor ? "Collapse" : "Edit"}
-                      </span>
-                      {showTranscriptEditor ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </div>
-                  </button>
-
-                  {showTranscriptEditor && (
-                    <div className="px-5 sm:px-7 pb-6 pt-1 space-y-3 border-t border-slate-100">
-                      <textarea
-                        value={editableTranscript}
-                        onChange={(e) => {
-                          setEditableTranscript(e.target.value);
-                          if (transcriptReplanError) setTranscriptReplanError(null);
-                        }}
-                        rows={5}
-                        placeholder="Edit your spoken transcript here..."
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono font-medium text-slate-800 focus:bg-white focus:border-orange-500 focus:outline-none transition leading-relaxed"
-                      />
-                      {sceneBlueprint.length > 0 && editableTranscript.trim() !== transcriptText.trim() && (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
-                          <span className="text-[11px] font-semibold text-amber-800">
-                            Transcript changed — re-plan scenes so headlines, cards, and captions match your edits.
-                          </span>
-                        </div>
-                      )}
-                      {transcriptReplanError && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-[11px] font-semibold text-red-700">
-                          {transcriptReplanError}
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <span className="text-[11px] text-slate-500">
-                          Edits here update your captions and scene narration before rendering.
-                        </span>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={handleSaveEditedTranscript}
-                            disabled={isReplanningFromTranscript}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
-                          >
-                            {transcriptSavedFeedback && !isReplanningFromTranscript ? (
-                              <>
-                                <CheckCheck size={13} className="text-emerald-600" />
-                                <span>Saved!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Save size={13} />
-                                <span>Save Text Only</span>
-                              </>
-                            )}
-                          </button>
-                          {sceneBlueprint.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={handleApplyAndReplanTranscript}
-                              disabled={isReplanningFromTranscript || !editableTranscript.trim()}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer shadow-xs disabled:opacity-50"
-                            >
-                              <Sparkles size={13} className={isReplanningFromTranscript ? "animate-spin" : ""} />
-                              <span>{isReplanningFromTranscript ? "Re-planning Scenes..." : "Apply & Re-plan Scenes"}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <VideoNarrationInput
+              topicTitle={topicTitle}
+              onTopicTitleChange={onTopicTitleChange}
+              selectedFile={selectedFile}
+              hasNarrationSource={hasNarrationSource}
+              youtubeMediaLabel={youtubeMediaLabel}
+              audioDurationSec={audioDurationSec}
+              wasAudioTrimmed={wasAudioTrimmed}
+              originalAudioDurationSec={originalAudioDurationSec}
+              maxDurationLabel="5:00"
+              aspectRatio="16:9"
+              onTriggerFileBrowse={() => audioInputRef.current?.click()}
+              onDropFile={handleNarrationDrop}
+              youtubeLinkInput={youtubeLinkInput}
+              onYoutubeLinkInputChange={setYoutubeLinkInput}
+              ytStartTime={ytStartTime}
+              onYtStartTimeChange={setYtStartTime}
+              ytEndTime={ytEndTime}
+              onYtEndTimeChange={setYtEndTime}
+              isImportingYoutube={isImportingYoutube}
+              onImportYoutube={handleYoutubeExtractAndPlan}
+              onReplaceSource={() => {
+                if (selectedFile) {
+                  audioInputRef.current?.click();
+                } else {
+                  setYoutubeMediaLabel("");
+                  setWasAudioTrimmed(false);
+                  setOriginalAudioDurationSec(0);
+                }
+              }}
+              onClearSource={() => {
+                onSelectFile(null);
+                setYoutubeMediaLabel("");
+                setImportedMediaKey("");
+                setYoutubeLinkInput("");
+                setWasAudioTrimmed(false);
+                setOriginalAudioDurationSec(0);
+                setAudioPreviewUrl("");
+                setAudioDurationSec(0);
+                setTranscriptText("");
+                setSceneBlueprint([]);
+              }}
+              isPlayingAudio={isPlayingAudio}
+              audioCurrentTime={audioCurrentTime}
+              audioPlaybackRate={audioPlaybackRate}
+              isAudioMuted={isAudioMuted}
+              onTogglePlayAudio={togglePlayAudio}
+              onSkipAudio={handleSkipAudio}
+              onTogglePlaybackRate={handleTogglePlaybackRate}
+              onToggleMuteAudio={toggleMuteAudio}
+              onWaveformSeek={handleWaveformSeek}
+              isPlanning={isPlanning}
+              planningMessage={planningMessage}
+              planningError={planningError}
+              onRetryPlanning={
+                selectedFile && onTranscribeAndPlan
+                  ? () => triggerTranscription(selectedFile)
+                  : undefined
+              }
+              onClearPlanningError={onClearPlanningError}
+              transcriptText={transcriptText}
+              editableTranscript={editableTranscript}
+              onEditableTranscriptChange={(text) => {
+                setEditableTranscript(text);
+                if (transcriptReplanError) setTranscriptReplanError(null);
+              }}
+              hasSceneBlueprint={sceneBlueprint.length > 0}
+              isReplanningFromTranscript={isReplanningFromTranscript}
+              transcriptSavedFeedback={transcriptSavedFeedback}
+              transcriptReplanError={transcriptReplanError}
+              onSaveEditedTranscript={handleSaveEditedTranscript}
+              onApplyAndReplanTranscript={handleApplyAndReplanTranscript}
+              formatSec={formatSec}
+            />
           )}
 
 

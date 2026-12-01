@@ -105,7 +105,7 @@ export default function AiShortsPolisherPageClient() {
   // Auth redirect
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/ai-shorts-polisher");
+      router.push("/login?returnUrl=/dashboard/talking-head-shorts");
     }
   }, [user, authLoading, router]);
 
@@ -159,7 +159,7 @@ export default function AiShortsPolisherPageClient() {
 
   const handleStartRender = async () => {
     if (!user) {
-      router.push("/login?returnUrl=/dashboard/ai-shorts-polisher");
+      router.push("/login?returnUrl=/dashboard/talking-head-shorts");
       return;
     }
     if (primaryMediaList.length === 0) {
@@ -183,12 +183,12 @@ export default function AiShortsPolisherPageClient() {
 
       // 1. Parallel Upload of primary clips & overlay layers
       const primaryUploadPromises = primaryMediaList.map(async (item) => {
-        const key = await uploadFileViaPresign(item.file, "aiShortsPolisher", user.id);
+        const key = await uploadFileViaPresign(item.file, "talkingHeadShorts", user.id);
         return { id: item.id, url: key, type: item.type };
       });
 
       const layerUploadPromises = overlayLayerList.map(async (layer) => {
-        const key = await uploadFileViaPresign(layer.file, "aiShortsPolisher", user.id);
+        const key = await uploadFileViaPresign(layer.file, "talkingHeadShorts", user.id);
         return {
           id: layer.id,
           url: key,
@@ -202,7 +202,7 @@ export default function AiShortsPolisherPageClient() {
       });
 
       const customBgmPromise = customBgmFile
-        ? uploadFileViaPresign(customBgmFile, "aiShortsPolisher", user.id)
+        ? uploadFileViaPresign(customBgmFile, "talkingHeadShorts", user.id)
         : Promise.resolve(undefined);
 
       const [uploadedMediaItems, uploadedLayerItems, customBgmKey] = await Promise.all([
@@ -232,7 +232,7 @@ export default function AiShortsPolisherPageClient() {
           fileName: firstMedia.name,
           contentType: firstMedia.file.type || "video/mp4",
           mediaType: firstMedia.type,
-          mode: "aiShortsPolisher",
+          mode: "talkingHeadShorts",
           removeAiWatermark: Boolean(removeAiWatermark),
           topicTitle: plannedTitle,
           userId: user.id,
@@ -261,7 +261,7 @@ export default function AiShortsPolisherPageClient() {
 
       const jobPayload = await jobResponse.json().catch(() => ({}));
       if (!jobResponse.ok || !jobPayload.ok || !jobPayload.renderId) {
-        throw new Error(jobPayload.error || "Failed to start AI Shorts Polisher render job.");
+        throw new Error(jobPayload.error || "Failed to start Talking Head Video (9:16) render job.");
       }
 
       const renderId = jobPayload.renderId;
@@ -293,7 +293,7 @@ export default function AiShortsPolisherPageClient() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}&userId=${encodeURIComponent(user.id)}&mode=aiShortsPolisher&title=${encodeURIComponent(plannedTitle)}`
+            `/api/reels/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadShorts&title=${encodeURIComponent(plannedTitle)}`
           );
           const statusPayload = await statusRes.json().catch(() => ({}));
 
@@ -349,7 +349,7 @@ export default function AiShortsPolisherPageClient() {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center text-slate-500 gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
-        <p className="text-sm font-semibold text-slate-800">Loading AI Shorts Polisher Studio...</p>
+        <p className="text-sm font-semibold text-slate-800">Loading Talking Head Video (9:16) Studio...</p>
       </div>
     );
   }
@@ -358,12 +358,12 @@ export default function AiShortsPolisherPageClient() {
     <div className="h-dvh bg-white text-slate-900 flex flex-col selection:bg-orange-500/20 selection:text-orange-600 overflow-hidden font-sans">
       {/* Standardized Unified Studio Navigation Header */}
       <StudioHeader
-        studioName="AI Video Polisher"
+        studioName="Talking Head Video (9:16)"
         aspectRatioLabel="9:16 Shorts"
         badgeLabel="Auto Editor"
         alternateFormat={{
           label: "Switch to 16:9 Cinema",
-          href: "/dashboard/ai-video-polisher",
+          href: "/dashboard/talking-head-video",
         }}
         userRemainingCredits={billingEntitlement?.usage?.remaining}
         isWorking={jobStatus.state !== "idle"}
@@ -371,20 +371,20 @@ export default function AiShortsPolisherPageClient() {
 
       {/* Main Studio Viewport */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("aiShortsPolisher", billingEntitlement) ? (
-          <FeaturePaywall featureName="AI Shorts Polisher" description="Auto-edit your smartphone clips into viral 9:16 Shorts. Upgrade to access AI Shorts Polisher." />
+        {billingEntitlement && isFeatureLockedForUser("talkingHeadShorts", billingEntitlement) ? (
+          <FeaturePaywall featureName="Talking Head Video (9:16)" description="Auto-edit your smartphone clips into viral 9:16 Reels, Shorts & TikToks. Upgrade to access Talking Head Video." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
             <InteractiveRenderEngine
-              mode="aiShortsPolisher"
+              mode="talkingHeadShorts"
               status={{
                 state: jobStatus.state as any,
                 message: jobStatus.message || "Polishing 9:16 Shorts with punch-in cuts and viral captions...",
                 progress: jobStatus.progress,
                 outputFile: jobStatus.outputFile,
-                title: jobStatus.title || videoTitle || "AI Shorts Polisher",
+                title: jobStatus.title || videoTitle || "Talking Head Video (9:16)",
               }}
-              title={jobStatus.title || videoTitle || "AI Shorts Polisher"}
+              title={jobStatus.title || videoTitle || "Talking Head Video (9:16)"}
               fileName={primaryMediaList[0]?.name}
               onRetry={handleStartRender}
               onReset={handleReset}

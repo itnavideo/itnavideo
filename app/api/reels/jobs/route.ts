@@ -24,7 +24,6 @@ import { getOptimalFramesPerLambda } from '@/lib/media/optimizeUpload';
 import { detectScenes } from '@/services/ai/sceneDetector';
 import { planWhiteboardVideo, buildWhiteboardSegments } from '@/services/ai/whiteboardPlanner';
 import { selectBestClips } from '@/services/ai/clipSelector';
-import { planLongVideoProBlueprint } from '@/services/ai/longVideoProPlanner';
 import { resolveBlueprintAssets } from '@/services/ai/assetResolver';
 import { toAbsoluteS3AssetUrl, ITNAVIDEO_STOCK_ASSETS } from '@/constants/itnavideoStockAssets';
 import { cleanFaceCamSilenceAndFillers } from '@/services/ai/faceCamSilenceCleaner';
@@ -67,7 +66,7 @@ type LambdaRenderRequest = Parameters<typeof renderMediaOnLambda>[0];
 type ReelMode =
   // BO4 Fix: 'audioClean' removed from ReelMode — Audio Cleaner uses separate API routes
   // (/api/audio-clean/analyze and /api/audio-clean), never /api/reels/jobs.
-  | 'compare' | 'autoCaption' | 'whiteboardVideo' | 'longVideoClips' | 'facelessVideo' | 'facelessShorts' | 'aiVideoGenerator' | 'imageToVideoAi' | 'youtubeSubtitleGenerator' | 'bookSummary' | 'longVideoPromo' | 'splitScreenExplainer' | 'aiVideoPolisher' | 'aiShortsPolisher' | 'screenRecording';
+  | 'compare' | 'autoCaption' | 'whiteboardVideo' | 'longVideoClips' | 'facelessVideo' | 'facelessShorts' | 'aiVideoGenerator' | 'imageToVideoAi' | 'youtubeSubtitleGenerator' | 'bookSummary' | 'longVideoPromo' | 'splitScreenExplainer' | 'talkingHeadVideo' | 'talkingHeadShorts' | 'aiVideoPolisher' | 'aiShortsPolisher' | 'screenRecording';
 
 const MODE_TO_TEMPLATE: Partial<Record<ReelMode, ReelTemplateName>> = {
   compare: 'comparisonImages',
@@ -82,6 +81,8 @@ const MODE_TO_TEMPLATE: Partial<Record<ReelMode, ReelTemplateName>> = {
   bookSummary: 'BOOK_SUMMARY',
   longVideoPromo: 'LONG_VIDEO_PROMO',
   splitScreenExplainer: 'SPLIT_SCREEN_EXPLAINER',
+  talkingHeadVideo: 'AI_VIDEO_POLISHER',
+  talkingHeadShorts: 'AI_SHORTS_POLISHER',
   aiVideoPolisher: 'AI_VIDEO_POLISHER',
   aiShortsPolisher: 'AI_SHORTS_POLISHER',
   screenRecording: 'SCREEN_RECORDING',
@@ -2808,12 +2809,12 @@ export async function POST(request: Request) {
             headingFont,
             subheadingFont,
             typographyFont: bodyFont,
-            accentFont: readString(body.accentFont) || 'Caveat',
+            accentFont: readString(body.accentFont) || 'Lora',
             backgroundTheme,
             canvasTexture: readString(body.canvasTexture) || 'solid',
-            customBgUrl: '',
+            customBgUrl: readString(body.customBgUrl) || '',
             subtitleStyle,
-            captionThemeId: subtitleStyle || 'glow-viral',
+            captionThemeId: subtitleStyle || 'classic-clean',
             captionAnimationStyle,
             captionPosition,
             autoDucking: body.autoDucking !== false,
@@ -2901,10 +2902,10 @@ export async function POST(request: Request) {
       compositionId: composition,
       // Compare and Typography preserve the uploaded voiceover without generated background music.
 
-      ...(mode === 'aiShortsPolisher' || (templateName as string) === 'AI_SHORTS_POLISHER'
+      ...(mode === 'talkingHeadShorts' || mode === 'aiShortsPolisher' || (templateName as string) === 'AI_SHORTS_POLISHER'
         ? (() => {
           const shortsDur = Math.min(90, requestedDurationSeconds || renderWindow.durationSeconds || 60);
-          const shortsTitle = readString(body.topicTitle) || topicTitle || 'AI Shorts Polisher';
+          const shortsTitle = readString(body.topicTitle) || topicTitle || 'Talking Head Video (9:16)';
           const promoBgmTrackId = readString(body.bgmTrackId);
           const shortsBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
             ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))
@@ -2961,10 +2962,10 @@ export async function POST(request: Request) {
           };
         })()
         : {}),
-      ...(mode === 'aiVideoPolisher' || (templateName as string) === 'AI_VIDEO_POLISHER'
+      ...(mode === 'talkingHeadVideo' || mode === 'aiVideoPolisher' || (templateName as string) === 'AI_VIDEO_POLISHER'
         ? (() => {
           const polisherDur = Math.min(300, requestedDurationSeconds || renderWindow.durationSeconds || 60);
-          const polisherTitle = readString(body.topicTitle) || topicTitle || 'AI YouTube Video Polisher';
+          const polisherTitle = readString(body.topicTitle) || topicTitle || 'Talking Head Video (16:9)';
           const promoBgmTrackId = readString(body.bgmTrackId);
           const polisherBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
             ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))

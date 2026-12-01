@@ -81,9 +81,11 @@ const DEFAULT_BGM_MAP: Record<string, string> = {
   // Polishers
   AI_SHORTS_POLISHER: `${S3_BASE}/assets/reusable/music/crimson-fly-huma-huma.mp3`,
   'AI-SHORTS-POLISHER': `${S3_BASE}/assets/reusable/music/crimson-fly-huma-huma.mp3`,
+  talkingHeadShorts: `${S3_BASE}/assets/reusable/music/crimson-fly-huma-huma.mp3`,
   aiShortsPolisher: `${S3_BASE}/assets/reusable/music/crimson-fly-huma-huma.mp3`,
   AI_VIDEO_POLISHER: `${S3_BASE}/assets/reusable/music/parasail-silent-partner.mp3`,
   'AI-VIDEO-POLISHER': `${S3_BASE}/assets/reusable/music/parasail-silent-partner.mp3`,
+  talkingHeadVideo: `${S3_BASE}/assets/reusable/music/parasail-silent-partner.mp3`,
   aiVideoPolisher: `${S3_BASE}/assets/reusable/music/parasail-silent-partner.mp3`,
 
   // Split Screen
@@ -173,7 +175,7 @@ export function inspectAndAutoFixComposition(
   }
 
   // ── CHECK 6: AI Shorts Polisher Multi-Layer Checks ───────────────────────
-  if (videoType === 'AI_SHORTS_POLISHER' || videoType === 'aiShortsPolisher') {
+  if (videoType === 'AI_SHORTS_POLISHER' || videoType === 'talkingHeadShorts' || videoType === 'aiShortsPolisher') {
     if (props.smartPunchIns === undefined) {
       props.smartPunchIns = true;
       fixes.push('Layer V2 (Punch-Ins): Activated smart zoom punch-ins for viewer retention');
@@ -269,6 +271,7 @@ export function inspectAndAutoFixComposition(
       'youtubeSubtitles',
       'AUTO-CAPTION-GENERATOR-LANDSCAPE',
       'AI_VIDEO_POLISHER',
+      'talkingHeadVideo',
       'aiVideoPolisher',
       'AI-VIDEO-POLISHER',
     ].includes(videoType);

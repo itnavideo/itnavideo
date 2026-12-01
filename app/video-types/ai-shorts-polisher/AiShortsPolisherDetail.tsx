@@ -37,8 +37,8 @@ export default function AiShortsPolisherDetail() {
 
   const faqData = [
     {
-      q: 'What is the AI Shorts Polisher, and how does it make vertical videos go viral?',
-      a: 'The AI Shorts Polisher turns raw, single-take vertical camera recordings into high-converting Instagram Reels, YouTube Shorts, and TikToks. The algorithm algorithmically increases viewer retention through instant animated karaoke subtitles, rapid camera punch-in zooms, kinetic emojis, retention sound effects (whooshes, dings, pops), and automatic silence trimming.',
+      q: 'What is Talking Head Video (9:16), and how does it make vertical videos go viral?',
+      a: 'Talking Head Video (9:16) turns raw, single-take vertical camera recordings into high-converting Instagram Reels, YouTube Shorts, and TikToks. The algorithm algorithmically increases viewer retention through instant animated karaoke subtitles, rapid camera punch-in zooms, kinetic emojis, retention sound effects (whooshes, dings, pops), and automatic silence trimming.',
     },
     {
       q: 'Can I upload videos longer than 90 seconds?',
@@ -49,7 +49,7 @@ export default function AiShortsPolisherDetail() {
       a: 'Groq Whisper cloud transcription timestamps every spoken syllable to the millisecond. Our Remotion rendering engine dynamically applies active-word color highlights (such as Sunset Yellow, Emerald Mint, or Neon Orange) at the exact split-second the word is spoken, creating the popular MrBeast and Alex Hormozi caption style.',
     },
     {
-      q: 'What is the credit cost for an AI Shorts Polisher video?',
+      q: 'What is the credit cost for a Talking Head Video (9:16)?',
       a: 'Every 9:16 vertical short video (up to 90 seconds, 1080×1920 at 30 FPS Full HD MP4) costs strictly 1 Credit. There are no watermark fees or forced monthly lock-in subscriptions.',
     },
     {
@@ -86,7 +86,7 @@ export default function AiShortsPolisherDetail() {
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/dashboard/ai-shorts-polisher"
+              href="/dashboard/talking-head-shorts"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#FF5722] via-[#FF7043] to-[#FFA000] px-8 py-4 text-base font-black text-white shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:brightness-110 active:scale-95 transition-all duration-200"
             >
               <Zap size={18} className="fill-white stroke-white" />
@@ -136,7 +136,7 @@ export default function AiShortsPolisherDetail() {
                 On TikTok and Instagram Reels, you have less than 1.5 seconds to hook a viewer before they swipe down. If your video starts with a breath pause, has no visual movement, or lacks animated text, viewer drop-off is immediate.
               </p>
               <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-                The <strong>AI Shorts Polisher</strong> transforms ordinary smartphone selfie clips into studio-produced viral short-form assets. It automatically trims your initial inhale, zooms the camera right into your face on your hook statement, pops up high-contrast animated subtitles, and layers punchy audio sound effects.
+                <strong>Talking Head Video (9:16)</strong> transforms ordinary smartphone selfie clips into studio-produced viral short-form assets. It automatically trims your initial inhale, zooms the camera right into your face on your hook statement, pops up high-contrast animated subtitles, and layers punchy audio sound effects.
               </p>
               <div className="mt-8 space-y-3">
                 <div className="flex items-start gap-3">
@@ -169,7 +169,7 @@ export default function AiShortsPolisherDetail() {
             <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
               <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                 <BarChart3 className="text-[#FF5722]" size={20} />
-                Raw Mobile Recording vs. Itnavideo Shorts Polisher
+                Raw Mobile Recording vs. Talking Head Video (9:16)
               </h3>
               <div className="space-y-4 text-sm">
                 <div className="rounded-xl border border-red-100 bg-red-50/50 p-4">
@@ -188,7 +188,7 @@ export default function AiShortsPolisherDetail() {
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                   <div className="font-bold text-emerald-900 flex items-center gap-2 mb-1">
                     <Check size={16} className="text-emerald-600" />
-                    Itnavideo AI Shorts Polisher
+                    Itnavideo Talking Head Video (9:16)
                   </div>
                   <ul className="list-disc list-inside text-emerald-700 text-xs sm:text-sm space-y-1 mt-2">
                     <li>75%+ completion rate and repeatable algorithmic recommendation</li>
@@ -342,7 +342,7 @@ export default function AiShortsPolisherDetail() {
                 Daily TikTok & Reels Creators
               </h3>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Record 3 to 5 quick thoughts on your phone in the morning. Run them through the AI Shorts Polisher to add subtitles and zoom cuts in minutes, and maintain a consistent daily posting streak without burnout.
+                Record 3 to 5 quick thoughts on your phone in the morning. Run them through Talking Head Video (9:16) to add subtitles and zoom cuts in minutes, and maintain a consistent daily posting streak without burnout.
               </p>
             </div>
 
@@ -429,11 +429,11 @@ export default function AiShortsPolisherDetail() {
             Upload your vertical video and see animated subtitles, zoom cuts, and sound effects applied in 45 seconds.
           </p>
           <Link
-            href="/dashboard/ai-shorts-polisher"
+            href="/dashboard/talking-head-shorts"
             className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#FF5722] via-[#FF7043] to-[#FFA000] px-8 py-4 text-base font-black text-white shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:brightness-110 active:scale-95 transition-all duration-200"
           >
             <Zap size={18} className="fill-white stroke-white" />
-            <span>Open AI Shorts Polisher Studio</span>
+            <span>Open Talking Head Video (9:16) Studio</span>
             <ArrowRight size={18} />
           </Link>
         </div>
