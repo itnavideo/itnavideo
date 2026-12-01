@@ -1,10 +1,8 @@
 import { SubscriptionPricingCards } from "@/components/billing/SubscriptionPricingCards";
-import { pricingPlans, resolvePlanQuoteForCountry } from "@/lib/billing/plans";
+import { getRegionalPlanDisplayPrices } from "@/lib/billing/region";
 
-const defaultDisplayPrices = Object.fromEntries(
-  pricingPlans.map((plan) => [plan.id, resolvePlanQuoteForCountry(plan, "US").displayPrice])
-);
-
-export default function PricingSection() {
-  return <SubscriptionPricingCards displayPrices={defaultDisplayPrices} />;
+export default async function PricingSection() {
+  const { countryCode, displayPrices } = await getRegionalPlanDisplayPrices();
+  const initialCurrency = countryCode.toUpperCase() === "IN" ? "INR" : "USD";
+  return <SubscriptionPricingCards displayPrices={displayPrices} initialCurrency={initialCurrency} />;
 }

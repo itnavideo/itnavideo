@@ -85,7 +85,7 @@ import { MapFlyoverScene } from './scenes/MapFlyoverScene';
 import { KineticKitScene } from './scenes/KineticKitScene';
 import { FACELESS_DESIGN_TOKENS } from './facelessTokens';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { getFacelessFontAssetPath } from '../../../lib/fonts/facelessFontCatalog';
+import { loadGoogleFontStylesheet } from '../../creative-assets/fonts/fontCatalog';
 import { DynamicLibraryHost } from '../../components/DynamicLibraryHost';
 import {
   GithubRemotionCaption,
@@ -288,37 +288,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       .filter(Boolean))];
 
     Promise.all(fontFamilies.map(async (family) => {
-      if (typeof document !== 'undefined') {
-        try {
-          const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;500;600;700;800;900&display=swap`;
-          const alreadyLinked = Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).some(
-            (el) => (el as HTMLLinkElement).href === href
-          );
-          if (!alreadyLinked) {
-            await new Promise<void>((resolve) => {
-              const fontLink = document.createElement('link');
-              fontLink.rel = 'stylesheet';
-              fontLink.href = href;
-              const done = () => resolve();
-              fontLink.onload = done;
-              fontLink.onerror = done;
-              setTimeout(done, 2500);
-              document.head.appendChild(fontLink);
-            });
-          }
-        } catch { }
-      }
-
-      const assetPath = getFacelessFontAssetPath(family);
-      if (assetPath && typeof FontFace !== 'undefined' && typeof document !== 'undefined') {
-        try {
-          const fontFace = new FontFace(family, 'url("' + staticFile(assetPath) + '")', {
-            style: 'normal',
-            weight: '400',
-          });
-          document.fonts.add(await fontFace.load());
-        } catch { }
-      }
+      try {
+        await loadGoogleFontStylesheet(family);
+      } catch { }
 
       if (typeof document !== 'undefined' && document.fonts?.ready) {
         try {

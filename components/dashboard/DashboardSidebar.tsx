@@ -59,6 +59,7 @@ const CINEMA_169_ITEMS = [
   { id: "faceless-video", title: "Faceless Video (16:9)", href: "/dashboard/faceless-video" },
   { id: "youtube-subtitles", title: "Auto Caption (16:9 YouTube)", href: "/dashboard/youtube-subtitles" },
   { id: "ai-video-polisher", title: "AI Video Polisher (16:9)", href: "/dashboard/ai-video-polisher" },
+  { id: "screen-recording", title: "Screen Recording AI", href: "/dashboard/screen-recording", isNew: true },
   { id: "image-to-video", title: "Image to Video AI", href: "/dashboard/image-to-video" },
   { id: "book-summary", title: "Book Summary Video", href: "/dashboard/book-summary" },
 ];

@@ -20,12 +20,11 @@ import { SplitScreenExplainerComposition } from './templates/SPLIT_SCREEN_EXPLAI
 import { AiVideoPolisherComposition } from './templates/AI_VIDEO_POLISHER/template';
 import { AiShortsPolisherComposition } from './templates/AI_SHORTS_POLISHER/template';
 import { AiVideoGeneratorComposition } from './templates/AI_VIDEO_GENERATOR/template';
+import { ScreenRecordingComposition } from './templates/SCREEN_RECORDING/template';
 
 // RO2 Fix: Dev-only preview compositions wrapped in NODE_ENV check to exclude from
 // production Lambda bundle — reduces cold-start time and bundle size.
 const IS_DEV = process.env.NODE_ENV !== 'production';
-// LibraryPreview only needed in Remotion Studio
-const LibraryPreview = IS_DEV ? require('./motion-graphics/previews/LibraryPreview').LibraryPreview : null;
 
 // Self-contained default sample blueprint for Remotion Studio preview only
 const DEFAULT_PREVIEW_BLUEPRINT = IS_DEV ? [
@@ -66,6 +65,7 @@ const compositions = [
   AiVideoPolisherComposition,
   AiShortsPolisherComposition,
   AiVideoGeneratorComposition,
+  ScreenRecordingComposition,
 ];
 
 const RemotionRoot = () => (
@@ -87,16 +87,6 @@ const RemotionRoot = () => (
       height={1080}
     />
     {/* RO2 Fix: Dev-only compositions excluded from production Lambda bundle */}
-    {IS_DEV && LibraryPreview && (
-      <Composition
-        id="MOTION-GRAPHICS-LIBRARY"
-        component={LibraryPreview}
-        durationInFrames={300}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-    )}
     {IS_DEV && (
       <Composition
         id="LIBRARY-EXPLORER"

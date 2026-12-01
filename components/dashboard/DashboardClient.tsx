@@ -143,6 +143,19 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png",
   },
   {
+    id: "screen-recording",
+    title: "Screen Recording AI (16:9 & 9:16)",
+    slug: "/dashboard/screen-recording",
+    category: "long",
+    aspectRatio: "16:9 & 9:16",
+    icon: Sparkles,
+    iconBgClass: "bg-orange-500/15 border border-orange-500/30",
+    iconColorClass: "text-orange-600",
+    description: "Upload multiple desktop or mobile recordings — AI trims dead air, applies semantic smart zoom & renders.",
+    badge: "Multi-Clip AI",
+    imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png",
+  },
+  {
     id: "image-to-video",
     title: "Image to Video AI",
     slug: "/dashboard/image-to-video",
@@ -1034,7 +1047,7 @@ export default function DashboardClient() {
                             {/* Card Footer CTA */}
                             <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
                               <span className={`text-[10px] font-mono font-bold ${item.id === "youtube-subtitles" ? "text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20" : "text-zinc-400"}`}>
-                                {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : (item.id === "youtube-subtitles" ? "FREE • 5/Day" : "1 Credit / Min")}
+                                {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Min • 5 Free Total"}
                               </span>
                               <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
                                 <span>Create</span>
@@ -1157,7 +1170,7 @@ export default function DashboardClient() {
                             {/* Card Footer CTA */}
                             <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
                               <span className={`text-[10px] font-mono font-bold ${item.id === "auto-caption" ? "text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20" : "text-zinc-400"}`}>
-                                {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : (item.id === "auto-caption" ? "FREE • 5/Day" : (isClips ? "1 Credit / Clip" : "1 Credit / Video"))}
+                                {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : (isClips ? "1 Credit / Clip" : "1 Credit / Video • 5 Free Total")}
                               </span>
                               <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
                                 <span>Create</span>

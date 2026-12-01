@@ -2,8 +2,8 @@ import { createSupabaseServerClient, isSupabaseServerConfigured } from "@/lib/su
 import { getAppSettingFromServer, setAppSettingFromServer } from "@/services/supabase/siteStore";
 
 const FREE_SIGNUP_CREDIT_PREFIX = "free_signup_credit";
-const FREE_SIGNUP_CREDIT_AMOUNT = 0;        // Free trial discontinued - paid plans only
-const FREE_DAILY_VIDEO_LIMIT = 0;           // Free trial discontinued
+const FREE_SIGNUP_CREDIT_AMOUNT = 5;        // New users get 5 total free videos (any studio, 9:16 or 16:9)
+const FREE_DAILY_VIDEO_LIMIT = 5;
 const FREE_SIGNUP_CREDIT_ROLLOUT_AT = "2026-07-04T00:00:00.000Z";
 const FREE_SIGNUP_CREDIT_EXPIRES_AT = "2099-12-31T23:59:59.000Z";
 

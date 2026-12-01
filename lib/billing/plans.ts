@@ -24,28 +24,28 @@ export type PricingPlan = {
   quotes: Partial<Record<BillingCurrency, PricingQuote>> & { INR: PricingQuote };
 };
 
-export const PRICE_VERSION = "2026-10-15-v6";
+export const PRICE_VERSION = "2026-12-01-v7";
 
 export const pricingPlans: PricingPlan[] = [
   {
     id: "free",
-    name: "Free Trial",
-    credits: 1,
-    monthlyVideoLimit: 1,
-    validDays: 3,
+    name: "Free Plan",
+    credits: 5,
+    monthlyVideoLimit: 5,
+    validDays: 3650,
     billingCycle: "monthly",
-    description: "Try ItnaVideo free. No credit card required.",
+    description: "5 free videos total across any studio (9:16 or 16:9). Use in 1 day or across multiple days.",
     features: [
-      "1 free credit on signup",
-      "1 × 9:16 Short Video (up to 90s)",
-      "1080p Full HD export",
-      "All 15 video studios preview",
+      "5 total free videos (lifetime free quota)",
+      "Use across ANY studio — 9:16 Shorts or 16:9 Long",
+      "Use all 5 in one day or spread across days",
+      "1080p Full HD export (with Itnavideo watermark)",
       "No credit card required",
     ],
     button: "Get Started Free",
     href: "/signup",
     popular: false,
-    billingPeriodLabel: "Free trial",
+    billingPeriodLabel: "5 free videos total",
     razorpayPlanEnv: "",
     quotes: {
       USD: { currency: "USD", amount: 0, displayPrice: "$0", priceVersion: PRICE_VERSION },
@@ -74,12 +74,8 @@ export const pricingPlans: PricingPlan[] = [
     billingPeriodLabel: "30-day pack",
     razorpayPlanEnv: "RAZORPAY_PLAN_STARTER",
     quotes: {
-      USD: { currency: "USD", amount: 1999, displayPrice: "$19.99", priceVersion: PRICE_VERSION },
-      INR: { currency: "INR", amount: 99900, displayPrice: "₹999", priceVersion: PRICE_VERSION },
-      EUR: { currency: "EUR", amount: 1999, displayPrice: "€19.99", priceVersion: PRICE_VERSION },
-      GBP: { currency: "GBP", amount: 1600, displayPrice: "£16.99", priceVersion: PRICE_VERSION },
-      AED: { currency: "AED", amount: 7500, displayPrice: "75 AED", priceVersion: PRICE_VERSION },
-      THB: { currency: "THB", amount: 69000, displayPrice: "690 ฿", priceVersion: PRICE_VERSION },
+      USD: { currency: "USD", amount: 2000, displayPrice: "$20", priceVersion: PRICE_VERSION },
+      INR: { currency: "INR", amount: 200000, displayPrice: "₹2,000", priceVersion: PRICE_VERSION },
     },
   },
   {
@@ -104,12 +100,8 @@ export const pricingPlans: PricingPlan[] = [
     billingPeriodLabel: "30-day pack",
     razorpayPlanEnv: "RAZORPAY_PLAN_GROWTH",
     quotes: {
-      USD: { currency: "USD", amount: 3999, displayPrice: "$39.99", priceVersion: PRICE_VERSION },
-      INR: { currency: "INR", amount: 199900, displayPrice: "₹1,999", priceVersion: PRICE_VERSION },
-      EUR: { currency: "EUR", amount: 3999, displayPrice: "€39.99", priceVersion: PRICE_VERSION },
-      GBP: { currency: "GBP", amount: 3200, displayPrice: "£32.99", priceVersion: PRICE_VERSION },
-      AED: { currency: "AED", amount: 14900, displayPrice: "149 AED", priceVersion: PRICE_VERSION },
-      THB: { currency: "THB", amount: 139000, displayPrice: "1,390 ฿", priceVersion: PRICE_VERSION },
+      USD: { currency: "USD", amount: 4900, displayPrice: "$49", priceVersion: PRICE_VERSION },
+      INR: { currency: "INR", amount: 450000, displayPrice: "₹4,500", priceVersion: PRICE_VERSION },
     },
   },
   {
@@ -134,12 +126,8 @@ export const pricingPlans: PricingPlan[] = [
     billingPeriodLabel: "30-day pack",
     razorpayPlanEnv: "RAZORPAY_PLAN_PRO",
     quotes: {
-      USD: { currency: "USD", amount: 7999, displayPrice: "$79.99", priceVersion: PRICE_VERSION },
-      INR: { currency: "INR", amount: 399900, displayPrice: "₹3,999", priceVersion: PRICE_VERSION },
-      EUR: { currency: "EUR", amount: 7999, displayPrice: "€79.99", priceVersion: PRICE_VERSION },
-      GBP: { currency: "GBP", amount: 6500, displayPrice: "£64.99", priceVersion: PRICE_VERSION },
-      AED: { currency: "AED", amount: 29900, displayPrice: "299 AED", priceVersion: PRICE_VERSION },
-      THB: { currency: "THB", amount: 279000, displayPrice: "2,790 ฿", priceVersion: PRICE_VERSION },
+      USD: { currency: "USD", amount: 9900, displayPrice: "$99", priceVersion: PRICE_VERSION },
+      INR: { currency: "INR", amount: 900000, displayPrice: "₹9,000", priceVersion: PRICE_VERSION },
     },
   },
 ];
@@ -182,11 +170,6 @@ export function getRazorpayPlanId(plan: PricingPlan, currency: BillingCurrency =
 
 function countryCurrency(countryCode?: string | null): BillingCurrency {
   const country = (countryCode || "").toUpperCase();
-  if (country === "IN" || !countryCode) return "INR";
-  if (country === "US") return "USD";
-  if (["GB", "UK"].includes(country)) return "GBP";
-  if (country === "AE") return "AED";
-  if (country === "TH") return "THB";
-  if (["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"].includes(country)) return "EUR";
-  return "INR";
+  if (country === "IN") return "INR";
+  return "USD";
 }

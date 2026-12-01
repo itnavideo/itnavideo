@@ -1,4 +1,4 @@
-import { REMOTION_COMPONENT_REGISTRY, VideoComponentMeta } from '../../remotion/library/registry';
+import { REMOTION_COMPONENT_REGISTRY, VideoComponentMeta } from '../../remotion/creative-assets/16x9/library/registry';
 
 export interface ComponentMatchResult {
   componentId: string;

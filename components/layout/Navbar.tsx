@@ -44,6 +44,7 @@ const SHORT_STUDIOS = [
 const WIDESCREEN_STUDIOS = [
   { label: 'AI Video Generator', desc: 'Turn voiceovers & scripts into 1080p videos', href: '/ai-video-generator', icon: Film, emoji: '✨' },
   { label: 'AI Video Polisher', desc: 'Auto zoom cuts & b-roll for YouTube talking heads', href: '/ai-video-polisher', icon: Sparkles, emoji: '🌟' },
+  { label: 'Screen Recording AI', desc: 'Multi-clip AI trim & semantic smart zoom for tutorials', href: '/dashboard/screen-recording', icon: MonitorPlay, emoji: '🖥️' },
   { label: 'Faceless Long Video', desc: 'AI documentary & cinematic stories', href: '/faceless-video', icon: MonitorPlay, emoji: '🎥' },
   { label: 'Book Summary Video', desc: 'Turn book narration into cinematic lesson cards', href: '/book-summary', icon: BookOpen, emoji: '📚' },
   { label: 'Image to Video AI', desc: 'Animate photos into cinematic video beats', href: '/image-to-video-ai', icon: Film, emoji: '🎞️' },

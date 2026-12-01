@@ -14,11 +14,11 @@ export async function getRegionalPlanDisplayPrices() {
     countryCode,
     displayPrices,
     freePrice: displayPrices.free || "$0",
-    starterPrice: displayPrices.starter || "$29",
+    starterPrice: displayPrices.starter || "$20",
     growthPrice: displayPrices.growth || "$49",
-    proPrice: displayPrices.pro || "$149",
-    agencyPrice: displayPrices.pro || "$149",
-    businessPrice: displayPrices.pro || "$149",
-    enterprisePrice: displayPrices.pro || "$149",
+    proPrice: displayPrices.pro || "$99",
+    agencyPrice: displayPrices.pro || "$99",
+    businessPrice: displayPrices.pro || "$99",
+    enterprisePrice: displayPrices.pro || "$99",
   };
 }

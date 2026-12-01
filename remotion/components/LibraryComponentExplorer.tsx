@@ -1,7 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { DynamicLibraryHost } from './DynamicLibraryHost';
-import { REMOTION_COMPONENT_REGISTRY } from '../library/registry';
+import { REMOTION_COMPONENT_REGISTRY } from '../creative-assets/16x9/library/registry';
 
 export interface LibraryComponentExplorerProps {
   componentId?: string;

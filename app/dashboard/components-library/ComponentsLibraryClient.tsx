@@ -18,7 +18,7 @@ import {
   REMOTION_COMPONENT_REGISTRY,
   type VideoComponentMeta,
   type ComponentCategory,
-} from '@/remotion/library/registry';
+} from '@/remotion/creative-assets/16x9/library/registry';
 import { DynamicLibraryHost } from '@/remotion/components/DynamicLibraryHost';
 
 const CATEGORIES: Array<{ id: string; label: string; count?: number }> = [

@@ -627,6 +627,16 @@ flowchart TD
 - **Never Copy-Paste As-Is**: Reusable components in `remotion/library/` and `remotion/creative-assets/` must NEVER be rendered with static/hardcoded default text, step counts, labels, or placeholder chart values.
 - **Content-Driven Props (`adaptProps`)**: Every curated component registered in `remotion/creative-assets/16x9/registerCuratedLibrary.ts` uses `adaptCuratedComponentProps` (`remotion/creative-assets/16x9/curatedPropsAdapters.ts`) to dynamically bind `title`, `subtitle`, `steps` (exact item count: 3 if 3, 4 if 4, etc.), `chartData`, `comparison`/`pros`/`cons`, `numberStat`, and `theme`/`accentColor` from the actual video/scene content.
 
+### 21.4 Selective Handwriting & Hand-Drawn Annotation Policy
+- **Annotations Only**: Handwriting fonts and hand-drawn SVG arrows (`callout:handwritten-note` in `remotion/creative-assets/16x9/callouts/textCallouts.tsx`) must ONLY be used selectively for short notes (`<= 42` chars), key emphasis, or creator-style annotations — **never** for regular headings, subheadings, or subtitles/captions.
+
+### 21.5 Unified Video Design System Rules
+1. **Single Token Bridge**: Always bridge `VideoVisualTheme` (`services/design/visualDesignSystem.ts`) into CREATIVE ASSETS via `videoThemeToCreativeTokens()` (`remotion/creative-assets/engine/themeBridge.ts`) so every scene, heading, chart, and annotation shares one palette and font pair.
+2. **Broadcast Typography & Spacing Floors**: Enforce `VIDEO_DESIGN_FLOORS` (`44px+` headings, `28px+` card titles, `18px+` labels/body, `8px 12px` compact video card padding — zero PPT double-padding).
+3. **Role-Locked Fonts**: Display/Headings (`Plus Jakarta Sans` / `Montserrat` or `Lora` editorial), Body/Data (`Inter` / `DM Sans`), Handwriting (`Caveat` / `Kalam` annotations only).
+4. **Surface & Contrast Discipline**: Strictly Dark Cinema or Light Editorial (`>= 4.5:1` contrast); avoid heavy PPT card borders on transparent/editorial canvases.
+5. **Safe-Zone & Motion Budget**: Respect caption safe-zones (`128px` 16:9 / `360px` 9:16), max 1 hero per scene, `>= 30%` breathing room, and max 2 simultaneous animations.
+
 
 
 

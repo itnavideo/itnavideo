@@ -2,24 +2,18 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 
 // Direct suite imports for 100% deterministic, zero-circularity resolution
-import * as Charts from '../library/charts';
-import * as Diagrams from '../library/diagrams';
-import * as Timelines from '../library/timelines';
-import * as Comparisons from '../library/comparisons';
-import * as Radial from '../library/radial';
-import * as Business from '../library/business';
-import * as Network from '../library/network';
-import * as Statistics from '../library/statistics';
-import * as UiMockups from '../library/ui-mockups';
-import * as Primitives from '../library/primitives';
-import * as Graphics from '../library/graphics';
-import * as Infographics from '../library/infographics';
-import * as Scenes from '../library/scenes';
-import * as MotionTemplates from '../library/motion-templates';
-import * as Overlays from '../library/overlays';
-import * as Editorial from '../library/editorial';
-import * as Library from '../library';
-import { REMOTION_COMPONENT_REGISTRY } from '../library/registry';
+import * as Charts from '../creative-assets/16x9/library/charts';
+import * as Diagrams from '../creative-assets/16x9/library/diagrams';
+import * as Timelines from '../creative-assets/16x9/library/timelines';
+import * as Comparisons from '../creative-assets/16x9/library/comparisons';
+import * as Radial from '../creative-assets/16x9/library/radial';
+import * as Business from '../creative-assets/16x9/library/business';
+import * as Network from '../creative-assets/16x9/library/network';
+import * as Statistics from '../creative-assets/16x9/library/statistics';
+import * as UiMockups from '../creative-assets/16x9/library/ui-mockups';
+import * as Graphics from '../creative-assets/16x9/library/graphics';
+import * as Editorial from '../creative-assets/16x9/library/editorial';
+import { REMOTION_COMPONENT_REGISTRY } from '../creative-assets/16x9/library/registry';
 
 export interface DynamicLibraryHostProps {
   componentId: string;
@@ -44,14 +38,8 @@ const SUITE_MODULES: Record<string, any>[] = [
   Network,
   Statistics,
   UiMockups,
-  Primitives,
   Graphics,
-  Infographics,
-  Scenes,
-  MotionTemplates,
-  Overlays,
   Editorial,
-  Library,
 ];
 
 // In-memory cache for fast hot-lookup

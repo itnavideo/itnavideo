@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
 import { supabase } from "@/lib/supabase/client";
@@ -34,62 +34,80 @@ function getPlanPricing(planId: string, currency: 'USD' | 'INR', isAnnual: boole
   if (currency === 'USD') {
     if (planId === 'starter') {
       return {
-        displayPrice: isAnnual ? '$16.60' : '$19.99',
+        displayPrice: isAnnual ? '$16.67' : '$20',
         savingsLine: isAnnual ? 'Save $40/year vs monthly' : 'Save $40/year with annual billing',
-        annualBilled: '$199.90/year',
+        annualBilled: '$200/year',
       };
     }
     if (planId === 'growth') {
       return {
-        displayPrice: isAnnual ? '$33.30' : '$39.99',
-        savingsLine: isAnnual ? 'Save $80/year vs monthly' : 'Save $80/year with annual billing',
-        annualBilled: '$399.90/year',
+        displayPrice: isAnnual ? '$40.83' : '$49',
+        savingsLine: isAnnual ? 'Save $98/year vs monthly' : 'Save $98/year with annual billing',
+        annualBilled: '$490/year',
       };
     }
     if (planId === 'pro') {
       return {
-        displayPrice: isAnnual ? '$66.60' : '$79.99',
-        savingsLine: isAnnual ? 'Save $160/year vs monthly' : 'Save $160/year with annual billing',
-        annualBilled: '$799.90/year',
+        displayPrice: isAnnual ? '$82.50' : '$99',
+        savingsLine: isAnnual ? 'Save $198/year vs monthly' : 'Save $198/year with annual billing',
+        annualBilled: '$990/year',
       };
     }
   } else {
     if (planId === 'starter') {
       return {
-        displayPrice: isAnnual ? '₹832' : '₹999',
-        savingsLine: isAnnual ? 'Save ₹2,000/year vs monthly' : 'Save ₹2,000/year with annual billing',
-        annualBilled: '₹9,990/year',
+        displayPrice: isAnnual ? '₹1,667' : '₹2,000',
+        savingsLine: isAnnual ? 'Save ₹4,000/year vs monthly' : 'Save ₹4,000/year with annual billing',
+        annualBilled: '₹20,000/year',
       };
     }
     if (planId === 'growth') {
       return {
-        displayPrice: isAnnual ? '₹1,665' : '₹1,999',
-        savingsLine: isAnnual ? 'Save ₹4,000/year vs monthly' : 'Save ₹4,000/year with annual billing',
-        annualBilled: '₹19,990/year',
+        displayPrice: isAnnual ? '₹3,750' : '₹4,500',
+        savingsLine: isAnnual ? 'Save ₹9,000/year vs monthly' : 'Save ₹9,000/year with annual billing',
+        annualBilled: '₹45,000/year',
       };
     }
     if (planId === 'pro') {
       return {
-        displayPrice: isAnnual ? '₹3,332' : '₹3,999',
-        savingsLine: isAnnual ? 'Save ₹8,000/year vs monthly' : 'Save ₹8,000/year with annual billing',
-        annualBilled: '₹39,990/year',
+        displayPrice: isAnnual ? '₹7,500' : '₹9,000',
+        savingsLine: isAnnual ? 'Save ₹18,000/year vs monthly' : 'Save ₹18,000/year with annual billing',
+        annualBilled: '₹90,000/year',
       };
     }
   }
   return {
-    displayPrice: '$19.99',
+    displayPrice: '$20',
     savingsLine: 'Save $40/year with annual billing',
-    annualBilled: '$199.90/year',
+    annualBilled: '$200/year',
   };
 }
 
-export function SubscriptionPricingCards({ displayPrices }: { displayPrices: Record<string, string> }) {
+export function SubscriptionPricingCards({
+  displayPrices,
+  initialCurrency = 'USD',
+}: {
+  displayPrices: Record<string, string>;
+  initialCurrency?: 'USD' | 'INR';
+}) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [currency, setCurrency] = useState<'USD' | 'INR'>('USD');
+  const [currency, setCurrency] = useState<'USD' | 'INR'>(initialCurrency);
+
+  useEffect(() => {
+    if (initialCurrency === 'INR') return;
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') {
+        setCurrency('INR');
+      }
+    } catch {
+      // Ignore timezone detection failures
+    }
+  }, [initialCurrency]);
 
   const buyPlan = async (plan: PricingPlan) => {
     if (plan.id === "free") {
@@ -343,6 +361,25 @@ export function SubscriptionPricingCards({ displayPrices }: { displayPrices: Rec
               </article>
             );
           })}
+        </div>
+
+        {/* Free Plan Highlight Banner */}
+        <div className="mt-10 mx-auto max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50/70 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left">
+            <p className="text-sm font-black text-slate-900">
+              Free Plan for New Users — 5 Free Videos Total (Any Studio)
+            </p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Create 5 videos across any 9:16 Short or 16:9 Long studio. Use all 5 in one day or spread across days.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push(user ? "/dashboard" : "/signup")}
+            className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs font-bold shadow-sm transition cursor-pointer"
+          >
+            Start 5 Free Videos
+          </button>
         </div>
 
         {/* Trust Guarantees */}

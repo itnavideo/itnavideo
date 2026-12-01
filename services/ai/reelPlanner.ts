@@ -79,6 +79,7 @@ export type ReelVideoTypeName =
   | 'SPLIT_SCREEN_EXPLAINER'
   | 'AI_VIDEO_POLISHER'
   | 'AI_SHORTS_POLISHER'
+  | 'SCREEN_RECORDING'
   | 'AUDIO_CLEAN'
   | 'audioClean';
 
@@ -259,6 +260,17 @@ export const VIDEO_TYPE_REGISTRY: Partial<Record<ReelVideoTypeName, ReelVideoTyp
     needsImages: true,
     needsTitle: true,
     needsCaptionStylePicker: true,
+    skipPlanner: true,
+  },
+  SCREEN_RECORDING: {
+    templateName: 'SCREEN_RECORDING',
+    compositionId: 'SCREEN-RECORDING',
+    videoCategory: 'long-form',
+    allowedMedia: ['video'],
+    transcriptRequirement: 'not-required',
+    plannerMode: 'videoCaption',
+    mediaFit: 'videoCaption',
+    needsTitle: true,
     skipPlanner: true,
   },
   AI_SHORTS_POLISHER: {

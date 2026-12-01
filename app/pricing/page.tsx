@@ -7,17 +7,17 @@ import { PLATFORM_MODE_CONFIG } from "@/lib/config/platformMode";
 
 export const metadata: Metadata = {
   title: "Pricing — Creator & Agency AI Video Plans | Itnavideo",
-  description: "Flexible AI Video plans starting at $19.99/mo (get 2 months free with annual billing) for 100 Credits (100 Shorts or twenty 5-minute Long Videos).",
+  description: "Flexible AI Video plans starting at $20/mo (₹2,000/mo in India). Free plan includes 5 total videos across any studio (9:16 or 16:9).",
   alternates: { canonical: "/pricing" },
   openGraph: {
     title: "Pricing — Creator & Agency AI Video Plans | Itnavideo",
-    description: "Paid creator plans: Starter ($19.99/mo), Growth ($39.99/mo), and Pro Agency ($79.99/mo) with 2 months free on annual billing.",
+    description: "Paid creator plans: Starter ($20/mo | ₹2,000), Growth ($49/mo | ₹4,500), and Pro Agency ($99/mo | ₹9,000). New users get 5 free videos.",
     images: ["/og-image.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Pricing — Creator & Agency AI Video Plans | Itnavideo",
-    description: "Paid creator video packs starting at $19.99/mo (2 months free on annual). 10+ dedicated studios for 9:16 Shorts and 16:9 Cinema.",
+    description: "Paid creator video packs starting at $20/mo (₹2,000/mo). 15+ dedicated studios for 9:16 Shorts and 16:9 Cinema.",
     images: ["/og-image.png"],
   },
 };

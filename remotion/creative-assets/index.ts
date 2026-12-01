@@ -25,5 +25,6 @@ export * from './engine/composer';
 export * from './engine/CreativeSceneRenderer';
 export * from './engine/themeBridge';
 export * from './fonts/fontCatalog';
+export * from './backgrounds/backgroundColors';
 export * from './16x9/images/s3Images';
 export * from './9x16/images/s3Images';

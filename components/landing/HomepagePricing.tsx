@@ -1,9 +1,13 @@
 import { Check, Sparkles, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { pricingPlans } from "@/lib/billing/plans";
+import { getRegionalPlanDisplayPrices } from "@/lib/billing/region";
 
-export default function HomepagePricing() {
-  const starter = pricingPlans.find(p => p.id === "starter") || pricingPlans[1];
+export default async function HomepagePricing() {
+  const { countryCode } = await getRegionalPlanDisplayPrices();
+  const isIndia = countryCode.toUpperCase() === "IN";
+  const starterMonthly = isIndia ? "₹2,000" : "$20";
+  const starterAnnualMonthly = isIndia ? "₹1,667" : "$16.67";
+  const starterAnnualBilled = isIndia ? "₹20,000/year" : "$200/year";
   
   return (
     <section className="bg-gradient-to-b from-white via-orange-50/30 to-white py-24 px-4">
@@ -29,7 +33,7 @@ export default function HomepagePricing() {
               <p className="text-slate-500 text-sm h-10">Pay month-to-month. Cancel anytime.</p>
             </div>
             <div className="mb-6 flex items-end gap-2">
-              <span className="text-5xl font-black text-slate-900">$19.99</span>
+              <span className="text-5xl font-black text-slate-900">{starterMonthly}</span>
               <span className="text-slate-500 font-bold mb-1">/mo</span>
             </div>
             
@@ -72,11 +76,11 @@ export default function HomepagePricing() {
               <p className="text-slate-400 text-sm h-10">Commit to your growth and save big.</p>
             </div>
             <div className="mb-6 flex items-end gap-2">
-              <span className="text-5xl font-black text-white">$9.99</span>
+              <span className="text-5xl font-black text-white">{starterAnnualMonthly}</span>
               <span className="text-slate-400 font-bold mb-1">/mo</span>
             </div>
             <div className="mb-4 text-xs font-medium text-[#FFA000]">
-              Billed once annually ($119.88/year)
+              Billed once annually ({starterAnnualBilled}) — 2 months free
             </div>
             
             <Link href="/pricing" className="w-full mb-8 inline-flex justify-center items-center gap-2 rounded-2xl bg-gradient-to-r from-[#FF5722] to-[#FFA000] text-black px-6 py-4 text-sm font-black shadow-lg shadow-[#FF5722]/30 hover:brightness-110 transition">

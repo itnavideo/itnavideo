@@ -15,7 +15,7 @@ export const PLATFORM_MODE_CONFIG = {
    * - Users can generate and preview unlimited videos
    * - Downloads are limited to 2 per day per registered user
    */
-  TEMPORARY_FREE_ACCESS: true,
+  TEMPORARY_FREE_ACCESS: false,
 
   /**
    * Number of completed video downloads allowed per registered user per day

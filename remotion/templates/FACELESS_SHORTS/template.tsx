@@ -67,7 +67,7 @@ import { MilestoneLadderScene } from './scenes/MilestoneLadderScene';
 import { ScriptBubbleScene } from './scenes/ScriptBubbleScene';
 import { FACELESS_DESIGN_TOKENS } from './facelessTokens';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { getFacelessFontAssetPath } from '../../../lib/fonts/facelessFontCatalog';
+import { loadGoogleFontStylesheet } from '../../creative-assets/fonts/fontCatalog';
 import { DynamicLibraryHost } from '../../components/DynamicLibraryHost';
 import {
   AdaptiveCard,
@@ -283,35 +283,9 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
       .filter(Boolean))];
 
     Promise.all(fontFamilies.map(async (family) => {
-      const assetPath = getFacelessFontAssetPath(family);
-      if (!assetPath || typeof FontFace === 'undefined' || typeof document === 'undefined') {
-        if (typeof document !== 'undefined') {
-          try {
-            const fontLink = document.createElement('link');
-            fontLink.rel = 'stylesheet';
-            fontLink.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;600;700;800;900&display=swap`;
-            document.head.appendChild(fontLink);
-          } catch {}
-        }
-        return;
-      }
       try {
-        const fontFace = new FontFace(family, 'url("' + staticFile(assetPath) + '")', {
-          style: 'normal',
-          weight: '400',
-        });
-        const loaded = await fontFace.load();
-        document.fonts.add(loaded);
-      } catch (error) {
-        if (typeof document !== 'undefined') {
-          try {
-            const fontLink = document.createElement('link');
-            fontLink.rel = 'stylesheet';
-            fontLink.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@400;600;700;800;900&display=swap`;
-            document.head.appendChild(fontLink);
-          } catch {}
-        }
-      }
+        await loadGoogleFontStylesheet(family);
+      } catch {}
     }))
       .then(finish)
       .catch((error) => {

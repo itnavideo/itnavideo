@@ -113,5 +113,9 @@ export function isFeatureLockedForUser(
     return false;
   }
   if (!isFreeTierUser(ent, userEmail, userId)) return false; // paid/founder users can access everything
+  // New users get 5 total free videos across ANY studio (9:16 or 16:9)
+  if (typeof ent?.usage?.remaining === 'number' && ent.usage.remaining > 0) {
+    return false;
+  }
   return !isFeatureFree(featureId);
 }

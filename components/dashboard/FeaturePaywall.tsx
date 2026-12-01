@@ -43,7 +43,7 @@ export function FeaturePaywall({ featureName, description, className = '' }: Fea
           </h2>
           <p className="mt-2 text-sm text-white/85 leading-relaxed">
             {description ||
-              `Rendering and AI scene planning cost real compute — ${featureName} is available on paid plans. Free accounts can use Auto Captions and the YouTube Subtitles Generator.`}
+              `Rendering and AI scene planning cost real compute — you've used your 5 free videos. Upgrade to Starter ($20 / ₹2,000) to unlock unlimited studio access.`}
           </p>
         </div>
 

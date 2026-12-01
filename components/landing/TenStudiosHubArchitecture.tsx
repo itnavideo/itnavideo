@@ -123,6 +123,23 @@ export const ALL_15_STUDIOS: StudioItem[] = [
   },
 
 
+  // 6b. Screen Recording AI (Dual Aspect 16:9 & 9:16)
+  {
+    id: 'screen-recording',
+    title: 'Screen Recording AI',
+    description: 'Upload multiple desktop or mobile screen recordings — AI trims setup/idle screens, applies semantic smart zoom, and renders.',
+    category: 'explainers',
+    badge: 'Multi-Clip AI',
+    aspectRatio: '16:9 & 9:16',
+    imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png',
+    icon: Scissors,
+    iconBgClass: 'bg-orange-500/10 border border-orange-500/20',
+    iconColorClass: 'text-orange-600',
+    publicHref: '/dashboard/screen-recording',
+    singleHref: '/dashboard/screen-recording',
+    keywords: ['screen recording', 'tutorial', 'coding', 'walkthrough', 'smart zoom', 'mobile', 'desktop', '16:9', '9:16'],
+  },
+
   // 6. Face Head Video (9:16 Vertical / AI Shorts Polisher)
   {
     id: 'ai-shorts-polisher',

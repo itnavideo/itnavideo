@@ -2,101 +2,25 @@
 
 import React, { useMemo, useState } from "react";
 import { Check, Captions, Tv, Wand2, Layers, Film, Search } from "lucide-react";
-import { FACELESS_FONT_CATALOG } from "../../lib/fonts/facelessFontCatalog";
+import {
+  CREATIVE_GOOGLE_FONT_FAMILIES,
+  getGoogleFontStylesheetUrl,
+} from "../../remotion/creative-assets/fonts/fontCatalog";
+import {
+  CREATIVE_BACKGROUND_COLORS,
+  type CreativeBackgroundColor,
+} from "../../remotion/creative-assets/backgrounds/backgroundColors";
 
 export type FacelessFontOption = string;
 
-export const CURATED_FACELESS_FONTS = FACELESS_FONT_CATALOG.map(({ family }) => ({
+export const CURATED_FACELESS_FONTS = CREATIVE_GOOGLE_FONT_FAMILIES.map((family) => ({
   id: family,
   label: family,
-  role: 'Locally hosted Google Font',
-  tag: 'LATIN',
+  role: 'Google Font',
+  tag: 'GOOGLE',
 }));
-export interface CanvaBackgroundTile {
-  id: string;
-  name: string;
-  category: "light" | "dark" | "luxury" | "vibrant";
-  hex: string;
-  contrastColor: string;
-  previewBg: string;
-  cloudinaryUrl?: string;
-}
-
-export const CANVA_BACKGROUND_TILES: CanvaBackgroundTile[] = [
-  {
-    id: "studio-white",
-    name: "Studio White",
-    category: "light",
-    hex: "#F9F9FB",
-    contrastColor: "#0F172A",
-    previewBg: "linear-gradient(135deg, #FFFFFF 0%, #F1F3F7 100%)",
-    cloudinaryUrl: "https://storage.googleapis.com/itnavideo-media-assets/warm-off-white-cream-texture-f4f4f9_isou0y.png",
-  },
-  {
-    id: "warm-cream",
-    name: "Warm Cream",
-    category: "light",
-    hex: "#F5F3EF",
-    contrastColor: "#1C1917",
-    previewBg: "linear-gradient(135deg, #FAF7F2 0%, #ECE6DC 100%)",
-  },
-  {
-    id: "soft-slate",
-    name: "Soft Slate",
-    category: "light",
-    hex: "#E2E8F0",
-    contrastColor: "#0F172A",
-    previewBg: "linear-gradient(135deg, #EEF2F6 0%, #D8E0EB 100%)",
-  },
-  {
-    id: "midnight-obsidian",
-    name: "Midnight Obsidian",
-    category: "dark",
-    hex: "#0A0D14",
-    contrastColor: "#F8FAFC",
-    previewBg: "linear-gradient(135deg, #0F131D 0%, #06080C 100%)",
-  },
-  {
-    id: "charcoal-slate",
-    name: "Charcoal Slate",
-    category: "dark",
-    hex: "#1E293B",
-    contrastColor: "#F8FAFC",
-    previewBg: "linear-gradient(135deg, #243044 0%, #171F2C 100%)",
-  },
-  {
-    id: "emerald-studio",
-    name: "Emerald Studio",
-    category: "luxury",
-    hex: "#064E3B",
-    contrastColor: "#ECFDF5",
-    previewBg: "linear-gradient(135deg, #065F46 0%, #022C22 100%)",
-  },
-  {
-    id: "royal-navy",
-    name: "Royal Navy",
-    category: "luxury",
-    hex: "#0F172A",
-    contrastColor: "#F1F5F9",
-    previewBg: "linear-gradient(135deg, #1E293B 0%, #0B1120 100%)",
-  },
-  {
-    id: "sunset-amber",
-    name: "Sunset Amber",
-    category: "vibrant",
-    hex: "#451A03",
-    contrastColor: "#FEF3C7",
-    previewBg: "linear-gradient(135deg, #572004 0%, #290E02 100%)",
-  },
-  {
-    id: "velvet-wine",
-    name: "Velvet Wine",
-    category: "luxury",
-    hex: "#3B0764",
-    contrastColor: "#FAF5FF",
-    previewBg: "linear-gradient(135deg, #4C0B82 0%, #200438 100%)",
-  },
-];
+export type CanvaBackgroundTile = CreativeBackgroundColor;
+export const CANVA_BACKGROUND_TILES: CanvaBackgroundTile[] = CREATIVE_BACKGROUND_COLORS;
 
 export interface VideoStyleOption {
   id: string;
@@ -194,7 +118,7 @@ export function FacelessVideoStyleControls({
   const [fontSearch, setFontSearch] = useState("");
   const visibleFontOptions = useMemo(() => {
     const query = fontSearch.trim().toLowerCase();
-    return FACELESS_FONT_CATALOG.filter((font) => !query || font.family.toLowerCase().includes(query));
+    return CURATED_FACELESS_FONTS.filter((font) => !query || font.label.toLowerCase().includes(query)).map((f) => ({ family: f.label }));
   }, [fontSearch]);
   const selectedFont = fontRole === "heading" ? headingFont : bodyFont;
   const selectFont = (family: string) => {
@@ -339,7 +263,7 @@ export function FacelessVideoStyleControls({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-sm font-bold text-white">Font library</h4>
-            <p className="mt-1 text-xs text-zinc-400">{FACELESS_FONT_CATALOG.length} downloaded fonts · Latin character support</p>
+            <p className="mt-1 text-xs text-zinc-400">{CURATED_FACELESS_FONTS.length} Google Fonts · Creative Assets catalog</p>
           </div>
           <button
             type="button"
@@ -353,7 +277,9 @@ export function FacelessVideoStyleControls({
 
         {fontPanelOpen ? (
           <div className="space-y-3 rounded-2xl border border-white/10 bg-zinc-900/60 p-3">
-            <style>{FACELESS_FONT_CATALOG.map(({ family, assetPath }) => '@font-face{font-family:"' + family + '";src:url("/' + assetPath + '") format("woff2");font-style:normal;font-weight:400;font-display:swap}').join("\n")}</style>
+            {visibleFontOptions.map(({ family }) => (
+              <link key={family} rel="stylesheet" href={getGoogleFontStylesheetUrl(family)} />
+            ))}
             <div className="flex flex-wrap gap-2" aria-label="Font role">
               {[
                 { id: "heading" as const, label: "Heading", value: headingFont },
@@ -377,7 +303,7 @@ export function FacelessVideoStyleControls({
                 type="search"
                 value={fontSearch}
                 onChange={(event) => setFontSearch(event.target.value)}
-                placeholder={"Search " + FACELESS_FONT_CATALOG.length + " fonts"}
+                placeholder={"Search " + CURATED_FACELESS_FONTS.length + " Google fonts"}
                 aria-label="Search font families"
                 className="w-full rounded-2xl border border-white/10 bg-zinc-950 py-3 pl-10 pr-3 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/15"
               />
