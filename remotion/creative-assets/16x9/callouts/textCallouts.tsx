@@ -1,6 +1,7 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { AssetPaletteInput } from '../../engine/types';
+import { CREATIVE_FONT_STACKS } from '../../fonts/fontCatalog';
 import { type AssetManifest16x9, register16x9Assets } from '../register16x9';
 
 export interface DefinitionCalloutProps {
@@ -164,6 +165,111 @@ export function FloatingPointerCallout({
   );
 }
 
+const HANDWRITING_FONT_STACK = CREATIVE_FONT_STACKS.handwriting;
+
+export interface HandwrittenAnnotationCalloutProps {
+  label: string;
+  direction?: 'left' | 'right';
+  showArrow?: boolean;
+  showHandwriting?: boolean;
+  palette?: AssetPaletteInput | null;
+  sceneFrame?: number;
+}
+
+/**
+ * Selective hand-drawn SVG arrow and/or handwriting annotation.
+ * Supports handwriting-only, arrow-only, or both, positioned by the scene composer.
+ */
+export function HandwrittenAnnotationCallout({
+  label,
+  direction = 'left',
+  showArrow = true,
+  showHandwriting = true,
+  palette,
+  sceneFrame,
+}: HandwrittenAnnotationCalloutProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = sceneFrame ?? globalFrame;
+  const pop = spring({
+    frame: Math.max(0, frame - 5),
+    fps,
+    config: { damping: 15, mass: 0.75, stiffness: 155 },
+  });
+  const arrowDraw = interpolate(frame, [5, 22], [110, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const accent = palette?.accent || palette?.primary || '#F59E0B';
+  const isDark = palette?.isDark !== false;
+
+  if (!showArrow && !showHandwriting) return null;
+
+  return (
+    <div
+      style={{
+        display: 'inline-flex',
+        flexDirection: direction === 'left' ? 'row' : 'row-reverse',
+        alignItems: 'center',
+        gap: '14px',
+        opacity: pop,
+        transform: `rotate(-1.8deg) scale(${interpolate(pop, [0, 1], [0.9, 1])})`,
+      }}
+    >
+      {showArrow && (
+        <svg
+          width="84"
+          height="46"
+          viewBox="0 0 84 46"
+          style={{ transform: direction === 'right' ? 'scaleX(-1)' : undefined, flexShrink: 0 }}
+        >
+          {/* Organic hand-drawn curved shaft */}
+          <path
+            d="M 78 32 C 56 12, 30 10, 8 24"
+            fill="none"
+            stroke={accent}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeDasharray="110"
+            strokeDashoffset={arrowDraw}
+          />
+          {/* Hand-sketched arrowhead */}
+          <path
+            d="M 18 15 C 13 19, 9 22, 6 25 C 11 26, 16 28, 21 31"
+            fill="none"
+            stroke={accent}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="45"
+            strokeDashoffset={interpolate(frame, [14, 24], [45, 0], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            })}
+          />
+        </svg>
+      )}
+
+      {showHandwriting && label && (
+        <div
+          style={{
+            fontFamily: HANDWRITING_FONT_STACK,
+            fontSize: '34px',
+            fontWeight: 700,
+            lineHeight: 1.15,
+            color: isDark ? '#FEF3C7' : '#1E293B',
+            textShadow: isDark ? '0 4px 16px rgba(0,0,0,0.45)' : 'none',
+            borderBottom: `2.5px dashed ${accent}AA`,
+            paddingBottom: '4px',
+          }}
+        >
+          {label}
+        </div>
+      )}
+    </div>
+  );
+}
+
 let registered = false;
 
 export function register16x9TextCallouts(): void {
@@ -190,6 +296,16 @@ export function register16x9TextCallouts(): void {
       visualWeight: 'light',
       constraints: { allowedDensities: ['minimal', 'split', 'dense'] },
       component: FloatingPointerCallout,
+    },
+    {
+      id: 'callout:handwritten-note',
+      category: 'callout',
+      label: 'Handwritten Note & Arrow',
+      description: 'Selective handwriting font + hand-drawn SVG arrow to highlight or explain a detail',
+      intents: ['concept', 'stat', 'hook'],
+      visualWeight: 'light',
+      constraints: { allowedDensities: ['minimal', 'split'] },
+      component: HandwrittenAnnotationCallout,
     },
   ];
 

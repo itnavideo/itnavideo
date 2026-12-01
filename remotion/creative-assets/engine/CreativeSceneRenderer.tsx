@@ -40,12 +40,27 @@ export function CreativeSceneRenderer({
 
         const startFrame = Math.round((slot.timing.startMs / 1000) * fps);
         const exitFrame = Math.round((slot.timing.exitMs / 1000) * fps);
+        const exitWindowFrames = Math.max(6, Math.round(0.32 * fps));
         if (frame < startFrame && slot.category !== 'layer') {
           return null;
         }
-        if (frame > exitFrame + Math.round(0.35 * fps)) {
+        if (frame > exitFrame + exitWindowFrames) {
           return null;
         }
+
+        const exitProgress =
+          slot.category === 'layer' || frame <= exitFrame
+            ? 1
+            : interpolate(
+                frame,
+                [exitFrame, exitFrame + exitWindowFrames],
+                [1, 0],
+                { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+              );
+        const exitTranslateY =
+          slot.category === 'layer' || frame <= exitFrame
+            ? 0
+            : interpolate(exitProgress, [1, 0], [0, -10]);
 
         const Component = manifest.component;
         const localSlotFrame = Math.max(0, frame - startFrame);
@@ -104,7 +119,14 @@ export function CreativeSceneRenderer({
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              transform: continuityTransform || undefined,
+              opacity: exitProgress,
+              transform:
+                [
+                  continuityTransform,
+                  exitTranslateY !== 0 ? `translateY(${exitTranslateY.toFixed(1)}px)` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined,
             }}
           >
             <div

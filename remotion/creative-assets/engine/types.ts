@@ -7,6 +7,11 @@ import type React from 'react';
 export interface AssetPaletteInput {
   isDark?: boolean;
   accent?: string;
+  /** Primary brand color (used by curatedPropsAdapters as the first-choice accent) */
+  primary?: string;
+  bg?: string;
+  text?: string;
+  muted?: string;
 }
 export type CreativeAssetCategory =
   | 'heading'
@@ -143,9 +148,46 @@ export interface SceneCompositionRequest {
   };
   pros?: string[];
   cons?: string[];
-  image?: { url: string; caption?: string; hasAlpha?: boolean };
+  image?: {
+    url: string;
+    caption?: string;
+    hasAlpha?: boolean;
+    effect?:
+      | 'zoom'
+      | 'pan'
+      | 'parallax'
+      | 'focus-zoom'
+      | 'mask-iris'
+      | 'mask-diagonal'
+      | 'wipe-left'
+      | 'wipe-up'
+      | 'match-cut'
+      | 'crossfade';
+    previousSrc?: string;
+    focusPoint?: { x: number; y: number };
+    cutoutEffect?:
+      | 'float'
+      | 'pop-in'
+      | 'independent-move'
+      | 'rim-light'
+      | 'outline'
+      | 'layered'
+      | 'assembly'
+      | 'idle';
+    outline?: boolean;
+    rimLight?: boolean;
+    parts?: string[];
+  };
   numberStat?: { value: number; prefix?: string; suffix?: string; label: string };
-  callout?: { term?: string; label: string; definition?: string };
+  callout?: {
+    term?: string;
+    label: string;
+    definition?: string;
+    style?: 'box' | 'pointer' | 'handwriting';
+    annotationMode?: 'handwriting' | 'arrow' | 'both' | 'neither';
+    target?: 'visual' | 'comparison' | 'detail';
+    direction?: 'left' | 'right';
+  };
   includeBackgroundLayer?: boolean;
   /** Previous scene's chosen asset IDs (by category) for variety control */
   previousSceneAssets?: Partial<Record<CreativeAssetCategory, string>>;

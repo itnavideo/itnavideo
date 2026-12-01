@@ -307,22 +307,23 @@ export default function FacelessVideoPageClient() {
     setIsPlanningAudio(true);
     setPlanningError(null);
     const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    setPlanningMessage(`Extracting audio (${fmt(startSeconds)} – ${fmt(endSeconds)}) from YouTube link...`);
+    setPlanningMessage(`Extracting audio (${fmt(startSeconds)} – ${fmt(endSeconds)}) from video link...`);
     try {
       const activeUserId = user?.id || "guest_user";
       const ytRes = await fetch("/api/media/youtube-audio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ youtubeUrl, userId: activeUserId, startSeconds, endSeconds }),
+        body: JSON.stringify({ videoUrl: youtubeUrl, userId: activeUserId, startSeconds, endSeconds }),
       });
       const ytData = await ytRes.json().catch(() => ({}));
       if (!ytRes.ok || !ytData.ok || !ytData.mediaKey) {
-        const errMsg = ytData.error || "Could not extract audio from that YouTube link.";
-        trackEvent("youtube_extract_failed", { youtubeUrl, error: errMsg, status: ytRes.status });
+        const errMsg = ytData.error || "Could not extract audio from that video link.";
+        trackEvent("video_extract_failed", { videoUrl: youtubeUrl, error: errMsg, status: ytRes.status });
         throw new Error(errMsg);
       }
 
-      trackEvent("youtube_extract_succeeded", {
+      trackEvent("video_extract_succeeded", {
+        platform: ytData.platform || "youtube",
         videoId: ytData.videoId,
         originalDurationSeconds: ytData.originalDurationSeconds,
         trimmedDurationSeconds: ytData.trimmedDurationSeconds,
@@ -347,7 +348,7 @@ export default function FacelessVideoPageClient() {
         }
       }
 
-      setPlanningMessage("Transcribing extracted YouTube audio & planning 16:9 scenes...");
+      setPlanningMessage("Transcribing extracted video audio & planning 16:9 scenes...");
       const planRes = await fetch("/api/reels/plan-faceless-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -368,7 +369,7 @@ export default function FacelessVideoPageClient() {
       });
       const planPayload = await planRes.json().catch(() => ({}));
       if (!planRes.ok || !planPayload.ok) {
-        throw new Error(planPayload.error || "Failed to transcribe YouTube audio or generate scene plan.");
+        throw new Error(planPayload.error || "Failed to transcribe video audio or generate scene plan.");
       }
 
       setPlanningMessage("");
@@ -393,7 +394,7 @@ export default function FacelessVideoPageClient() {
       };
     } catch (err: any) {
       console.error("[YOUTUBE_PLAN_ERROR]", err);
-      setPlanningError(err?.message || "Failed to extract YouTube audio.");
+      setPlanningError(err?.message || "Failed to extract video audio.");
       setPlanningMessage("");
       return null;
     } finally {

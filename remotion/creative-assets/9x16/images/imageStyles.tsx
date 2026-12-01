@@ -1,10 +1,25 @@
 import React from 'react';
 import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { AssetPaletteInput } from '../../engine/types';
+import {
+  type CinematicPhotoEffect,
+  CinematicPhotoFrame,
+} from '../../shared/cinematicPhotoMotion';
+import {
+  type TransparentCutoutEffect,
+  TransparentCutoutSubject,
+} from '../../shared/transparentCutoutMotion';
 import { type AssetManifest9x16, register9x16Assets } from '../register9x16';
 
 export interface ShortsImageProps {
   src: string;
+  previousSrc?: string;
+  effect?: CinematicPhotoEffect;
+  focusPoint?: { x: number; y: number };
+  cutoutEffect?: TransparentCutoutEffect;
+  outline?: boolean;
+  rimLight?: boolean;
+  parts?: string[];
   caption?: string;
   palette?: AssetPaletteInput | null;
   sceneFrame?: number;
@@ -30,102 +45,58 @@ function useShortsImageMotion(sceneFrame?: number, durationSec = 4) {
 
 /* ── 9:16 OPAQUE / NORMAL IMAGES (Always Framed) ── */
 
-function ShortsCardFrameImage({ src, palette, sceneFrame, durationSec }: ShortsImageProps) {
-  const { enter, zoom } = useShortsImageMotion(sceneFrame, durationSec);
-  const isDark = palette?.isDark !== false;
-  return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        borderRadius: '24px',
-        overflow: 'hidden',
-        border: isDark ? '2px solid rgba(255,255,255,0.16)' : '2px solid rgba(15,23,42,0.12)',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.42)',
-        opacity: enter,
-        transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
-      }}
-    >
-      <Img
-        src={src}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          transform: `scale(${zoom})`,
-        }}
-      />
-    </div>
-  );
+function ShortsCardFrameImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'zoom'} />;
+}
+
+function ShortsPanImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'pan'} />;
+}
+
+function ShortsParallaxImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'parallax'} />;
+}
+
+function ShortsFocusZoomImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'focus-zoom'} />;
+}
+
+function ShortsMaskedRevealImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'mask-iris'} />;
+}
+
+function ShortsWipeImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'wipe-up'} />;
+}
+
+function ShortsMatchCutImage(props: ShortsImageProps) {
+  return <CinematicPhotoFrame {...props} borderRadius={24} effect={props.effect || 'match-cut'} />;
 }
 
 /* ── 9:16 TRANSPARENT ALPHA CUTOUTS (Strictly Frameless / No Box) ── */
 
-function ShortsFloatingCutoutImage({ src, sceneFrame }: ShortsImageProps) {
-  const { enter, floatY } = useShortsImageMotion(sceneFrame);
-  return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: enter,
-        transform: `translateY(${floatY}px) scale(${interpolate(enter, [0, 1], [0.85, 1])})`,
-      }}
-    >
-      <Img
-        src={src}
-        style={{
-          maxWidth: '100%',
-          maxHeight: '100%',
-          objectFit: 'contain',
-          filter: 'drop-shadow(0 22px 34px rgba(0,0,0,0.45))',
-        }}
-      />
-    </div>
-  );
+function ShortsFloatingCutoutImage(props: ShortsImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'float'} />;
 }
 
-function ShortsSpotlightCutoutImage({ src, palette, sceneFrame }: ShortsImageProps) {
-  const { enter, floatY } = useShortsImageMotion(sceneFrame);
-  const accent = palette?.accent || '#EA580C';
-  return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: enter,
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          width: '70%',
-          height: '70%',
-          borderRadius: '50%',
-          background: `radial-gradient(circle, ${accent}48 0%, transparent 70%)`,
-          filter: 'blur(22px)',
-        }}
-      />
-      <Img
-        src={src}
-        style={{
-          position: 'relative',
-          maxWidth: '100%',
-          maxHeight: '100%',
-          objectFit: 'contain',
-          transform: `translateY(${floatY * 0.7}px) scale(${interpolate(enter, [0, 1], [0.88, 1])})`,
-          filter: 'drop-shadow(0 18px 30px rgba(0,0,0,0.45))',
-        }}
-      />
-    </div>
-  );
+function ShortsSpotlightCutoutImage(props: ShortsImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'rim-light'} rimLight />;
+}
+
+function ShortsStickerPopCutoutImage(props: ShortsImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'pop-in'} outline />;
+}
+
+function ShortsIndependentMoveCutoutImage(props: ShortsImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'independent-move'} />;
+}
+
+function ShortsLayeredCutoutImage(props: ShortsImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'layered'} rimLight />;
+}
+
+function ShortsAssemblyCutoutImage(props: ShortsImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'assembly'} />;
 }
 
 let registered = false;
@@ -138,12 +109,72 @@ export function register9x16ImageStyles(): void {
     {
       id: 'image:shorts-card-frame',
       category: 'image',
-      label: 'Shorts Framed Card',
-      description: 'Vertical rounded frame with subtle zoom for normal opaque images',
+      label: 'Shorts Framed Card (Cinematic Zoom)',
+      description: 'Vertical rounded frame with cinematic zoom & crossfade for normal opaque images',
       intents: ['concept', 'story', 'editorial'],
       visualWeight: 'medium',
       constraints: { requiresImage: true, imageMode: 'opaque' },
       component: ShortsCardFrameImage,
+    },
+    {
+      id: 'image:shorts-pan',
+      category: 'image',
+      label: 'Shorts Cinematic Pan',
+      description: 'Smooth camera pan for 9:16 normal opaque photos',
+      intents: ['story', 'concept', 'chapter'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ShortsPanImage,
+    },
+    {
+      id: 'image:shorts-parallax',
+      category: 'image',
+      label: 'Shorts Parallax Depth',
+      description: 'Dual-layer parallax depth motion for 9:16 normal opaque photos',
+      intents: ['hook', 'concept', 'story'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ShortsParallaxImage,
+    },
+    {
+      id: 'image:shorts-focus-zoom',
+      category: 'image',
+      label: 'Shorts Rack Focus Zoom',
+      description: 'Blur-to-sharp rack focus zoom for 9:16 normal opaque photos',
+      intents: ['hook', 'stat', 'concept'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ShortsFocusZoomImage,
+    },
+    {
+      id: 'image:shorts-masked-reveal',
+      category: 'image',
+      label: 'Shorts Iris Mask Reveal',
+      description: 'Animated iris mask reveal for 9:16 normal opaque photos',
+      intents: ['hook', 'chapter', 'story'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ShortsMaskedRevealImage,
+    },
+    {
+      id: 'image:shorts-wipe',
+      category: 'image',
+      label: 'Shorts Wipe Transition',
+      description: 'Vertical wipe reveal & transition for 9:16 normal opaque photos',
+      intents: ['process', 'comparison', 'chapter'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ShortsWipeImage,
+    },
+    {
+      id: 'image:shorts-match-cut',
+      category: 'image',
+      label: 'Shorts Match Cut',
+      description: 'Snappy match-cut scale snap & photo transition for 9:16 normal photos',
+      intents: ['comparison', 'story', 'cta'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ShortsMatchCutImage,
     },
     {
       id: 'image:shorts-floating-cutout',
@@ -159,11 +190,51 @@ export function register9x16ImageStyles(): void {
       id: 'image:shorts-spotlight-cutout',
       category: 'image',
       label: 'Shorts Spotlight Cutout',
-      description: 'Frameless transparent PNG cutout with radial glow for 9:16 Shorts',
+      description: 'Frameless transparent PNG cutout with rim light & radial glow for 9:16 Shorts',
       intents: ['hook', 'stat', 'cta'],
       visualWeight: 'medium',
       constraints: { requiresImage: true, imageMode: 'transparent' },
       component: ShortsSpotlightCutoutImage,
+    },
+    {
+      id: 'image:shorts-sticker-pop',
+      category: 'image',
+      label: 'Shorts Sticker Pop Cutout',
+      description: 'Transparent PNG cutout with alpha outline and pop-in bounce for 9:16 Shorts',
+      intents: ['hook', 'comparison', 'cta'],
+      visualWeight: 'light',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: ShortsStickerPopCutoutImage,
+    },
+    {
+      id: 'image:shorts-cutout-independent-move',
+      category: 'image',
+      label: 'Shorts Independent Subject Glide',
+      description: 'Transparent PNG moving independently with idle breathing for 9:16 Shorts',
+      intents: ['story', 'concept', 'process'],
+      visualWeight: 'light',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: ShortsIndependentMoveCutoutImage,
+    },
+    {
+      id: 'image:shorts-cutout-layered',
+      category: 'image',
+      label: 'Shorts Layered Rim-Lit Cutout',
+      description: 'Multi-plane parallax ring + rim light behind transparent PNG for 9:16 Shorts',
+      intents: ['tech', 'concept', 'hook'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: ShortsLayeredCutoutImage,
+    },
+    {
+      id: 'image:shorts-cutout-assembly',
+      category: 'image',
+      label: 'Shorts Object Assembly Cutout',
+      description: 'Staggered multi-part or banded assembly of transparent PNG for 9:16 Shorts',
+      intents: ['process', 'tech', 'concept'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: ShortsAssemblyCutoutImage,
     },
   ];
 

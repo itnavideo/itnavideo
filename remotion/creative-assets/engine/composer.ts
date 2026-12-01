@@ -435,7 +435,8 @@ export function composeSceneAssets(
     req.sceneDensity || (hasVisualSide ? 'split' : 'minimal');
   const rawSlots: SelectedAssetSlot[] = [];
   const durationMs = Math.round((req.runtime?.durationSec ?? 5) * 1000);
-  const exitMs = Math.max(400, durationMs - 300);
+  const exitMs = Math.max(400, durationMs - 340);
+  const secondaryExitMs = Math.max(350, exitMs - 120);
 
   // 1. Optional Background Layer (excluded from foreground whitespace; preserves chapter continuity)
   if (req.includeBackgroundLayer) {
@@ -529,7 +530,7 @@ export function composeSceneAssets(
         visualWeight: chosen.visualWeight,
         region: subRegion,
         rect: subRect,
-        timing: { startMs: 270, enterDurationMs: 360, exitMs },
+        timing: { startMs: 270, enterDurationMs: 360, exitMs: secondaryExitMs },
         adaptedProps: chosen.adaptProps ? chosen.adaptProps(req) : {},
       });
     }
@@ -563,7 +564,7 @@ export function composeSceneAssets(
         visualWeight: chosen.visualWeight,
         region: textRegion,
         rect: textRect,
-        timing: { startMs: 390, enterDurationMs: 400, exitMs },
+        timing: { startMs: 390, enterDurationMs: 400, exitMs: secondaryExitMs },
         adaptedProps: req.bulletItems?.length
           ? {
               items: req.bulletItems,
@@ -588,6 +589,29 @@ export function composeSceneAssets(
     if (chosen) {
       const imgRegion: CanvasRegionId =
         req.aspectRatio === '9:16' ? 'middle-band' : 'right-half';
+      const contextualPhotoEffect =
+        req.image.effect ||
+        (req.intent === 'hook' || req.intent === 'stat'
+          ? 'focus-zoom'
+          : req.intent === 'story' || req.intent === 'chapter'
+            ? 'pan'
+            : req.intent === 'process' || req.intent === 'tech'
+              ? 'wipe-left'
+              : req.intent === 'comparison' || req.intent === 'cta'
+                ? 'match-cut'
+                : 'zoom');
+      const contextualCutoutEffect =
+        req.image.cutoutEffect ||
+        (req.intent === 'hook' || req.intent === 'stat'
+          ? 'pop-in'
+          : req.intent === 'story' || req.intent === 'chapter'
+            ? 'float'
+            : req.intent === 'process' || req.intent === 'tech'
+              ? 'layered'
+              : req.intent === 'comparison' || req.intent === 'cta'
+                ? 'independent-move'
+                : 'idle');
+
       rawSlots.push({
         slotId: 'image-1',
         assetId: chosen.id,
@@ -600,6 +624,13 @@ export function composeSceneAssets(
         timing: { startMs: 240, enterDurationMs: 420, exitMs },
         adaptedProps: {
           src: req.image.url,
+          previousSrc: req.image.previousSrc,
+          effect: contextualPhotoEffect,
+          focusPoint: req.image.focusPoint,
+          cutoutEffect: contextualCutoutEffect,
+          outline: req.image.outline,
+          rimLight: req.image.rimLight,
+          parts: req.image.parts,
           caption: req.image.caption,
           palette: req.runtime?.palette,
           sceneFrame: req.runtime?.sceneFrame,
@@ -712,13 +743,161 @@ export function composeSceneAssets(
       });
       hasHero = true;
     }
+  } else if (req.headingText) {
+    // Plain concept/tech/hook scenes with no structured data, image, number, or carry-over:
+    // attach an intent-matched thematic graphic / UI mockup so the scene is never text-only.
+    const conceptualCategory: CreativeAssetCategory =
+      req.intent === 'tech'
+        ? 'ui-mockup'
+        : req.intent === 'hook'
+          ? 'graphic'
+          : req.intent === 'quote'
+            ? 'card'
+            : 'graphic';
+    const shortlist = filterSuitableAssets(
+      conceptualCategory,
+      req,
+      req.subheadingText || req.headingText
+    );
+    const chosen = rankAssets(shortlist, conceptualCategory, req);
+    if (chosen) {
+      const conceptRegion: CanvasRegionId =
+        req.aspectRatio === '9:16' ? 'middle-band' : 'right-half';
+      rawSlots.push({
+        slotId: `${conceptualCategory}-1`,
+        assetId: chosen.id,
+        category: conceptualCategory,
+        emphasisRole: hasHero ? 'primary' : 'hero',
+        zIndex: CATEGORY_Z_INDEX[conceptualCategory],
+        visualWeight: chosen.visualWeight,
+        region: conceptRegion,
+        rect: { ...canvas.regions[conceptRegion] },
+        timing: { startMs: 280, enterDurationMs: 440, exitMs },
+        adaptedProps: chosen.adaptProps ? chosen.adaptProps(req) : {},
+        ...(req.anchorId
+          ? {
+              continuity: {
+                anchorId: req.anchorId,
+                state: 'introduced',
+              },
+            }
+          : {}),
+      });
+      hasHero = true;
+    }
   }
 
-  // 5. Optional Callout
-  if (req.callout) {
+  // 5. Optional Callout (supports handwriting, arrow, both, or neither with clutter/overlap/timing planning)
+  const annotationMode = req.callout?.annotationMode;
+  const foregroundCount = rawSlots.filter((s) => !NON_OCCUPYING_CATEGORIES.has(s.category)).length;
+  if (req.callout && annotationMode !== 'neither' && !(density === 'dense' && !annotationMode) && foregroundCount < 5) {
+    const targetVisualSlot = rawSlots.find(
+      (s) =>
+        s.category === 'image' ||
+        s.category === 'diagram' ||
+        s.category === 'chart' ||
+        s.category === 'card' ||
+        s.category === 'ui-mockup' ||
+        s.category === 'graphic' ||
+        s.category === 'number'
+    );
     const shortlist = filterSuitableAssets('callout', req);
-    const chosen = rankAssets(shortlist, 'callout', req);
+    const hasArrowTarget = Boolean(targetVisualSlot);
+    const needsArrow = annotationMode === 'arrow' || annotationMode === 'both';
+    const wantsHandwriting =
+      annotationMode === 'handwriting' ||
+      annotationMode === 'both' ||
+      annotationMode === 'arrow' ||
+      (hasArrowTarget &&
+        (req.callout.style === 'handwriting' ||
+          (!req.callout.definition &&
+            req.callout.label.length <= 42 &&
+            (req.intent === 'stat' ||
+              req.intent === 'concept' ||
+              req.intent === 'hook' ||
+              req.intent === 'comparison') &&
+            req.previousSceneAssets?.callout !== 'callout:handwritten-note')));
+
+    const preferredHandwritten =
+      wantsHandwriting && (!needsArrow || hasArrowTarget)
+        ? shortlist.find((a) => a.id === 'callout:handwritten-note')
+        : undefined;
+    const filteredShortlist = hasArrowTarget
+      ? shortlist
+      : shortlist.filter(
+          (a) => a.id !== 'callout:handwritten-note' && a.id !== 'callout:pointer-badge'
+        );
+    const chosen = preferredHandwritten || rankAssets(filteredShortlist, 'callout', req);
+
     if (chosen) {
+      const isArrowCallout =
+        chosen.id === 'callout:handwritten-note' || chosen.id === 'callout:pointer-badge';
+      const arrowDirection =
+        req.callout.direction ||
+        (targetVisualSlot && targetVisualSlot.rect.x > canvas.width * 0.4 ? 'right' : 'left');
+
+      // Compute clutter-free, non-overlapping placement based on occupied left-half slots
+      const leftOccupiedBottomY = rawSlots
+        .filter((s) => !NON_OCCUPYING_CATEGORIES.has(s.category) && s.region === 'left-half')
+        .reduce((maxY, s) => Math.max(maxY, s.rect.y + s.rect.h), canvas.safeTopY);
+
+      let calloutRegion: CanvasRegionId = 'bottom-band';
+      let calloutRect: RegionRect = { ...canvas.regions['bottom-band'] };
+
+      if (isArrowCallout && targetVisualSlot) {
+        if (req.aspectRatio === '16:9') {
+          const preferredY = Math.max(
+            leftOccupiedBottomY + 20,
+            targetVisualSlot.rect.y + Math.round(targetVisualSlot.rect.h * 0.25)
+          );
+          if (preferredY + 96 <= canvas.maxHeroBottomY) {
+            calloutRegion = 'left-half';
+            calloutRect = {
+              x: Math.max(120, targetVisualSlot.rect.x - 420),
+              y: preferredY,
+              w: 400,
+              h: 96,
+            };
+          } else {
+            // Left-half is full: place cleanly inside bottom-band aligned under target visual
+            calloutRegion = 'bottom-band';
+            calloutRect = {
+              x: targetVisualSlot.rect.x,
+              y: canvas.maxHeroBottomY - 104,
+              w: Math.min(460, targetVisualSlot.rect.w),
+              h: 96,
+            };
+          }
+        } else {
+          calloutRegion = 'bottom-band';
+          calloutRect = {
+            x: 100,
+            y: Math.min(
+              canvas.maxHeroBottomY - 96,
+              targetVisualSlot.rect.y + targetVisualSlot.rect.h + 16
+            ),
+            w: canvas.regions['bottom-band'].w,
+            h: 96,
+          };
+        }
+      }
+
+      // Anchor timing right after target visual finishes entering
+      const calloutStartMs = targetVisualSlot
+        ? Math.min(
+            Math.max(420, durationMs - 900),
+            targetVisualSlot.timing.startMs + targetVisualSlot.timing.enterDurationMs + 80
+          )
+        : 420;
+
+      const showArrow =
+        annotationMode === 'arrow'
+          ? true
+          : annotationMode === 'handwriting'
+            ? false
+            : hasArrowTarget;
+      const showHandwriting = annotationMode !== 'arrow';
+
       rawSlots.push({
         slotId: 'callout-1',
         assetId: chosen.id,
@@ -726,13 +905,16 @@ export function composeSceneAssets(
         emphasisRole: 'secondary',
         zIndex: CATEGORY_Z_INDEX.callout,
         visualWeight: chosen.visualWeight,
-        region: 'bottom-band',
-        rect: { ...canvas.regions['bottom-band'] },
-        timing: { startMs: 420, enterDurationMs: 360, exitMs },
+        region: calloutRegion,
+        rect: calloutRect,
+        timing: { startMs: calloutStartMs, enterDurationMs: 360, exitMs: secondaryExitMs },
         adaptedProps: {
           term: req.callout.term || req.callout.label,
           definition: req.callout.definition || '',
           label: req.callout.label,
+          direction: arrowDirection,
+          showArrow,
+          showHandwriting,
           headingFont: req.runtime?.headingFont,
           bodyFont: req.runtime?.bodyFont,
           palette: req.runtime?.palette,

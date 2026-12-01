@@ -1,10 +1,25 @@
 import React from 'react';
 import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { AssetPaletteInput } from '../../engine/types';
+import {
+  type CinematicPhotoEffect,
+  CinematicPhotoFrame,
+} from '../../shared/cinematicPhotoMotion';
+import {
+  type TransparentCutoutEffect,
+  TransparentCutoutSubject,
+} from '../../shared/transparentCutoutMotion';
 import { type AssetManifest16x9, register16x9Assets } from '../register16x9';
 
 export interface CreativeImageProps {
   src: string;
+  previousSrc?: string;
+  effect?: CinematicPhotoEffect;
+  focusPoint?: { x: number; y: number };
+  cutoutEffect?: TransparentCutoutEffect;
+  outline?: boolean;
+  rimLight?: boolean;
+  parts?: string[];
   caption?: string;
   palette?: AssetPaletteInput | null;
   sceneFrame?: number;
@@ -30,33 +45,32 @@ function useImageMotion(sceneFrame?: number, durationSec = 5) {
 
 /* ── OPAQUE / NORMAL IMAGES (Always Framed / Boxed) ── */
 
-function CardFrameImage({ src, palette, sceneFrame, durationSec }: CreativeImageProps) {
-  const { enter, kenBurns } = useImageMotion(sceneFrame, durationSec);
-  const isDark = palette?.isDark !== false;
-  return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        borderRadius: '22px',
-        overflow: 'hidden',
-        border: isDark ? '1.5px solid rgba(255,255,255,0.14)' : '1.5px solid rgba(15,23,42,0.12)',
-        boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.45)' : '0 20px 50px rgba(15,23,42,0.14)',
-        opacity: enter,
-        transform: `scale(${interpolate(enter, [0, 1], [0.94, 1])})`,
-      }}
-    >
-      <Img
-        src={src}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          transform: `scale(${kenBurns})`,
-        }}
-      />
-    </div>
-  );
+function CardFrameImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'zoom'} />;
+}
+
+function PanFrameImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'pan'} />;
+}
+
+function ParallaxFrameImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'parallax'} />;
+}
+
+function FocusZoomImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'focus-zoom'} />;
+}
+
+function MaskedRevealImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'mask-iris'} />;
+}
+
+function WipeTransitionImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'wipe-left'} />;
+}
+
+function MatchCutImage(props: CreativeImageProps) {
+  return <CinematicPhotoFrame {...props} effect={props.effect || 'match-cut'} />;
 }
 
 function BrowserFrameImage({ src, caption, palette, sceneFrame }: CreativeImageProps) {
@@ -145,100 +159,28 @@ function PolaroidTiltImage({ src, caption, palette, sceneFrame }: CreativeImageP
 
 /* ── TRANSPARENT ALPHA CUTOUTS (Strictly Frameless / No Box) ── */
 
-function FloatingCutoutImage({ src, sceneFrame }: CreativeImageProps) {
-  const { enter, floatY } = useImageMotion(sceneFrame);
-  return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: enter,
-        transform: `translateY(${floatY}px) scale(${interpolate(enter, [0, 1], [0.88, 1])})`,
-      }}
-    >
-      <Img
-        src={src}
-        style={{
-          maxWidth: '100%',
-          maxHeight: '100%',
-          objectFit: 'contain',
-          filter: 'drop-shadow(0 24px 36px rgba(0,0,0,0.42))',
-        }}
-      />
-    </div>
-  );
+function FloatingCutoutImage(props: CreativeImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'float'} />;
 }
 
-function SpotlightCutoutImage({ src, palette, sceneFrame }: CreativeImageProps) {
-  const { enter, floatY } = useImageMotion(sceneFrame);
-  const accent = palette?.accent || '#EA580C';
-  return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: enter,
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          width: '72%',
-          height: '72%',
-          borderRadius: '50%',
-          background: `radial-gradient(circle, ${accent}44 0%, transparent 70%)`,
-          filter: 'blur(24px)',
-        }}
-      />
-      <Img
-        src={src}
-        style={{
-          position: 'relative',
-          maxWidth: '100%',
-          maxHeight: '100%',
-          objectFit: 'contain',
-          transform: `translateY(${floatY * 0.7}px) scale(${interpolate(enter, [0, 1], [0.9, 1])})`,
-          filter: 'drop-shadow(0 20px 32px rgba(0,0,0,0.45))',
-        }}
-      />
-    </div>
-  );
+function SpotlightCutoutImage(props: CreativeImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'rim-light'} rimLight />;
 }
 
-function StickerPopCutoutImage({ src, palette, sceneFrame }: CreativeImageProps) {
-  const { enter } = useImageMotion(sceneFrame);
-  const isDark = palette?.isDark !== false;
-  const edge = isDark ? 'rgba(255,255,255,0.85)' : 'rgba(15,23,42,0.25)';
-  return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: enter,
-        transform: `scale(${interpolate(enter, [0, 1], [0.72, 1])}) rotate(${interpolate(enter, [0, 1], [-6, 0])}deg)`,
-      }}
-    >
-      <Img
-        src={src}
-        style={{
-          maxWidth: '100%',
-          maxHeight: '100%',
-          objectFit: 'contain',
-          filter: `drop-shadow(0 0 2px ${edge}) drop-shadow(0 18px 28px rgba(0,0,0,0.38))`,
-        }}
-      />
-    </div>
-  );
+function StickerPopCutoutImage(props: CreativeImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'pop-in'} outline />;
+}
+
+function IndependentMoveCutoutImage(props: CreativeImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'independent-move'} />;
+}
+
+function LayeredCutoutImage(props: CreativeImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'layered'} rimLight />;
+}
+
+function AssemblyCutoutImage(props: CreativeImageProps) {
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'assembly'} />;
 }
 
 let registered = false;
@@ -251,12 +193,72 @@ export function register16x9ImageStyles(): void {
     {
       id: 'image:card-frame',
       category: 'image',
-      label: 'Framed Photo Card',
-      description: 'Rounded editorial frame with Ken Burns drift for normal opaque images',
+      label: 'Framed Photo Card (Cinematic Zoom)',
+      description: 'Rounded editorial frame with Ken Burns zoom & crossfade for normal opaque images',
       intents: ['concept', 'story', 'editorial'],
       visualWeight: 'medium',
       constraints: { requiresImage: true, imageMode: 'opaque' },
       component: CardFrameImage,
+    },
+    {
+      id: 'image:cinematic-pan',
+      category: 'image',
+      label: 'Cinematic Pan Frame',
+      description: 'Smooth horizontal/vertical camera pan across normal opaque photos',
+      intents: ['story', 'concept', 'chapter'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: PanFrameImage,
+    },
+    {
+      id: 'image:parallax-depth',
+      category: 'image',
+      label: 'Parallax Depth Photo',
+      description: 'Dual-layer parallax depth motion for normal opaque photos',
+      intents: ['concept', 'hook', 'story'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: ParallaxFrameImage,
+    },
+    {
+      id: 'image:focus-zoom',
+      category: 'image',
+      label: 'Rack Focus Zoom',
+      description: 'Blur-to-sharp rack focus zoom onto subject focus point',
+      intents: ['hook', 'stat', 'concept'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: FocusZoomImage,
+    },
+    {
+      id: 'image:masked-reveal',
+      category: 'image',
+      label: 'Iris Mask Reveal',
+      description: 'Animated iris/diagonal mask reveal for normal opaque photos',
+      intents: ['hook', 'chapter', 'story'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: MaskedRevealImage,
+    },
+    {
+      id: 'image:wipe-transition',
+      category: 'image',
+      label: 'Directional Wipe Transition',
+      description: 'Crisp directional wipe reveal and image transition for normal photos',
+      intents: ['process', 'comparison', 'chapter'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: WipeTransitionImage,
+    },
+    {
+      id: 'image:match-cut',
+      category: 'image',
+      label: 'Match Cut Photo Transition',
+      description: 'Snappy match-cut scale snap with outgoing-to-incoming photo crossfade',
+      intents: ['comparison', 'story', 'cta'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'opaque' },
+      component: MatchCutImage,
     },
     {
       id: 'image:browser-frame',
@@ -302,11 +304,41 @@ export function register16x9ImageStyles(): void {
       id: 'image:sticker-pop',
       category: 'image',
       label: 'Sticker Pop Cutout',
-      description: 'Frameless transparent PNG cutout with snappy pop entrance',
+      description: 'Frameless transparent PNG cutout with alpha outline and snappy pop entrance',
       intents: ['hook', 'comparison', 'cta'],
       visualWeight: 'light',
       constraints: { requiresImage: true, imageMode: 'transparent' },
       component: StickerPopCutoutImage,
+    },
+    {
+      id: 'image:cutout-independent-move',
+      category: 'image',
+      label: 'Independent Subject Glide',
+      description: 'Transparent PNG moving independently across canvas with idle breathing',
+      intents: ['story', 'concept', 'process'],
+      visualWeight: 'light',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: IndependentMoveCutoutImage,
+    },
+    {
+      id: 'image:cutout-layered',
+      category: 'image',
+      label: 'Layered Rim-Lit Cutout',
+      description: 'Multi-plane parallax ring + rim-light alpha glow behind transparent PNG',
+      intents: ['tech', 'concept', 'hook'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: LayeredCutoutImage,
+    },
+    {
+      id: 'image:cutout-assembly',
+      category: 'image',
+      label: 'Object Assembly Cutout',
+      description: 'Staggered multi-part or banded assembly of transparent PNG subject',
+      intents: ['process', 'tech', 'concept'],
+      visualWeight: 'medium',
+      constraints: { requiresImage: true, imageMode: 'transparent' },
+      component: AssemblyCutoutImage,
     },
   ];
 

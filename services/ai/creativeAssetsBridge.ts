@@ -7,7 +7,12 @@ import {
   type SceneCarryOverInput,
   type SceneCompositionPlan,
   composeSceneAssets,
+  videoThemeToCreativeTokens,
 } from '../../remotion/creative-assets';
+import {
+  type VideoVisualTheme,
+  resolveVisualTheme,
+} from '../design/visualDesignSystem';
 import {
   pickS3BgmForMood,
   pickS3SfxForIntent,
@@ -70,16 +75,25 @@ export function planCreativeAssetsForScenes(
     headingFont?: string;
     bodyFont?: string;
     palette?: AssetPaletteInput | null;
+    visualTheme?: string | Partial<VideoVisualTheme>;
     bgmMood?: string;
     autoAttachS3Images?: boolean;
   }
 ): CreativeAssetsVideoPlan {
+  const themeTokens = options.visualTheme
+    ? videoThemeToCreativeTokens(resolveVisualTheme(options.visualTheme))
+    : undefined;
+  const resolvedPalette = options.palette ?? themeTokens?.palette;
+  const resolvedHeadingFont = options.headingFont ?? themeTokens?.headingFont;
+  const resolvedBodyFont = options.bodyFont ?? themeTokens?.bodyFont;
+
   const recentAssetIds: string[] = [];
   let previousSceneAssets: Partial<Record<CreativeAssetCategory, string>> = {};
   let activeCarryOver: SceneCarryOverInput | undefined;
   let carryOverStreak = 0;
   let previousChapterId: string | undefined;
   let previousBackgroundAssetId: string | undefined;
+  let previousImageUrl: string | undefined;
 
   const plannedScenes = scenes.map((scene, sceneIndex) => {
     const intent: CreativeAssetIntent = scene.intent || (sceneIndex === 0 ? 'hook' : 'concept');
@@ -151,7 +165,15 @@ export function planCreativeAssetsForScenes(
       intent,
       hasImage: Boolean(resolvedImage),
       imageHasAlpha: resolvedImage?.hasAlpha,
-      image: resolvedImage,
+      image: resolvedImage
+        ? {
+            ...resolvedImage,
+            previousSrc:
+              !resolvedImage.hasAlpha && previousImageUrl && previousImageUrl !== resolvedImage.url
+                ? previousImageUrl
+                : undefined,
+          }
+        : undefined,
       numberStat: scene.numberStat,
       hasNumber: Boolean(scene.numberStat),
       hasIndexNumber: scene.indexNumber !== undefined,
@@ -171,9 +193,9 @@ export function planCreativeAssetsForScenes(
         highlightWords: scene.highlightWords,
         indexNumber: scene.indexNumber,
         attribution: scene.attribution,
-        headingFont: options.headingFont,
-        bodyFont: options.bodyFont,
-        palette: options.palette,
+        headingFont: resolvedHeadingFont,
+        bodyFont: resolvedBodyFont,
+        palette: resolvedPalette,
         durationSec: scene.durationSec ?? 5,
       },
     });
@@ -213,6 +235,9 @@ export function planCreativeAssetsForScenes(
     const bgSlot = plan.slots.find((s) => s.category === 'layer');
     previousChapterId = chapterId;
     previousBackgroundAssetId = bgSlot?.assetId;
+    if (resolvedImage && !resolvedImage.hasAlpha) {
+      previousImageUrl = resolvedImage.url;
+    }
 
     const sfx = pickS3SfxForIntent(intent);
     return {

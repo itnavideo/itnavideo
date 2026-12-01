@@ -55,6 +55,31 @@ import { Notification } from '../../library/ui-mockups/Notification';
 import { PricingCard } from '../../library/ui-mockups/PricingCard';
 import { SearchBar } from '../../library/ui-mockups/SearchBar';
 import { Terminal } from '../../library/ui-mockups/Terminal';
+
+// ── Itnavideo Motion Graphics — components/graphics ──
+import { AnimatedBarChart, DonutBreakdown } from '../../components/graphics/DataCharts';
+import { StickyNoteCard, NumberedStepsCard } from '../../components/graphics/EditorialCards';
+import { SocialPostMockup, ChatConversation } from '../../components/graphics/StorytellingFrames';
+import { TypingSearchBar } from '../../components/graphics/MockupFrames';
+import {
+  IPhoneNotificationCard,
+  VsBattleCard,
+  MetricGrowthPill,
+  NewspaperHeadlineCard,
+  StampBadge,
+  VerticalRoadmapDiagram,
+  SupportingNoteCard,
+} from '../../components/graphics/ViralMotionCards';
+
+// ── Itnavideo Infographics — components/infographics ──
+import { CurvedRoadmapInfographic } from '../../components/infographics/CurvedRoadmapInfographic';
+import { CircularOrgChartInfographic } from '../../components/infographics/CircularOrgChartInfographic';
+import { HorizontalShelvesInfographic } from '../../components/infographics/HorizontalShelvesInfographic';
+import { ScorecardDashboardInfographic } from '../../components/infographics/ScorecardDashboardInfographic';
+import { TableOfContentsInfographic } from '../../components/infographics/TableOfContentsInfographic';
+import { MissionVisionInfographic } from '../../components/infographics/MissionVisionInfographic';
+import { MedicalInfographic } from '../../components/infographics/MedicalInfographic';
+
 import { type AssetManifest16x9, register16x9Assets } from './register16x9';
 import { adaptCuratedComponentProps } from './curatedPropsAdapters';
 
@@ -137,6 +162,31 @@ export function registerCurated16x9Library(): void {
     { id: 'graphic:magnifying-glass', category: 'graphic', label: 'Magnifying Glass', description: 'Forensic inspection visual', intents: ['concept', 'tech'], visualWeight: 'medium', component: MagnifyingGlass },
     { id: 'graphic:spotlight-reveal', category: 'graphic', label: 'Spotlight Reveal', description: 'Light-cone focus reveal', intents: ['hook', 'concept'], visualWeight: 'medium', component: SpotlightReveal },
     { id: 'graphic:problem-solution', category: 'graphic', label: 'Problem vs Solution', description: 'High-contrast problem/solution duel', intents: ['comparison', 'concept'], visualWeight: 'heavy', component: ProblemSolutionVisual },
+
+    // ── Itnavideo Motion Graphics (components/graphics) ──
+    { id: 'graphic:animated-bar-chart', category: 'graphic', label: 'Animated Bar Chart', description: 'Kinetic horizontal bar chart with spring animations', intents: ['stat', 'comparison', 'metric'], visualWeight: 'heavy', component: AnimatedBarChart },
+    { id: 'graphic:donut-breakdown', category: 'graphic', label: 'Donut Breakdown', description: 'Animated donut chart with percentage labels', intents: ['stat', 'comparison'], visualWeight: 'heavy', component: DonutBreakdown },
+    { id: 'card:sticky-note', category: 'card', label: 'Sticky Note Card', description: 'Handwritten-style sticky note annotation card', intents: ['concept', 'editorial', 'kicker'], visualWeight: 'light', component: StickyNoteCard },
+    { id: 'card:numbered-steps', category: 'card', label: 'Numbered Steps Card', description: 'Animated numbered step-by-step breakdown card', intents: ['process', 'concept'], visualWeight: 'medium', component: NumberedStepsCard },
+    { id: 'card:social-post-mockup', category: 'card', label: 'Social Post Mockup', description: 'Instagram/Twitter post frame with engagement metrics', intents: ['story', 'hook', 'editorial'], visualWeight: 'medium', component: SocialPostMockup },
+    { id: 'card:chat-conversation', category: 'card', label: 'Chat Conversation', description: 'Messenger-style dialogue with animated bubbles', intents: ['story', 'concept', 'tech'], visualWeight: 'medium', component: ChatConversation },
+    { id: 'graphic:typing-search-bar', category: 'graphic', label: 'Typing Search Bar', description: 'Animated search bar with typing query effect', intents: ['hook', 'tech', 'concept'], visualWeight: 'light', component: TypingSearchBar },
+    { id: 'card:iphone-notification', category: 'card', label: 'iPhone Notification', description: 'iOS Dynamic Island notification banner', intents: ['hook', 'story', 'tech'], visualWeight: 'light', component: IPhoneNotificationCard },
+    { id: 'card:vs-battle', category: 'card', label: 'VS Battle Card', description: 'High-energy A vs B comparison duel card', intents: ['comparison', 'hook'], visualWeight: 'heavy', component: VsBattleCard },
+    { id: 'graphic:metric-growth-pill', category: 'graphic', label: 'Metric Growth Pill', description: 'Bold metric pill with animated count-up and trend arrow', intents: ['stat', 'metric', 'hook'], visualWeight: 'medium', component: MetricGrowthPill },
+    { id: 'card:newspaper-headline', category: 'card', label: 'Newspaper Headline', description: 'Broadsheet-style newspaper headline card', intents: ['editorial', 'hook', 'story'], visualWeight: 'heavy', component: NewspaperHeadlineCard },
+    { id: 'graphic:stamp-badge', category: 'graphic', label: 'Stamp Badge', description: 'Rotated stamp approval badge with ink-press animation', intents: ['hook', 'cta', 'kicker'], visualWeight: 'light', component: StampBadge },
+    { id: 'diagram:vertical-roadmap', category: 'diagram', label: 'Vertical Roadmap', description: 'Animated vertical milestone progression roadmap', intents: ['process', 'chapter', 'story'], visualWeight: 'heavy', component: VerticalRoadmapDiagram },
+    { id: 'card:supporting-note', category: 'card', label: 'Supporting Note', description: 'Clean editorial note card with accent highlight', intents: ['concept', 'editorial', 'context'], visualWeight: 'light', component: SupportingNoteCard },
+
+    // ── Itnavideo Infographics (components/infographics) ──
+    { id: 'graphic:curved-roadmap', category: 'graphic', label: 'Curved Roadmap', description: 'Animated curved path milestone roadmap infographic', intents: ['process', 'story', 'chapter'], visualWeight: 'heavy', component: CurvedRoadmapInfographic },
+    { id: 'diagram:circular-org-chart', category: 'diagram', label: 'Circular Org Chart', description: 'Hub-and-satellite circular organization chart', intents: ['concept', 'process', 'tech'], visualWeight: 'heavy', component: CircularOrgChartInfographic },
+    { id: 'diagram:horizontal-shelves', category: 'diagram', label: 'Horizontal Shelves', description: 'Tiered horizontal shelves framework infographic', intents: ['concept', 'process'], visualWeight: 'heavy', component: HorizontalShelvesInfographic },
+    { id: 'graphic:scorecard-dashboard', category: 'graphic', label: 'Scorecard Dashboard', description: 'Multi-KPI scorecard metric dashboard', intents: ['stat', 'metric', 'tech'], visualWeight: 'heavy', component: ScorecardDashboardInfographic },
+    { id: 'graphic:table-of-contents', category: 'graphic', label: 'Table of Contents', description: 'Animated chapter agenda / table of contents', intents: ['chapter', 'editorial', 'story'], visualWeight: 'medium', component: TableOfContentsInfographic },
+    { id: 'graphic:mission-vision', category: 'graphic', label: 'Mission & Vision', description: 'Dual-panel mission and vision strategic infographic', intents: ['concept', 'editorial'], visualWeight: 'heavy', component: MissionVisionInfographic },
+    { id: 'graphic:medical-infographic', category: 'graphic', label: 'Medical Infographic', description: 'Clinical vitals monitor and protocol steps infographic', intents: ['concept', 'stat', 'tech'], visualWeight: 'heavy', component: MedicalInfographic },
   ];
 
   register16x9Assets(

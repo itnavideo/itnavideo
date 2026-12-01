@@ -192,7 +192,7 @@ function formatMmSs(totalSec: number): string {
   return `${mins}:${secs}`;
 }
 
-export async function extractYoutubeFirstFiveMinutesToMp3({
+export async function extractSocialVideoAudioToMp3({
   canonicalUrl,
   videoId,
   startSeconds = 0,
@@ -218,14 +218,27 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
   const ffmpegBin = resolveFfmpegBinary();
   const ffmpegDir = path.isAbsolute(ffmpegBin) ? path.dirname(ffmpegBin) : undefined;
 
+  // Anti-bot bypass args — impersonate a real Chrome browser session so YouTube
+  // and other platforms don't block yt-dlp on Cloud Run / Lambda environments.
+  const bypassArgs = [
+    '--user-agent',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+    '--add-header',
+    'Accept-Language:en-US,en;q=0.9',
+    '--extractor-retries',
+    '3',
+    '--retry-sleep',
+    'fragment:exp=1:1:5',
+  ];
+
   // 1. Fetch metadata first (no video/audio download)
   const metaRes = await runProcess(
     ytdlpBin,
-    ['--no-playlist', '--no-warnings', '--dump-single-json', canonicalUrl],
+    ['--no-playlist', '--no-warnings', ...bypassArgs, '--dump-single-json', canonicalUrl],
     45_000
   );
   const meta = JSON.parse(metaRes.stdout.trim());
-  const title = String(meta?.title || `YouTube Video ${videoId}`).trim();
+  const title = String(meta?.title || `Video ${videoId}`).trim();
   const originalDurationSeconds = Math.round(Number(meta?.duration) || 0);
   const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || videoId;
 
@@ -243,10 +256,11 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
   const expectedMp3 = `${tmpPrefix}.mp3`;
 
   try {
-    // 2. Download ONLY the requested time range (default 0:00-5:00) and convert to mono MP3
+    // 2. Download ONLY the requested time range and convert to mono MP3
     const dlArgs = [
       '--no-playlist',
       '--no-warnings',
+      ...bypassArgs,
       '-f',
       'bestaudio[ext=m4a]/bestaudio/best',
       '--download-sections',
@@ -268,10 +282,10 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
       await runProcess(ytdlpBin, dlArgs, 180_000);
     } catch (sectionErr) {
       // Fallback: grab direct audio stream URL and let FFmpeg trim [safeStart, clipSeconds]
-      console.warn('[YOUTUBE_AUDIO] --download-sections failed, trying stream URL + FFmpeg trim:', sectionErr);
+      console.warn('[SOCIAL_AUDIO] --download-sections failed, trying stream URL + FFmpeg trim:', sectionErr);
       const urlRes = await runProcess(
         ytdlpBin,
-        ['--no-playlist', '--no-warnings', '-f', 'bestaudio/best', '-g', canonicalUrl],
+        ['--no-playlist', '--no-warnings', ...bypassArgs, '-f', 'bestaudio/best', '-g', canonicalUrl],
         45_000
       );
       const streamUrl = urlRes.stdout.trim().split(/\r?\n/)[0]?.trim();
@@ -331,3 +345,6 @@ export async function extractYoutubeFirstFiveMinutesToMp3({
     }
   }
 }
+
+/** @deprecated Use extractSocialVideoAudioToMp3 — supports YouTube, Instagram, Facebook, TikTok, Twitter */
+export const extractYoutubeFirstFiveMinutesToMp3 = extractSocialVideoAudioToMp3;

@@ -805,16 +805,31 @@ export function enforceEditorialPacingRules(
       scene.highlightedWords = extractKeywordEmphasis(text || scene.heading, 2);
     }
 
-    // 2. Anti-Repetition: ZERO consecutive identical layouts — rotate across visual storytelling layouts (never fake corporate infographics)
+    // 2. Anti-Repetition: No repeated layout within a 3-scene window — rotate across visual storytelling layouts
     if (i >= 1) {
       const prev = processedScenes[i - 1];
-      if (scene.layoutType === prev.layoutType) {
+      const prevPrev = processedScenes[i - 2];
+      const recentLayoutSet = new Set([
+        prev?.layoutType,
+        prevPrev?.layoutType,
+      ].filter(Boolean));
+
+      const isStructural = (
+        scene.layoutType === 'hook' ||
+        scene.layoutType === 'chapter_title' ||
+        scene.layoutType === 'stat_card' ||
+        scene.layoutType === 'comparison' ||
+        scene.layoutType === 'vs_battle' ||
+        scene.layoutType === 'data_visualization'
+      );
+
+      if (!isStructural && recentLayoutSet.has(scene.layoutType)) {
         const hasAsset = Boolean(scene.assetUrl || scene.assignedAssetId);
         const canonicalAlternatives: VisualLayoutType[] = hasAsset
-          ? ['image_text', 'full_bleed_visual', 'card_concept', 'screenshot_highlight', 'quote']
-          : ['card_concept', 'drawing_story', 'quote', 'big_typography', 'supporting_note'];
+          ? ['image_text', 'full_bleed_visual', 'drawing_story', 'big_typography', 'quote', 'supporting_note', 'card_concept']
+          : ['drawing_story', 'big_typography', 'quote', 'supporting_note', 'card_concept', 'image_text', 'full_bleed_visual'];
         const nextAlt =
-          canonicalAlternatives.find((alt) => alt !== prev.layoutType && (i < 2 || alt !== processedScenes[i - 2]?.layoutType)) ||
+          canonicalAlternatives.find((alt) => !recentLayoutSet.has(alt)) ||
           (hasAsset ? 'image_text' : 'card_concept');
         scene.layoutType = nextAlt;
       }
@@ -830,13 +845,13 @@ export function enforceEditorialPacingRules(
       const hasValidChart =
         scene.chartItems && scene.chartItems.length >= 2 && scene.chartItems.every((c) => c.value > 0);
       if (!hasValidChart) {
-        scene.layoutType = scene.statValue ? 'stat_card' : (scene.assetUrl ? 'image_text' : 'card_concept');
+        scene.layoutType = scene.statValue ? 'stat_card' : (scene.assetUrl ? 'image_text' : 'drawing_story');
       }
     } else if (scene.layoutType === 'donut_breakdown') {
       const hasValidDonut =
         scene.donutSlices && scene.donutSlices.length >= 2 && scene.donutSlices.every((s) => s.value > 0);
       if (!hasValidDonut) {
-        scene.layoutType = scene.statValue ? 'stat_card' : (scene.assetUrl ? 'image_text' : 'card_concept');
+        scene.layoutType = scene.statValue ? 'stat_card' : (scene.assetUrl ? 'image_text' : 'drawing_story');
       }
     } else if (
       scene.layoutType === 'horizontal_process' ||
@@ -852,7 +867,8 @@ export function enforceEditorialPacingRules(
       scene.layoutType === 'mission_vision'
     ) {
       if (!hasRealStepsOrList) {
-        scene.layoutType = scene.assetUrl ? 'image_text' : 'card_concept';
+        // Keep the visual diversity — degrade to image_text or full_bleed_visual, not always card_concept
+        scene.layoutType = scene.assetUrl ? 'image_text' : (i % 2 === 0 ? 'full_bleed_visual' : 'drawing_story');
       }
     } else if (
       scene.layoutType === 'comparison' ||
@@ -860,7 +876,7 @@ export function enforceEditorialPacingRules(
       scene.layoutType === 'vs_battle'
     ) {
       if (!hasRealComparison) {
-        scene.layoutType = scene.assetUrl ? 'image_text' : 'card_concept';
+        scene.layoutType = scene.assetUrl ? 'image_text' : 'big_typography';
       }
     } else if (scene.layoutType === 'sticky_note') {
       const noteLength = (scene.supportingText || scene.heading || '').split(/\s+/).length;
@@ -1103,8 +1119,19 @@ export function buildDeterministicSceneBlueprint(
       sfx = 'chime';
     } else {
       const variedCadence: VisualLayoutType[] = isShorts
-        ? ['card_concept', 'supporting_note', 'quote', 'big_typography']
-        : ['image_text', 'full_bleed_visual', 'card_concept', 'drawing_story', 'quote', 'big_typography'];
+        ? ['card_concept', 'big_typography', 'supporting_note', 'quote', 'drawing_story']
+        : [
+            'image_text',
+            'full_bleed_visual',
+            'card_concept',
+            'drawing_story',
+            'big_typography',
+            'quote',
+            'supporting_note',
+            'image_text',
+            'full_bleed_visual',
+            'drawing_story',
+          ];
       layoutType = variedCadence[i % variedCadence.length];
       sceneType = i === timelineSegments.length - 1 ? 'next_point' : 'main_point';
       sfx = 'woosh';
@@ -1168,7 +1195,7 @@ export function buildDeterministicSceneBlueprint(
     let deterministicAssetId: string | undefined;
     let deterministicAssetTitle: string | undefined;
     let deterministicAssetStyle: string | undefined;
-    if (layoutType === 'card_concept' || layoutType === 'image_text' || layoutType === 'full_bleed_visual') {
+    if (layoutType === 'card_concept' || layoutType === 'image_text' || layoutType === 'full_bleed_visual' || layoutType === 'drawing_story') {
       const candidate = deterministicAssets.find((a) => !deterministicUsedIds.has(a.id));
       if (candidate) {
         deterministicUsedIds.add(candidate.id);
@@ -1520,27 +1547,31 @@ export async function generateStructuredSceneBlueprint(
         const chunkAssetPromptText = formatAssetCatalogForPrompt(chunkAssets.length > 0 ? chunkAssets : unusedAssets.slice(0, 12));
 
         const chunkPrompt = `You are planning Scenes #${chunkSegments[0].id}–#${chunkSegments[chunkSegments.length - 1].id} for ${formatLabel}.${creatorDirective}
-Understand what each narration segment naturally communicates and design a fitting visual scene for it.
+Read each narration segment carefully and design the layout that BEST communicates what the speaker is actually saying — based on content and context, never on a quota or rotation.
 
-Available Layout Templates (Choose ONLY the layout that genuinely communicates what this specific sentence is saying — NEVER force step-based layouts on normal explanations):
+Available Layout Templates — pick based on what the sentence is actually communicating:
 - "hook" (ONLY for opening scene #1)
 - "chapter_title" (when isChapterStart is true and segmentId > 1)
-- "image_text" | "full_bleed_visual" (when a real photo/illustration from Available Unused Visual Assets visually shows what the speaker is describing — strongly preferred for concrete topics, objects, actions, filming, tools, places)
-- "drawing_story" | "card_concept" (for conceptual explanations with a clean vector icon/illustration and concise takeaway)
-- "stat_card" (ONLY when the script cites a specific number, %, $, or multiplier — MUST populate "statValue" and "statLabel")
-- "comparison" | "before_after_transformation" (ONLY when contrasting two ideas/options/before-vs-after — MUST populate "comparisonItems": { "left": "...", "right": "..." })
-- "horizontal_process" | "workflow" | "checklist" (ONLY when the script explicitly lists 2–4 sequential steps or bullet points — MUST populate "timelineSteps" or "listItems" with exact phrases from the script)
-- "data_visualization" (ONLY when comparing multiple numeric metrics from the script — MUST populate "chartItems")
-- "quote" (when the narration states a memorable quote or rule)
+- "image_text" (speaker describes a concrete subject, place, tool, action, or object — pair with an asset from Available Unused Visual Assets; if no matching asset exists, still use this layout and leave assignedAssetId blank — the renderer will show a contextual illustration)
+- "full_bleed_visual" (the sentence has strong visual imagery — a scene, environment, event — where showing is more powerful than explaining)
+- "stat_card" (ONLY when the script cites a specific number, %, $, or multiplier — MUST populate "statValue" and "statLabel" with REAL values from the script)
+- "comparison" | "before_after_transformation" (ONLY when contrasting two ideas/before-vs-after — MUST populate "comparisonItems": { "left": "...", "right": "..." })
+- "horizontal_process" | "workflow" | "checklist" (ONLY when the script explicitly lists 2–4 sequential steps — MUST populate "timelineSteps" or "listItems" with exact phrases from the script)
+- "data_visualization" (ONLY when comparing multiple numeric metrics — MUST populate "chartItems")
+- "quote" (speaker states a memorable rule, principle, or quotable phrase)
+- "drawing_story" | "card_concept" (conceptual explanation best shown with a clean vector illustration and a punchy takeaway — use when none of the above fit)
+- "big_typography" (a single powerful statement where the words themselves are the visual — no data, no steps, no comparisons needed)
 - "library_overlay" (ONLY when a specialized diagram like iceberg-diagram, funnel-chart, world-map, breaking-news-banner, mind-map, bar-chart, line-chart, mobile-mockup, code-editor, or terminal directly illustrates the narration — MUST include "overlayComponent": { "componentId": "...", "props": { ...real script data... } })
 
 Selected Canvas Background: "${backgroundTheme}"
 
+DIVERSITY REQUIREMENT: Across these ${chunkSegments.length} scenes, use AT LEAST 3 distinct layout families. Do NOT default to card_concept or drawing_story more than once per chunk unless the content genuinely demands it. Strongly prefer image_text and full_bleed_visual for concrete/visual content — these layouts do NOT require a matched asset.
+
 Guidelines:
-- Give each scene a short, clear "heading" and a concise "supportingText" takeaway that adds value beyond repeating the narration verbatim.
-- Pick natural, subject-matched "accentColor" and "secondaryColor" hex codes with good contrast against "${backgroundTheme}".
+- Give each scene a short, punchy "heading" (3-5 words max, UPPERCASE) and a concise "supportingText" that adds insight — not a repeat of the narration.
+- Pick natural subject-matched "accentColor" and "secondaryColor" hex codes with good contrast against "${backgroundTheme}".
 - Populate layout-specific fields when relevant ("statValue"/"statLabel", "comparisonItems", "listItems", "chartItems", or "assignedAssetId" from the unused assets below).
-- Avoid repeating the exact same "layoutType" on consecutive scenes.
+- Do NOT repeat the same "layoutType" on back-to-back scenes.
 - LANGUAGE RULE: Keep "heading", "supportingText", "listItems", "statLabel", and "comparisonItems" in the EXACT same language as the narration segment. For ANY language (Hindi, French, German, Chinese, Spanish, Arabic, English, etc.), ALWAYS provide a concise English translation + 3-5 concrete English visual keywords in "englishMeaning" and "brollSearchQuery" for asset matching.
 
 Segments to Plan:
@@ -1665,17 +1696,40 @@ Return strict JSON:
         else if (/\b(?:versus|vs\.?|compared to|instead of|rather than)\b/i.test(text)) chosenLayout = 'comparison';
         else if (typographyAnalysis.layoutMode === 'list' && typographyAnalysis.listItems && typographyAnalysis.listItems.length >= 2) chosenLayout = 'checklist';
         else {
+          // Wide diverse cadence — content-driven rotation, not a quota
           const fallbackCadence: VisualLayoutType[] = isShorts
-            ? ['card_concept', 'supporting_note', 'quote', 'big_typography']
-            : ['image_text', 'full_bleed_visual', 'card_concept', 'drawing_story', 'quote', 'big_typography'];
+            ? ['card_concept', 'big_typography', 'supporting_note', 'quote', 'drawing_story']
+            : [
+                'image_text',
+                'full_bleed_visual',
+                'card_concept',
+                'drawing_story',
+                'big_typography',
+                'quote',
+                'supporting_note',
+                'image_text',
+                'full_bleed_visual',
+                'drawing_story',
+              ];
           chosenLayout = fallbackCadence[(bStart + sIdx) % fallbackCadence.length];
         }
       }
 
-      // Prevent consecutive duplicate layouts (except hook/chapter_title)
-      const lastLayout = prevLayouts[prevLayouts.length - 1];
-      if (lastLayout && chosenLayout === lastLayout && chosenLayout !== 'hook' && chosenLayout !== 'chapter_title') {
-        chosenLayout = chosenLayout === 'card_concept' ? 'checklist' : 'card_concept';
+      // Prevent repeated layouts within a 3-scene window (except structural scenes)
+      const recentLayouts = prevLayouts.slice(-3);
+      if (
+        recentLayouts.includes(chosenLayout) &&
+        chosenLayout !== 'hook' &&
+        chosenLayout !== 'chapter_title' &&
+        chosenLayout !== 'stat_card' &&
+        chosenLayout !== 'comparison'
+      ) {
+        // Pick the first layout in the diverse palette that hasn't appeared in the last 3 scenes
+        const diversePalette: VisualLayoutType[] = isShorts
+          ? ['card_concept', 'big_typography', 'supporting_note', 'quote', 'drawing_story']
+          : ['image_text', 'full_bleed_visual', 'card_concept', 'drawing_story', 'big_typography', 'quote', 'supporting_note'];
+        const fresh = diversePalette.find((l) => !recentLayouts.includes(l));
+        if (fresh) chosenLayout = fresh;
       }
 
       const resolvedRhetoricalPurpose = aiRhetoricalPurpose || deriveRhetoricalPurpose(text, chosenLayout, seg.id);
@@ -1885,7 +1939,7 @@ Return strict JSON:
       });
 
       prevLayouts.push(chosenLayout);
-      if (prevLayouts.length > 3) prevLayouts.shift();
+      if (prevLayouts.length > 4) prevLayouts.shift();
     });
   }
 

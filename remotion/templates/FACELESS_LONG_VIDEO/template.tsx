@@ -37,6 +37,8 @@ import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMu
 import { VirtualCameraLayer, type VirtualCameraConfig } from '../../components/library/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
 import { CanvasGraphicsLayer } from '../../layers/CanvasGraphicsLayer';
+import { CreativeSceneRenderer } from '../../creative-assets';
+import type { CreativeAssetsVideoPlan } from '../../../services/ai/creativeAssetsBridge';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../../utils/safeMedia';
@@ -89,16 +91,14 @@ import {
   GithubRemotionCaption,
   isGithubRemotionCaptionStyle,
 } from '../../captions/github-remotion-styles/GithubRemotionCaption';
+// These components are used inside renderModularScene (fallback path only).
+// Primary rendering goes through Creative Assets — these remain for backward compatibility.
+import { AdaptiveCard } from '../../components/graphics/AdaptiveCard';
+import { TypingSearchBar } from '../../components/graphics/MockupFrames';
+import { AnimatedBarChart, DonutBreakdown } from '../../components/graphics/DataCharts';
+import { StickyNoteCard, NumberedStepsCard } from '../../components/graphics/EditorialCards';
+import { SocialPostMockup, ChatConversation } from '../../components/graphics/StorytellingFrames';
 import {
-  AdaptiveCard,
-  AnimatedBarChart,
-  DonutBreakdown,
-  StickyNoteCard,
-  NumberedStepsCard,
-  SocialPostMockup,
-  ChatConversation,
-  VectorDrawingIcon,
-  TypingSearchBar,
   IPhoneNotificationCard,
   VsBattleCard,
   MetricGrowthPill,
@@ -106,7 +106,7 @@ import {
   StampBadge,
   VerticalRoadmapDiagram,
   SupportingNoteCard,
-} from '../../components/graphics';
+} from '../../components/graphics/ViralMotionCards';
 
 // Reusable image visuals and transparent PNGs enabled
 const FACELESS_IMAGE_VISUALS_ENABLED = true;
@@ -131,6 +131,7 @@ export interface FacelessLongVideoProps {
   backgroundTheme?: string;
   customBgUrl?: string;
   aspectRatio?: '9:16' | '16:9';
+  creativeAssetsPlan?: CreativeAssetsVideoPlan;
   sfxEvents?: Array<{
     id: string;
     sfxType: string;
@@ -220,6 +221,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     title = '',
     creatorHandle = '',
     watermark = false,
+    creativeAssetsPlan,
     backgroundTheme = 'solid-white',
     customBgUrl = '',
     sfxEvents = [],
@@ -518,10 +520,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       end: Number(sc.narrationSegment?.endSeconds ?? (Number(sc.narrationSegment?.startSeconds ?? 0) + (sc.duration || 5))),
     }));
   }, [activeCaptions, sceneBlueprint]);
-  // Image visuals are temporarily paused for faceless videos; keep legacy asset props for compatibility.
+  // Image visuals are always enabled for faceless videos.
   const currentSceneIdx = Math.max(0, (currentScene?.sceneNumber || 1) - 1);
 
-  // Resolve legacy asset props strictly within the 10% image budget (never recycle across scenes)
+  // Resolve brollUrl for the current scene from the brollUrls map or scene fields
   const matchedBrollUrl = FACELESS_IMAGE_VISUALS_ENABLED ? (
     (brollUrls && typeof brollUrls === 'object' && !Array.isArray(brollUrls)
       ? (currentScene?.sceneNumber
@@ -585,9 +587,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
   const transitionStyles = React.useMemo(() => {
     const f = (baseFrames: number) => Math.max(4, Math.round(baseFrames * pacingMult));
-    const exitFade = framesUntilSceneEnd < 6 && currentSceneIdx < sceneBlueprint.length - 1
-      ? interpolate(framesUntilSceneEnd, [0, 6], [0.25, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-      : 1;
+    const isLastScene = currentSceneIdx >= sceneBlueprint.length - 1;
+    const exitFade = isLastScene
+      ? framesUntilSceneEnd < 10
+        ? interpolate(framesUntilSceneEnd, [0, 10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+        : 1
+      : framesUntilSceneEnd < 6
+        ? interpolate(framesUntilSceneEnd, [0, 6], [0.25, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+        : 1;
 
     if (transitionType === 'cut') {
       return { opacity: 1, transform: 'none', filter: 'none', isFadeToBlack: false, blackOverlayOpacity: 0 };
@@ -1813,10 +1820,18 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           };
           const activeSticker = stickerId ? stickerMap[stickerId] : undefined;
 
+          const activeCreativePlan = creativeAssetsPlan?.scenes?.[currentSceneIdx]?.plan;
           const sceneNode = (
             <>
-              {currentScene && renderModularScene(currentScene)}
-              {hasArrow && (
+              {activeCreativePlan ? (
+                <CreativeSceneRenderer
+                  plan={activeCreativePlan}
+                  sceneFrame={framesSinceSceneStart}
+                />
+              ) : (
+                currentScene && renderModularScene(currentScene)
+              )}
+              {!activeCreativePlan && hasArrow && (
                 <svg
                   width="110"
                   height="90"
@@ -1848,7 +1863,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                   />
                 </svg>
               )}
-              {activeSticker && (
+              {!activeCreativePlan && activeSticker && (
                 <div
                   style={{
                     position: 'absolute',

@@ -1,6 +1,9 @@
 /**
  * CREATIVE ASSETS
  * Unified programmable visual asset library & scene composition engine.
+ * This is the single source of truth for ALL visual components across every
+ * Itnavideo video type. All components, graphics, infographics, and motion
+ * cards are registered here and accessed through this module.
  */
 
 import '../templates/FACELESS_LONG_VIDEO/components/headings/registerHeadings';
@@ -20,5 +23,7 @@ export * from './engine/types';
 export * from './engine/registry';
 export * from './engine/composer';
 export * from './engine/CreativeSceneRenderer';
+export * from './engine/themeBridge';
+export * from './fonts/fontCatalog';
 export * from './16x9/images/s3Images';
 export * from './9x16/images/s3Images';

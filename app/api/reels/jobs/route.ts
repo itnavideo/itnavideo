@@ -53,6 +53,12 @@ import { detectChaptersFromTranscript } from '@/services/ai/chapterDetector';
 import { smartMatchUploadedImagesToScenes, planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { analyzeMultipleImages, analyzeBatchImagesInSingleCall, generateDeterministicAnalysis, matchScriptToAnalyzedImages, isGenericFilename, type AnalyzedImage } from '@/services/ai/imageUnderstanding';
 import { searchPexelsFallbackImages, matchPexelsMediaForScenes } from '@/services/ai/pexelsImages';
+import {
+  analyzeAndCleanScreenRecording,
+  type RecordingSourceDevice,
+  type ScreenRecordingCategory,
+} from '@/services/ai/screenRecordingCleaner';
+import { planCreativeAssetsForScenes } from '@/services/ai/creativeAssetsBridge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -61,7 +67,7 @@ type LambdaRenderRequest = Parameters<typeof renderMediaOnLambda>[0];
 type ReelMode =
   // BO4 Fix: 'audioClean' removed from ReelMode — Audio Cleaner uses separate API routes
   // (/api/audio-clean/analyze and /api/audio-clean), never /api/reels/jobs.
-  | 'compare' | 'autoCaption' | 'whiteboardVideo' | 'longVideoClips' | 'facelessVideo' | 'facelessShorts' | 'aiVideoGenerator' | 'imageToVideoAi' | 'youtubeSubtitleGenerator' | 'bookSummary' | 'longVideoPromo' | 'splitScreenExplainer' | 'aiVideoPolisher' | 'aiShortsPolisher';
+  | 'compare' | 'autoCaption' | 'whiteboardVideo' | 'longVideoClips' | 'facelessVideo' | 'facelessShorts' | 'aiVideoGenerator' | 'imageToVideoAi' | 'youtubeSubtitleGenerator' | 'bookSummary' | 'longVideoPromo' | 'splitScreenExplainer' | 'aiVideoPolisher' | 'aiShortsPolisher' | 'screenRecording';
 
 const MODE_TO_TEMPLATE: Partial<Record<ReelMode, ReelTemplateName>> = {
   compare: 'comparisonImages',
@@ -78,6 +84,7 @@ const MODE_TO_TEMPLATE: Partial<Record<ReelMode, ReelTemplateName>> = {
   splitScreenExplainer: 'SPLIT_SCREEN_EXPLAINER',
   aiVideoPolisher: 'AI_VIDEO_POLISHER',
   aiShortsPolisher: 'AI_SHORTS_POLISHER',
+  screenRecording: 'SCREEN_RECORDING',
 };
 
 // AW2 Fix: Remotion deleteAfter aligned to match the S3 lifecycle (TEMP_MEDIA_EXPIRATION_DAYS=2 = 48h).
@@ -549,7 +556,9 @@ export async function POST(request: Request) {
   const templateName: ReelTemplateName = resolvedTemplateName;
   const composition = (templateName === 'AUTO_CAPTION_GENERATOR' && body.aspectRatio === '16:9')
     ? 'AUTO-CAPTION-GENERATOR-LANDSCAPE'
-    : templateConfig.compositionId;
+    : (templateName === 'SCREEN_RECORDING' && body.aspectRatio === '9:16')
+      ? 'SCREEN-RECORDING-SHORTS'
+      : templateConfig.compositionId;
   const userId = readString(body.userId);
   const jobStartedAt = Date.now();
   const timings: Record<string, number> = {};
@@ -2711,6 +2720,87 @@ export async function POST(request: Request) {
             }
           }
 
+          const creativeAssetsPlan =
+            targetVideoType === 'facelessVideo'
+              ? planCreativeAssetsForScenes(
+                  healedScenes.map((sc: any, idx: number) => ({
+                    headingText: sc.heading || videoTitle,
+                    subheadingText: sc.supportingText || undefined,
+                    bodyText:
+                      typeof sc.bodyText === 'string' && sc.bodyText.trim()
+                        ? sc.bodyText
+                        : undefined,
+                    // ── Correct field name mapping from SceneBlueprintItem ──
+                    bulletItems:
+                      Array.isArray(sc.listItems) && sc.listItems.length > 0
+                        ? sc.listItems
+                        : Array.isArray(sc.checklistItems) && sc.checklistItems.length > 0
+                          ? sc.checklistItems
+                          : undefined,
+                    steps:
+                      Array.isArray(sc.timelineSteps) && sc.timelineSteps.length > 0
+                        ? sc.timelineSteps.map((s: string, i: number) => ({ title: s, label: `Step ${i + 1}` }))
+                        : undefined,
+                    chartData:
+                      Array.isArray(sc.chartItems) && sc.chartItems.length > 0
+                        ? sc.chartItems
+                        : undefined,
+                    comparison:
+                      sc.comparisonItems?.left && sc.comparisonItems?.right
+                        ? {
+                            leftLabel: sc.comparisonItems.left,
+                            rightLabel: sc.comparisonItems.right,
+                          }
+                        : undefined,
+                    pros: undefined,
+                    cons: undefined,
+                    intent:
+                      idx === 0 || sc.sceneType === 'hook'
+                        ? 'hook'
+                        : sc.sceneType === 'example_stat' || sc.statValue !== undefined
+                          ? 'stat'
+                          : sc.sceneType === 'transition' || sc.layoutType === 'chapter_title'
+                            ? 'chapter'
+                          : sc.comparisonItems?.left || sc.layoutType === 'comparison' || sc.layoutType === 'vs_battle' || sc.layoutType === 'before_after_transformation'
+                            ? 'comparison'
+                          : sc.layoutType === 'horizontal_process' || sc.layoutType === 'workflow' || sc.layoutType === 'checklist' || sc.layoutType === 'roadmap'
+                            ? 'process'
+                          : sc.sceneType === 'cta' || sc.layoutType === 'creator_celebration' || sc.layoutType === 'fullscreen_statement'
+                            ? 'cta'
+                          : sc.layoutType === 'quote'
+                            ? 'quote'
+                          : sc.layoutType === 'image_text' || sc.layoutType === 'full_bleed_visual'
+                            ? 'story'
+                            : 'concept',
+                    durationSec: Number(sc.duration) || 5,
+                    highlightWords: Array.isArray(sc.highlightedWords)
+                      ? sc.highlightedWords
+                      : undefined,
+                    imageUrl: healedBrollUrls[String(sc.sceneNumber)]
+                      ? toAbsoluteS3AssetUrl(healedBrollUrls[String(sc.sceneNumber)])
+                      : (sc.assetUrl ? toAbsoluteS3AssetUrl(sc.assetUrl) : undefined),
+                    numberStat:
+                      sc.statValue !== undefined && sc.statValue !== null && sc.statValue !== ''
+                        ? {
+                            value: Number(String(sc.statValue).replace(/[^0-9.-]/g, '')) || 0,
+                            prefix: /^[$€£₹]/.test(String(sc.statValue)) ? String(sc.statValue)[0] : undefined,
+                            suffix: /%$/.test(String(sc.statValue)) ? '%' : /x$/i.test(String(sc.statValue)) ? 'x' : undefined,
+                            label: sc.statLabel || sc.heading || '',
+                          }
+                        : undefined,
+                  })),
+                  {
+                    aspectRatio: targetAspectRatio,
+                    captionsEnabled:
+                      body.showCaptions !== false && body.enableCaptions !== false,
+                    headingFont,
+                    bodyFont,
+                    visualTheme,
+                    autoAttachS3Images: Object.keys(healedBrollUrls).length === 0,
+                  }
+                )
+              : undefined;
+
           return {
             title: videoTitle,
             creatorHandle: readString(body.creatorHandle) || undefined,
@@ -2743,6 +2833,7 @@ export async function POST(request: Request) {
               : (customBgmUrl || readString(body.bgmUrl) || readString(body.musicUrl) || 'assets/reusable/music/parasail-silent-partner.mp3'),
             bgmVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
             sceneBlueprint: healedScenes,
+            creativeAssetsPlan,
             brollUrls: Object.fromEntries(
               Object.entries(healedBrollUrls).map(([k, v]) => [k, toAbsoluteS3AssetUrl(v)])
             ),
@@ -2925,6 +3016,51 @@ export async function POST(request: Request) {
             comparisonBanner: body.comparisonBanner || undefined,
             // Fix RT2: polisher templates use brandWatermark prop (not watermark)
             brandWatermark: !isFounder && (!access?.activePaidPlan || Boolean(access?.watermark)),
+          };
+        })()
+        : {}),
+      ...((mode as string) === 'screenRecording' || (templateName as string) === 'SCREEN_RECORDING'
+        ? (() => {
+          const srTopic = readString(body.topicTitle) || topicTitle || 'Screen Recording Tutorial';
+          const srCategory = readString(body.screenCategory) as ScreenRecordingCategory | undefined;
+          const srAspect = body.aspectRatio === '9:16' ? '9:16' : '16:9';
+          const rawClips = Array.isArray(body.clips) && body.clips.length > 0
+            ? body.clips
+            : mediaUrl
+              ? [{ src: mediaUrl, title: srTopic, durationSec: requestedDurationSeconds || renderWindow.durationSeconds || 30 }]
+              : [];
+          const cleanedClips = rawClips.map((c: Record<string, unknown>, idx: number) => {
+            const clipDur = Number(c.durationSec ?? c.durationSeconds ?? 20);
+            const clipTitle = typeof c.title === 'string' && c.title ? c.title : `${srTopic} (Part ${idx + 1})`;
+            const cleaned = analyzeAndCleanScreenRecording({
+              totalDurationSec: Math.max(1, clipDur),
+              topic: `${srTopic} ${clipTitle}`,
+              category: srCategory,
+              sourceDevice: (c.sourceDevice as RecordingSourceDevice | undefined) || undefined,
+              sourceWidth: typeof c.width === 'number' ? c.width : undefined,
+              sourceHeight: typeof c.height === 'number' ? c.height : undefined,
+              words: idx === 0 ? renderWindow.words : undefined,
+            });
+            return {
+              src: String(c.src || c.url || mediaUrl || ''),
+              title: clipTitle,
+              durationSec: cleaned.keptDurationSec || clipDur,
+              sourceDevice: cleaned.sourceDevice,
+              frameStyle: cleaned.treatment.frameStyle,
+              keepRanges: cleaned.keepRanges,
+              zoomKeyframes: cleaned.zoomKeyframes,
+            };
+          });
+          return {
+            title: srTopic,
+            topic: srTopic,
+            category: srCategory,
+            aspectRatio: srAspect,
+            clips: cleanedClips,
+            mediaSrc: mediaUrl,
+            bgmUrl: customBgmUrl || readString(body.bgmUrl) || undefined,
+            bgmVolume: Number(body.bgmVolume ?? 0.1),
+            watermark: !isFounder && (!access?.activePaidPlan || Boolean(access?.watermark)),
           };
         })()
         : {}),

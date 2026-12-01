@@ -1337,7 +1337,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     try {
       const planRes = await onImportYoutubeAndPlan(cleanUrl, topicTitle, startSec, endSec);
       if (!planRes) return;
-      setYoutubeMediaLabel(planRes.title || `YouTube Audio (${ytStartTime}–${ytEndTime})`);
+      setYoutubeMediaLabel(planRes.title || `Video Audio (${ytStartTime}–${ytEndTime})`);
       if (planRes.mediaKey) setImportedMediaKey(planRes.mediaKey);
       if (planRes.audioUrl) setAudioPreviewUrl(planRes.audioUrl);
       if (planRes.wasTrimmed) setWasAudioTrimmed(true);
@@ -2309,7 +2309,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         }`}
                       >
                         <LinkIcon size={13} />
-                        <span>Paste YouTube Link</span>
+                        <span>Paste Video Link</span>
                       </button>
                     </div>
                   </div>
@@ -2318,11 +2318,25 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                     <div className="py-8 sm:py-12 px-4 sm:px-8 border-2 border-dashed border-slate-300 rounded-3xl bg-slate-50/70 flex flex-col items-center justify-center gap-5 relative z-10">
                       <div className="text-center space-y-1.5 max-w-lg">
                         <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                          Recreate Any YouTube Video as 16:9 Faceless
+                          Paste Any Video Link — Build a Fresh 16:9 Video
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                          Paste any YouTube link (even 20+ minute videos). We extract the audio, automatically trim to the first 5:00, and build fresh 16:9 visuals.
+                          Supports YouTube, Instagram Reels, Facebook videos, TikTok, and Twitter/X. We extract only the audio, trim to 5 minutes, and build fresh 16:9 visuals.
                         </p>
+                        {/* Platform badges */}
+                        <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
+                          {[
+                            { label: "YouTube", color: "bg-red-100 text-red-700" },
+                            { label: "Instagram", color: "bg-pink-100 text-pink-700" },
+                            { label: "Facebook", color: "bg-blue-100 text-blue-700" },
+                            { label: "TikTok", color: "bg-slate-900 text-white" },
+                            { label: "Twitter/X", color: "bg-slate-100 text-slate-700" },
+                          ].map((p) => (
+                            <span key={p.label} className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${p.color}`}>
+                              {p.label}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
                       <div className="w-full max-w-xl flex flex-col sm:flex-row gap-2.5">
@@ -2330,7 +2344,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                           type="url"
                           value={youtubeLinkInput}
                           onChange={(e) => setYoutubeLinkInput(e.target.value)}
-                          placeholder="https://www.youtube.com/watch?v=..."
+                          placeholder="https://youtube.com/watch?v=... or instagram.com/reel/..."
                           className="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none shadow-2xs"
                         />
                         <button
@@ -2383,6 +2397,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                       <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 shadow-2xs">
                         <span>Default 0:00–5:00 • Only your chosen range is extracted</span>
                       </div>
+                      <p className="text-[10px] text-slate-400 text-center max-w-sm leading-relaxed">
+                        Itnavideo extracts audio for creative transformation only. Responsibility for content rights, copyright, and publishing rests entirely with you.
+                      </p>
                     </div>
                   ) : (
                   <>

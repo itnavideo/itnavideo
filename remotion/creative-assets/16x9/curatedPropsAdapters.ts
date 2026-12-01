@@ -1,3 +1,4 @@
+import { VIDEO_DESIGN_FLOORS } from '../engine/themeBridge';
 import type { SceneCompositionRequest } from '../engine/types';
 
 interface NormalizedStep {
@@ -355,7 +356,7 @@ export function adaptCuratedComponentProps(
   const subtitle = req.subheadingText || req.bodyText || '';
   const steps = resolveSteps(req);
 
-  const compactVideoStyle = { padding: '8px 12px' };
+  const compactVideoStyle = { padding: VIDEO_DESIGN_FLOORS.videoCardPadding };
 
   if (
     assetId.startsWith('number:') ||
@@ -432,6 +433,33 @@ export function adaptCuratedComponentProps(
     };
   }
 
+  // ── Itnavideo graphics and infographics (components/graphics + components/infographics) ──
+  if (
+    assetId === 'graphic:animated-bar-chart' ||
+    assetId === 'graphic:donut-breakdown' ||
+    assetId === 'card:sticky-note' ||
+    assetId === 'card:numbered-steps' ||
+    assetId === 'card:social-post-mockup' ||
+    assetId === 'card:chat-conversation' ||
+    assetId === 'graphic:typing-search-bar' ||
+    assetId === 'card:iphone-notification' ||
+    assetId === 'card:vs-battle' ||
+    assetId === 'graphic:metric-growth-pill' ||
+    assetId === 'card:newspaper-headline' ||
+    assetId === 'graphic:stamp-badge' ||
+    assetId === 'diagram:vertical-roadmap' ||
+    assetId === 'card:supporting-note' ||
+    assetId === 'graphic:curved-roadmap' ||
+    assetId === 'diagram:circular-org-chart' ||
+    assetId === 'diagram:horizontal-shelves' ||
+    assetId === 'graphic:scorecard-dashboard' ||
+    assetId === 'graphic:table-of-contents' ||
+    assetId === 'graphic:mission-vision' ||
+    assetId === 'graphic:medical-infographic'
+  ) {
+    return adaptItnavideoGraphicsProps(assetId, req);
+  }
+
   // UI mockups, editorial cards, and thematic graphics
   return {
     title,
@@ -443,4 +471,273 @@ export function adaptCuratedComponentProps(
     accentColor,
     style: compactVideoStyle,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADAPTERS FOR: components/graphics + components/infographics
+// ─────────────────────────────────────────────────────────────────────────────
+function adaptItnavideoGraphicsProps(assetId: string, req: SceneCompositionRequest): Record<string, any> {
+  const theme = resolveTheme(req);
+  const accentColor = resolveAccent(req);
+  const title = req.headingText || '';
+  const subtitle = req.subheadingText || req.bodyText || '';
+  const steps = resolveSteps(req);
+  const data = resolveChartData(req);
+  const compactVideoStyle = { padding: VIDEO_DESIGN_FLOORS.videoCardPadding };
+
+  switch (assetId) {
+    // ── DataCharts ──
+    case 'graphic:animated-bar-chart':
+      return {
+        title,
+        subtitle,
+        theme,
+        accentColor,
+        items: data?.map((d) => ({ label: d.label, value: d.value, color: d.color || accentColor })) || [],
+        style: compactVideoStyle,
+      };
+    case 'graphic:donut-breakdown':
+      return {
+        title,
+        subtitle,
+        theme,
+        accentColor,
+        slices: data?.map((d) => ({ label: d.label, value: d.value, color: d.color || accentColor })) || [],
+        style: compactVideoStyle,
+      };
+
+    // ── EditorialCards ──
+    case 'card:sticky-note':
+      return {
+        content: req.bodyText || subtitle || title,
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'card:numbered-steps':
+      return {
+        title,
+        theme,
+        accentColor,
+        steps: steps.slice(0, 5).map((s, i) => ({
+          number: i + 1,
+          title: s.title,
+          description: s.description || '',
+        })),
+        style: compactVideoStyle,
+      };
+
+    // ── StorytellingFrames ──
+    case 'card:social-post-mockup':
+      return {
+        username: req.runtime?.attribution || 'creator',
+        content: req.bodyText || subtitle || title,
+        likes: String(req.numberStat?.value || ''),
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'card:chat-conversation':
+      return {
+        messages: steps.length >= 2
+          ? steps.map((s, i) => ({ sender: i % 2 === 0 ? 'left' : 'right', text: s.title }))
+          : [
+              { sender: 'left', text: title },
+              { sender: 'right', text: subtitle || 'Interesting!' },
+            ],
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+
+    // ── MockupFrames ──
+    case 'graphic:typing-search-bar':
+      return {
+        queries: steps.length > 0
+          ? steps.map((s) => s.title)
+          : [title, subtitle].filter(Boolean),
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+
+    // ── ViralMotionCards ──
+    case 'card:iphone-notification':
+      return {
+        title,
+        message: subtitle || req.bodyText || '',
+        appName: 'Itnavideo',
+        appIcon: 'bell' as const,
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'card:vs-battle':
+      return {
+        leftLabel: req.comparison?.leftLabel || steps[0]?.title || 'Option A',
+        rightLabel: req.comparison?.rightLabel || steps[1]?.title || 'Option B',
+        leftPoints: req.comparison?.leftPoints || [req.comparison?.leftLabel || steps[0]?.title || ''],
+        rightPoints: req.comparison?.rightPoints || [req.comparison?.rightLabel || steps[1]?.title || ''],
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'graphic:metric-growth-pill':
+      return {
+        value: req.numberStat?.value ?? 0,
+        prefix: req.numberStat?.prefix || '',
+        suffix: req.numberStat?.suffix || '',
+        label: req.numberStat?.label || title,
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'card:newspaper-headline':
+      return {
+        headline: title,
+        subheadline: subtitle,
+        byline: req.runtime?.attribution || '',
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'graphic:stamp-badge':
+      return {
+        label: title.length <= 20 ? title : (title.split(' ').slice(0, 3).join(' ')),
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'diagram:vertical-roadmap':
+      return {
+        title,
+        subtitle,
+        theme,
+        accentColor,
+        steps: steps.map((s, i) => ({
+          stepNumber: String(i + 1),
+          title: s.title,
+          description: s.description || '',
+          isActive: i === 0,
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'card:supporting-note':
+      return {
+        heading: title,
+        body: subtitle || req.bodyText || '',
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+
+    // ── Infographics ──
+    case 'graphic:curved-roadmap':
+      return {
+        title,
+        subtitle,
+        isDark: theme === 'dark',
+        accentColor,
+        milestones: steps.slice(0, 4).map((s, i) => ({
+          label: s.title,
+          sublabel: s.description || s.badge,
+          status: i === 0 ? 'active' : 'upcoming',
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'diagram:circular-org-chart':
+      return {
+        title,
+        subtitle,
+        isDark: theme === 'dark',
+        accentColor,
+        centerLabel: title,
+        nodes: steps.slice(0, 6).map((s, i) => ({
+          label: s.title,
+          sublabel: s.description || '',
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'diagram:horizontal-shelves':
+      return {
+        title,
+        subtitle,
+        isDark: theme === 'dark',
+        accentColor,
+        tiers: steps.slice(0, 4).map((s, i) => ({
+          tierLabel: s.badge || `Tier ${i + 1}`,
+          items: [{ label: s.title, description: s.description || '' }],
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'graphic:scorecard-dashboard':
+      return {
+        title,
+        subtitle,
+        isDark: theme === 'dark',
+        accentColor,
+        metrics: (data || steps).slice(0, 6).map((d: any, i: number) => ({
+          label: 'label' in d ? d.label : d.title,
+          value: 'value' in d ? String(d.value) : '',
+          trend: 'up' as const,
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'graphic:table-of-contents':
+      return {
+        title,
+        subtitle,
+        isDark: theme === 'dark',
+        accentColor,
+        chapters: steps.slice(0, 6).map((s, i) => ({
+          number: String(i + 1).padStart(2, '0'),
+          title: s.title,
+          description: s.description || '',
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'graphic:mission-vision':
+      return {
+        missionHeading: steps[0]?.title || title,
+        missionBody: steps[0]?.description || subtitle,
+        visionHeading: steps[1]?.title || subtitle || 'Vision',
+        visionBody: steps[1]?.description || '',
+        isDark: theme === 'dark',
+        accentColor,
+        pillars: steps.slice(2, 5).map((s, i) => ({
+          label: s.title,
+          icon: ['🎯', '💡', '🚀'][i] || '⭐',
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        style: compactVideoStyle,
+      };
+    case 'graphic:medical-infographic':
+      return {
+        title,
+        subtitle,
+        isDark: theme === 'dark',
+        accentColor,
+        vitals: steps.slice(0, 3).map((s, i) => ({
+          label: s.title,
+          value: s.description || '',
+          unit: '',
+          status: 'normal' as const,
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+        protocolSteps: steps.slice(3).map((s, i) => ({
+          stepNumber: i + 1,
+          instruction: s.title,
+          duration: s.description || '',
+        })),
+        style: compactVideoStyle,
+      };
+
+    default:
+      return { title, subtitle, theme, accentColor, style: compactVideoStyle };
+  }
 }
