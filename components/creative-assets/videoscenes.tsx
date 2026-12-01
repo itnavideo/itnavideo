@@ -11,7 +11,17 @@ import {
   Upload,
 } from "lucide-react";
 
-export type SceneTransitionStyle = "crossfade" | "slide-push" | "zoom-whip" | "hard-cut";
+export type SceneTransitionStyle =
+  | "crossfade"
+  | "slide-push"
+  | "zoom-whip"
+  | "hard-cut"
+  | "whip-pan"
+  | "zoom-through"
+  | "flash-cut"
+  | "glitch-cut"
+  | "blur-dissolve"
+  | "iris-circle";
 
 export interface VideoScenesProps {
   /** Remotion composition component to render inside the Player */
@@ -323,13 +333,13 @@ export function VideoScenes({
               <div
                 key={`filmstrip-thumb-${sceneNum}`}
                 onClick={() => onSelectAndSeekScene(sceneNum, sceneStartSec)}
-                className={`group relative w-40 shrink-0 rounded-xl border overflow-hidden cursor-pointer transition-all ${
+                className={`group relative ${isVertical ? "w-24" : "w-40"} shrink-0 rounded-xl border overflow-hidden cursor-pointer transition-all ${
                   isSelected || isPlayingThisScene
                     ? "border-orange-600 ring-2 ring-orange-500/30 shadow-md"
                     : "border-slate-200 hover:border-orange-300"
                 }`}
               >
-                <div className="relative aspect-video w-full bg-slate-900 flex items-center justify-center overflow-hidden">
+                <div className={`relative ${isVertical ? "aspect-[9/16]" : "aspect-video"} w-full bg-slate-900 flex items-center justify-center overflow-hidden`}>
                   {assetUrl && !assetUrl.endsWith(".html") ? (
                     <img
                       src={assetUrl}
@@ -386,6 +396,10 @@ export function VideoScenes({
             { id: "slide-push" as const, label: "Slide Push", desc: "Dynamic lateral move" },
             { id: "zoom-whip" as const, label: "Zoom Whip", desc: "High-energy YouTube cut" },
             { id: "hard-cut" as const, label: "Hard Cut", desc: "Instant documentary snap" },
+            { id: "whip-pan" as const, label: "Whip Pan", desc: "Fast motion-blur swipe" },
+            { id: "zoom-through" as const, label: "Zoom Through", desc: "Forward camera push cut" },
+            { id: "blur-dissolve" as const, label: "Blur Dissolve", desc: "Soft focus-pull blend" },
+            { id: "glitch-cut" as const, label: "Glitch Cut", desc: "Crisp tech slice cut" },
           ].map((tr) => {
             const isTrActive = transitionStyle === tr.id;
             return (
