@@ -52,10 +52,8 @@ export function VideoBackgroundColorPicker({
   const [copiedHexFeedback, setCopiedHexFeedback] = useState<boolean>(false);
 
   useEffect(() => {
-    if (value?.startsWith("#")) {
-      setCustomHexInput(value);
-    }
-  }, [value]);
+    setCustomHexInput(value?.startsWith("#") ? value : activeCanvas.hex);
+  }, [value, activeCanvas.hex]);
 
   const isSwatchSelected = (hex: string) => activeCanvas.hex.toLowerCase() === hex.toLowerCase();
   const isVibrantCanvas = isVibrantHexColor(activeCanvas.hex);
@@ -266,7 +264,7 @@ export function VideoBackgroundColorPicker({
                   <p className="text-[11px] font-mono font-bold text-slate-500 flex items-center gap-1.5">
                     <span>{activeCanvas.hex}</span>
                     <span>•</span>
-                    <span className={activeCanvas.isDark ? "text-indigo-600 font-extrabold" : "text-amber-600 font-extrabold"}>
+                    <span className={activeCanvas.isDark ? "text-slate-700 font-extrabold" : "text-amber-600 font-extrabold"}>
                       {activeCanvas.isDark ? "Dark Canvas" : "Light Canvas"}
                     </span>
                   </p>

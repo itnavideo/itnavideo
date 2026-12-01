@@ -6,8 +6,8 @@
  * cards are registered here and accessed through this module.
  */
 
-import '../templates/FACELESS_LONG_VIDEO/components/headings/registerHeadings';
-import '../templates/FACELESS_LONG_VIDEO/components/subheadings/registerSubheadings';
+import './text/Headings';
+import './text/Subheadings';
 import '../templates/FACELESS_SHORTS/components/registerShortsHeadingsToCreativeAssets';
 import './16x9/registerCuratedLibrary';
 import './16x9/images/imageStyles';
@@ -26,6 +26,8 @@ export * from './engine/composer';
 export * from './engine/CreativeSceneRenderer';
 export * from './engine/themeBridge';
 export * from './fonts/fontCatalog';
+export * from './text/Headings';
+export * from './text/Subheadings';
 export * from './animations/VideoAnimation';
 export * from './animations/VideoMotionGraphics';
 export * from './animations/transitions';

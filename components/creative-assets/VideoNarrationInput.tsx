@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Save,
   Sparkles,
+  Square,
   Trash2,
   Upload,
   Volume2,
@@ -40,9 +41,10 @@ export interface VideoNarrationInputProps {
   readyLabel?: string; // e.g. "Ready for 16:9 Cinema" or "Ready for 9:16 Short"
   aspectRatio?: "16:9" | "9:16";
 
-  /** Upload & Link handlers */
+  /** Upload, Record & Link handlers */
   onTriggerFileBrowse: () => void;
   onDropFile: (e: React.DragEvent<HTMLElement>) => void;
+  onRecordedFile?: (file: File) => void;
   youtubeLinkInput: string;
   onYoutubeLinkInputChange: (url: string) => void;
   ytStartTime: string;
@@ -105,6 +107,7 @@ export function VideoNarrationInput({
   aspectRatio = "16:9",
   onTriggerFileBrowse,
   onDropFile,
+  onRecordedFile,
   youtubeLinkInput,
   onYoutubeLinkInputChange,
   ytStartTime,
@@ -140,9 +143,102 @@ export function VideoNarrationInput({
   onApplyAndReplanTranscript,
   formatSec,
 }: VideoNarrationInputProps) {
-  const [inputSourceTab, setInputSourceTab] = useState<"upload" | "youtube">("upload");
+  const [inputSourceTab, setInputSourceTab] = useState<"upload" | "youtube" | "record">("upload");
   const [isDraggingNarration, setIsDraggingNarration] = useState(false);
   const [showTranscriptEditor, setShowTranscriptEditor] = useState(false);
+
+  // In-browser voice recording state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<number | null>(null);
+
+  const cleanupRecording = () => {
+    if (recordingTimerRef.current) {
+      window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      cleanupRecording();
+    };
+  }, []);
+
+  const startVoiceRecording = async () => {
+    setRecordingError(null);
+    if (!navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setRecordingError("Microphone recording is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      recordingChunksRef.current = [];
+
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : "";
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          recordingChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        cleanupRecording();
+        setIsRecording(false);
+        const cleanMime = (recorder.mimeType || "audio/webm").split(";")[0].trim() || "audio/webm";
+        const blob = new Blob(recordingChunksRef.current, { type: cleanMime });
+        if (blob.size > 0 && onRecordedFile) {
+          const ext = cleanMime.includes("mp4") ? "m4a" : "webm";
+          const file = new File([blob], `voice-recording-${Date.now()}.${ext}`, {
+            type: cleanMime,
+          });
+          onRecordedFile(file);
+        }
+      };
+
+      recorder.start(250);
+      setRecordingSec(0);
+      setIsRecording(true);
+      recordingTimerRef.current = window.setInterval(() => {
+        setRecordingSec((prev) => prev + 1);
+      }, 1000);
+    } catch (err) {
+      cleanupRecording();
+      setIsRecording(false);
+      setRecordingError(
+        err instanceof Error ? err.message : "Could not access microphone. Please allow mic permission."
+      );
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    } else {
+      cleanupRecording();
+      setIsRecording(false);
+    }
+  };
 
   const resolvedReadyLabel =
     readyLabel || (aspectRatio === "9:16" ? "Ready for 9:16 Short" : "Ready for 16:9 Cinema");
@@ -204,10 +300,71 @@ export function VideoNarrationInput({
                 <LinkIcon size={13} />
                 <span>Paste Video Link</span>
               </button>
+              {onRecordedFile && (
+                <button
+                  type="button"
+                  onClick={() => setInputSourceTab("record")}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
+                    inputSourceTab === "record"
+                      ? "bg-white text-orange-600 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Mic size={13} />
+                  <span>Record Voice</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {inputSourceTab === "youtube" ? (
+          {inputSourceTab === "record" && onRecordedFile ? (
+            <div className="py-10 sm:py-14 px-4 sm:px-8 border-2 border-dashed border-slate-300 rounded-3xl bg-slate-50/70 flex flex-col items-center justify-center gap-5 relative z-10">
+              <div className="text-center space-y-1.5 max-w-md">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                  Record Voiceover Directly
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 font-medium">
+                  Speak directly into your microphone (up to {maxDurationLabel}). We automatically upload, transcribe, and generate your {aspectRatio} scenes.
+                </p>
+              </div>
+
+              <div className="flex flex-col items-center gap-3">
+                {!isRecording ? (
+                  <button
+                    type="button"
+                    onClick={() => void startVoiceRecording()}
+                    disabled={isPlanning}
+                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white text-sm font-black shadow-lg shadow-orange-500/25 active:scale-95 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Mic size={16} />
+                    <span>Start Recording</span>
+                  </button>
+                ) : (
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black">
+                      <span className="h-2.5 w-2.5 rounded-full bg-rose-600 animate-pulse" />
+                      <span>Recording • {formatSec(recordingSec)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={stopVoiceRecording}
+                      className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black shadow-lg active:scale-95 transition cursor-pointer"
+                    >
+                      <Square size={14} className="fill-white" />
+                      <span>Stop &amp; Use Recording</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {recordingError && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                  <AlertCircle size={14} />
+                  <span>{recordingError}</span>
+                </div>
+              )}
+            </div>
+          ) : inputSourceTab === "youtube" ? (
             <div className="py-8 sm:py-12 px-4 sm:px-8 border-2 border-dashed border-slate-300 rounded-3xl bg-slate-50/70 flex flex-col items-center justify-center gap-5 relative z-10">
               <div className="text-center space-y-1.5 max-w-lg">
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
@@ -220,7 +377,7 @@ export function VideoNarrationInput({
                   {[
                     { label: "YouTube", color: "bg-red-100 text-red-700" },
                     { label: "Instagram", color: "bg-pink-100 text-pink-700" },
-                    { label: "Facebook", color: "bg-blue-100 text-blue-700" },
+                    { label: "Facebook", color: "bg-sky-100 text-sky-700" },
                     { label: "TikTok", color: "bg-slate-900 text-white" },
                     { label: "Twitter/X", color: "bg-slate-100 text-slate-700" },
                   ].map((p) => (
@@ -236,6 +393,12 @@ export function VideoNarrationInput({
                   type="url"
                   value={youtubeLinkInput}
                   onChange={(e) => onYoutubeLinkInputChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && youtubeLinkInput.trim() && !isImportingYoutube && !isPlanning) {
+                      e.preventDefault();
+                      onImportYoutube();
+                    }
+                  }}
                   placeholder="https://youtube.com/watch?v=... or instagram.com/reel/..."
                   className="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none shadow-2xs"
                 />

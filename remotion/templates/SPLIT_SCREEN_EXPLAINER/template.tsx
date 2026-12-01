@@ -13,7 +13,7 @@ import {
 } from 'remotion';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { UniversalCaptionLayer, CaptionChunk } from '../../components/library/UniversalCaptionLayer';
+import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
 import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../components/library/MultiLayerTextOverlay';
 import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../components/library/MultiLayerImageOverlay';
 import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '../../components/library/MultiLayerSvgOverlay';
@@ -480,22 +480,13 @@ export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> =
           );
         })}
 
-        {/* 6. UNIVERSAL 20 CAPTION STYLES (Positioned in Center Safe-Zone) */}
+        {/* 6. CREATIVE ASSETS CAPTIONS (Positioned in Center Safe-Zone) */}
         {activeCaptions.length > 0 && (
-          <UniversalCaptionLayer
+          <VideoCaptions
             captions={activeCaptions}
-            captionThemeId={activeCaptionTheme}
-            backgroundTheme="solid-white"
+            styleId={activeCaptionTheme}
             position="center"
-            styleOverrides={{
-              backgroundColor: 'rgba(255, 255, 255, 0.98)',
-              border: '2px solid rgba(255, 87, 34, 0.35)',
-              boxShadow: '0 16px 36px -10px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.08)',
-              color: '#0F172A',
-              fontSize: 28,
-              padding: '10px 24px',
-              borderRadius: 16,
-            }}
+            isLightCanvas
           />
         )}
 

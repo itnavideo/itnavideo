@@ -128,6 +128,7 @@ interface CleanCaptionStyleConfig {
   isGradient?: boolean;
   isSoloWord?: boolean;
   usePillBackdrop?: boolean;
+  fontWeight?: 600 | 700;
 }
 
 const SANS_DEFAULT = "'Inter', 'Plus Jakarta Sans', system-ui, sans-serif";
@@ -135,6 +136,14 @@ const DISPLAY_SANS = "'Montserrat', 'Plus Jakarta Sans', sans-serif";
 const EDITORIAL_SERIF = "'Lora', 'Playfair Display', Georgia, serif";
 
 const CLEAN_STYLE_MAP: Record<string, CleanCaptionStyleConfig> = {
+  'classic-clean': {
+    fontFamily: SANS_DEFAULT,
+    activeColor: '#FDE047',
+    inactiveColor: '#FFFFFF',
+    activeScale: 1.03,
+    usePillBackdrop: true,
+    fontWeight: 600,
+  },
   'pop-word': {
     fontFamily: DISPLAY_SANS,
     activeColor: '#F97316',
@@ -254,6 +263,7 @@ const CLEAN_STYLE_MAP: Record<string, CleanCaptionStyleConfig> = {
     activeScale: 1.04,
     italic: true,
     usePillBackdrop: true,
+    fontWeight: 600,
   },
   'devane-luxury-serif': {
     fontFamily: EDITORIAL_SERIF,
@@ -262,6 +272,7 @@ const CLEAN_STYLE_MAP: Record<string, CleanCaptionStyleConfig> = {
     activeScale: 1.04,
     italic: true,
     usePillBackdrop: true,
+    fontWeight: 600,
   },
   'cinema-classic': {
     fontFamily: EDITORIAL_SERIF,
@@ -378,23 +389,23 @@ export const VideoCaptions: React.FC<VideoCaptionsProps> = ({
           opacity,
           fontSize: isArabic ? 40 : isLandscape ? 34 : 38,
           fontFamily: resolvedFont,
-          fontWeight: 700,
+          fontWeight: styleConfig.fontWeight ?? 700,
           lineHeight: 1.32,
           textAlign: 'center',
           color: styleConfig.inactiveColor,
           textShadow: usePill || isLightCanvas ? 'none' : '0 1px 4px rgba(0, 0, 0, 0.45)',
           backgroundColor: usePill ? 'rgba(15, 23, 42, 0.84)' : undefined,
           border: usePill ? '1px solid rgba(255, 255, 255, 0.12)' : undefined,
-          borderRadius: usePill ? '9999px' : undefined,
+          borderRadius: usePill ? '24px' : undefined,
           padding: usePill ? (isLandscape ? '10px 28px' : '10px 24px') : undefined,
           display: 'inline-flex',
-          flexWrap: 'nowrap',
+          flexWrap: 'wrap',
           justifyContent: 'center',
           alignItems: 'center',
-          gap: isLandscape ? '12px' : '10px',
+          gap: isLandscape ? '10px' : '8px',
           letterSpacing: '0.01em',
           maxWidth: '90%',
-          whiteSpace: 'nowrap',
+          whiteSpace: 'normal',
         }}
       >
         {wordsList.map((w, idx) => {

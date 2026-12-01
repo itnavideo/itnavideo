@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { Headphones, Play, Zap } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Headphones, Play, Volume2, Zap } from "lucide-react";
+import { getS3SoundEffects, type S3AudioAsset } from "@/remotion/creative-assets/audio/s3AudioCatalog";
 
 export interface SoundEffectsProps {
   enabled: boolean;
@@ -9,36 +10,47 @@ export interface SoundEffectsProps {
   sampleUrl?: string;
 }
 
-const DEFAULT_SFX_SAMPLE_URL =
-  "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/sfx/whoosh.wav";
-
 /**
- * Shared, studio-agnostic Cinematic Sound Effects (SFX) control card.
+ * Shared, studio-agnostic Cinematic Sound Effects (SFX) control card
+ * backed by `remotion/creative-assets/audio/s3AudioCatalog.ts`.
+ * AI automatically selects and mixes SFX volume & timing during render.
  */
 export function SoundEffects({
   enabled,
   onToggle,
-  sampleUrl = DEFAULT_SFX_SAMPLE_URL,
+  sampleUrl,
 }: SoundEffectsProps) {
-  const [isPlayingSample, setIsPlayingSample] = useState(false);
+  const sfxCatalog = useMemo(() => getS3SoundEffects(), []);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const sfxAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  const playSfxSample = () => {
-    try {
-      if (!sfxAudioRef.current) {
-        sfxAudioRef.current = new Audio(sampleUrl);
+  useEffect(() => {
+    return () => {
+      if (sfxAudioRef.current) {
+        sfxAudioRef.current.pause();
+        sfxAudioRef.current.currentTime = 0;
       }
-      setIsPlayingSample(true);
-      sfxAudioRef.current.currentTime = 0;
-      sfxAudioRef.current.volume = 0.5;
-      sfxAudioRef.current
-        .play()
-        .then(() => {
-          setTimeout(() => setIsPlayingSample(false), 900);
-        })
-        .catch(() => setIsPlayingSample(false));
+    };
+  }, []);
+
+  const playSfxTrack = (track?: S3AudioAsset) => {
+    const url = track?.url || sampleUrl || sfxCatalog[0]?.url;
+    const trackId = track?.id || "sample";
+    if (!url) return;
+
+    try {
+      if (sfxAudioRef.current) {
+        sfxAudioRef.current.pause();
+        sfxAudioRef.current.currentTime = 0;
+      }
+      const audio = new Audio(url);
+      audio.volume = 0.5;
+      sfxAudioRef.current = audio;
+      setPlayingId(trackId);
+      audio.onended = () => setPlayingId((cur) => (cur === trackId ? null : cur));
+      audio.play().catch(() => setPlayingId(null));
     } catch {
-      setIsPlayingSample(false);
+      setPlayingId(null);
     }
   };
 
@@ -56,11 +68,11 @@ export function SoundEffects({
                 Cinematic Sound Effects (SFX)
               </h2>
               <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 font-mono">
-                Scene Impacts
+                {sfxCatalog.length} AI Sound Cues
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Add subtle whooshes, metric hits, and risers synchronized to visual transitions
+              AI automatically matches transitions, stats, and reveals with subtle studio SFX
             </p>
           </div>
         </div>
@@ -92,9 +104,9 @@ export function SoundEffects({
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-              Automatically adds crisp whooshes on scene changes, metric impact pops on stats, and subtle risers before key moments.{" "}
+              Automatically adds crisp whooshes on scene changes, metric impact pops on stats, and subtle chimes on key moments.{" "}
               <strong className="text-slate-800 font-semibold">
-                Kept subtle so they never overpower your voiceover.
+                AI manages timing and volume so they never overpower your voiceover.
               </strong>
             </p>
           </div>
@@ -121,29 +133,26 @@ export function SoundEffects({
           </button>
         </div>
 
-        {/* Audition & Sound Cue Cards */}
+        {/* Wired Catalog Sound Cues */}
         <div className="rounded-2xl border border-orange-200/80 bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-xs font-bold text-orange-950">
               <Headphones size={15} className="text-orange-500" />
-              <span>Included Synchronized Sound Cues</span>
+              <span>Included AI Sound Cues ({sfxCatalog.length} Library SFX)</span>
             </span>
 
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                playSfxSample();
+                playSfxTrack(sfxCatalog[0]);
               }}
               className="inline-flex items-center justify-center gap-2 text-xs font-black uppercase px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white transition shadow-sm cursor-pointer active:scale-95"
             >
-              {isPlayingSample ? (
+              {playingId ? (
                 <>
-                  <div className="flex items-end gap-0.5 h-3">
-                    <span className="w-0.5 bg-white rounded-full animate-bounce h-3" />
-                    <span className="w-0.5 bg-white rounded-full animate-pulse h-2" />
-                  </div>
-                  <span>Playing Sample...</span>
+                  <Volume2 size={13} className="animate-pulse" />
+                  <span>Playing Cue...</span>
                 </>
               ) : (
                 <>
@@ -154,19 +163,28 @@ export function SoundEffects({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-orange-50/70 border border-orange-200/80 rounded-xl p-4 text-center space-y-1">
-              <p className="text-sm font-black text-orange-950">💨 Whoosh</p>
-              <p className="text-[11px] text-orange-800 font-medium">Plays smoothly on scene transitions</p>
-            </div>
-            <div className="bg-orange-50/70 border border-orange-200/80 rounded-xl p-4 text-center space-y-1">
-              <p className="text-sm font-black text-orange-950">💥 Metric Hit</p>
-              <p className="text-[11px] text-orange-800 font-medium">Highlights stats, numbers &amp; charts</p>
-            </div>
-            <div className="bg-orange-50/70 border border-orange-200/80 rounded-xl p-4 text-center space-y-1">
-              <p className="text-sm font-black text-orange-950">📈 Riser</p>
-              <p className="text-[11px] text-orange-800 font-medium">Builds anticipation before key points</p>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {sfxCatalog.slice(0, 12).map((sfx) => {
+              const isPlaying = playingId === sfx.id;
+              return (
+                <button
+                  key={sfx.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playSfxTrack(sfx);
+                  }}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                    isPlaying
+                      ? "border-orange-500 bg-orange-50 text-orange-950 shadow-2xs"
+                      : "border-orange-200/70 bg-orange-50/40 hover:bg-orange-50 text-slate-800"
+                  }`}
+                >
+                  <span className="text-[11px] font-bold truncate">{sfx.title}</span>
+                  <Play size={10} className={`shrink-0 ${isPlaying ? "text-orange-600 fill-orange-600" : "text-orange-400"}`} />
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -179,7 +197,7 @@ export function SoundEffects({
               }`}
             />
             <span className={enabled ? "text-slate-800 font-bold" : "text-slate-400"}>
-              {enabled ? "Active: Sound cues sync automatically with your storyboard" : "SFX muted"}
+              {enabled ? "Active: AI syncs sound cues automatically with your storyboard" : "SFX muted"}
             </span>
           </span>
           <span className="text-[11px] text-slate-400 font-mono">

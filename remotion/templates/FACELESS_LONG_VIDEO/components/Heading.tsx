@@ -1,8 +1,10 @@
 import React from 'react';
-import { MainHeading } from './headings/headingRegistry';
-import type { HeadingStyleId } from './headings/types';
-import { SupportingSubheading } from './subheadings/subheadingRegistry';
-import type { SubheadingStyleId } from './subheadings/types';
+import {
+  MainHeading,
+  SupportingSubheading,
+  type HeadingStyleId,
+  type SubheadingStyleId,
+} from '../../../creative-assets';
 
 interface HeadingProps {
   text: string;

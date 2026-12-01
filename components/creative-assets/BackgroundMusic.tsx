@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CheckCircle2,
@@ -87,6 +87,12 @@ export function BackgroundMusic({
 
   const bgmInputRef = useRef<HTMLInputElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = Math.max(0.05, Math.min(1, volume / 100));
+    }
+  }, [volume]);
 
   const filteredTracks = useMemo(() => {
     const q = moodFilter.toLowerCase();
@@ -225,7 +231,7 @@ export function BackgroundMusic({
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-black truncate">Choose from Library</p>
-                  <p className="text-[11px] text-slate-400 truncate">14 royalty-free tracks</p>
+                  <p className="text-[11px] text-slate-400 truncate">13 royalty-free tracks</p>
                 </div>
               </div>
               <div className="shrink-0 pl-2">

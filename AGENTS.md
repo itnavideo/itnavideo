@@ -266,6 +266,16 @@ The dashboard studios use a **6-color semantic palette**. Using 7 or 8 colors is
 - **Sky is for informational/secondary actions**: transcript editing, preview controls, back buttons.
 - **Never use blue (`#3B82F6`) or purple (`#8B5CF6`) directly** — use Sky and Violet from the table above instead, to keep the palette coordinated.
 
+### 7.5 Temporary Debugging & Reference Media Policy (Zero Permanent Storage)
+
+> [!CAUTION]
+> **Strictly Temporary**: Any screenshots, images, photos, PDFs, or documents shared by the founder/user for debugging, troubleshooting, explaining issues, or providing temporary reference information must **NOT** be stored permanently in the project repository, asset library, or AWS S3.
+
+- ❌ **Never Commit or Store Permanently**: Do not add debugging/reference screenshots, photos, PDFs, or documents to `public/assets/`, `lib/generated/cloud-assets-manifest.json`, Creative Assets, or AWS S3.
+- ❌ **Never Index or Reuse as Production Assets**: Never index, reuse, or treat temporary debugging/reference files as video-generation assets or user content.
+- ✅ **Use Only to Resolve the Current Issue**: Inspect them solely to understand and fix the reported issue.
+- ✅ **Mandatory Cleanup After Resolution**: Once the issue is resolved, immediately delete any temporary copies from the workspace and any temporary storage locations where they were copied or uploaded.
+
 ---
 
 ## 8. Database Security, Supabase Data API & Mandatory RLS

@@ -12,7 +12,7 @@ import {
 } from 'remotion';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { UniversalCaptionLayer, CaptionChunk } from '../../components/library/UniversalCaptionLayer';
+import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
 
 export interface ImageToVideoScene {
   id: string;
@@ -458,20 +458,12 @@ export const ImageToVideoAiTemplate: React.FC<ImageToVideoAiProps> = ({
         );
       })}
 
-      {/* 4. UNIVERSAL 20 CAPTION STYLES SYNCHRONIZED WITH AUDIO */}
+      {/* 4. CREATIVE ASSETS CAPTIONS SYNCHRONIZED WITH AUDIO */}
       {activeCaptions.length > 0 && (
-        <UniversalCaptionLayer
+        <VideoCaptions
           captions={activeCaptions}
-          captionThemeId={activeCaptionTheme}
-          backgroundTheme="solid-white"
-          styleOverrides={{
-            backgroundColor: 'rgba(255, 255, 255, 0.96)',
-            border: '1.5px solid rgba(0, 0, 0, 0.1)',
-            boxShadow: '0 16px 36px -10px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04)',
-            color: '#0F172A',
-            textShadow: 'none',
-            filter: 'none',
-          }}
+          styleId={activeCaptionTheme}
+          isLightCanvas
         />
       )}
 

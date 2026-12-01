@@ -177,7 +177,6 @@ export type { UltraLuxuryArchitecturalEstateAssetProps, EstateAmenityItem } from
 export { HandwritingAnnotation } from './HandwritingAnnotation';
 export type { HandwritingAnnotationProps } from './HandwritingAnnotation';
 export { HandwritingHighlight } from './HandwritingHighlight';
-export { UniversalCaptionLayer } from './UniversalCaptionLayer';
 export { UniversalLowerThird } from './UniversalLowerThird';
 export { UniversalProgressBar } from './UniversalProgressBar';
 export { UniversalStickerLayer } from './UniversalStickerLayer';

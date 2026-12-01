@@ -5,6 +5,7 @@ import { register9x16Assets, type AssetManifest9x16 } from '../9x16/register9x16
 import type { CreativeAssetIntent } from '../engine/types';
 
 export type VideoTransitionType =
+  | 'hard-cut'
   | 'crossfade'
   | 'slide-left'
   | 'slide-right'
@@ -13,9 +14,13 @@ export type VideoTransitionType =
   | 'wipe-left'
   | 'wipe-right'
   | 'wipe-up'
+  | 'wipe-down'
   | 'zoom-through'
+  | 'zoom-out-cut'
+  | 'whip-pan'
   | 'iris-circle'
   | 'flash-cut'
+  | 'glitch-cut'
   | 'blur-dissolve'
   | 'split-curtain'
   | 'flip-3d';
@@ -53,6 +58,10 @@ function useTransitionWindow(sceneFrame?: number, durationSec = 5, transitionFra
   return { frame, fps, totalFrames, enter, exit, enterSpring };
 }
 
+export function HardCutTransition({ children }: VideoTransitionProps) {
+  return <div style={{ width: '100%', height: '100%' }}>{children}</div>;
+}
+
 export function CrossfadeTransition({ children, sceneFrame, durationSec, transitionFrames, exitEnabled = true }: VideoTransitionProps) {
   const { enter, exit } = useTransitionWindow(sceneFrame, durationSec, transitionFrames);
   const opacity = exitEnabled ? Math.min(enter, 1 - exit) : enter;
@@ -87,7 +96,7 @@ export function WipeTransition({
   transitionFrames,
   exitEnabled = true,
   direction = 'left',
-}: VideoTransitionProps & { direction?: 'left' | 'right' | 'up' }) {
+}: VideoTransitionProps & { direction?: 'left' | 'right' | 'up' | 'down' }) {
   const { enter, exit } = useTransitionWindow(sceneFrame, durationSec, transitionFrames);
   const e = interpolate(enter, [0, 1], [100, 0]);
   const x = exitEnabled ? interpolate(exit, [0, 1], [0, 100]) : 0;
@@ -95,6 +104,7 @@ export function WipeTransition({
   let clipPath = `inset(0 ${e.toFixed(1)}% 0 ${x.toFixed(1)}%)`;
   if (direction === 'right') clipPath = `inset(0 ${x.toFixed(1)}% 0 ${e.toFixed(1)}%)`;
   if (direction === 'up') clipPath = `inset(${e.toFixed(1)}% 0 ${x.toFixed(1)}% 0)`;
+  if (direction === 'down') clipPath = `inset(${x.toFixed(1)}% 0 ${e.toFixed(1)}% 0)`;
 
   return <div style={{ width: '100%', height: '100%', clipPath }}>{children}</div>;
 }
@@ -106,6 +116,38 @@ export function ZoomThroughTransition({ children, sceneFrame, durationSec, trans
   const opacity = exitEnabled ? Math.min(enterSpring, 1 - exit) : enterSpring;
   return (
     <div style={{ width: '100%', height: '100%', opacity, transform: `scale(${(enterScale * exitScale).toFixed(4)})` }}>
+      {children}
+    </div>
+  );
+}
+
+export function ZoomOutCutTransition({ children, sceneFrame, durationSec, transitionFrames, exitEnabled = true }: VideoTransitionProps) {
+  const { enterSpring, exit } = useTransitionWindow(sceneFrame, durationSec, transitionFrames);
+  const enterScale = interpolate(enterSpring, [0, 1], [1.18, 1]);
+  const exitScale = exitEnabled ? interpolate(exit, [0, 1], [1, 0.86]) : 1;
+  const opacity = exitEnabled ? Math.min(enterSpring, 1 - exit) : enterSpring;
+  return (
+    <div style={{ width: '100%', height: '100%', opacity, transform: `scale(${(enterScale * exitScale).toFixed(4)})` }}>
+      {children}
+    </div>
+  );
+}
+
+export function WhipPanTransition({ children, sceneFrame, durationSec, transitionFrames = 10, exitEnabled = true }: VideoTransitionProps) {
+  const { frame, totalFrames, exit } = useTransitionWindow(sceneFrame, durationSec, transitionFrames);
+  const enterProgress = interpolate(frame, [0, transitionFrames], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const enterX = interpolate(enterProgress, [0, 1], [90, 0]);
+  const exitX = exitEnabled ? interpolate(exit, [0, 1], [0, -90]) : 0;
+  const isBlurring = frame < transitionFrames || (exitEnabled && frame > totalFrames - transitionFrames);
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        transform: `translateX(${(enterX + exitX).toFixed(1)}%) scale(${isBlurring ? 1.04 : 1})`,
+        filter: isBlurring ? 'blur(5px)' : undefined,
+      }}
+    >
       {children}
     </div>
   );
@@ -139,6 +181,25 @@ export function FlashCutTransition({ children, sceneFrame, durationSec, transiti
           }}
         />
       )}
+    </div>
+  );
+}
+
+export function GlitchCutTransition({ children, sceneFrame, durationSec, transitionFrames = 8 }: VideoTransitionProps) {
+  const { frame } = useTransitionWindow(sceneFrame, durationSec, transitionFrames);
+  const active = frame < transitionFrames;
+  const jitterX = active ? Math.sin(frame * 4.5) * 14 : 0;
+  const skew = active ? Math.cos(frame * 3.8) * 5 : 0;
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        transform: active ? `translateX(${jitterX.toFixed(1)}px) skewX(${skew.toFixed(2)}deg)` : undefined,
+        filter: active ? 'contrast(1.18) saturate(1.25)' : undefined,
+      }}
+    >
+      {children}
     </div>
   );
 }
@@ -190,6 +251,8 @@ export function Flip3DTransition({ children, sceneFrame, durationSec, transition
 
 export function VideoTransition({ type = 'crossfade', ...rest }: VideoTransitionProps) {
   switch (type) {
+    case 'hard-cut':
+      return <HardCutTransition {...rest} />;
     case 'slide-left':
       return <SlidePushTransition {...rest} direction="left" />;
     case 'slide-right':
@@ -204,12 +267,20 @@ export function VideoTransition({ type = 'crossfade', ...rest }: VideoTransition
       return <WipeTransition {...rest} direction="right" />;
     case 'wipe-up':
       return <WipeTransition {...rest} direction="up" />;
+    case 'wipe-down':
+      return <WipeTransition {...rest} direction="down" />;
     case 'zoom-through':
       return <ZoomThroughTransition {...rest} />;
+    case 'zoom-out-cut':
+      return <ZoomOutCutTransition {...rest} />;
+    case 'whip-pan':
+      return <WhipPanTransition {...rest} />;
     case 'iris-circle':
       return <IrisTransition {...rest} />;
     case 'flash-cut':
       return <FlashCutTransition {...rest} />;
+    case 'glitch-cut':
+      return <GlitchCutTransition {...rest} />;
     case 'blur-dissolve':
       return <BlurDissolveTransition {...rest} />;
     case 'split-curtain':
@@ -232,12 +303,20 @@ type TransitionCatalogEntry = {
 };
 
 export const VIDEO_TRANSITIONS_CATALOG: TransitionCatalogEntry[] = [
+  { id: 'transition:hard-cut', category: 'transition', label: 'Hard Cut', description: 'Direct instantaneous scene cut with zero fade', intents: ['hook', 'tech'], component: HardCutTransition },
   { id: 'transition:crossfade', category: 'transition', label: 'Crossfade Dissolve', description: 'Smooth opacity blend between scenes', intents: ['editorial', 'story', 'context'], component: CrossfadeTransition },
-  { id: 'transition:slide-push', category: 'transition', label: 'Slide Push', description: 'Directional slide push transition', intents: ['process', 'story'], component: SlidePushTransition },
-  { id: 'transition:wipe', category: 'transition', label: 'Directional Wipe', description: 'Crisp clip-path wipe transition', intents: ['tech', 'comparison'], component: WipeTransition },
+  { id: 'transition:slide-left', category: 'transition', label: 'Slide Push Left', description: 'Horizontal slide-in from right to left', intents: ['process', 'story'], component: SlidePushTransition },
+  { id: 'transition:slide-right', category: 'transition', label: 'Slide Push Right', description: 'Horizontal slide-in from left to right', intents: ['process', 'story'], component: SlidePushTransition },
+  { id: 'transition:slide-up', category: 'transition', label: 'Slide Push Up', description: 'Vertical upward slide push transition', intents: ['chapter', 'process'], component: SlidePushTransition },
+  { id: 'transition:wipe-left', category: 'transition', label: 'Wipe Left', description: 'Crisp horizontal clip-path wipe', intents: ['tech', 'comparison'], component: WipeTransition },
+  { id: 'transition:wipe-up', category: 'transition', label: 'Wipe Up', description: 'Crisp vertical upward wipe transition', intents: ['tech', 'chapter'], component: WipeTransition },
+  { id: 'transition:wipe-down', category: 'transition', label: 'Wipe Down', description: 'Crisp vertical downward wipe transition', intents: ['tech', 'chapter'], component: WipeTransition },
   { id: 'transition:zoom-through', category: 'transition', label: 'Zoom Through', description: 'Dynamic camera zoom-through cut', intents: ['hook', 'story'], component: ZoomThroughTransition },
+  { id: 'transition:zoom-out-cut', category: 'transition', label: 'Zoom-Out Cut', description: 'Smooth scale-down reverse zoom cut', intents: ['editorial', 'story'], component: ZoomOutCutTransition },
+  { id: 'transition:whip-pan', category: 'transition', label: 'Whip Pan', description: 'Fast horizontal whip-pan with motion blur', intents: ['hook', 'story'], component: WhipPanTransition },
   { id: 'transition:iris-circle', category: 'transition', label: 'Iris Circle', description: 'Circular iris open & close transition', intents: ['story', 'hook'], component: IrisTransition },
   { id: 'transition:flash-cut', category: 'transition', label: 'White Flash Cut', description: 'Punchy broadcast white flash cut', intents: ['hook', 'cta'], component: FlashCutTransition },
+  { id: 'transition:glitch-cut', category: 'transition', label: 'Digital Glitch Cut', description: 'Crisp digital slice & jitter cut for tech', intents: ['tech', 'hook'], component: GlitchCutTransition },
   { id: 'transition:blur-dissolve', category: 'transition', label: 'Blur Dissolve', description: 'Soft focus-blur crossfade transition', intents: ['editorial', 'chapter'], component: BlurDissolveTransition },
   { id: 'transition:split-curtain', category: 'transition', label: 'Split Curtain', description: 'Center-out curtain reveal & close', intents: ['chapter', 'editorial'], component: SplitCurtainTransition },
   { id: 'transition:flip-3d', category: 'transition', label: '3D Flip', description: 'Perspective Y-axis flip transition', intents: ['comparison', 'stat'], component: Flip3DTransition },

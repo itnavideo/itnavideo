@@ -12,6 +12,9 @@ export type VideoEffectType =
   | 'scanlines'
   | 'chromatic-edge'
   | 'spotlight'
+  | 'letterbox'
+  | 'dot-grid'
+  | 'duotone-tint'
   | 'cinematic-grade'
   | 'warm-vintage'
   | 'cool-tech'
@@ -106,20 +109,6 @@ export function SpotlightFocusEffect({ intensity = 0.42, accentColor = 'rgba(255
   );
 }
 
-export function ColorGradeFilter({ type = 'cinematic-grade', children }: VideoEffectProps) {
-  let filter = 'none';
-  if (type === 'cinematic-grade') filter = 'contrast(1.06) saturate(1.08)';
-  if (type === 'warm-vintage') filter = 'sepia(0.18) contrast(1.04) saturate(1.1) brightness(1.02)';
-  if (type === 'cool-tech') filter = 'contrast(1.08) saturate(0.95) hue-rotate(-6deg)';
-  if (type === 'bloom-glow') filter = 'contrast(1.03) brightness(1.05) saturate(1.12)';
-
-  return (
-    <div style={{ width: '100%', height: '100%', filter }}>
-      {children}
-    </div>
-  );
-}
-
 export function ChromaticEdgeEffect({ intensity = 0.25 }: VideoEffectProps) {
   const frame = useCurrentFrame();
   const pulse = interpolate(Math.sin(frame * 0.12), [-1, 1], [2, 4]) * intensity * 2;
@@ -135,6 +124,87 @@ export function ChromaticEdgeEffect({ intensity = 0.25 }: VideoEffectProps) {
   );
 }
 
+export function LetterboxEffect({ intensity = 0.96 }: VideoEffectProps) {
+  const { width, height } = useVideoConfig();
+  const isLandscape = width > height;
+  const barPct = isLandscape ? '9%' : '6%';
+  return (
+    <>
+      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: barPct, backgroundColor: `rgba(0,0,0,${intensity})`, pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: barPct, backgroundColor: `rgba(0,0,0,${intensity})`, pointerEvents: 'none' }} />
+    </>
+  );
+}
+
+export function DotGridEffect({ intensity = 0.14 }: VideoEffectProps) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        opacity: intensity,
+        backgroundImage: 'radial-gradient(rgba(148, 163, 184, 0.55) 1.2px, transparent 1.2px)',
+        backgroundSize: '24px 24px',
+      }}
+    />
+  );
+}
+
+export function DuotoneTintEffect({ intensity = 0.18, accentColor = '#EA580C' }: VideoEffectProps) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        opacity: intensity,
+        backgroundColor: accentColor,
+        mixBlendMode: 'color',
+      }}
+    />
+  );
+}
+
+export function ColorGradeFilter({ type = 'cinematic-grade', children }: VideoEffectProps) {
+  let filter = 'none';
+  if (type === 'cinematic-grade') filter = 'contrast(1.06) saturate(1.08)';
+  if (type === 'warm-vintage') filter = 'sepia(0.18) contrast(1.04) saturate(1.1) brightness(1.02)';
+  if (type === 'cool-tech') filter = 'contrast(1.08) saturate(0.95) hue-rotate(-6deg)';
+  if (type === 'bloom-glow') filter = 'contrast(1.03) brightness(1.05) saturate(1.12)';
+
+  return (
+    <div style={{ width: '100%', height: '100%', filter }}>
+      {children}
+    </div>
+  );
+}
+
+function renderOverlayEffect(type: VideoEffectType, intensity?: number, accentColor?: string) {
+  switch (type) {
+    case 'film-grain':
+      return <FilmGrainEffect intensity={intensity} />;
+    case 'vignette':
+      return <VignetteEffect intensity={intensity} />;
+    case 'light-leak':
+      return <LightLeakEffect intensity={intensity} accentColor={accentColor} />;
+    case 'scanlines':
+      return <ScanlineEffect intensity={intensity} />;
+    case 'spotlight':
+      return <SpotlightFocusEffect intensity={intensity} accentColor={accentColor} />;
+    case 'chromatic-edge':
+      return <ChromaticEdgeEffect intensity={intensity} />;
+    case 'letterbox':
+      return <LetterboxEffect intensity={intensity} />;
+    case 'dot-grid':
+      return <DotGridEffect intensity={intensity} />;
+    case 'duotone-tint':
+      return <DuotoneTintEffect intensity={intensity} accentColor={accentColor} />;
+    default:
+      return null;
+  }
+}
+
 export function VideoEffect({ type = 'none', intensity, accentColor, children }: VideoEffectProps) {
   if (type === 'none') return <>{children}</>;
   if (type === 'cinematic-grade' || type === 'warm-vintage' || type === 'cool-tech' || type === 'bloom-glow') {
@@ -144,12 +214,39 @@ export function VideoEffect({ type = 'none', intensity, accentColor, children }:
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       {children}
-      {type === 'film-grain' && <FilmGrainEffect intensity={intensity} />}
-      {type === 'vignette' && <VignetteEffect intensity={intensity} />}
-      {type === 'light-leak' && <LightLeakEffect intensity={intensity} accentColor={accentColor} />}
-      {type === 'scanlines' && <ScanlineEffect intensity={intensity} />}
-      {type === 'spotlight' && <SpotlightFocusEffect intensity={intensity} accentColor={accentColor} />}
-      {type === 'chromatic-edge' && <ChromaticEdgeEffect intensity={intensity} />}
+      {renderOverlayEffect(type, intensity, accentColor)}
+    </div>
+  );
+}
+
+export interface VideoEffectStackProps {
+  effects: Array<VideoEffectType | { type: VideoEffectType; intensity?: number; accentColor?: string }>;
+  children: React.ReactNode;
+}
+
+/**
+ * Stack multiple color grades and overlay effects cleanly in one wrapper.
+ */
+export function VideoEffectStack({ effects, children }: VideoEffectStackProps) {
+  const normalized = effects
+    .map((e) => (typeof e === 'string' ? { type: e } : e))
+    .filter((e) => e.type && e.type !== 'none');
+
+  const grade = normalized.find(
+    (e) => e.type === 'cinematic-grade' || e.type === 'warm-vintage' || e.type === 'cool-tech' || e.type === 'bloom-glow'
+  );
+  const overlays = normalized.filter((e) => e !== grade);
+
+  const content = grade ? <ColorGradeFilter type={grade.type}>{children}</ColorGradeFilter> : children;
+
+  return (
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {content}
+      {overlays.map((ov, idx) => (
+        <React.Fragment key={`${ov.type}-${idx}`}>
+          {renderOverlayEffect(ov.type, ov.intensity, ov.accentColor)}
+        </React.Fragment>
+      ))}
     </div>
   );
 }
@@ -170,6 +267,13 @@ export const VIDEO_EFFECTS_CATALOG: VideoEffectCatalogEntry[] = [
   { id: 'effect:scanlines', category: 'effect', label: 'Tech Scanlines', description: 'Crisp subtle CRT/HUD scanline texture', intents: ['tech', 'concept'], component: ScanlineEffect },
   { id: 'effect:spotlight', category: 'effect', label: 'Center Spotlight', description: 'Radial center focus highlight', intents: ['hook', 'stat'], component: SpotlightFocusEffect },
   { id: 'effect:chromatic-edge', category: 'effect', label: 'Chromatic Edge', description: 'Subtle RGB split edge glow', intents: ['tech', 'hook'], component: ChromaticEdgeEffect },
+  { id: 'effect:letterbox', category: 'effect', label: 'Cinema Letterbox', description: 'Widescreen 2.35:1 cinema framing bars', intents: ['story', 'editorial'], component: LetterboxEffect },
+  { id: 'effect:dot-grid', category: 'effect', label: 'Tech Dot Grid', description: 'Subtle SaaS & blueprint dot-matrix texture', intents: ['tech', 'process'], component: DotGridEffect },
+  { id: 'effect:duotone-tint', category: 'effect', label: 'Duotone Brand Wash', description: 'Subtle accent color wash overlay', intents: ['hook', 'editorial'], component: DuotoneTintEffect },
+  { id: 'effect:cinematic-grade', category: 'effect', label: 'Cinematic Grade', description: 'Balanced contrast and saturation boost', intents: ['story', 'hook'], component: ColorGradeFilter },
+  { id: 'effect:warm-vintage', category: 'effect', label: 'Warm Vintage Grade', description: 'Warm nostalgic editorial film grade', intents: ['editorial', 'story'], component: ColorGradeFilter },
+  { id: 'effect:cool-tech', category: 'effect', label: 'Cool Tech Grade', description: 'Crisp cool-toned SaaS & AI grade', intents: ['tech', 'concept'], component: ColorGradeFilter },
+  { id: 'effect:bloom-glow', category: 'effect', label: 'Soft Bloom Grade', description: 'Bright clean high-key highlight grade', intents: ['hook', 'cta'], component: ColorGradeFilter },
 ];
 
 let registered = false;

@@ -13,7 +13,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { UniversalCaptionLayer, type CaptionChunk } from '../../components/library/UniversalCaptionLayer';
+import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
+import { FilmGrainEffect } from '../../creative-assets/animations/videoeffects';
 import { UniversalLowerThird, type ChapterCardEvent } from '../../components/library/UniversalLowerThird';
 import { UniversalStickerLayer, type StickerEvent } from '../../components/library/UniversalStickerLayer';
 import { KineticEmojiLayer, type KineticEmojiEvent } from '../../components/library/KineticEmojiLayer';
@@ -1768,16 +1769,13 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
         // Keep captions continuous for viewer retention
 
         return (
-          <UniversalCaptionLayer
-            chunks={activeCaptions}
-            themeId={props.subtitleStyle || props.captionThemeId || templateConfig.captionThemeId || 'bold_yellow'}
-            animationStyle={props.captionAnimationStyle || 'smooth'}
+          <VideoCaptions
+            captions={activeCaptions}
+            styleId={props.subtitleStyle || props.captionThemeId || templateConfig.captionThemeId || 'classic-clean'}
             position={props.captionPosition || 'bottom'}
-            emphasisWords={currentScene?.highlightedWords || []}
-            backgroundTheme={activeBackgroundTheme}
-            styleOverrides={{
-              fontSize: 26,
-            }}
+            fontFamily={typographyFont}
+            isLightCanvas={!palette.isDark}
+            enabled={showCaptions !== false}
           />
         );
       })()}
@@ -1791,24 +1789,9 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
           pointerEvents: 'none',
         }}
       />
-      <svg
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          zIndex: 56,
-          opacity: 0.045,
-          pointerEvents: 'none',
-          mixBlendMode: 'overlay',
-        }}
-      >
-        <filter id="faceless-shorts-film-grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#faceless-shorts-film-grain)" />
-      </svg>
+      <div style={{ position: 'absolute', inset: 0, zIndex: 56, pointerEvents: 'none' }}>
+        <FilmGrainEffect intensity={0.045} />
+      </div>
     <BrandWatermark watermark={watermark} isLandscape={false} />
     </AbsoluteFill>
     </VideoVisualThemeProvider>

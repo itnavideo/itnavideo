@@ -11,7 +11,7 @@ import {
 } from 'remotion';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { UniversalCaptionLayer, CaptionChunk } from '../../components/library/UniversalCaptionLayer';
+import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
 
 export interface AiVideoGeneratorSceneProp {
   id: string;
@@ -123,11 +123,10 @@ export const AiVideoGeneratorTemplate: React.FC<AiVideoGeneratorTemplateProps> =
 
       {/* 2. Kinetic Caption Layer */}
       {captions && captions.length > 0 && (
-        <UniversalCaptionLayer
-          chunks={captions}
-          captionThemeId={captionThemeId}
+        <VideoCaptions
+          captions={captions}
+          styleId={captionThemeId}
           position="bottom"
-          styleOverrides={{ bottom: 64 }}
         />
       )}
 

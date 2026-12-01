@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, Mic, Pause, Play, Sliders } from "lucide-react";
 import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/components/creative-assets/BackgroundMusic";
 
@@ -47,6 +47,12 @@ export function AudioDucking({
     setIsPlayingExample(false);
   };
 
+  useEffect(() => {
+    return () => {
+      stopDuckingExample();
+    };
+  }, []);
+
   const playDuckingExample = () => {
     if (isPlayingExample) {
       stopDuckingExample();
@@ -61,6 +67,7 @@ export function AudioDucking({
       if (!src) return;
 
       if (!audioRef.current || audioRef.current.src !== src) {
+        audioRef.current?.pause();
         audioRef.current = new Audio(src);
       }
       const audio = audioRef.current;

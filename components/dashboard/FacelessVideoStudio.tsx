@@ -2128,6 +2128,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               aspectRatio="16:9"
               onTriggerFileBrowse={() => audioInputRef.current?.click()}
               onDropFile={handleNarrationDrop}
+              onRecordedFile={processNarrationFile}
               youtubeLinkInput={youtubeLinkInput}
               onYoutubeLinkInputChange={setYoutubeLinkInput}
               ytStartTime={ytStartTime}

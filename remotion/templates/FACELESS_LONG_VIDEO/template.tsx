@@ -16,6 +16,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { VideoCaptions, splitCaptionChunksToShortPills, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
+import { FilmGrainEffect } from '../../creative-assets/animations/videoeffects';
 import { UniversalLowerThird, type ChapterCardEvent } from '../../components/library/UniversalLowerThird';
 import { UniversalStickerLayer, type StickerEvent } from '../../components/library/UniversalStickerLayer';
 import { KineticEmojiLayer, type KineticEmojiEvent } from '../../components/library/KineticEmojiLayer';
@@ -2144,24 +2145,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             pointerEvents: 'none',
           }}
         />
-        <svg
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            zIndex: 56,
-            opacity: 0.045,
-            pointerEvents: 'none',
-            mixBlendMode: 'overlay',
-          }}
-        >
-          <filter id="faceless-longvideo-film-grain">
-            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#faceless-longvideo-film-grain)" />
-        </svg>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 56, pointerEvents: 'none' }}>
+          <FilmGrainEffect intensity={0.045} />
+        </div>
         <BrandWatermark watermark={watermark} isLandscape />
       </AbsoluteFill>
     </VideoVisualThemeProvider>

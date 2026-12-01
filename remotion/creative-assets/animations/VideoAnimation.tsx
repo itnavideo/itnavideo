@@ -54,6 +54,14 @@ export type VideoAnimationType =
   | 'image-reveal'
   | 'iris-reveal'
   | 'diagonal-wipe'
+  | 'shake-impact'
+  | 'skew-snap'
+  | 'flip-y'
+  | 'swing-pendulum'
+  | 'zoom-out-fade'
+  | 'slide-down-exit'
+  | 'typewriter'
+  | 'word-stagger'
   | 'text-slide-fade'
   | 'text-mask-wipe';
 
@@ -342,7 +350,136 @@ export function DiagonalWipeMotion({ children, sceneFrame, delayFrames = 0 }: Ob
   );
 }
 
-// ── 3. TEXT TRANSITIONS ────────────────────────────────────────────────────
+// ── 3. TEXT TRANSITIONS & KINETIC EXTRAS ───────────────────────────────────
+
+export function ShakeImpactMotion({ children, sceneFrame, delayFrames = 0 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = Math.max(0, (sceneFrame ?? globalFrame) - delayFrames);
+  const decay = Math.exp(-frame / Math.max(4, fps * 0.22));
+  const x = Math.sin(frame * 1.9) * 10 * decay;
+  const y = Math.cos(frame * 2.4) * 6 * decay;
+  const p = spring({ frame, fps, config: { damping: 14, stiffness: 200 } });
+  return (
+    <div style={{ opacity: Math.min(1, p * 2), transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${interpolate(p, [0, 1], [1.06, 1]).toFixed(4)})` }}>
+      {children}
+    </div>
+  );
+}
+
+export function SkewSnapMotion({ children, sceneFrame, delayFrames = 0 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = Math.max(0, (sceneFrame ?? globalFrame) - delayFrames);
+  const p = spring({ frame, fps, config: { damping: 15, mass: 0.7, stiffness: 185 } });
+  const skewX = interpolate(p, [0, 1], [-14, 0]);
+  const x = interpolate(p, [0, 1], [-48, 0]);
+  return (
+    <div style={{ opacity: p, transform: `translateX(${x.toFixed(1)}px) skewX(${skewX.toFixed(2)}deg)` }}>
+      {children}
+    </div>
+  );
+}
+
+export function FlipYMotion({ children, sceneFrame, delayFrames = 0 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = Math.max(0, (sceneFrame ?? globalFrame) - delayFrames);
+  const p = spring({ frame, fps, config: { damping: 16, mass: 0.85, stiffness: 140 } });
+  const rotY = interpolate(p, [0, 1], [65, 0]);
+  return (
+    <div style={{ opacity: p, transform: `perspective(1000px) rotateY(${rotY.toFixed(2)}deg)` }}>
+      {children}
+    </div>
+  );
+}
+
+export function SwingPendulumMotion({ children, sceneFrame }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = sceneFrame ?? globalFrame;
+  const t = frame / fps;
+  const enter = spring({ frame: Math.max(0, frame), fps, config: { damping: 15, stiffness: 150 } });
+  const angle = Math.sin(t * Math.PI * 1.1) * 3.5;
+  return (
+    <div style={{ opacity: enter, transform: `rotate(${angle.toFixed(2)}deg)`, transformOrigin: 'top center' }}>
+      {children}
+    </div>
+  );
+}
+
+export function ZoomOutFadeMotion({ children, sceneFrame, durationSec = 5 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = sceneFrame ?? globalFrame;
+  const totalFrames = Math.max(24, Math.round(durationSec * fps));
+  const enter = spring({ frame: Math.max(0, frame), fps, config: { damping: 16, stiffness: 150 } });
+  const exit = interpolate(frame, [totalFrames - 10, totalFrames], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const scale = interpolate(exit, [0, 1], [1, 0.88]);
+  return (
+    <div style={{ opacity: Math.min(enter, 1 - exit), transform: `scale(${scale.toFixed(4)})` }}>
+      {children}
+    </div>
+  );
+}
+
+export function SlideDownExitMotion({ children, sceneFrame, durationSec = 5 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = sceneFrame ?? globalFrame;
+  const totalFrames = Math.max(24, Math.round(durationSec * fps));
+  const enter = spring({ frame: Math.max(0, frame), fps, config: { damping: 16, stiffness: 150 } });
+  const exit = interpolate(frame, [totalFrames - 10, totalFrames], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const y = interpolate(enter, [0, 1], [-24, 0]) + interpolate(exit, [0, 1], [0, 36]);
+  return (
+    <div style={{ opacity: Math.min(enter, 1 - exit), transform: `translateY(${y.toFixed(1)}px)` }}>
+      {children}
+    </div>
+  );
+}
+
+export function TypewriterRevealMotion({ children, sceneFrame, durationSec = 2.5, delayFrames = 0 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = Math.max(0, (sceneFrame ?? globalFrame) - delayFrames);
+  const revealFrames = Math.max(15, Math.round(Math.min(2.5, durationSec) * fps));
+  const rightInset = interpolate(frame, [0, revealFrames], [100, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <div style={{ clipPath: `inset(0 ${rightInset.toFixed(1)}% 0 0)` }}>
+      {children}
+    </div>
+  );
+}
+
+export function WordStaggerMotion({ children, sceneFrame, delayFrames = 0 }: ObjectMotionProps) {
+  const globalFrame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const frame = Math.max(0, (sceneFrame ?? globalFrame) - delayFrames);
+  const items = React.Children.toArray(children);
+  return (
+    <>
+      {items.map((child, idx) => {
+        const p = spring({
+          frame: Math.max(0, frame - idx * 3),
+          fps,
+          config: { damping: 16, mass: 0.7, stiffness: 170 },
+        });
+        return (
+          <span
+            key={idx}
+            style={{
+              display: 'inline-block',
+              opacity: p,
+              transform: `translateY(${interpolate(p, [0, 1], [14, 0]).toFixed(1)}px)`,
+            }}
+          >
+            {child}
+          </span>
+        );
+      })}
+    </>
+  );
+}
 
 export function SlideFadeTextTransition({ children, sceneFrame, durationSec = 5 }: TextTransitionProps) {
   const globalFrame = useCurrentFrame();
@@ -405,6 +542,14 @@ const ANIMATION_COMPONENT_MAP: Record<VideoAnimationType, React.ComponentType<an
   'image-reveal': ImageRevealMotion,
   'iris-reveal': IrisCircleRevealMotion,
   'diagonal-wipe': DiagonalWipeMotion,
+  'shake-impact': ShakeImpactMotion,
+  'skew-snap': SkewSnapMotion,
+  'flip-y': FlipYMotion,
+  'swing-pendulum': SwingPendulumMotion,
+  'zoom-out-fade': ZoomOutFadeMotion,
+  'slide-down-exit': SlideDownExitMotion,
+  'typewriter': TypewriterRevealMotion,
+  'word-stagger': WordStaggerMotion,
   'text-slide-fade': SlideFadeTextTransition,
   'text-mask-wipe': MaskWipeTextTransition,
 };
@@ -470,6 +615,14 @@ export const VIDEO_ANIMATION_CATALOG: AnimationCatalogEntry[] = [
   { id: 'animation:image-reveal', category: 'animation', label: 'Center Curtain Reveal', description: 'Center-out clip-path reveal for images and cards', intents: ['hook', 'story', 'editorial'], component: ImageRevealMotion },
   { id: 'animation:iris-reveal', category: 'animation', label: 'Iris Circle Reveal', description: 'Circular iris clip-path reveal', intents: ['story', 'hook'], component: IrisCircleRevealMotion },
   { id: 'animation:diagonal-wipe', category: 'animation', label: 'Diagonal Wipe Reveal', description: 'Angled diagonal clip-path wipe', intents: ['story', 'tech'], component: DiagonalWipeMotion },
+  { id: 'animation:shake-impact', category: 'animation', label: 'Shake Impact', description: 'Micro kinetic shake on hook or stat hit', intents: ['hook', 'stat'], component: ShakeImpactMotion },
+  { id: 'animation:skew-snap', category: 'animation', label: 'Kinetic Skew Snap', description: 'Fast skewed horizontal snap entrance', intents: ['hook', 'cta'], component: SkewSnapMotion },
+  { id: 'animation:flip-y', category: 'animation', label: '3D Horizontal Flip', description: 'Perspective Y-axis card flip entrance', intents: ['comparison', 'stat'], component: FlipYMotion },
+  { id: 'animation:swing-pendulum', category: 'animation', label: 'Pendulum Swing', description: 'Gentle top-anchored pendulum swing', intents: ['story', 'concept'], component: SwingPendulumMotion },
+  { id: 'animation:zoom-out-fade', category: 'animation', label: 'Zoom-Out Fade Exit', description: 'Clean scale-down exit fade', intents: ['editorial', 'context'], component: ZoomOutFadeMotion },
+  { id: 'animation:slide-down-exit', category: 'animation', label: 'Slide-Down Exit', description: 'Smooth downward exit glide', intents: ['chapter', 'process'], component: SlideDownExitMotion },
+  { id: 'animation:typewriter', category: 'animation', label: 'Typewriter Reveal', description: 'Left-to-right progressive typing wipe', intents: ['tech', 'editorial'], component: TypewriterRevealMotion },
+  { id: 'animation:word-stagger', category: 'animation', label: 'Word Stagger', description: 'Sequential word-by-word spring rise', intents: ['hook', 'quote'], component: WordStaggerMotion },
   { id: 'transition:text-slide-fade', category: 'transition', label: 'Slide & Fade Text Transition', description: 'Clean 300ms exit fade/slide wrapper for text scenes', intents: ['hook', 'chapter', 'concept', 'editorial'], component: SlideFadeTextTransition },
   { id: 'transition:text-mask-wipe', category: 'transition', label: 'Mask Wipe Text Transition', description: 'Clip-path horizontal wipe in and out for text blocks', intents: ['tech', 'chapter', 'comparison'], component: MaskWipeTextTransition },
 ];

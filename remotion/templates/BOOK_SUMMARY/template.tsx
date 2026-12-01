@@ -11,7 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { UniversalCaptionLayer, CaptionChunk } from '../../components/library/UniversalCaptionLayer';
+import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
 import { BrandWatermark } from '../../components/BrandWatermark';
 import { BookSummaryScene } from '../../../services/ai/bookSummaryPlanner';
 import { VideoVisualThemeProvider, useVideoVisualTheme } from '../../theme/VideoVisualTheme';
@@ -1144,20 +1144,13 @@ const BookSummaryTemplateInner: React.FC<BookSummaryTemplateProps> = ({
         <ConclusionSceneCard scene={activeScene} fps={fps} />
       )}
 
-      {/* Animated Subtitles Layer Styled for Clean White Background */}
+      {/* Animated Subtitles Layer */}
       {showBottomCaptions && (
-        <UniversalCaptionLayer
+        <VideoCaptions
           captions={activeCaptions}
-          captionThemeId={captionThemeId}
-          backgroundTheme="solid-white"
-          styleOverrides={{
-            backgroundColor: 'rgba(255, 255, 255, 0.96)',
-            border: '1.5px solid rgba(0, 0, 0, 0.1)',
-            boxShadow: '0 16px 36px -10px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04)',
-            color: '#0F172A',
-            textShadow: 'none',
-            filter: 'none',
-          }}
+          styleId={captionThemeId}
+          isLightCanvas
+          enabled={showBottomCaptions}
         />
       )}
       <BrandWatermark watermark={props.watermark} isLandscape />
