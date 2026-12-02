@@ -48,6 +48,9 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
+import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
+import { AudioDucking } from "@/components/creative-assets/AudioDucking";
+import { VideoCaptionStylePicker } from "@/components/creative-assets/VideoCaptionStylePicker";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -133,14 +136,21 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
   // Background Music State (Default Volume = 12%)
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(true);
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
+  const [customBgmName, setCustomBgmName] = useState<string>("");
   const [selectedBgmTrack, setSelectedBgmTrack] = useState<string>(AWS_BGM_TRACKS[0].path);
   const [bgmCategory, setBgmCategory] = useState<string>('All');
   const [bgmVolume, setBgmVolume] = useState<number>(12); // Default 12%
   const [playingBgmId, setPlayingBgmId] = useState<string | null>(null);
   const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
   const [autoDucking, setAutoDucking] = useState<boolean>(true);
+  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
 
   // Caption Theme State (32 Options)
+  const [captionsEnabled, setCaptionsEnabled] = useState<boolean>(true);
+  const [captionPosition, setCaptionPosition] = useState<"bottom" | "center" | "top">("bottom");
   const [selectedCaptionTheme, setSelectedCaptionTheme] = useState<string>('pop-word');
   const [captionCategory, setCaptionCategory] = useState<string>('All');
   const [captionSearch, setCaptionSearch] = useState<string>('');
@@ -969,142 +979,52 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
         {/* ======================================================================= */}
         {currentStep === 2 && (
           <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
-                2. Background Soundtrack &amp; Audio Mix
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Select an ambient royalty-free soundtrack calibrated for deep reading, and fine-tune speech auto-ducking.
-              </p>
-            </div>
+            <BackgroundMusic
+              enabled={bgmEnabled && selectedBgmTrack !== "none"}
+              onEnabledChange={(en) => {
+                setBgmEnabled(en);
+                if (!en) setSelectedBgmTrack("none");
+                else if (selectedBgmTrack === "none") setSelectedBgmTrack(AWS_BGM_TRACKS[0].path);
+              }}
+              sourceMode={bgmSourceMode}
+              onSourceModeChange={setBgmSourceMode}
+              selectedTrackId={
+                AWS_BGM_TRACKS.find((t) => t.path === selectedBgmTrack || t.id === selectedBgmTrack)?.id || "parasail"
+              }
+              onSelectTrack={(trackId) => {
+                const found = AWS_BGM_TRACKS.find((t) => t.id === trackId);
+                setSelectedBgmTrack(found?.path || trackId);
+                setBgmEnabled(trackId !== "none");
+              }}
+              volume={bgmVolume}
+              onVolumeChange={setBgmVolume}
+              customUrl={customBgmUrl}
+              customName={customBgmName}
+              onCustomUpload={(file) => {
+                const url = URL.createObjectURL(file);
+                setCustomBgmUrl(url);
+                setCustomBgmName(file.name);
+                setBgmSourceMode("custom");
+                setBgmEnabled(true);
+              }}
+              onClearCustom={() => {
+                setCustomBgmUrl("");
+                setCustomBgmName("");
+              }}
+            />
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              {['All', 'Lo-Fi', 'Piano', 'Upbeat', 'Cinematic', 'Narrative', 'Chill', 'Beats', 'Lounge', 'Acoustic', 'Zen', 'Mute'].map(
-                (cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setBgmCategory(cat)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${bgmCategory === cat
-                      ? 'bg-orange-500 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                  >
-                    {cat}
-                  </button>
-                )
-              )}
-            </div>
-
-            {/* BGM Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-              {filteredBgmTracks.map((track) => {
-                const isSelected = selectedBgmTrack === track.path;
-                const isAuditioning = playingBgmId === track.id;
-
-                return (
-                  <div
-                    key={track.id}
-                    onClick={() => setSelectedBgmTrack(track.path)}
-                    className={`rounded-2xl border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 ${isSelected
-                      ? 'border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20 shadow-sm'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
-                      }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {/* Play/Pause Audition Button */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleTogglePlayBgm(track);
-                          }}
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-xs cursor-pointer ${isAuditioning
-                            ? 'bg-orange-500 text-white animate-pulse'
-                            : isSelected
-                              ? 'bg-orange-500 text-white'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          title={isAuditioning ? 'Pause preview' : 'Play preview'}
-                        >
-                          {track.id === 'none' ? (
-                            <VolumeX size={16} />
-                          ) : isAuditioning ? (
-                            <Pause size={16} />
-                          ) : (
-                            <Play size={16} className="ml-0.5" />
-                          )}
-                        </button>
-
-                        <div className="min-w-0">
-                          <p className="text-xs font-black text-slate-900 truncate">{track.label}</p>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            {track.category}
-                          </span>
-                        </div>
-                      </div>
-
-                      {isSelected && (
-                        <span className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-                          <Check size={12} className="stroke-[3]" />
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                      {track.desc}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Volume Slider & Controls */}
-            {selectedBgmTrack !== 'none' && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Volume2 size={16} className="text-orange-500" />
-                    <span className="text-xs font-black text-slate-800">
-                      Background Music Volume: {bgmVolume}%
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Recommended: 12% - 16%
-                  </span>
-                </div>
-
-                <input
-                  type="range"
-                  min="0"
-                  max="50"
-                  step="1"
-                  value={bgmVolume}
-                  onChange={(e) => setBgmVolume(parseInt(e.target.value, 10))}
-                  className="w-full accent-orange-500 cursor-pointer"
-                />
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="autoducking"
-                      checked={autoDucking}
-                      onChange={(e) => setAutoDucking(e.target.checked)}
-                      className="rounded accent-orange-500 cursor-pointer"
-                    />
-                    <label htmlFor="autoducking" className="font-bold text-slate-700 cursor-pointer">
-                      Speech Auto-Ducking (Lowers music volume automatically when narrator speaks)
-                    </label>
-                  </div>
-                  <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
-                    Enabled
-                  </span>
-                </div>
-              </div>
-            )}
+            <AudioDucking
+              autoDucking={autoDucking}
+              onAutoDuckingChange={setAutoDucking}
+              duckingStrength={duckingStrength}
+              onDuckingStrengthChange={setDuckingStrength}
+              isBgmActive={bgmEnabled && selectedBgmTrack !== "none"}
+              selectedBgmTrack={
+                AWS_BGM_TRACKS.find((t) => t.path === selectedBgmTrack || t.id === selectedBgmTrack)?.id || "parasail"
+              }
+              bgmSourceMode={bgmSourceMode}
+              customBgmUrl={customBgmUrl}
+            />
 
             {/* Navigation Action Buttons */}
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200">
@@ -1238,93 +1158,16 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
               </div>
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              {['All', 'Kinetic', 'Viral', 'Modern', 'Karaoke', 'Editorial', 'Cinema', 'Podcast', 'Creative', 'Clean'].map(
-                (cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCaptionCategory(cat)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${captionCategory === cat
-                      ? 'bg-orange-500 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                  >
-                    {cat}
-                  </button>
-                )
-              )}
-            </div>
-
-            {/* 32 Master Caption Styles Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4 gap-4">
-              {filteredCaptionStyles.map((style) => {
-                const isSelected = selectedCaptionTheme === style.id;
-                const isHovered = hoveredStyleId === style.id;
-                const previewWords = STYLE_PREVIEW_WORDS[style.id] || ['ATOMIC', 'HABITS', 'SUMMARY'];
-
-                return (
-                  <div
-                    key={style.id}
-                    onClick={() => setSelectedCaptionTheme(style.id)}
-                    onMouseEnter={() => setHoveredStyleId(style.id)}
-                    onMouseLeave={() => setHoveredStyleId(null)}
-                    className="group cursor-pointer select-none text-left"
-                  >
-                    {/* Live Preview Card */}
-                    <div
-                      style={{
-                        background: 'radial-gradient(circle at 50% 50%, #172033 0%, #070B14 85%)',
-                        borderColor: isSelected ? '#EA580C' : undefined,
-                        borderWidth: isSelected ? 2 : 1,
-                      }}
-                      className={`aspect-video rounded-2xl overflow-hidden relative border transition-all duration-200 flex items-center justify-center p-3 ${isSelected
-                        ? 'shadow-md ring-2 ring-orange-500/25 scale-[1.02]'
-                        : 'border-slate-200 hover:border-slate-400 hover:shadow-2xs'
-                        }`}
-                    >
-                      {/* Active Selected Badge */}
-                      {isSelected && (
-                        <div className="absolute top-2 left-2 bg-orange-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md shadow-xs z-20 pointer-events-none">
-                          ✓ Selected
-                        </div>
-                      )}
-
-                      {/* Top Category Badge */}
-                      <div className="absolute top-2 right-2 bg-white/10 backdrop-blur-xs text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full pointer-events-none uppercase tracking-wider">
-                        {style.category}
-                      </div>
-
-                      {/* Live Animated Word Simulation */}
-                      <div className="relative z-10 w-full text-center pointer-events-none">
-                        {renderPreviewCaptionWords(
-                          style.id,
-                          style.color,
-                          style.fontFamily,
-                          previewWordStep
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Card Title & Description */}
-                    <div className="mt-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-black text-slate-900 truncate">{style.name}</p>
-                        {style.badge && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
-                            {style.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-400 font-medium truncate mt-0.5">
-                        {style.desc}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {/* Shared 32+ Video Caption Style Picker */}
+            <VideoCaptionStylePicker
+              captionsEnabled={captionsEnabled}
+              onCaptionsEnabledChange={setCaptionsEnabled}
+              subtitleStyle={selectedCaptionTheme}
+              onSubtitleStyleChange={setSelectedCaptionTheme}
+              captionPosition={captionPosition}
+              onCaptionPositionChange={setCaptionPosition}
+              aspectRatio="16:9"
+            />
 
             {/* Watermark Remover Toggle */}
             {onRemoveAiWatermarkChange && (

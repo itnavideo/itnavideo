@@ -41,6 +41,10 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
+import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
+import { AudioDucking } from "@/components/creative-assets/AudioDucking";
+import { SoundEffects } from "@/components/creative-assets/SoundEffects";
+import { VideoCaptionStylePicker } from "@/components/creative-assets/VideoCaptionStylePicker";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -138,6 +142,14 @@ export function SplitScreenExplainerStudio({
   // 4-Step Stepper State
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [activeVisualTheme, setActiveVisualTheme] = useState<string>(visualTheme || "modern-saas");
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(true);
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
+  const [customBgmName, setCustomBgmName] = useState<string>("");
+  const [autoDucking, setAutoDucking] = useState<boolean>(true);
+  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
+  const [captionsEnabled, setCaptionsEnabled] = useState<boolean>(true);
+  const [captionPosition, setCaptionPosition] = useState<"bottom" | "center" | "top">("center");
 
   useEffect(() => {
     if (visualTheme) {
@@ -473,129 +485,72 @@ export function SplitScreenExplainerStudio({
           {/* ──────────────── STEP 2: MUSIC & SOUND DESIGN ──────────────── */}
           {currentStep === 2 && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-6">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Background Music &amp; Transition SFX</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Select a background soundtrack from the curated cloud library or audition tracks.
-                  </p>
-                </div>
+              <BackgroundMusic
+                enabled={bgmEnabled && (bgmTrackId || "parasail") !== "none"}
+                onEnabledChange={(en) => {
+                  setBgmEnabled(en);
+                  if (!en) onBgmTrackIdChange("none");
+                  else if (bgmTrackId === "none") onBgmTrackIdChange("parasail");
+                }}
+                sourceMode={bgmSourceMode}
+                onSourceModeChange={setBgmSourceMode}
+                selectedTrackId={bgmTrackId || "parasail"}
+                onSelectTrack={(trackId) => {
+                  onBgmTrackIdChange(trackId);
+                  setBgmEnabled(trackId !== "none");
+                }}
+                volume={Math.round((bgmVolume ?? 0.12) * 100)}
+                onVolumeChange={(v) => onBgmVolumeChange(v / 100)}
+                customUrl={customBgmUrl}
+                customName={customBgmName}
+                onCustomUpload={(file) => {
+                  const url = URL.createObjectURL(file);
+                  setCustomBgmUrl(url);
+                  setCustomBgmName(file.name);
+                  setBgmSourceMode("custom");
+                  setBgmEnabled(true);
+                }}
+                onClearCustom={() => {
+                  setCustomBgmUrl("");
+                  setCustomBgmName("");
+                }}
+              />
 
-                {/* AWS S3 Track Selector Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {AWS_BGM_TRACKS.map((track) => {
-                    const isSelected = (bgmTrackId || "parasail") === track.id;
-                    const isAuditioning = auditioningTrack === track.id;
+              <AudioDucking
+                autoDucking={autoDucking}
+                onAutoDuckingChange={setAutoDucking}
+                duckingStrength={duckingStrength}
+                onDuckingStrengthChange={setDuckingStrength}
+                isBgmActive={bgmEnabled && (bgmTrackId || "parasail") !== "none"}
+                onGoToMusic={() => setCurrentStep(2)}
+                selectedBgmTrack={bgmTrackId || "parasail"}
+                bgmSourceMode={bgmSourceMode}
+                customBgmUrl={customBgmUrl}
+              />
 
-                    return (
-                      <div
-                        key={track.id}
-                        className={`rounded-xl border p-3.5 transition-all flex flex-col justify-between ${isSelected
-                          ? "border-orange-500 bg-orange-50/50 ring-2 ring-orange-500/20"
-                          : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/60"
-                          }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-1 mb-1">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 bg-orange-100/70 px-2 py-0.5 rounded-full">
-                              {track.category}
-                            </span>
-                            {isSelected && (
-                              <span className="flex items-center gap-1 text-[10px] font-black text-orange-600">
-                                <Check size={12} strokeWidth={3} /> Selected
-                              </span>
-                            )}
-                          </div>
-                          <h4 className="text-xs font-bold text-slate-900 mt-1">{track.label}</h4>
-                          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">{track.desc}</p>
-                        </div>
+              <SoundEffects
+                enabled={enableSfx}
+                onToggle={onEnableSfxChange}
+              />
 
-                        <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-200/60">
-                          {track.path !== "none" ? (
-                            <button
-                              type="button"
-                              onClick={() => toggleAudition(track)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${isAuditioning
-                                ? "bg-orange-600 text-white"
-                                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
-                                }`}
-                            >
-                              {isAuditioning ? <Pause size={12} /> : <Play size={12} />}
-                              <span>{isAuditioning ? "Stop" : "Preview"}</span>
-                            </button>
-                          ) : (
-                            <span className="text-[10px] text-slate-400">Pure Speech</span>
-                          )}
+              {/* Navigation */}
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(1)}
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+                >
+                  ← Back to Upload
+                </button>
 
-                          <button
-                            type="button"
-                            onClick={() => onBgmTrackIdChange(track.id)}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${isSelected
-                              ? "bg-orange-600 text-white"
-                              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
-                              }`}
-                          >
-                            {isSelected ? "Active" : "Select"}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Ducked Volume Slider & SFX */}
-                <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-xs font-bold text-slate-800">
-                        BGM Volume: <span className="text-orange-600 font-mono">{Math.round((bgmVolume ?? 0.12) * 100)}%</span>
-                      </label>
-                      <span className="text-[10px] text-slate-400">Default: 12% (Speech Ducking)</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={bgmVolume ?? 0.12}
-                      onChange={(e) => onBgmVolumeChange(parseFloat(e.target.value))}
-                      className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-600"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Visual Transition SFX</p>
-                      <p className="text-[11px] text-slate-500">Subtle whoosh sound effects on top visual scene cuts</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={enableSfx}
-                      onChange={(e) => onEnableSfxChange(e.target.checked)}
-                      className="h-4 w-4 rounded accent-orange-600 cursor-pointer"
-                    />
-                  </div>
-                </div>
-
-                {/* Navigation */}
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(1)}
-                    className="text-xs font-bold text-slate-600 hover:text-slate-900 transition"
-                  >
-                    ← Back to Upload
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(3)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-orange-700 transition cursor-pointer"
-                  >
-                    <span>Next: Style &amp; Captions</span>
-                    <ArrowRight size={14} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(3)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-orange-700 transition cursor-pointer"
+                >
+                  <span>Next: Style &amp; Captions</span>
+                  <ArrowRight size={14} />
+                </button>
               </div>
             </div>
           )}
@@ -691,78 +646,16 @@ export function SplitScreenExplainerStudio({
                 </div>
               </div>
 
-              {/* 32 Caption Styles Selector */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">32 Animated Kinetic Caption Styles</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Subtitles will animate synced to spoken words over the creator talking-head video
-                    </p>
-                  </div>
-
-                  {/* Search Filter */}
-                  <div className="relative w-full sm:w-48">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={captionSearch}
-                      onChange={(e) => setCaptionSearch(e.target.value)}
-                      placeholder="Search style..."
-                      className="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Category Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-                  {["All", "Hormozi", "Minimal", "Neon & Glow", "Dynamic", "Cinematic", "Comic & Pop"].map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCaptionCategoryTab(cat)}
-                      className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer shrink-0 ${captionCategoryTab === cat
-                        ? "bg-orange-500 text-white font-black shadow-xs"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                        }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-
-                {/* 32 Styles Grid with Live Word Previews */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-96 overflow-y-auto pr-1 no-scrollbar">
-                  {filteredCaptionStyles.map((style) => {
-                    const isSelected = (subtitleStyle || "Pop Word") === style.name;
-                    return (
-                      <button
-                        key={style.id}
-                        type="button"
-                        onClick={() => onSubtitleStyleChange(style.name)}
-                        className={`rounded-xl border p-3 text-left transition-all cursor-pointer flex flex-col justify-between h-28 ${isSelected
-                          ? "border-orange-500 bg-orange-50/50 ring-2 ring-orange-500/20"
-                          : "border-slate-200 bg-slate-50/50 hover:bg-slate-100"
-                          }`}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <span className="text-[10px] font-bold text-slate-500 truncate max-w-[85%]">
-                            {style.name}
-                          </span>
-                          {isSelected && <Check size={12} className="text-orange-600 shrink-0" strokeWidth={3} />}
-                        </div>
-
-                        {/* Animated Sample Word Preview */}
-                        <div className="my-auto py-1 flex items-center justify-center">
-                          {renderPreviewCaptionWords(style.id)}
-                        </div>
-
-                        <span className="text-[9px] text-slate-400 truncate">{style.category}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* Shared 32+ Video Caption Style Picker */}
+              <VideoCaptionStylePicker
+                captionsEnabled={captionsEnabled}
+                onCaptionsEnabledChange={setCaptionsEnabled}
+                subtitleStyle={subtitleStyle || "Pop Word"}
+                onSubtitleStyleChange={onSubtitleStyleChange}
+                captionPosition={captionPosition}
+                onCaptionPositionChange={setCaptionPosition}
+                aspectRatio="9:16"
+              />
 
               {/* Navigation */}
               <div className="flex items-center justify-between">

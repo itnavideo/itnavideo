@@ -41,6 +41,9 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
+import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
+import { AudioDucking } from "@/components/creative-assets/AudioDucking";
+import { SoundEffects } from "@/components/creative-assets/SoundEffects";
 import { getBgmTrackAudioUrl } from "@/components/dashboard/ImageToVideoStudio";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
@@ -188,6 +191,10 @@ export function WhiteboardStudio({
   const [bgmCategory, setBgmCategory] = useState<string>("All");
   const [playingBgmId, setPlayingBgmId] = useState<string | null>(null);
   const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
+  const [customBgmName, setCustomBgmName] = useState<string>("");
+  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
   const [autoDucking, setAutoDucking] = useState<boolean>(true);
 
   // Step 3 Font Search & State
@@ -843,161 +850,47 @@ export function WhiteboardStudio({
         {/* ======================================================================= */}
         {currentStep === 2 && (
           <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
-                2. Background Soundtrack &amp; Sound Design
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Select an ambient royalty-free backing track, calibrate voiceover auto-ducking, and enable drawing sound effects.
-              </p>
-            </div>
+            <BackgroundMusic
+              enabled={bgmTrackId !== "none"}
+              onEnabledChange={(en) => {
+                if (!en) onBgmTrackIdChange("none");
+                else if (bgmTrackId === "none") onBgmTrackIdChange("parasail");
+              }}
+              sourceMode={bgmSourceMode}
+              onSourceModeChange={setBgmSourceMode}
+              selectedTrackId={bgmTrackId || "parasail"}
+              onSelectTrack={(trackId) => onBgmTrackIdChange(trackId)}
+              volume={Math.round((bgmVolume ?? 0.12) * 100)}
+              onVolumeChange={(v) => onBgmVolumeChange(v / 100)}
+              customUrl={customBgmUrl}
+              customName={customBgmName}
+              onCustomUpload={(file) => {
+                const url = URL.createObjectURL(file);
+                setCustomBgmUrl(url);
+                setCustomBgmName(file.name);
+                setBgmSourceMode("custom");
+              }}
+              onClearCustom={() => {
+                setCustomBgmUrl("");
+                setCustomBgmName("");
+              }}
+            />
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              {["All", "Lo-Fi", "Piano", "Upbeat", "Cinematic", "Story", "Chill", "Beats", "Lounge", "Acoustic", "Zen", "Mute"].map(
-                (cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setBgmCategory(cat)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${bgmCategory === cat
-                      ? "bg-orange-500 text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                  >
-                    {cat}
-                  </button>
-                )
-              )}
-            </div>
+            <AudioDucking
+              autoDucking={autoDucking}
+              onAutoDuckingChange={setAutoDucking}
+              duckingStrength={duckingStrength}
+              onDuckingStrengthChange={setDuckingStrength}
+              isBgmActive={bgmTrackId !== "none"}
+              selectedBgmTrack={bgmTrackId || "parasail"}
+              bgmSourceMode={bgmSourceMode}
+              customBgmUrl={customBgmUrl}
+            />
 
-            {/* BGM Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-              {filteredBgmTracks.map((track) => {
-                const isSelected = bgmTrackId === track.id;
-                const isAuditioning = playingBgmId === track.id;
-
-                return (
-                  <div
-                    key={track.id}
-                    onClick={() => onBgmTrackIdChange(track.id)}
-                    className={`rounded-2xl border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 ${isSelected
-                      ? "border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20 shadow-sm"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
-                      }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {/* Play/Pause Audition Button */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleTogglePlayBgm(track);
-                          }}
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-xs cursor-pointer ${isAuditioning
-                            ? "bg-orange-500 text-white animate-pulse"
-                            : isSelected
-                              ? "bg-orange-500 text-white"
-                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                            }`}
-                          title={isAuditioning ? "Pause preview" : "Play preview"}
-                        >
-                          {track.id === "none" ? (
-                            <VolumeX size={16} />
-                          ) : isAuditioning ? (
-                            <Pause size={16} />
-                          ) : (
-                            <Play size={16} className="ml-0.5" />
-                          )}
-                        </button>
-
-                        <div className="min-w-0">
-                          <p className="text-xs font-black text-slate-900 truncate">{track.label}</p>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            {track.category}
-                          </span>
-                        </div>
-                      </div>
-
-                      {isSelected && (
-                        <span className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-                          <Check size={12} className="stroke-[3]" />
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                      {track.desc}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Volume Slider & Controls */}
-            {bgmTrackId !== "none" && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Volume2 size={16} className="text-orange-500" />
-                    <span className="text-xs font-black text-slate-800">
-                      Soundtrack Volume: {Math.round(bgmVolume * 100)}%
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Recommended: 10% - 15%
-                  </span>
-                </div>
-
-                <input
-                  type="range"
-                  min="0"
-                  max="0.5"
-                  step="0.01"
-                  value={bgmVolume}
-                  onChange={(e) => onBgmVolumeChange(parseFloat(e.target.value))}
-                  className="w-full accent-orange-500 cursor-pointer"
-                />
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="autoducking"
-                      checked={autoDucking}
-                      onChange={(e) => setAutoDucking(e.target.checked)}
-                      className="rounded accent-orange-500 cursor-pointer"
-                    />
-                    <label htmlFor="autoducking" className="font-bold text-slate-700 cursor-pointer">
-                      Speech Auto-Ducking (Lowers music volume automatically when creator speaks)
-                    </label>
-                  </div>
-                  <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
-                    Enabled
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Drawing Sound Effects Toggle */}
-            <div className="rounded-2xl border border-slate-200 p-4 sm:p-5 bg-white flex items-center justify-between gap-3 shadow-2xs">
-              <div>
-                <p className="text-xs font-black text-slate-900">Marker &amp; Drawing Sound Effects</p>
-                <p className="text-[11px] text-slate-500 font-medium">Marker pen squeaks, board swipes, and soft clicks synced to drawing strokes</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onEnableSfxChange(!enableSfx)}
-                className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${enableSfx ? "bg-orange-500" : "bg-slate-300"
-                  }`}
-              >
-                <div
-                  className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${enableSfx ? "translate-x-6" : "translate-x-1"
-                    }`}
-                />
-              </button>
-            </div>
+            <SoundEffects
+              enabled={enableSfx}
+              onToggle={onEnableSfxChange}
+            />
 
             {/* Navigation Action Buttons */}
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200">

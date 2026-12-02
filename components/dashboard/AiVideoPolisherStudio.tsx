@@ -48,6 +48,9 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
+import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
+import { AudioDucking } from "@/components/creative-assets/AudioDucking";
+import { SoundEffects } from "@/components/creative-assets/SoundEffects";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
@@ -237,6 +240,10 @@ export function AiVideoPolisherStudio({
 }: AiVideoPolisherStudioProps) {
   // Stepper State
   const [currentStep, setCurrentStep] = useState<number>(0);
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
+  const [autoDucking, setAutoDucking] = useState<boolean>(true);
+  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
 
   // Audio audition state
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
@@ -767,178 +774,46 @@ export function AiVideoPolisherStudio({
           {/* STEP 2: Music (Soundtrack & Audio Design) */}
           {currentStep === 2 && (
             <div className="space-y-6 animate-fadeIn">
-              {/* Music Catalog Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 border border-orange-200 text-orange-600">
-                      <Music size={20} />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">
-                        Curated AWS S3 Background Tracks
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Royalty-free background score ducked automatically during speech
-                      </p>
-                    </div>
-                  </div>
+              <BackgroundMusic
+                enabled={bgmTrackId !== "none"}
+                onEnabledChange={(en) => {
+                  if (!en) onBgmTrackIdChange("none");
+                  else if (bgmTrackId === "none") onBgmTrackIdChange(AWS_BGM_TRACKS[0].id);
+                }}
+                sourceMode={bgmSourceMode}
+                onSourceModeChange={setBgmSourceMode}
+                selectedTrackId={bgmTrackId || "parasail"}
+                onSelectTrack={(trackId) => onBgmTrackIdChange(trackId)}
+                volume={Math.round(bgmVolume * 100)}
+                onVolumeChange={(v) => onBgmVolumeChange(v / 100)}
+                customUrl={customBgmUrl}
+                customName={customBgmFile?.name || ""}
+                onCustomUpload={(file) => {
+                  onCustomBgmFileSelect(file);
+                  setCustomBgmUrl(URL.createObjectURL(file));
+                  setBgmSourceMode("custom");
+                }}
+                onClearCustom={() => {
+                  onCustomBgmFileSelect(null);
+                  setCustomBgmUrl("");
+                }}
+              />
 
-                  {/* Category Pills */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {musicCategories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setMusicCategory(cat)}
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full transition cursor-pointer ${
-                          musicCategory === cat
-                            ? "bg-orange-600 text-white shadow-2xs"
-                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              <AudioDucking
+                autoDucking={autoDucking}
+                onAutoDuckingChange={setAutoDucking}
+                duckingStrength={duckingStrength}
+                onDuckingStrengthChange={setDuckingStrength}
+                isBgmActive={bgmTrackId !== "none"}
+                selectedBgmTrack={bgmTrackId || "parasail"}
+                bgmSourceMode={bgmSourceMode}
+                customBgmUrl={customBgmUrl}
+              />
 
-                {/* Grid of Tracks */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {filteredTracks.map((track) => {
-                    const isSelected = bgmTrackId === track.id;
-                    const isAuditioning = playingTrackId === track.id;
-                    return (
-                      <div
-                        key={track.id}
-                        onClick={() => onBgmTrackIdChange(track.id)}
-                        className={`group relative flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${
-                          isSelected
-                            ? "border-orange-500 bg-orange-50/50 shadow-xs ring-1 ring-orange-400/40"
-                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1 pr-2">
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-black text-slate-900 truncate">
-                              {track.label}
-                            </p>
-                            {isSelected && (
-                              <CheckCircle2 size={14} className="text-orange-600 shrink-0" />
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                            {track.desc}
-                          </p>
-                        </div>
-
-                        {track.id !== "none" && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleAudition(track);
-                            }}
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
-                              isAuditioning
-                                ? "bg-orange-600 border-orange-600 text-white"
-                                : "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700"
-                            }`}
-                            title={isAuditioning ? "Pause Preview" : "Play Preview"}
-                          >
-                            {isAuditioning ? <Pause size={13} /> : <Play size={13} className="ml-0.5" />}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Volume Slider & Custom Upload */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200/80">
-                  {/* Volume */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                        <Volume2 size={14} className="text-orange-600" />
-                        BGM Ducking Volume
-                      </label>
-                      <span className="text-xs font-bold text-slate-600">
-                        {Math.round(bgmVolume * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={0.5}
-                      step={0.01}
-                      value={bgmVolume}
-                      onChange={(e) => onBgmVolumeChange(parseFloat(e.target.value))}
-                      className="w-full accent-orange-600 cursor-pointer"
-                    />
-                    <p className="text-[10px] text-slate-500">
-                      Standard YouTube default is 12% to keep voiceover crisp.
-                    </p>
-                  </div>
-
-                  {/* Custom BGM Upload */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                      <Upload size={14} className="text-orange-600" />
-                      Custom Audio Upload
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <label className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold truncate transition cursor-pointer text-center">
-                        {customBgmFile ? customBgmFile.name : "Upload MP3/WAV"}
-                        <input
-                          type="file"
-                          accept="audio/mp3,audio/wav,audio/m4a,audio/aac"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) onCustomBgmFileSelect(f);
-                          }}
-                          className="hidden"
-                        />
-                      </label>
-                      {customBgmFile && (
-                        <button
-                          type="button"
-                          onClick={() => onCustomBgmFileSelect(null)}
-                          className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-rose-600 transition"
-                          title="Clear Custom Audio"
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* SFX Toggle */}
-                <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-black text-slate-900">
-                      Dynamic Transition Sound Effects (SFX)
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Subtle whoosh &amp; pop cues on scene cuts and visual callouts
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onEnableSfxChange(!enableSfx)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      enableSfx ? "bg-orange-600" : "bg-slate-200"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        enableSfx ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
+              <SoundEffects
+                enabled={enableSfx}
+                onToggle={onEnableSfxChange}
+              />
 
               {/* Cloud Render Action Bar */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-100">

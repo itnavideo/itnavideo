@@ -36,6 +36,8 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
+import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
+import { AudioDucking } from "@/components/creative-assets/AudioDucking";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -211,6 +213,11 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
   const [activeBgmVolume, setActiveBgmVolume] = useState<number>(Math.round((bgmVolume || 0) * 100));
   const [selectedBgmTrack, setSelectedBgmTrack] = useState<string>(selectedBgmTrackId || "none");
   const [playingBgmPreview, setPlayingBgmPreview] = useState<string | null>(null);
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
+  const [customBgmName, setCustomBgmName] = useState<string>("");
+  const [autoDucking, setAutoDucking] = useState<boolean>(true);
+  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
 
   // Caption Filter & Search
   const [captionFilter, setCaptionFilter] = useState("all");
@@ -714,158 +721,72 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 2 && (
             <div className="space-y-6 animate-in fade-in duration-200">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <BackgroundMusic
+                enabled={selectedBgmTrack !== "none"}
+                onEnabledChange={(en) => {
+                  if (!en) {
+                    setSelectedBgmTrack("none");
+                    onBgmTrackSelect?.("none", "");
+                  } else if (selectedBgmTrack === "none") {
+                    const def = AWS_BGM_TRACKS[0];
+                    setSelectedBgmTrack(def.id);
+                    onBgmTrackSelect?.(def.id, getBgmTrackAudioUrl(def));
+                  }
+                }}
+                sourceMode={bgmSourceMode}
+                onSourceModeChange={setBgmSourceMode}
+                selectedTrackId={selectedBgmTrack || "none"}
+                onSelectTrack={(trackId) => {
+                  setSelectedBgmTrack(trackId);
+                  const found = AWS_BGM_TRACKS.find((t) => t.id === trackId);
+                  onBgmTrackSelect?.(trackId, found ? getBgmTrackAudioUrl(found) : "");
+                }}
+                volume={activeBgmVolume}
+                onVolumeChange={(val) => {
+                  setActiveBgmVolume(val);
+                  onBgmVolumeChange?.(val / 100);
+                }}
+                customUrl={customBgmUrl}
+                customName={customBgmName}
+                onCustomUpload={(file) => {
+                  const url = URL.createObjectURL(file);
+                  setCustomBgmUrl(url);
+                  setCustomBgmName(file.name);
+                  setBgmSourceMode("custom");
+                }}
+                onClearCustom={() => {
+                  setCustomBgmUrl("");
+                  setCustomBgmName("");
+                }}
+              />
+
+              <AudioDucking
+                autoDucking={autoDucking}
+                onAutoDuckingChange={setAutoDucking}
+                duckingStrength={duckingStrength}
+                onDuckingStrengthChange={setDuckingStrength}
+                isBgmActive={selectedBgmTrack !== "none"}
+                selectedBgmTrack={selectedBgmTrack || "none"}
+                bgmSourceMode={bgmSourceMode}
+                customBgmUrl={customBgmUrl}
+              />
+
+              {/* ── Deliverables Clarification Card (Audit PDF 4) ── */}
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <CheckCircle2 size={16} />
+                  </div>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                      <Music size={20} className="text-orange-500" />
-                      <span>Optional Background Music Layer</span>
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Keep dialogue clean, or add subtle background music from AWS S3 (default is Muted/0%).
+                    <p className="font-black text-slate-900">Dual Export Deliverables Guaranteed</p>
+                    <p className="text-slate-600 text-[11px]">
+                      Render produces a 1080p MP4 with burned-in subtitles + standalone .SRT and .VTT files for native YouTube caption upload.
                     </p>
                   </div>
-
-                  <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-full self-start sm:self-auto">
-                    <Volume2 size={14} className="text-orange-500" />
-                    <span className="text-xs font-black text-slate-800">
-                      BGM Volume: {activeBgmVolume}%
-                    </span>
-                  </div>
                 </div>
-
-                {/* Volume Slider with Quick Presets */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                    <span className="flex items-center gap-1.5">
-                      <Sliders size={14} className="text-orange-500" />
-                      <span>Soundtrack Volume (Default: Mute 0% for pure voiceover)</span>
-                    </span>
-                    <span className="font-mono text-xs font-black text-orange-600 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
-                      {activeBgmVolume}%
-                    </span>
-                  </div>
-
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={activeBgmVolume}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setActiveBgmVolume(val);
-                      onBgmVolumeChange?.(val / 100);
-                    }}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                  />
-
-                  <div className="flex items-center gap-2 pt-1">
-                    {[
-                      { label: "Mute (0% - Default)", val: 0 },
-                      { label: "Subtle (12%)", val: 12 },
-                      { label: "Moderate (20%)", val: 20 },
-                    ].map((p) => (
-                      <button
-                        key={p.val}
-                        type="button"
-                        onClick={() => {
-                          setActiveBgmVolume(p.val);
-                          onBgmVolumeChange?.(p.val / 100);
-                        }}
-                        className={`text-xs font-bold px-3 py-1 rounded-lg border transition cursor-pointer ${
-                          activeBgmVolume === p.val
-                            ? "bg-orange-500 text-white border-orange-500"
-                            : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Curated AWS S3 Music Tracks */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700">
-                      Select Background Music Track ({AWS_BGM_TRACKS.length})
-                    </label>
-                    <span className="text-[11px] text-slate-400">All royalty-free for YouTube monetization</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {AWS_BGM_TRACKS.map((track) => {
-                      const isSelected = selectedBgmTrack === track.id;
-                      const isPlayingThis = playingBgmPreview === track.id;
-
-                      return (
-                        <div
-                          key={track.id}
-                          onClick={() => {
-                            setSelectedBgmTrack(track.id);
-                            onBgmTrackSelect?.(track.id, getBgmTrackAudioUrl(track));
-                          }}
-                          className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-                            isSelected
-                              ? "border-orange-500 bg-orange-50/60 text-slate-900 shadow-xs ring-1 ring-orange-500"
-                              : "border-slate-200 bg-slate-50/60 hover:bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-black truncate">{track.label}</span>
-                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-                                {track.category}
-                              </span>
-                            </div>
-                            <span className="text-[11px] text-slate-500 truncate block mt-0.5">{track.desc}</span>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            {track.id !== "none" && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  togglePlayBgmTrack(track);
-                                }}
-                                title="Listen to Preview"
-                                className="h-8 w-8 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition flex items-center justify-center cursor-pointer shadow-xs"
-                              >
-                                {isPlayingThis ? (
-                                  <Pause size={13} className="text-orange-500" />
-                                ) : (
-                                  <Play size={13} className="ml-0.5 text-slate-600" />
-                                )}
-                              </button>
-                            )}
-
-                            {isSelected && <CheckCircle2 size={16} className="text-orange-500" />}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* ── Deliverables Clarification Card (Audit PDF 4) ── */}
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <CheckCircle2 size={16} />
-                    </div>
-                    <div>
-                      <p className="font-black text-slate-900">Dual Export Deliverables Guaranteed</p>
-                      <p className="text-slate-600 text-[11px]">
-                        Render produces a 1080p MP4 with burned-in subtitles + standalone .SRT and .VTT files for native YouTube caption upload.
-                      </p>
-                    </div>
-                  </div>
-                  <span className="font-mono font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
-                    FREE · 5 Videos/Day
-                  </span>
-                </div>
+                <span className="font-mono font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
+                  FREE · 5 Videos/Day
+                </span>
               </div>
             </div>
           )}
