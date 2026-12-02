@@ -69,6 +69,7 @@ import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStory
 import { Player, type PlayerRef } from "@remotion/player";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
 import { splitCaptionChunksToShortPills } from "@/remotion/creative-assets/captions/videocaptions";
+import { THIRTY_TWO_CAPTION_STYLES } from "@/remotion/creative-assets/captions/captionStyles";
 import {
   ThreeDClapperboardIcon,
 } from "@/components/ui/ThreeDimensionalIcons";
@@ -2702,7 +2703,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   planningMessage={planningMessage}
                   hasSelectedFile={Boolean(selectedFile)}
                   transitionStyle={sceneTransitionStyle}
-                  onTransitionStyleChange={setSceneTransitionStyle}
+                  onTransitionStyleChange={(style) =>
+                    setSceneTransitionStyle(style as "hard-cut" | "crossfade" | "slide-push" | "zoom-whip")
+                  }
                   onSelectAndSeekScene={handleSelectAndSeekScene}
                   onReplanScene={handleReplanSingleScene}
                   onEditScene={handleOpenEditModal}

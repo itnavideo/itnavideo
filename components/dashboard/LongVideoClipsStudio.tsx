@@ -242,12 +242,12 @@ export function LongVideoClipsStudio({
 
   // Filter 32 caption styles
   const filteredCaptionStyles = THIRTY_TWO_CAPTION_STYLES.filter((s) => {
-    const matchesCategory = captionFilter === "all" || s.category.toLowerCase() === captionFilter.toLowerCase();
+    const matchesCategory = captionFilter === "all" || (s.category || "").toLowerCase() === captionFilter.toLowerCase();
     const matchesSearch =
       !captionSearchQuery.trim() ||
       s.name.toLowerCase().includes(captionSearchQuery.toLowerCase()) ||
-      s.desc.toLowerCase().includes(captionSearchQuery.toLowerCase()) ||
-      s.badge.toLowerCase().includes(captionSearchQuery.toLowerCase());
+      ((s as { desc?: string }).desc || "").toLowerCase().includes(captionSearchQuery.toLowerCase()) ||
+      (s.badge || "").toLowerCase().includes(captionSearchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 

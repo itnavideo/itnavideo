@@ -34,6 +34,7 @@ import {
   CheckCheck,
   Edit3,
   Lock,
+  Clock,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -755,12 +756,12 @@ export function FacelessShortsStudio({
   const filteredCaptionStyles = useMemo(() => {
     let result = THIRTY_TWO_CAPTION_STYLES;
     if (captionCategoryTab !== "All") {
-      result = result.filter((s) => s.category.toLowerCase() === captionCategoryTab.toLowerCase());
+      result = result.filter((s) => (s.category || "").toLowerCase() === captionCategoryTab.toLowerCase());
     }
     if (captionSearchQuery.trim()) {
       const q = captionSearchQuery.toLowerCase();
       result = result.filter(
-        (s) => s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
+        (s) => s.name.toLowerCase().includes(q) || ((s as { description?: string }).description || "").toLowerCase().includes(q)
       );
     }
     return result;
@@ -901,7 +902,7 @@ export function FacelessShortsStudio({
                       <p className={`leading-relaxed ${audioWarning.includes("longer than") ? "text-blue-800" : "text-amber-800"}`}>
                         {audioWarning}
                       </p>
-                      {!audioWarning.includes("longer than") && audioDurationSec > 90 && (
+                      {!audioWarning.includes("longer than") && audioDuration > 90 && (
                         <div className="pt-1">
                           <a
                             href="/dashboard/faceless-video"
@@ -1443,8 +1444,8 @@ export function FacelessShortsStudio({
               {onRemoveAiWatermarkChange && (
                 <div className="pt-2">
                   <WatermarkRemoverToggle
-                    removeAiWatermark={removeAiWatermark}
-                    onToggle={onRemoveAiWatermarkChange}
+                    enabled={removeAiWatermark}
+                    onChange={onRemoveAiWatermarkChange}
                   />
                 </div>
               )}
