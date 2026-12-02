@@ -299,7 +299,7 @@ export default function AiVideoGeneratorPageClient() {
         ) : (
           <AiVideoGeneratorStudio
             onStartRender={handleStartRender}
-            isRendering={jobStatus.state === 'starting' || jobStatus.state === 'rendering'}
+            isRendering={false}
           />
         )}
       </main>

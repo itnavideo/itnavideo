@@ -130,9 +130,9 @@ export default function StudioMusicSelector({
               }`}
             >
               <div className="min-w-0 pr-2">
-                <p className="text-xs font-black truncate">{track.title}</p>
+                <p className="text-xs font-black truncate">{track.label}</p>
                 <p className="text-[10px] text-slate-500 truncate capitalize">
-                  {track.genre || track.energy || "Cinematic"}
+                  {track.category || track.desc || "Cinematic"}
                 </p>
               </div>
 

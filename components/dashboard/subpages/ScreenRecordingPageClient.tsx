@@ -63,7 +63,7 @@ export default function ScreenRecordingPageClient() {
     );
   }
 
-  if (isFeatureLockedForUser(user as Record<string, unknown> | null, "screenRecording")) {
+  if (isFeatureLockedForUser(user?.email, "screenRecording")) {
     return <FeaturePaywall featureName="Screen Recording Studio" />;
   }
 
@@ -153,7 +153,7 @@ export default function ScreenRecordingPageClient() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white">
-      <StudioHeader />
+      <StudioHeader studioName="Screen Recording Studio" />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex items-center justify-between gap-4">
           <Link
@@ -181,9 +181,16 @@ export default function ScreenRecordingPageClient() {
 
         {renderJob ? (
           <InteractiveRenderEngine
-            renderId={renderJob.renderId}
-            bucketName={renderJob.bucketName}
+            mode={"screenRecording" as any}
+            status={{
+              state: "rendering",
+              renderId: renderJob.renderId,
+              bucketName: renderJob.bucketName,
+              title: renderJob.title,
+            }}
             title={renderJob.title}
+            onRetry={() => setRenderJob(null)}
+            onReset={() => setRenderJob(null)}
           />
         ) : (
           <ScreenRecordingStudio

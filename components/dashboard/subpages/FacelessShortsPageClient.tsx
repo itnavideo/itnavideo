@@ -473,8 +473,6 @@ export default function FacelessShortsPageClient() {
             onBackgroundThemeChange={setBackgroundTheme}
             customBgUrl={customBgUrl}
             onCustomBgUrlChange={setCustomBgUrl}
-            customBgFile={customBgFile}
-            onCustomBgFileSelect={setCustomBgFile}
             onGenerate={handleStartRender}
             isGenerating={jobStatus.state !== "idle" && jobStatus.state !== "ready"}
             renderedVideoUrl={jobStatus.outputFile}

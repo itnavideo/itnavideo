@@ -178,7 +178,6 @@ export default function AudioCleanerPageClient() {
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [audioCleanOptions, setAudioCleanOptions] = useState<AudioCleanStudioOptions>({
-    removeRepeatedTakes: true,
     removeFillerWords: true,
     smartSilenceCut: true,
     voicePreserveMode: "natural",
