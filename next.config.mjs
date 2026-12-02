@@ -80,6 +80,8 @@ const nextConfig = {
   serverExternalPackages: [
     '@remotion/renderer',
     '@remotion/bundler',
+    '@remotion/lambda',
+    'remotion',
     'ffmpeg-static',
     'ffprobe-static',
     'googleapis',
