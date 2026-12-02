@@ -1,15 +1,15 @@
-import {
-  type AspectRatio,
-  type AssetPaletteInput,
-  type CanvasRegionId,
-  type CreativeAssetCategory,
-  type CreativeAssetIntent,
-  type NarrativeBeat,
-  type SceneCarryOverInput,
-  type SceneCompositionPlan,
-  composeSceneAssets,
-  videoThemeToCreativeTokens,
-} from '../../remotion/creative-assets';
+import type {
+  AspectRatio,
+  AssetPaletteInput,
+  CanvasRegionId,
+  CreativeAssetCategory,
+  CreativeAssetIntent,
+  NarrativeBeat,
+  SceneCarryOverInput,
+  SceneCompositionPlan,
+} from '../../remotion/creative-assets/engine/types';
+import { composeSceneAssets } from '../../remotion/creative-assets/engine/composer';
+import { videoThemeToCreativeTokens } from '../../remotion/creative-assets/engine/themeBridge';
 import {
   type VideoVisualTheme,
   resolveVisualTheme,
