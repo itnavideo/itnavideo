@@ -1,7 +1,7 @@
-import FacelessVideoPreviewClient from "./FacelessVideoPreviewClient";
+import PreviewLoader from "./PreviewLoader";
 
 export const dynamic = "force-dynamic";
 
 export default function FacelessVideoPreviewPage() {
-  return <FacelessVideoPreviewClient />;
+  return <PreviewLoader />;
 }
