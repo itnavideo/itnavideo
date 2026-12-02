@@ -113,7 +113,7 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
 *Source: `# YouTube Subtitles Generator md.pdf` • 16:9 Cinema • FREE Tier (5 videos/day)*
 
 #### P0 — Must Implement Before Release
-- [ ] **Canonical `SubtitleProject` State & Draft Resume**:
+- [x] **Canonical `SubtitleProject` State & Draft Resume**:
   - Persist draft immediately upon media upload.
   - Allow creators to leave `/dashboard/youtube-subtitles` and resume incomplete projects.
   - Show draft status: *"Draft saved 2 minutes ago"*.

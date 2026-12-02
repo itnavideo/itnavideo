@@ -10,6 +10,8 @@ import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine
 import { useAuth } from "@/components/auth/AuthContext";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { useProjectDraft, type DraftPayload } from "@/lib/hooks/useProjectDraft";
+import { ProjectDraftBanner } from "@/components/dashboard/shared/ProjectDraftBanner";
 
 type BillingEntitlement = {
   active: boolean;
@@ -63,6 +65,59 @@ export default function YoutubeSubtitlesPageClient() {
 
   // Job, billing and render history
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
+
+  type YoutubeDraftState = {
+    topicTitle: string;
+    captionStyle: string;
+    captionPosition: "top" | "center" | "bottom";
+    captionFontSize: "small" | "medium" | "large" | "xlarge";
+    youtubeSubtitleSafeZone: "standard" | "scrubber" | "high";
+    youtubeSubtitleCase: "natural" | "uppercase";
+    selectedBgmTrackId: string;
+    selectedBgmUrl: string;
+    bgmVolume: number;
+    removeAiWatermark: boolean;
+  };
+
+  const {
+    pendingDraft,
+    saveStatus,
+    lastSavedAt,
+    dismissDraftPrompt,
+    clearDraft,
+  } = useProjectDraft<YoutubeDraftState>({
+    studioKey: "youtube-subtitles",
+    step: 1,
+    title: topicTitle || undefined,
+    enabled: !authLoading && jobStatus.state === "idle",
+    state: {
+      topicTitle,
+      captionStyle,
+      captionPosition,
+      captionFontSize,
+      youtubeSubtitleSafeZone,
+      youtubeSubtitleCase,
+      selectedBgmTrackId,
+      selectedBgmUrl,
+      bgmVolume,
+      removeAiWatermark,
+    },
+  });
+
+  const handleRestoreDraft = (draft: DraftPayload<YoutubeDraftState>) => {
+    const s = draft.state;
+    if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
+    if (typeof s.captionStyle === "string") setCaptionStyle(s.captionStyle);
+    if (s.captionPosition) setCaptionPosition(s.captionPosition);
+    if (s.captionFontSize) setCaptionFontSize(s.captionFontSize);
+    if (s.youtubeSubtitleSafeZone) setYoutubeSubtitleSafeZone(s.youtubeSubtitleSafeZone);
+    if (s.youtubeSubtitleCase) setYoutubeSubtitleCase(s.youtubeSubtitleCase);
+    if (typeof s.selectedBgmTrackId === "string") setSelectedBgmTrackId(s.selectedBgmTrackId);
+    if (typeof s.selectedBgmUrl === "string") setSelectedBgmUrl(s.selectedBgmUrl);
+    if (typeof s.bgmVolume === "number") setBgmVolume(s.bgmVolume);
+    if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
+    dismissDraftPrompt();
+  };
   const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
   const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
 
@@ -387,6 +442,15 @@ export default function YoutubeSubtitlesPageClient() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
+        <div className="px-4 pt-2">
+          <ProjectDraftBanner
+            pendingDraft={pendingDraft}
+            saveStatus={saveStatus}
+            lastSavedAt={lastSavedAt}
+            onRestore={handleRestoreDraft}
+            onDiscard={clearDraft}
+          />
+        </div>
         {jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
             <InteractiveRenderEngine
