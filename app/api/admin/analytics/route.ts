@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { isAdminRequestAuthorized } from '@/lib/admin/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,10 @@ async function hogql(apiKey: string, query: string) {
   return data.results || [];
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (!(await isAdminRequestAuthorized(request))) {
+    return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+  }
   const apiKey = process.env.POSTHOG_PERSONAL_API_KEY;
   if (!apiKey) {
     return NextResponse.json(

@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isAdminRequestAuthorized } from '@/lib/admin/auth';
 
 export async function GET(request: Request) {
+  if (!(await isAdminRequestAuthorized(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const supabase = createSupabaseServerClient();
     const { searchParams } = new URL(request.url);

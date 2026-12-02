@@ -21,6 +21,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { SubtitleRenderer } from '../../components/SubtitleRenderer';
+import { BrandWatermark } from '../../components/BrandWatermark';
 import type { CaptionSegment, SubtitleConfig } from '../../types/subtitles';
 import { mapCaptionStyle, getCaptionFont } from '../../utils/captionStyleMap';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
@@ -106,6 +107,7 @@ type KineticTextProps = {
 };
 
 type AIDirectorReelProps = {
+  watermark?: boolean;
   mediaSrc?: string;
   audioSrc?: string;
   sourceAudioVolume?: number;
@@ -608,6 +610,7 @@ export function AIDirectorReel({
   backgroundMusic = false,
   backgroundMusicSrc,
   backgroundMusicVolume = 0.03,
+  watermark = false,
 }: AIDirectorReelProps) {
   const subtitleConfig: SubtitleConfig = {
     style: mapCaptionStyle(captionStyle).style,
@@ -693,6 +696,7 @@ export function AIDirectorReel({
 
       {/* Captions */}
       <SubtitleRenderer captions={normalizeCaptions(captions)} config={subtitleConfig} />
+      <BrandWatermark watermark={watermark} />
     </AbsoluteFill>
   );
 }

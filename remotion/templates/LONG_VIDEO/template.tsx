@@ -30,6 +30,7 @@ import {
 import {resolveFont} from '../../utils/fonts';
 import {DEFAULT_FPS, secondsToFrames} from '../../constants';
 import {SubtitleRenderer} from '../../components/SubtitleRenderer';
+import {BrandWatermark} from '../../components/BrandWatermark';
 import {PremiumVisualTreatment, getPremiumMediaStyle, type PremiumVisualStyleLock} from '../../components/PremiumVisualTreatment';
 import {PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock} from '../../components/PremiumAudioLayer';
 import {mapCaptionStyle} from '../../utils/captionStyleMap';
@@ -73,6 +74,7 @@ type Caption = {
 type VisualStylePreset = 'cinematic_dark' | 'corporate_clean' | 'documentary_warm' | 'tech_futuristic';
 
 type LongVideoProps = {
+  watermark?: boolean;
   mediaSrc?: string;
   mediaType?: 'audio' | 'video';
   durationSeconds?: number;
@@ -377,6 +379,7 @@ function LongVideo({
   fontSize = 'large',
   showBackground = false,
   visualStylePreset = 'cinematic_dark',
+  watermark = false,
 }: LongVideoProps) {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -453,6 +456,7 @@ function LongVideo({
 
       {/* Premium Visual Treatment */}
       <PremiumVisualTreatment enabled={premiumEditing} styleLock={styleLock} includeLightSweep />
+      <BrandWatermark watermark={watermark} />
     </AbsoluteFill>
   );
 }
