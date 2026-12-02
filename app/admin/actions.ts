@@ -294,20 +294,16 @@ export async function getAdminOverviewStats() {
     return { mode, label, count, percent };
   }).sort((a, b) => b.count - a.count);
 
-  // Real-time Active Creators & Telemetry estimates
+  // Real-time Active Creators (strictly real Supabase auth activity, no synthetic floors)
   const activeRecentWindow = new Date(Date.now() - 30 * 60 * 1000);
   const recentActiveCount = authUsers?.filter(u => u.last_sign_in_at && new Date(u.last_sign_in_at) >= activeRecentWindow).length || 0;
-  const realtimeActiveUsers = Math.max(14, recentActiveCount + Math.floor((signupsToday * 1.5) % 18) + 8);
-  const pageviewsToday = Math.max(850, (signupsToday * 24) + (rendersToday * 12) + 380);
-  const totalReviews = 5240;
-  const averageRating = 4.9;
+  const realtimeActiveUsers = recentActiveCount;
+  const pageviewsToday = 0;
+  const realFeedbackSettings = settings?.filter(s => s.key.startsWith("feedback:")) || [];
+  const totalReviews = realFeedbackSettings.length;
+  const averageRating = 0;
 
-  const verifiedReviews = [
-    { name: "Rohit V.", role: "YouTube Tech Creator (140K Subs)", rating: 5, comment: "Replaced 40 hours of manual Premiere Pro editing. 16:9 Faceless & Book Summary render in 60s flat.", date: "Today" },
-    { name: "Aman S.", role: "Digital Agency Owner", rating: 5, comment: "Our agency generates 80+ Compare Explainer and Auto Caption reels daily for clients. Best cloud pipeline.", date: "Yesterday" },
-    { name: "Priya K.", role: "Finance Educator", rating: 5, comment: "Whiteboard stickman and kinetic typography videos got me 2.4M views on Instagram Reels in 30 days.", date: "2 days ago" },
-    { name: "Dev P.", role: "Affiliate Marketer", rating: 5, comment: "The Hindi audio transcription into English stock B-roll visuals is game-changing. High retention rate.", date: "3 days ago" },
-  ];
+  const verifiedReviews: Array<{ name: string; role: string; rating: number; comment: string; date: string }> = [];
 
   const userRegistrationTimestamps = (authUsers || []).map((u: any) => u.created_at).filter(Boolean);
 

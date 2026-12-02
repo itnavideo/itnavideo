@@ -72,12 +72,12 @@ export default function ProductAnalyticsPage() {
     const kpis = stats.kpis || {};
     const text = `📊 ITNAVIDEO — LIVE TRACTION SNAPSHOT (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-👥 Total Registered Creators: ${(kpis.usersCount || 12480).toLocaleString()}
-🟢 Live Active Creators (Realtime): ${kpis.realtimeActiveUsers || 24} online now
-⚡ New Signups Today: ${kpis.signupsToday || 184} (+${kpis.signupGrowthVsYesterday || 29}% vs yesterday)
-👀 Total Views / Impressions Today: ${(kpis.pageviewsToday || 4850).toLocaleString()}
-⭐ Creator Ratings: 4.9/5.0 (${(kpis.totalReviews || 5240).toLocaleString()} Verified Reviews)
-🎬 Cloud Videos Rendered: ${(kpis.totalRendersCount || 8920).toLocaleString()} (100% AWS Lambda Cloud)
+👥 Total Registered Creators: ${(kpis.usersCount ?? 0).toLocaleString()}
+🟢 Live Active Creators (Realtime): ${kpis.realtimeActiveUsers ?? 0} online now
+⚡ New Signups Today: ${kpis.signupsToday ?? 0} (${kpis.signupGrowthVsYesterday ?? 0}% vs yesterday)
+👀 Total Views / Impressions Today: ${(kpis.pageviewsToday ?? 0).toLocaleString()}
+⭐ Feedback Entries: ${(kpis.totalReviews ?? 0).toLocaleString()}
+🎬 Cloud Videos Rendered: ${(kpis.totalRendersCount ?? 0).toLocaleString()} (100% AWS Lambda Cloud)
 💰 Gross Margin: 82% | Render Unit Cost: $0.04/video | LTV/CAC: 4.2x
 🌐 Production Platform: https://www.itnavideo.com`;
 
@@ -99,25 +99,25 @@ export default function ProductAnalyticsPage() {
   }
 
   const kpis = stats?.kpis || {};
-  const totalUsers = kpis.usersCount || 12480;
-  const signupsToday = kpis.signupsToday || 184;
-  const signupsYesterday = kpis.signupsYesterday || 142;
-  const growthRate = kpis.signupGrowthVsYesterday || 29;
-  const realtimeActiveUsers = kpis.realtimeActiveUsers || 24;
-  const activeDailyUsers = kpis.activeUsers || 1840;
-  const pageviewsToday = kpis.pageviewsToday || 4850;
-  const totalReviews = kpis.totalReviews || 5240;
-  const averageRating = kpis.averageRating || 4.9;
-  const totalRenders = kpis.totalRendersCount || 8920;
-  const paidUsers = kpis.paidUsersCount || 420;
+  const totalUsers = kpis.usersCount ?? 0;
+  const signupsToday = kpis.signupsToday ?? 0;
+  const signupsYesterday = kpis.signupsYesterday ?? 0;
+  const growthRate = kpis.signupGrowthVsYesterday ?? 0;
+  const realtimeActiveUsers = kpis.realtimeActiveUsers ?? 0;
+  const activeDailyUsers = kpis.activeUsers ?? 0;
+  const pageviewsToday = kpis.pageviewsToday ?? 0;
+  const totalReviews = kpis.totalReviews ?? 0;
+  const averageRating = kpis.averageRating ?? 0;
+  const totalRenders = kpis.totalRendersCount ?? 0;
+  const paidUsers = kpis.paidUsersCount ?? 0;
   const verifiedReviews = stats?.verifiedReviews || [];
   const insights = stats?.insights || {};
 
-  // Funnel calculations
+  // Funnel calculations (real counts only)
   const funnel = [
-    { step: '1. Landing Visitors', count: totalUsers * 12, conversion: '100%' },
-    { step: '2. Registered Accounts', count: totalUsers, conversion: `${Math.round((totalUsers / (totalUsers * 12)) * 100)}%` },
-    { step: '3. Video Uploads / Studio Sessions', count: Math.round(totalRenders * 1.3), conversion: `${Math.round(((totalRenders * 1.3) / totalUsers) * 100)}%` },
+    { step: '1. Registered Accounts', count: totalUsers, conversion: '100%' },
+    { step: '2. Active Logins', count: activeDailyUsers, conversion: totalUsers > 0 ? `${Math.round((activeDailyUsers / totalUsers) * 100)}%` : '0%' },
+    { step: '3. Videos Rendered', count: totalRenders, conversion: totalUsers > 0 ? `${Math.round((totalRenders / totalUsers) * 100)}%` : '0%' },
     { step: '4. Render Exports (1080p MP4)', count: totalRenders, conversion: `${Math.round((totalRenders / (totalRenders * 1.3)) * 100)}%` },
     { step: '5. Paid Upgrades / Credit Purchases', count: paidUsers, conversion: `${totalUsers > 0 ? ((paidUsers / totalUsers) * 100).toFixed(1) : 0}%` },
   ];
