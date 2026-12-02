@@ -292,116 +292,6 @@ export default function FacelessVideoPageClient() {
     }
   };
 
-  // STEP 1 (YouTube Link): Extract selected audio range (default 0:00-5:00) from YouTube & plan scenes
-  const handleImportYoutubeAndPlan = async (
-    youtubeUrl: string,
-    brandNamesHint?: string,
-    startSeconds = 0,
-    endSeconds = 300
-  ) => {
-    if (!user) {
-      router.push("/login?returnUrl=/dashboard/faceless-video");
-      return null;
-    }
-
-    setIsPlanningAudio(true);
-    setPlanningError(null);
-    const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    setPlanningMessage(`Extracting audio (${fmt(startSeconds)} – ${fmt(endSeconds)}) from video link...`);
-    try {
-      const activeUserId = user?.id || "guest_user";
-      const ytRes = await fetch("/api/media/youtube-audio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoUrl: youtubeUrl, userId: activeUserId, startSeconds, endSeconds }),
-      });
-      const ytData = await ytRes.json().catch(() => ({}));
-      if (!ytRes.ok || !ytData.ok || !ytData.mediaKey) {
-        const errMsg = ytData.error || "Could not extract audio from that video link.";
-        trackEvent("video_extract_failed", { videoUrl: youtubeUrl, error: errMsg, status: ytRes.status });
-        throw new Error(errMsg);
-      }
-
-      trackEvent("video_extract_succeeded", {
-        platform: ytData.platform || "youtube",
-        videoId: ytData.videoId,
-        originalDurationSeconds: ytData.originalDurationSeconds,
-        trimmedDurationSeconds: ytData.trimmedDurationSeconds,
-        wasTrimmed: ytData.wasTrimmed,
-      });
-
-      setSelectedFile(null);
-      cachedAudioKeyRef.current = ytData.mediaKey;
-      const effectiveTitle = topicTitle.trim() || ytData.title || "";
-      if (!topicTitle.trim() && ytData.title) {
-        setTopicTitle(ytData.title);
-      }
-
-      // Upload any selected user images
-      const uploadedImageUrls: string[] = [];
-      if (facelessImageFiles.length > 0 && assetSourceMode !== "library") {
-        setPlanningMessage("Uploading custom visual assets...");
-        for (const img of facelessImageFiles) {
-          const imgKey = await uploadFileViaPresign(img, "facelessVideo", activeUserId);
-          const imgUrl = await getReadUrlFromKey(imgKey);
-          uploadedImageUrls.push(imgUrl);
-        }
-      }
-
-      setPlanningMessage("Transcribing extracted video audio & planning 16:9 scenes...");
-      const planRes = await fetch("/api/reels/plan-faceless-video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          audioUrl: ytData.audioUrl,
-          mediaKey: ytData.mediaKey,
-          userId: activeUserId,
-          durationSeconds: ytData.trimmedDurationSeconds,
-          skipPreTrim: true,
-          topicTitle: effectiveTitle,
-          assetMode: assetSourceMode,
-          uploadedImageUrls,
-          backgroundTheme,
-          fontFamily,
-          accentFont,
-          brandNamesHint,
-        }),
-      });
-      const planPayload = await planRes.json().catch(() => ({}));
-      if (!planRes.ok || !planPayload.ok) {
-        throw new Error(planPayload.error || "Failed to transcribe video audio or generate scene plan.");
-      }
-
-      setPlanningMessage("");
-      setPlannedBlueprint(planPayload.sceneBlueprint || []);
-      setPlannedBrollUrls(planPayload.brollUrls || {});
-
-      return {
-        transcript: planPayload.transcript,
-        segments: planPayload.segments,
-        words: planPayload.words,
-        sceneBlueprint: planPayload.sceneBlueprint,
-        brollUrls: planPayload.brollUrls,
-        availableAssetsPool: planPayload.availableAssetsPool || [],
-        durationSeconds: planPayload.durationSeconds || ytData.trimmedDurationSeconds,
-        warnings: planPayload.warnings,
-        uploadedAssets: planPayload.uploadedAssets || [],
-        mediaKey: ytData.mediaKey,
-        audioUrl: ytData.audioUrl,
-        title: ytData.title,
-        originalDurationSeconds: ytData.originalDurationSeconds,
-        wasTrimmed: Boolean(ytData.wasTrimmed),
-      };
-    } catch (err: any) {
-      console.error("[YOUTUBE_PLAN_ERROR]", err);
-      setPlanningError(err?.message || "Failed to extract video audio.");
-      setPlanningMessage("");
-      return null;
-    } finally {
-      setIsPlanningAudio(false);
-    }
-  };
-
   // STEP 3 -> 4: Start Render Job with Approved Storyboard
   const handleStartRender = async (storyboardPayload?: any) => {
     if (!user) {
@@ -423,7 +313,7 @@ export default function FacelessVideoPageClient() {
 
     if (!selectedFile && !resolvedCachedKey) {
       trackEvent("video_render_blocked", { mode: "facelessVideo", reason: "missing_audio_and_media_key" });
-      alert("Please upload an audio file or import a YouTube link first.");
+      alert("Please upload an audio or video file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -438,7 +328,7 @@ export default function FacelessVideoPageClient() {
       // 1. Upload audio if not already done
       const mediaKey = resolvedCachedKey || (selectedFile ? await uploadFileViaPresign(selectedFile, "facelessVideo", user.id) : "");
       if (!mediaKey) {
-        throw new Error("Missing audio source. Please upload an audio file or import a YouTube link.");
+        throw new Error("Missing audio source. Please upload an audio or video file.");
       }
       cachedAudioKeyRef.current = mediaKey;
 
@@ -877,7 +767,6 @@ export default function FacelessVideoPageClient() {
               setPlanningError(null);
               setPlanningMessage("");
             }}
-            onImportYoutubeAndPlan={handleImportYoutubeAndPlan}
             topicTitle={topicTitle}
             onTopicTitleChange={setTopicTitle}
             showCaptions={showCaptions}

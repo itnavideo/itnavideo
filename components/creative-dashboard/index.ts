@@ -23,18 +23,6 @@ export { AspectRatioSwitcher, type AspectRatioSwitcherProps } from "./layout/Asp
 // Media Input & Trimming
 export { AudioFileUpload, type AudioFileUploadProps } from "./AudioFileUpload";
 export { VideoFileUpload, type VideoFileUploadProps } from "./VideoFileUpload";
-export { YouTubeLinkInput, type YouTubeLinkInputProps } from "./YouTubeLinkInput";
-export {
-  SocialLinkImportCard,
-  type SocialLinkImportCardProps,
-  type SocialLinkExtractedMedia,
-} from "./SocialLinkImportCard";
-export {
-  detectSocialVideoUrl,
-  extractYoutubeId,
-  type SocialVideoInfo,
-  type SocialVideoPlatform,
-} from "@/lib/media/socialLinkParser";
 export {
   ImageBatchUpload,
   type ImageBatchUploadProps,

@@ -10,13 +10,11 @@ import {
   ChevronUp,
   Edit3,
   FileText,
-  Link as LinkIcon,
   Mic,
   Pause,
   Play,
   RefreshCw,
   Save,
-  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -30,10 +28,9 @@ export interface VideoNarrationInputProps {
   onTopicTitleChange?: (title: string) => void;
   showTitleInput?: boolean;
 
-  /** Active audio/video file or imported link label */
+  /** Active audio/video file */
   selectedFile: File | null;
   hasNarrationSource: boolean;
-  youtubeMediaLabel?: string;
   audioDurationSec: number;
   wasAudioTrimmed?: boolean;
   originalAudioDurationSec?: number;
@@ -41,18 +38,10 @@ export interface VideoNarrationInputProps {
   readyLabel?: string; // e.g. "Ready for 16:9 Cinema" or "Ready for 9:16 Short"
   aspectRatio?: "16:9" | "9:16";
 
-  /** Upload, Record & Link handlers */
+  /** Upload & Record handlers */
   onTriggerFileBrowse: () => void;
   onDropFile: (e: React.DragEvent<HTMLElement>) => void;
   onRecordedFile?: (file: File) => void;
-  youtubeLinkInput: string;
-  onYoutubeLinkInputChange: (url: string) => void;
-  ytStartTime: string;
-  onYtStartTimeChange: (val: string) => void;
-  ytEndTime: string;
-  onYtEndTimeChange: (val: string) => void;
-  isImportingYoutube?: boolean;
-  onImportYoutube: () => void;
   onReplaceSource: () => void;
   onClearSource: () => void;
 
@@ -89,8 +78,8 @@ export interface VideoNarrationInputProps {
 }
 
 /**
- * Shared, studio-agnostic Audio/Video Upload, Multi-Platform Link Importer,
- * Start–End Range Trimmer, Waveform Scrubber & Transcript Editor.
+ * Shared, studio-agnostic Audio/Video Upload, Voice Recorder,
+ * Waveform Scrubber & Transcript Editor.
  */
 export function VideoNarrationInput({
   topicTitle = "",
@@ -98,7 +87,6 @@ export function VideoNarrationInput({
   showTitleInput = true,
   selectedFile,
   hasNarrationSource,
-  youtubeMediaLabel = "",
   audioDurationSec,
   wasAudioTrimmed = false,
   originalAudioDurationSec = 0,
@@ -108,14 +96,6 @@ export function VideoNarrationInput({
   onTriggerFileBrowse,
   onDropFile,
   onRecordedFile,
-  youtubeLinkInput,
-  onYoutubeLinkInputChange,
-  ytStartTime,
-  onYtStartTimeChange,
-  ytEndTime,
-  onYtEndTimeChange,
-  isImportingYoutube = false,
-  onImportYoutube,
   onReplaceSource,
   onClearSource,
   isPlayingAudio,
@@ -143,7 +123,7 @@ export function VideoNarrationInput({
   onApplyAndReplanTranscript,
   formatSec,
 }: VideoNarrationInputProps) {
-  const [inputSourceTab, setInputSourceTab] = useState<"upload" | "youtube" | "record">("upload");
+  const [inputSourceTab, setInputSourceTab] = useState<"upload" | "record">("upload");
   const [isDraggingNarration, setIsDraggingNarration] = useState(false);
   const [showTranscriptEditor, setShowTranscriptEditor] = useState(false);
 
@@ -288,18 +268,6 @@ export function VideoNarrationInput({
                 <Upload size={13} />
                 <span>Upload Audio / Video</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setInputSourceTab("youtube")}
-                className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
-                  inputSourceTab === "youtube"
-                    ? "bg-white text-orange-600 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <LinkIcon size={13} />
-                <span>Paste Video Link</span>
-              </button>
               {onRecordedFile && (
                 <button
                   type="button"
@@ -363,100 +331,6 @@ export function VideoNarrationInput({
                   <span>{recordingError}</span>
                 </div>
               )}
-            </div>
-          ) : inputSourceTab === "youtube" ? (
-            <div className="py-8 sm:py-12 px-4 sm:px-8 border-2 border-dashed border-slate-300 rounded-3xl bg-slate-50/70 flex flex-col items-center justify-center gap-5 relative z-10">
-              <div className="text-center space-y-1.5 max-w-lg">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Paste Any Video Link — Build a Fresh {aspectRatio} Video
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                  Supports YouTube, Instagram Reels, Facebook videos, TikTok, and Twitter/X. We extract only the audio, trim to {maxDurationLabel}, and build fresh {aspectRatio} visuals.
-                </p>
-                <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
-                  {[
-                    { label: "YouTube", color: "bg-red-100 text-red-700" },
-                    { label: "Instagram", color: "bg-pink-100 text-pink-700" },
-                    { label: "Facebook", color: "bg-sky-100 text-sky-700" },
-                    { label: "TikTok", color: "bg-slate-900 text-white" },
-                    { label: "Twitter/X", color: "bg-slate-100 text-slate-700" },
-                  ].map((p) => (
-                    <span key={p.label} className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${p.color}`}>
-                      {p.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="w-full max-w-xl flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="url"
-                  value={youtubeLinkInput}
-                  onChange={(e) => onYoutubeLinkInputChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && youtubeLinkInput.trim() && !isImportingYoutube && !isPlanning) {
-                      e.preventDefault();
-                      onImportYoutube();
-                    }
-                  }}
-                  placeholder="https://youtube.com/watch?v=... or instagram.com/reel/..."
-                  className="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none shadow-2xs"
-                />
-                <button
-                  type="button"
-                  onClick={onImportYoutube}
-                  disabled={!youtubeLinkInput.trim() || isImportingYoutube || isPlanning}
-                  className="px-5 py-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white text-xs sm:text-sm font-black shadow-md shadow-orange-500/25 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer flex items-center justify-center gap-2 shrink-0"
-                >
-                  {isImportingYoutube || isPlanning ? (
-                    <>
-                      <RefreshCw size={14} className="animate-spin" />
-                      <span>Extracting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={14} />
-                      <span>
-                        Extract ({ytStartTime || "0:00"}–{ytEndTime || maxDurationLabel})
-                      </span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-3 pt-1">
-                <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
-                  <span className="text-[11px] font-bold text-slate-500">Start</span>
-                  <input
-                    type="text"
-                    value={ytStartTime}
-                    onChange={(e) => onYtStartTimeChange(e.target.value)}
-                    placeholder="0:00"
-                    className="w-14 text-center text-xs font-bold text-slate-900 focus:outline-none"
-                  />
-                </div>
-                <span className="text-xs font-bold text-slate-400">to</span>
-                <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
-                  <span className="text-[11px] font-bold text-slate-500">End</span>
-                  <input
-                    type="text"
-                    value={ytEndTime}
-                    onChange={(e) => onYtEndTimeChange(e.target.value)}
-                    placeholder={maxDurationLabel}
-                    className="w-14 text-center text-xs font-bold text-slate-900 focus:outline-none"
-                  />
-                </div>
-                <span className="text-[11px] font-medium text-slate-500">
-                  Max {maxDurationLabel} per video (e.g. 5:00 to 9:00 for Part 2)
-                </span>
-              </div>
-
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 shadow-2xs">
-                <span>Default 0:00–{maxDurationLabel} • Only your chosen range is extracted</span>
-              </div>
-              <p className="text-[10px] text-slate-400 text-center max-w-sm leading-relaxed">
-                Itnavideo extracts audio for creative transformation only. Responsibility for content rights, copyright, and publishing rests entirely with you.
-              </p>
             </div>
           ) : (
             <>
@@ -535,7 +409,7 @@ export function VideoNarrationInput({
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-black text-slate-900 truncate">
-                    {selectedFile?.name || youtubeMediaLabel}
+                    {selectedFile?.name || "Uploaded Audio"}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
                     <span className="font-mono font-bold text-slate-700">
@@ -558,10 +432,7 @@ export function VideoNarrationInput({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!selectedFile) setInputSourceTab("youtube");
-                    onReplaceSource();
-                  }}
+                  onClick={onReplaceSource}
                   className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer flex items-center gap-1.5"
                 >
                   <RefreshCw size={12} />

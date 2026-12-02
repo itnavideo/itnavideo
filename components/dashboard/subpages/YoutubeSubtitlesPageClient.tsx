@@ -16,7 +16,6 @@ import {
   DurationWindowModal,
   probeLocalMediaDurationSeconds,
 } from "@/components/dashboard/shared/DurationWindowModal";
-import { SocialLinkImportCard } from "@/components/creative-dashboard/SocialLinkImportCard";
 
 type BillingEntitlement = {
   active: boolean;
@@ -267,7 +266,7 @@ export default function YoutubeSubtitlesPageClient() {
       return;
     }
     if (!selectedFile && !importedMediaKey) {
-      alert("Please upload a 16:9 video file or import a social link first.");
+      alert("Please upload a 16:9 video file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -480,18 +479,6 @@ export default function YoutubeSubtitlesPageClient() {
             onRestore={handleRestoreDraft}
             onDiscard={clearDraft}
           />
-          {jobStatus.state === "idle" && (
-            <SocialLinkImportCard
-              userId={user?.id || "guest_user"}
-              aspectRatio="16:9"
-              onExtracted={(res) => {
-                setImportedMediaKey(res.mediaKey);
-                if (!topicTitle) setTopicTitle(res.title);
-                setSelectedStartSeconds(res.startSeconds);
-                setSelectedEndSeconds(res.endSeconds);
-              }}
-            />
-          )}
         </div>
         {jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">

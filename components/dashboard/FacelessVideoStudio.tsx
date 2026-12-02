@@ -313,27 +313,6 @@ export interface FacelessVideoStudioProps {
     wasTrimmed?: boolean;
     originalDurationSeconds?: number;
   } | null>;
-  onImportYoutubeAndPlan?: (
-    youtubeUrl: string,
-    brandNamesHint?: string,
-    startSeconds?: number,
-    endSeconds?: number
-  ) => Promise<{
-    transcript: string;
-    segments: Array<{ start: number; end: number; text: string }>;
-    words?: Array<{ word: string; start: number; end: number }>;
-    sceneBlueprint: any[];
-    brollUrls: Record<number, string>;
-    durationSeconds: number;
-    warnings?: string[];
-    uploadedAssets?: any[];
-    availableAssetsPool?: any[];
-    mediaKey?: string;
-    audioUrl?: string;
-    title?: string;
-    wasTrimmed?: boolean;
-    originalDurationSeconds?: number;
-  } | null>;
   isPlanning?: boolean;
   planningMessage?: string;
   planningError?: string | null;
@@ -398,7 +377,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   uploadedImageFiles = [],
   onUploadedImageFilesChange,
   onTranscribeAndPlan,
-  onImportYoutubeAndPlan,
   isPlanning = false,
   planningMessage = "",
   planningError = null,
@@ -1053,17 +1031,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
   const [isDraggingNarration, setIsDraggingNarration] = useState(false);
   const [isDraggingBgm, setIsDraggingBgm] = useState(false);
-  const [inputSourceTab, setInputSourceTab] = useState<"upload" | "youtube">("upload");
-  const [youtubeLinkInput, setYoutubeLinkInput] = useState("");
-  const [ytStartTime, setYtStartTime] = useState("0:00");
-  const [ytEndTime, setYtEndTime] = useState("5:00");
-  const [youtubeMediaLabel, setYoutubeMediaLabel] = useState("");
   const [originalAudioDurationSec, setOriginalAudioDurationSec] = useState<number>(0);
   const [wasAudioTrimmed, setWasAudioTrimmed] = useState<boolean>(false);
-  const [isImportingYoutube, setIsImportingYoutube] = useState<boolean>(false);
-  const [importedMediaKey, setImportedMediaKey] = useState<string>("");
 
-  const hasNarrationSource = Boolean(selectedFile || youtubeMediaLabel || importedMediaKey);
+  const hasNarrationSource = Boolean(selectedFile);
 
   const isValidMediaFile = (file: File, allowVideo: boolean) => {
     const ext = file.name.split(".").pop()?.toLowerCase() || "";
@@ -1167,58 +1138,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       .catch((err) => {
         console.error("[AUTO_TRANSCRIBE_ERROR]", err);
       });
-  };
-
-  const parseTimeToSec = (val: string, fallback: number): number => {
-    const clean = val.trim();
-    if (!clean) return fallback;
-    if (clean.includes(":")) {
-      const [mStr, sStr] = clean.split(":");
-      const m = Number(mStr);
-      const s = Number(sStr);
-      if (!Number.isNaN(m) && !Number.isNaN(s) && m >= 0 && s >= 0) {
-        return Math.floor(m * 60 + s);
-      }
-    }
-    const num = Number(clean);
-    return !Number.isNaN(num) && num >= 0 ? Math.floor(num) : fallback;
-  };
-
-  const handleYoutubeExtractAndPlan = async () => {
-    const cleanUrl = youtubeLinkInput.trim();
-    if (!cleanUrl || !onImportYoutubeAndPlan || isImportingYoutube) return;
-    const startSec = parseTimeToSec(ytStartTime, 0);
-    const rawEndSec = parseTimeToSec(ytEndTime, startSec + 300);
-    const endSec = rawEndSec > startSec ? Math.min(startSec + 300, rawEndSec) : startSec + 300;
-    onClearPlanningError?.();
-    setIsImportingYoutube(true);
-    try {
-      const planRes = await onImportYoutubeAndPlan(cleanUrl, topicTitle, startSec, endSec);
-      if (!planRes) return;
-      setYoutubeMediaLabel(planRes.title || `Video Audio (${ytStartTime}–${ytEndTime})`);
-      if (planRes.mediaKey) setImportedMediaKey(planRes.mediaKey);
-      if (planRes.audioUrl) setAudioPreviewUrl(planRes.audioUrl);
-      if (planRes.wasTrimmed) setWasAudioTrimmed(true);
-      if (planRes.originalDurationSeconds && planRes.originalDurationSeconds > 0) {
-        setOriginalAudioDurationSec(planRes.originalDurationSeconds);
-      }
-      const text = planRes.transcript || "";
-      setTranscriptText(text);
-      setEditableTranscript(text);
-      setTranscriptSegments(planRes.segments || []);
-      setOriginalWords(planRes.words || []);
-      setSceneBlueprint(planRes.sceneBlueprint || []);
-      onSceneBlueprintChange?.(planRes.sceneBlueprint || []);
-      setBrollUrls(planRes.brollUrls || {});
-      if ((planRes as any).availableAssetsPool && (planRes as any).availableAssetsPool.length > 0) {
-        setAvailableAssets((planRes as any).availableAssetsPool);
-      }
-      if (planRes.durationSeconds > 0) {
-        setAudioDurationSec(Math.min(300, planRes.durationSeconds));
-      }
-    } finally {
-      setIsImportingYoutube(false);
-    }
   };
 
   // Save edited transcript (text only)
@@ -1501,7 +1420,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       duckingStrength,
       duckingDb: duckingStrength === "gentle" ? -8 : duckingStrength === "podcast" ? -20 : -14,
       sceneTransitionStyle,
-      mediaKey: importedMediaKey || undefined,
     };
 
     onGenerate(payload);
@@ -1539,7 +1457,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       duckingStrength,
       duckingDb: duckingStrength === "gentle" ? -8 : duckingStrength === "podcast" ? -20 : -14,
       sceneTransitionStyle,
-      mediaKey: importedMediaKey || undefined,
     };
 
     onGenerate(payload);
@@ -2121,7 +2038,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               onTopicTitleChange={onTopicTitleChange}
               selectedFile={selectedFile}
               hasNarrationSource={hasNarrationSource}
-              youtubeMediaLabel={youtubeMediaLabel}
               audioDurationSec={audioDurationSec}
               wasAudioTrimmed={wasAudioTrimmed}
               originalAudioDurationSec={originalAudioDurationSec}
@@ -2130,28 +2046,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               onTriggerFileBrowse={() => audioInputRef.current?.click()}
               onDropFile={handleNarrationDrop}
               onRecordedFile={processNarrationFile}
-              youtubeLinkInput={youtubeLinkInput}
-              onYoutubeLinkInputChange={setYoutubeLinkInput}
-              ytStartTime={ytStartTime}
-              onYtStartTimeChange={setYtStartTime}
-              ytEndTime={ytEndTime}
-              onYtEndTimeChange={setYtEndTime}
-              isImportingYoutube={isImportingYoutube}
-              onImportYoutube={handleYoutubeExtractAndPlan}
               onReplaceSource={() => {
-                if (selectedFile) {
-                  audioInputRef.current?.click();
-                } else {
-                  setYoutubeMediaLabel("");
-                  setWasAudioTrimmed(false);
-                  setOriginalAudioDurationSec(0);
-                }
+                audioInputRef.current?.click();
               }}
               onClearSource={() => {
                 onSelectFile(null);
-                setYoutubeMediaLabel("");
-                setImportedMediaKey("");
-                setYoutubeLinkInput("");
                 setWasAudioTrimmed(false);
                 setOriginalAudioDurationSec(0);
                 setAudioPreviewUrl("");

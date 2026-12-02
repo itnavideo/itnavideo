@@ -270,7 +270,7 @@ export function LongVideoPromoStudio({
   const [previewConfirmed, setPreviewConfirmed] = useState<boolean>(false);
 
   // Verification whether ready to generate
-  const hasThumbnail = Boolean(promoThumbnailFile || (activeThumbMode === "youtube" && activeYoutubeUrl));
+  const hasThumbnail = Boolean(promoThumbnailFile);
   const hasVideo = Boolean(selectedFile);
   const isReadyToRender = hasThumbnail && hasVideo;
 
@@ -303,39 +303,14 @@ export function LongVideoPromoStudio({
                         1. 16:9 Thumbnail Image (Cover)
                       </h3>
                       <p className="text-xs text-slate-500">
-                        Upload your 16:9 thumbnail or paste a YouTube URL for automatic extraction
+                        Upload your 16:9 thumbnail image directly
                       </p>
                     </div>
-                  </div>
-
-                  {/* Mode Switcher */}
-                  <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setThumbMode("upload")}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${activeThumbMode === "upload"
-                        ? "bg-white text-slate-900 shadow-2xs border border-slate-200"
-                        : "text-slate-500 hover:text-slate-900"
-                        }`}
-                    >
-                      Upload File
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setThumbMode("youtube")}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition flex items-center gap-1 cursor-pointer ${activeThumbMode === "youtube"
-                        ? "bg-white text-red-600 shadow-2xs border border-slate-200"
-                        : "text-slate-500 hover:text-slate-900"
-                        }`}
-                    >
-                      <Youtube size={13} className="text-red-600" />
-                      <span>YouTube URL</span>
-                    </button>
                   </div>
                 </div>
 
                 {/* Upload Mode Dropzone */}
-                {activeThumbMode === "upload" && (
+                {true && (
                   <div className="space-y-3">
                     {promoThumbnailFile ? (
                       <div className="flex items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50/50 p-4">
@@ -386,49 +361,6 @@ export function LongVideoPromoStudio({
                           }}
                         />
                       </label>
-                    )}
-                  </div>
-                )}
-
-                {/* YouTube URL Mode */}
-                {activeThumbMode === "youtube" && (
-                  <div className="space-y-3">
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <Youtube
-                          size={16}
-                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-red-600 pointer-events-none"
-                        />
-                        <input
-                          type="url"
-                          value={activeYoutubeUrl}
-                          onChange={(e) => handleYoutubeChange(e.target.value)}
-                          placeholder="Paste YouTube link (e.g. https://youtube.com/watch?v=...)"
-                          className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {thumbLocalUrl && (
-                      <div className="flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50/50 p-3">
-                        <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-2xs">
-                          <Image
-                            src={thumbLocalUrl}
-                            alt="Extracted thumbnail"
-                            fill
-                            className="object-cover"
-                            unoptimized
-                          />
-                        </div>
-                        <div>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-300">
-                            <Check size={10} /> MaxRes Thumbnail Extracted
-                          </span>
-                          <p className="text-[11px] text-slate-600 font-mono mt-1 truncate max-w-sm">
-                            {activeYoutubeUrl}
-                          </p>
-                        </div>
-                      </div>
                     )}
                   </div>
                 )}
