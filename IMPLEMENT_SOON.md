@@ -196,3 +196,4 @@ flowchart TD
 ## 5. Changelog & Reference
 
 - **2026-11-12**: Initial master roadmap compiled from comprehensive technical audits of `audioClean`, `autoCaption`, `facelessVideo`, and `youtubeSubtitleGenerator`.
+- **2026-12-02**: Rename/migrate `/dashboard/components-library` (`app/dashboard/components-library/`) to `/dashboard/creative-assets` (`app/dashboard/creative-assets/`) so the preview route aligns with `remotion/creative-assets/` (Creative Assets) and previews components directly from `@/remotion/creative-assets/`.
