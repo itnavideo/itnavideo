@@ -1,21 +1,51 @@
 steps:
-  # 1. Build with Docker layer caching
+  # 0. Pull cached layers (deps + latest) so Cloud Build reuses unchanged stages
   - name: 'gcr.io/cloud-builders/docker'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        docker pull us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:deps || true
+        docker pull us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:latest || true
+
+  # 1. Build deps stage with BuildKit inline cache (skipped in ~1s if package.json unchanged)
+  - name: 'gcr.io/cloud-builders/docker'
+    env: ['DOCKER_BUILDKIT=1']
     args:
       - 'build'
-      - '-t'
-      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:latest'
+      - '--target'
+      - 'deps'
+      - '--build-arg'
+      - 'BUILDKIT_INLINE_CACHE=1'
       - '--cache-from'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:deps'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:deps'
+      - '.'
+
+  # 2. Build final image reusing cached deps + runner layers
+  - name: 'gcr.io/cloud-builders/docker'
+    env: ['DOCKER_BUILDKIT=1']
+    args:
+      - 'build'
+      - '--build-arg'
+      - 'BUILDKIT_INLINE_CACHE=1'
+      - '--cache-from'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:deps'
+      - '--cache-from'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:latest'
+      - '-t'
       - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:latest'
       - '.'
 
-  # 2. Push image to Artifact Registry
+  # 3. Push cached deps + latest image to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'push'
-      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:latest'
+      - '--all-tags'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web'
 
-  # 3. Deploy to Cloud Run
+  # 4. Deploy to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: 'gcloud'
     args:
@@ -37,3 +67,4 @@ options:
 
 images:
   - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:latest'
+  - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-web:deps'
