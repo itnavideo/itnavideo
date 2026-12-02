@@ -76,7 +76,7 @@ export interface VideoToolCard {
   title: string;
   slug: string;
   category: "long" | "social" | "utility";
-  aspectRatio: "9:16" | "16:9" | "Audio";
+  aspectRatio: "9:16" | "16:9" | "Audio" | "16:9 & 9:16";
   icon: LucideIcon;
   iconBgClass: string;
   iconColorClass: string;

@@ -3,6 +3,8 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import Image from "next/image";
+import type { PlayerRef } from "@remotion/player";
+import type { SafeZonePlatform } from "@/components/dashboard/PlatformSafeZoneOverlay";
 import {
   Sparkles,
   Upload,

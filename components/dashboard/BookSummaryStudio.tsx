@@ -1506,10 +1506,10 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                             </span>
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-slate-900 truncate">
-                                {ch.chapterTitle || ch.text}
+                                {ch.subtitle || ch.text}
                               </p>
                               <span className="text-[10px] text-slate-400 font-mono">
-                                Chapter {idx + 1} · {ch.durationSeconds || 15}s
+                                Chapter {idx + 1} · {Math.max(1, Math.round((ch.endSeconds || 15) - (ch.startSeconds || 0)))}s
                               </span>
                             </div>
                           </div>

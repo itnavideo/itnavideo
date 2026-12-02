@@ -22,7 +22,7 @@ export interface StepDefinition {
 }
 
 export interface StudioStepperProps {
-  steps: StepDefinition[];
+  steps: readonly StepDefinition[];
   currentStep: number;
   onStepClick?: (step: number) => void;
   /** Allow clicking future (incomplete) steps. Default: false */
@@ -162,7 +162,7 @@ export function StudioStepperRow({
  * Usage: replace the per-studio ── ROW 3: Sticky Bottom Action Bar ── div.
  */
 export interface StudioBottomBarProps {
-  steps: StepDefinition[];
+  steps: readonly StepDefinition[];
   currentStep: number;
   onBack: () => void;
   onNext: () => void;
