@@ -221,9 +221,11 @@ export async function extractSocialVideoAudioToMp3({
   // Anti-bot bypass args — impersonate a real browser / mobile client so YouTube
   // and other platforms don't block yt-dlp on Cloud Run / Lambda environments.
   const isYoutube = /(?:youtube\.com|youtu\.be)/i.test(canonicalUrl);
+  const proxyUrl = String(process.env.YTDLP_PROXY || process.env.YOUTUBE_PROXY_URL || '').trim();
   const baseBypassArgs = [
     '--no-check-certificates',
     '--geo-bypass',
+    ...(proxyUrl ? ['--proxy', proxyUrl] : []),
     '--user-agent',
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     '--add-header',
@@ -236,7 +238,8 @@ export async function extractSocialVideoAudioToMp3({
 
   const clientArgSets: string[][] = isYoutube
     ? [
-        [...baseBypassArgs, '--extractor-args', 'youtube:player_client=android_vr,ios,tv_embedded'],
+        [...baseBypassArgs, '--extractor-args', 'youtube:player_client=tv,web_embedded'],
+        [...baseBypassArgs, '--extractor-args', 'youtube:player_client=android_vr,ios'],
         [...baseBypassArgs, '--extractor-args', 'youtube:player_client=mweb,web'],
         baseBypassArgs,
       ]
@@ -307,14 +310,25 @@ export async function extractSocialVideoAudioToMp3({
     try {
       await runProcess(ytdlpBin, dlArgs, 180_000);
     } catch (sectionErr) {
-      // Fallback: grab direct audio stream URL and let FFmpeg trim [safeStart, clipSeconds]
+      // Fallback: grab direct audio stream URL across all client sets and let FFmpeg trim [safeStart, clipSeconds]
       console.warn('[SOCIAL_AUDIO] --download-sections failed, trying stream URL + FFmpeg trim:', sectionErr);
-      const urlRes = await runProcess(
-        ytdlpBin,
-        ['--no-playlist', '--no-warnings', ...bypassArgs, '-f', 'bestaudio/best', '-g', canonicalUrl],
-        45_000
-      );
-      const streamUrl = urlRes.stdout.trim().split(/\r?\n/)[0]?.trim();
+      let streamUrl = '';
+      for (const argsSet of clientArgSets) {
+        try {
+          const urlRes = await runProcess(
+            ytdlpBin,
+            ['--no-playlist', '--no-warnings', ...argsSet, '-f', 'bestaudio/best', '-g', canonicalUrl],
+            45_000
+          );
+          const candidate = urlRes.stdout.trim().split(/\r?\n/)[0]?.trim();
+          if (candidate) {
+            streamUrl = candidate;
+            break;
+          }
+        } catch {
+          // Try next player client
+        }
+      }
       if (!streamUrl) {
         throw sectionErr;
       }
