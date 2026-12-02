@@ -34,9 +34,9 @@ export function YouTubeLinkInput({
   isImporting = false,
   importedTitle,
   error,
-  title = "Import from YouTube Link",
-  subtitle = "Paste a YouTube or Shorts URL to extract audio automatically",
-  placeholder = "https://www.youtube.com/watch?v=...",
+  title = "Import from Video Link (YouTube, Instagram, TikTok, Facebook)",
+  subtitle = "Paste a YouTube, Instagram, TikTok, or Facebook link to automatically extract audio/video",
+  placeholder = "https://youtube.com/... or instagram.com/reel/... or tiktok.com/...",
   buttonLabel = "Import Link",
   className = "",
 }: YouTubeLinkInputProps) {
@@ -65,7 +65,7 @@ export function YouTubeLinkInput({
           type="button"
           onClick={onImport}
           disabled={!canImport}
-          className={`${STUDIO_PRIMARY_BUTTON} sm:w-auto sm:px-5 py-2.5`}
+          className={`${STUDIO_PRIMARY_BUTTON} min-h-[44px] sm:w-auto sm:px-5 py-2.5`}
         >
           {isImporting ? (
             <>
@@ -91,6 +91,10 @@ export function YouTubeLinkInput({
           <span>{error}</span>
         </div>
       )}
+
+      <p className="mt-2.5 text-[11px] text-slate-500">
+        Users are responsible for ensuring uploaded and linked content complies with applicable copyright laws and platform policies.
+      </p>
     </div>
   );
 }
