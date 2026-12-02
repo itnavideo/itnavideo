@@ -1304,7 +1304,7 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
             </button>
           )}
 
-          {currentStep < YOUTUBE_SUBTITLES_STEPS.length ? (
+          {currentStep < YOUTUBE_SUBTITLES_STEPS[YOUTUBE_SUBTITLES_STEPS.length - 1].step ? (
             <button
               type="button"
               onClick={() => setCurrentStep((currentStep + 1))}

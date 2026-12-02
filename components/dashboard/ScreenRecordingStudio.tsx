@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  Monitor,
   MonitorPlay,
   Smartphone,
   Upload,
@@ -411,7 +412,7 @@ export function ScreenRecordingStudio({
       )}
 
       {/* Step 4: Review & Render */}
-      {currentStep === SCREEN_RECORDING_STEPS.length && (
+      {currentStep === 4 && (
         <div className="rounded-2xl border border-slate-700/60 bg-slate-900/60 p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <Film className="w-5 h-5 text-emerald-500" />

@@ -1208,7 +1208,7 @@ export function CompareExplainerStudio({
           {/* ══════════════════════════════════════════════════════════════
               STEP 4: PREVIEW (9:16 Vertical Live Monitor & Review)
               ══════════════════════════════════════════════════════════════ */}
-          {currentStep === COMPARE_STEPS.length && (
+          {currentStep === COMPARE_STEPS[COMPARE_STEPS.length - 1].step && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1373,7 +1373,7 @@ export function CompareExplainerStudio({
             </button>
           )}
 
-          {currentStep < COMPARE_STEPS.length ? (
+          {currentStep < COMPARE_STEPS[COMPARE_STEPS.length - 1].step ? (
             <button
               type="button"
               onClick={() => setCurrentStep((currentStep + 1))}
