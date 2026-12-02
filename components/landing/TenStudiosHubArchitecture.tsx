@@ -63,6 +63,40 @@ export const ALL_15_STUDIOS: StudioItem[] = [
   },
 
 
+  // 1b. Faceless Shorts (9:16 Vertical)
+  {
+    id: 'faceless-shorts',
+    title: 'Faceless Shorts',
+    description: 'Turn voiceovers into viral 9:16 vertical Shorts with kinetic B-roll, SVG illustrations, and synced captions.',
+    category: 'shorts',
+    badge: '9:16 Viral Shorts',
+    aspectRatio: '9:16',
+    imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792945593/file_00000000806482119547c1b937b7e386_zsrmkb.png',
+    icon: Film,
+    iconBgClass: 'bg-orange-500/10 border border-orange-500/20',
+    iconColorClass: 'text-orange-600',
+    publicHref: '/faceless-shorts',
+    singleHref: '/dashboard/faceless-shorts',
+    keywords: ['faceless shorts', '9:16', 'reels', 'tiktok', 'youtube shorts', 'voiceover'],
+  },
+
+  // 2. Talking Head Video (16:9 Widescreen)
+  {
+    id: 'talking-head-video',
+    title: 'Talking Head Video (16:9)',
+    description: 'Long-form YouTube talking head videos with auto silence cuts, smart zoom punch-ins, B-roll overlays, and subtitles.',
+    category: 'cinema',
+    badge: '16:9 Talking Head',
+    aspectRatio: '16:9',
+    imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744108/Professional_Studio_Presenter_with_Dream_Plan_Grow_Decor_vooqtc.png',
+    icon: Sparkles,
+    iconBgClass: 'bg-amber-500/10 border border-amber-500/20',
+    iconColorClass: 'text-amber-600',
+    publicHref: '/talking-head-video',
+    singleHref: '/dashboard/talking-head-video',
+    keywords: ['talking head', 'youtube', '16:9', 'zoom cuts', 'b-roll', 'silence removal'],
+  },
+
   // 3. YouTube Subtitles (Unified Dual Aspect: 16:9 YouTube Subtitles & 9:16 Auto Captions)
   {
     id: 'youtube-subtitles',

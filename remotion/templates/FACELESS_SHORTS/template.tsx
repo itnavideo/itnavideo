@@ -35,7 +35,7 @@ import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '../../components
 import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMultiLayerEngine';
 import { VirtualCameraLayer, type VirtualCameraConfig } from '../../components/library/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
-import { CanvasGraphicsLayer } from '../../layers/CanvasGraphicsLayer';
+import { CanvasGraphicsLayer } from '../../creative-assets/shared/layers/CanvasGraphicsLayer';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../../utils/safeMedia';
@@ -87,7 +87,7 @@ import {
   StampBadge,
   VerticalRoadmapDiagram,
   SupportingNoteCard,
-} from '../../components/graphics';
+} from '../../creative-assets/shared/graphics';
 
 // Temporary editorial setting: faceless videos use typography and native SVG graphics instead of stock or uploaded images.
 const FACELESS_IMAGE_VISUALS_ENABLED = true;

@@ -1,6 +1,7 @@
 import {
   type AspectRatio,
   type AssetPaletteInput,
+  type CanvasRegionId,
   type CreativeAssetCategory,
   type CreativeAssetIntent,
   type NarrativeBeat,
@@ -43,6 +44,18 @@ export interface BridgeSceneInput {
   attribution?: string;
   imageUrl?: string;
   imageHasAlpha?: boolean;
+  imageRegion?: CanvasRegionId;
+  imageEffect?:
+    | 'zoom'
+    | 'pan'
+    | 'parallax'
+    | 'focus-zoom'
+    | 'mask-iris'
+    | 'mask-diagonal'
+    | 'wipe-left'
+    | 'wipe-up'
+    | 'match-cut'
+    | 'crossfade';
   numberStat?: { value: number; prefix?: string; suffix?: string; label: string };
   allowEditorialRepeat?: boolean;
   /** Scene continuity: introduce or carry over an object/character across scenes */
@@ -140,7 +153,7 @@ export function planCreativeAssetsForScenes(
       ? { url: scene.imageUrl, hasAlpha: scene.imageHasAlpha }
       : undefined;
 
-    if (!resolvedImage && !shouldCarryOver && options.autoAttachS3Images && scene.headingText) {
+    if (!resolvedImage && !hasExplicitNewVisual && !shouldCarryOver && options.autoAttachS3Images && scene.headingText) {
       const s3Img =
         options.aspectRatio === '9:16'
           ? pickS3Image9x16(scene.headingText)
@@ -168,6 +181,8 @@ export function planCreativeAssetsForScenes(
       image: resolvedImage
         ? {
             ...resolvedImage,
+            region: scene.imageRegion,
+            effect: scene.imageEffect,
             previousSrc:
               !resolvedImage.hasAlpha && previousImageUrl && previousImageUrl !== resolvedImage.url
                 ? previousImageUrl

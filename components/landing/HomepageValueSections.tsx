@@ -310,7 +310,7 @@ export function HomepageFinalCta() {
           </div>
 
           <p className="mt-4 text-[11px] sm:text-xs text-slate-600 font-medium">
-            Free Trial on Signup • No Credit Card Required • No Watermark on Paid Plans
+            Welcome Bonus: 5 Free Videos • No Credit Card Required • No Watermark on Paid Plans
           </p>
         </div>
       </div>

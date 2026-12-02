@@ -476,11 +476,30 @@ export function composeSceneAssets(
         : ['light', 'medium'];
 
   const isSplit16x9 = req.aspectRatio === '16:9' && (density === 'split' || hasVisualSide);
-  const headingRegion: CanvasRegionId = isSplit16x9 ? 'left-half' : 'top-band';
+  const requestedImgRegion = req.image?.url ? req.image.region : undefined;
+  const imageIsLeft = isSplit16x9 && requestedImgRegion === 'left-half';
+  const imageIsFull = req.aspectRatio === '16:9' && requestedImgRegion === 'full';
+  const imageIsTop = isSplit16x9 && requestedImgRegion === 'top-half';
+
+  const headingRegion: CanvasRegionId = imageIsFull
+    ? 'top-band'
+    : imageIsLeft
+      ? 'right-half'
+      : imageIsTop
+        ? 'bottom-half'
+        : isSplit16x9
+          ? 'left-half'
+          : 'top-band';
+  const textColX = imageIsLeft ? 984 : 120;
+  const hasSecondaryText = Boolean(req.subheadingText?.trim() || req.bulletItems?.length || req.bodyText?.trim());
   const headingRect: RegionRect =
-    isSplit16x9 && (req.subheadingText?.trim() || req.bulletItems?.length || req.bodyText?.trim())
-      ? { x: 120, y: canvas.safeTopY, w: 816, h: 220 }
-      : { ...canvas.regions[headingRegion] };
+    imageIsFull
+      ? { ...canvas.regions['top-band'] }
+      : imageIsTop
+        ? { x: 120, y: canvas.regions['bottom-half'].y, w: 1680, h: 160 }
+        : isSplit16x9 && hasSecondaryText
+          ? { x: textColX, y: canvas.safeTopY, w: 816, h: 220 }
+          : { ...canvas.regions[headingRegion] };
 
   let headingWeight: VisualWeight | undefined;
   let hasHero = false;
@@ -516,10 +535,22 @@ export function composeSceneAssets(
     const shortlist = filterSuitableAssets('subheading', req, req.subheadingText);
     const chosen = rankAssets(shortlist, 'subheading', req, preferredSubWeights);
     if (chosen) {
-      const subRegion: CanvasRegionId = isSplit16x9 ? 'left-half' : 'middle-band';
-      const subRect: RegionRect = isSplit16x9
-        ? { x: 120, y: canvas.safeTopY + 236, w: 816, h: 120 }
-        : { ...canvas.regions[subRegion] };
+      const subRegion: CanvasRegionId = imageIsFull
+        ? 'bottom-band'
+        : imageIsLeft
+          ? 'right-half'
+          : imageIsTop
+            ? 'bottom-half'
+            : isSplit16x9
+              ? 'left-half'
+              : 'middle-band';
+      const subRect: RegionRect = imageIsFull
+        ? { ...canvas.regions['bottom-band'] }
+        : imageIsTop
+          ? { x: 120, y: canvas.regions['bottom-half'].y + 170, w: 1680, h: 110 }
+          : isSplit16x9
+            ? { x: textColX, y: canvas.safeTopY + 236, w: 816, h: 120 }
+            : { ...canvas.regions[subRegion] };
 
       rawSlots.push({
         slotId: 'subheading-1',
@@ -544,16 +575,28 @@ export function composeSceneAssets(
       shortlist.find((a) => a.id === preferredId) || rankAssets(shortlist, 'text', req);
 
     if (chosen) {
-      const textRegion: CanvasRegionId = isSplit16x9 ? 'left-half' : 'middle-band';
+      const textRegion: CanvasRegionId = imageIsFull
+        ? 'bottom-band'
+        : imageIsLeft
+          ? 'right-half'
+          : imageIsTop
+            ? 'bottom-half'
+            : isSplit16x9
+              ? 'left-half'
+              : 'middle-band';
       const textTopY = canvas.safeTopY + (req.subheadingText?.trim() ? 372 : 244);
-      const textRect: RegionRect = isSplit16x9
-        ? {
-            x: 120,
-            y: textTopY,
-            w: 816,
-            h: Math.max(120, canvas.maxHeroBottomY - textTopY),
-          }
-        : { ...canvas.regions['middle-band'] };
+      const textRect: RegionRect = imageIsFull
+        ? { ...canvas.regions['bottom-band'] }
+        : imageIsTop
+          ? { x: 120, y: canvas.regions['bottom-half'].y + 180, w: 1680, h: 150 }
+          : isSplit16x9
+            ? {
+                x: textColX,
+                y: textTopY,
+                w: 816,
+                h: Math.max(120, canvas.maxHeroBottomY - textTopY),
+              }
+            : { ...canvas.regions['middle-band'] };
 
       rawSlots.push({
         slotId: 'text-1',
@@ -588,7 +631,9 @@ export function composeSceneAssets(
     const chosen = rankAssets(shortlist, 'image', req);
     if (chosen) {
       const imgRegion: CanvasRegionId =
-        req.aspectRatio === '9:16' ? 'middle-band' : 'right-half';
+        req.aspectRatio === '9:16'
+          ? 'middle-band'
+          : (req.image.region || 'right-half');
       const contextualPhotoEffect =
         req.image.effect ||
         (req.intent === 'hook' || req.intent === 'stat'

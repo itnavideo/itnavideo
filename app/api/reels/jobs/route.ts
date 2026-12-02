@@ -2751,6 +2751,8 @@ export async function POST(request: Request) {
                         ? {
                             leftLabel: sc.comparisonItems.left,
                             rightLabel: sc.comparisonItems.right,
+                            leftPoints: Array.isArray(sc.comparisonItems.leftPoints) ? sc.comparisonItems.leftPoints : undefined,
+                            rightPoints: Array.isArray(sc.comparisonItems.rightPoints) ? sc.comparisonItems.rightPoints : undefined,
                           }
                         : undefined,
                     pros: undefined,
@@ -2780,6 +2782,11 @@ export async function POST(request: Request) {
                     imageUrl: healedBrollUrls[String(sc.sceneNumber)]
                       ? toAbsoluteS3AssetUrl(healedBrollUrls[String(sc.sceneNumber)])
                       : (sc.assetUrl ? toAbsoluteS3AssetUrl(sc.assetUrl) : undefined),
+                    imageRegion:
+                      sc.imagePlacement === 'left-half' || sc.imagePlacement === 'right-half' || sc.imagePlacement === 'full' || sc.imagePlacement === 'top-half'
+                        ? sc.imagePlacement
+                        : undefined,
+                    imageEffect: sc.imageEffect || undefined,
                     numberStat:
                       sc.statValue !== undefined && sc.statValue !== null && sc.statValue !== ''
                         ? {
@@ -2797,10 +2804,24 @@ export async function POST(request: Request) {
                     headingFont,
                     bodyFont,
                     visualTheme,
-                    autoAttachS3Images: Object.keys(healedBrollUrls).length === 0,
+                    bgmMood: readString(body.facelessBgmMood) || readString(body.bgmMood) || undefined,
+                    autoAttachS3Images: true,
                   }
                 )
               : undefined;
+
+          const isBgmDisabled =
+            body.bgmEnabled === false ||
+            body.musicEnabled === false ||
+            readString(body.facelessBgmMood) === 'none' ||
+            readString(body.bgmTrackId) === 'none';
+          const resolvedBgmUrl = isBgmDisabled
+            ? 'none'
+            : (customBgmUrl ||
+                readString(body.bgmUrl) ||
+                readString(body.musicUrl) ||
+                creativeAssetsPlan?.bgmUrl ||
+                'assets/reusable/music/parasail-silent-partner.mp3');
 
           return {
             title: videoTitle,
@@ -2821,17 +2842,11 @@ export async function POST(request: Request) {
             duckingDb: typeof body.duckingDb === 'number' ? body.duckingDb : -14,
             sceneTransitionStyle: readString(body.sceneTransitionStyle) || 'crossfade',
             pacingStyle: readString(body.pacingStyle || body.facelessPacingStyle) || 'clean',
-            bgmEnabled: body.bgmEnabled !== false && body.musicEnabled !== false && readString(body.facelessBgmMood) !== 'none' && readString(body.bgmTrackId) !== 'none',
-            musicUrl: (body.bgmEnabled === false || body.musicEnabled === false || readString(body.facelessBgmMood) === 'none' || readString(body.bgmTrackId) === 'none')
-              ? 'none'
-              : (customBgmUrl || readString(body.bgmUrl) || readString(body.musicUrl) || 'assets/reusable/music/parasail-silent-partner.mp3'),
-            musicSrc: (body.bgmEnabled === false || body.musicEnabled === false || readString(body.facelessBgmMood) === 'none' || readString(body.bgmTrackId) === 'none')
-              ? 'none'
-              : (customBgmUrl || readString(body.bgmUrl) || readString(body.musicUrl) || 'assets/reusable/music/parasail-silent-partner.mp3'),
+            bgmEnabled: !isBgmDisabled,
+            musicUrl: resolvedBgmUrl,
+            musicSrc: resolvedBgmUrl,
             musicVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
-            bgmUrl: (body.bgmEnabled === false || body.musicEnabled === false || readString(body.facelessBgmMood) === 'none' || readString(body.bgmTrackId) === 'none')
-              ? 'none'
-              : (customBgmUrl || readString(body.bgmUrl) || readString(body.musicUrl) || 'assets/reusable/music/parasail-silent-partner.mp3'),
+            bgmUrl: resolvedBgmUrl,
             bgmVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
             sceneBlueprint: healedScenes,
             creativeAssetsPlan,

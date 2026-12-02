@@ -191,7 +191,15 @@ export type SceneBlueprintItem = {
   quoteAuthor?: string;
   numberBadge?: string | number;
   categoryPill?: string;
-  comparisonItems?: { left: string; right: string };
+  comparisonItems?: {
+    left: string;
+    right: string;
+    leftPoints?: string[];
+    rightPoints?: string[];
+  };
+  bodyText?: string;
+  imagePlacement?: 'right-half' | 'left-half' | 'full' | 'top-half';
+  imageEffect?: 'zoom' | 'pan' | 'parallax' | 'focus-zoom' | 'mask-iris' | 'wipe-left' | 'match-cut';
   timelineSteps?: string[];
   checklistItems?: string[];
   chartValuePercent?: number;

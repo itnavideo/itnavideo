@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { VectorDrawingIcon } from '../../../components/graphics/VectorDrawingIcon';
+import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
 import { useVideoDesignSystem } from '../designSystem';
 import {

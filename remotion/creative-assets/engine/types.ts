@@ -152,6 +152,7 @@ export interface SceneCompositionRequest {
     url: string;
     caption?: string;
     hasAlpha?: boolean;
+    region?: CanvasRegionId;
     effect?:
       | 'zoom'
       | 'pan'

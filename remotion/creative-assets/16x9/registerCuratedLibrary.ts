@@ -57,10 +57,10 @@ import { SearchBar } from './library/ui-mockups/SearchBar';
 import { Terminal } from './library/ui-mockups/Terminal';
 
 // ── Itnavideo Motion Graphics — components/graphics ──
-import { AnimatedBarChart, DonutBreakdown } from '../../components/graphics/DataCharts';
-import { StickyNoteCard, NumberedStepsCard } from '../../components/graphics/EditorialCards';
-import { SocialPostMockup, ChatConversation } from '../../components/graphics/StorytellingFrames';
-import { TypingSearchBar } from '../../components/graphics/MockupFrames';
+import { AnimatedBarChart, DonutBreakdown } from '../shared/graphics/DataCharts';
+import { StickyNoteCard, NumberedStepsCard } from '../shared/graphics/EditorialCards';
+import { SocialPostMockup, ChatConversation } from '../shared/graphics/StorytellingFrames';
+import { TypingSearchBar } from '../shared/graphics/MockupFrames';
 import {
   IPhoneNotificationCard,
   VsBattleCard,
@@ -69,16 +69,16 @@ import {
   StampBadge,
   VerticalRoadmapDiagram,
   SupportingNoteCard,
-} from '../../components/graphics/ViralMotionCards';
+} from '../shared/graphics/ViralMotionCards';
 
 // ── Itnavideo Infographics — components/infographics ──
-import { CurvedRoadmapInfographic } from '../../components/infographics/CurvedRoadmapInfographic';
-import { CircularOrgChartInfographic } from '../../components/infographics/CircularOrgChartInfographic';
-import { HorizontalShelvesInfographic } from '../../components/infographics/HorizontalShelvesInfographic';
-import { ScorecardDashboardInfographic } from '../../components/infographics/ScorecardDashboardInfographic';
-import { TableOfContentsInfographic } from '../../components/infographics/TableOfContentsInfographic';
-import { MissionVisionInfographic } from '../../components/infographics/MissionVisionInfographic';
-import { MedicalInfographic } from '../../components/infographics/MedicalInfographic';
+import { CurvedRoadmapInfographic } from '../shared/infographics/CurvedRoadmapInfographic';
+import { CircularOrgChartInfographic } from '../shared/infographics/CircularOrgChartInfographic';
+import { HorizontalShelvesInfographic } from '../shared/infographics/HorizontalShelvesInfographic';
+import { ScorecardDashboardInfographic } from '../shared/infographics/ScorecardDashboardInfographic';
+import { TableOfContentsInfographic } from '../shared/infographics/TableOfContentsInfographic';
+import { MissionVisionInfographic } from '../shared/infographics/MissionVisionInfographic';
+import { MedicalInfographic } from '../shared/infographics/MedicalInfographic';
 
 import { type AssetManifest16x9, register16x9Assets } from './register16x9';
 import { adaptCuratedComponentProps } from './curatedPropsAdapters';

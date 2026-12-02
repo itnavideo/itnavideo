@@ -1,7 +1,7 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
-import { VectorDrawingIcon } from '../../../components/graphics/VectorDrawingIcon';
+import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { useVideoDesignSystem } from '../designSystem';
 import {
   EyebrowPill,

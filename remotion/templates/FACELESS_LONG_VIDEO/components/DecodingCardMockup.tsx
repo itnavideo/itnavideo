@@ -8,4 +8,4 @@ export {
   RevenueToastAlert,
   type RevenueToastAlertProps,
   default,
-} from '../../../components/graphics/MockupFrames';
+} from '../../../creative-assets/shared/graphics/MockupFrames';

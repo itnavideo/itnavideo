@@ -1,7 +1,7 @@
 import React from 'react';
 import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { VectorDrawingIcon } from '../../../components/graphics/VectorDrawingIcon';
+import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { useVideoDesignSystem, resolveDynamicImageBorder } from '../designSystem';
 import {
   SceneCanvas,

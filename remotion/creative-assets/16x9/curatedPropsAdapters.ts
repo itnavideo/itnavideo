@@ -189,7 +189,6 @@ function adaptSequentialProps(assetId: string, req: SceneCompositionRequest): Re
         })),
       };
     case 'diagram:timeline':
-    case 'diagram:history-timeline':
       return {
         title,
         subtitle,
@@ -199,6 +198,18 @@ function adaptSequentialProps(assetId: string, req: SceneCompositionRequest): Re
           title: s.title,
           description: s.description,
           badge: s.label,
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+      };
+    case 'diagram:history-timeline':
+      return {
+        title,
+        subtitle,
+        theme,
+        history: steps.map((s, i) => ({
+          yearOrEra: s.badge || s.label,
+          title: s.title,
+          description: s.description || subtitle,
           color: STEP_PALETTE[i % STEP_PALETTE.length],
         })),
       };
@@ -323,11 +334,30 @@ function adaptComparisonProps(assetId: string, req: SceneCompositionRequest): Re
         title,
         subtitle,
         theme,
-        items: steps.map((s, i) => ({
+        rankings: steps.map((s, i) => ({
           rank: i + 1,
           label: s.title,
           detail: s.description || s.badge,
+          scoreText: s.badge,
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
         })),
+      };
+    case 'card:splitscreen':
+      return {
+        title,
+        theme,
+        leftHeadline: comp?.leftLabel || leftPoints[0] || 'Before',
+        leftBody: leftPoints.slice(0, 3).join(' • ') || subtitle,
+        rightHeadline: comp?.rightLabel || rightPoints[0] || 'After',
+        rightBody: rightPoints.slice(0, 3).join(' • ') || req.bodyText || '',
+      };
+    case 'graphic:problem-solution':
+      return {
+        headline: title || 'KEY CONTRAST',
+        problemTitle: comp?.leftLabel || 'THE PROBLEM',
+        problemBullets: leftPoints.length > 0 ? leftPoints : [subtitle || title],
+        solutionTitle: comp?.rightLabel || 'THE SOLUTION',
+        solutionBullets: rightPoints.length > 0 ? rightPoints : [req.bodyText || title],
       };
     default:
       return {
@@ -390,6 +420,44 @@ export function adaptCuratedComponentProps(
     return { ...adaptComparisonProps(assetId, req), style: compactVideoStyle };
   }
 
+  if (assetId === 'chart:donut' || assetId === 'chart:pie') {
+    const data = resolveChartData(req) || [];
+    const total = data.reduce((acc, d) => acc + (d.value || 0), 0);
+    return {
+      title,
+      subtitle,
+      centerHeadline: req.numberStat
+        ? `${req.numberStat.prefix || ''}${req.numberStat.value}${req.numberStat.suffix || ''}`
+        : total > 0
+          ? String(total)
+          : title.split(' ').slice(0, 2).join(' '),
+      centerSubline: req.numberStat?.label || subtitle.slice(0, 24) || 'Key Split',
+      slices: data.map((d, i) => ({
+        label: d.label,
+        value: d.value,
+        color: d.color || STEP_PALETTE[i % STEP_PALETTE.length],
+      })),
+      theme,
+      style: compactVideoStyle,
+    };
+  }
+
+  if (assetId === 'chart:radar') {
+    const data = resolveChartData(req) || [];
+    return {
+      title,
+      subtitle,
+      metrics: data.slice(0, 6).map((d) => ({
+        label: d.label,
+        value: Math.min(100, Math.max(10, d.value)),
+        benchmark: 65,
+      })),
+      theme,
+      primaryColor: accentColor,
+      style: compactVideoStyle,
+    };
+  }
+
   if (assetId.startsWith('chart:')) {
     const data = resolveChartData(req);
     return {
@@ -397,6 +465,8 @@ export function adaptCuratedComponentProps(
       subtitle,
       theme,
       accentColor,
+      lineColor: accentColor,
+      strokeColor: accentColor,
       style: compactVideoStyle,
       ...(data ? { data } : {}),
     };
@@ -412,7 +482,65 @@ export function adaptCuratedComponentProps(
     };
   }
 
+  if (assetId === 'diagram:mind-map') {
+    const branchList = steps.slice(0, 5).map((s, i) => ({
+      label: s.title,
+      color: STEP_PALETTE[i % STEP_PALETTE.length],
+      subBranches: s.description ? [s.description] : [],
+    }));
+    return {
+      title,
+      subtitle,
+      centralIdea: title || 'Core Concept',
+      branches: branchList.length > 0 ? branchList : [{ label: subtitle || title || 'Key Idea', color: accentColor }],
+      theme,
+      style: compactVideoStyle,
+    };
+  }
+
+  if (assetId === 'diagram:org-chart') {
+    return {
+      title,
+      subtitle,
+      leader: { name: title || 'Core Pillar', role: subtitle || 'Primary Focus', color: accentColor },
+      executives: steps.slice(0, 4).map((s, i) => ({
+        name: s.title,
+        role: s.description || s.badge,
+        color: STEP_PALETTE[i % STEP_PALETTE.length],
+      })),
+      theme,
+      style: compactVideoStyle,
+    };
+  }
+
+  if (assetId === 'diagram:tree') {
+    return {
+      title,
+      subtitle,
+      root: {
+        label: title || 'Root Concept',
+        color: accentColor,
+        children: steps.slice(0, 4).map((s, i) => ({
+          label: s.title,
+          sublabel: s.description || '',
+          color: STEP_PALETTE[i % STEP_PALETTE.length],
+        })),
+      },
+      theme,
+      style: compactVideoStyle,
+    };
+  }
+
   if (assetId.startsWith('diagram:')) {
+    const normalizedNodes = steps.map((s, i) => ({
+      id: `node-${i + 1}`,
+      type: (i === 0 ? 'start' : i === steps.length - 1 ? 'end' : 'process') as 'start' | 'process' | 'end',
+      title: s.title,
+      label: s.title,
+      description: s.description,
+      sublabel: s.description,
+      color: STEP_PALETTE[i % STEP_PALETTE.length],
+    }));
     return {
       title,
       subtitle,
@@ -425,11 +553,7 @@ export function adaptCuratedComponentProps(
         description: s.description,
         color: STEP_PALETTE[i % STEP_PALETTE.length],
       })),
-      nodes: steps.map((s, i) => ({
-        id: `node-${i + 1}`,
-        label: s.title,
-        sublabel: s.description,
-      })),
+      nodes: normalizedNodes,
     };
   }
 
@@ -460,17 +584,156 @@ export function adaptCuratedComponentProps(
     return adaptItnavideoGraphicsProps(assetId, req);
   }
 
-  // UI mockups, editorial cards, and thematic graphics
-  return {
-    title,
-    subtitle,
-    headline: title,
-    text: req.bodyText || subtitle,
-    items: steps.map((s) => s.title),
-    theme,
-    accentColor,
-    style: compactVideoStyle,
-  };
+  // Specific thematic graphics & UI mockups (never fall back to hardcoded SaaS/Itnavideo defaults)
+  const bulletSource = req.bulletItems && req.bulletItems.length > 0
+    ? req.bulletItems
+    : steps.map((s) => s.title).filter(Boolean);
+
+  switch (assetId) {
+    case 'graphic:iceberg':
+      return {
+        headline: title || 'SURFACE VS. REALITY',
+        visibleTipText: subtitle || title,
+        submergedItems: bulletSource.length > 0 ? bulletSource.slice(0, 4) : [req.bodyText || subtitle || title],
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'graphic:mountain-climb': {
+      const coords = [
+        { x: 40, y: 160 },
+        { x: 120, y: 120 },
+        { x: 220, y: 70 },
+        { x: 320, y: 20 },
+      ];
+      const campSteps = steps.slice(0, 4);
+      return {
+        headline: title || 'THE CLIMB',
+        camps: (campSteps.length > 0 ? campSteps : [{ title: subtitle || title, description: '', label: '01', badge: 'Start' }])
+          .map((s, i) => ({
+            elevation: s.badge || `Stage ${i + 1}`,
+            label: s.title,
+            x: coords[i % coords.length].x,
+            y: coords[i % coords.length].y,
+          })),
+        accentColor,
+        style: compactVideoStyle,
+      };
+    }
+    case 'graphic:spotlight-reveal':
+      return {
+        headline: title || 'KEY REALIZATION',
+        revealedInsight: req.bodyText || subtitle || title,
+        sourceLabel: req.runtime?.attribution || 'CORE INSIGHT',
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'graphic:magnifying-glass':
+      return {
+        headline: title || 'CLOSER LOOK',
+        inspectionClue: subtitle || title,
+        revealedDetail: req.bodyText || bulletSource[0] || subtitle || title,
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:dashboard':
+      return {
+        title: title || 'Key Metrics',
+        revenue: req.numberStat ? `${req.numberStat.prefix || ''}${req.numberStat.value}${req.numberStat.suffix || ''}` : (bulletSource[0] || 'Active'),
+        activeUsers: bulletSource[1] || subtitle.slice(0, 22) || 'High Impact',
+        rendersCount: bulletSource[2] || '100% Synced',
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:search-bar':
+      return {
+        placeholder: subtitle || 'Search topic...',
+        queryText: title || req.bodyText || '',
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:notification':
+      return {
+        appName: req.runtime?.attribution || 'Key Alert',
+        appIcon: '💡',
+        title: title || 'Important Update',
+        message: subtitle || req.bodyText || title,
+        timeText: 'Just now',
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:terminal':
+      return {
+        command: title || 'analyze --topic',
+        outputLines: bulletSource.length > 0 ? bulletSource.slice(0, 4) : [subtitle || req.bodyText || title],
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:code-editor':
+      return {
+        fileName: `${(title || 'script').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 18)}.ts`,
+        codeSnippet: bulletSource.length > 0 ? bulletSource.slice(0, 5) : [subtitle || req.bodyText || title],
+        language: 'typescript',
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:pricing-card':
+      return {
+        planName: title || 'Core Plan',
+        price: req.numberStat ? `${req.numberStat.prefix || ''}${req.numberStat.value}${req.numberStat.suffix || ''}` : (subtitle.slice(0, 16) || 'Key Value'),
+        billingPeriod: '',
+        features: bulletSource.length > 0 ? bulletSource.slice(0, 4) : [subtitle || title],
+        ctaText: 'Learn More',
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'ui-mockup:chat-bubble':
+      return {
+        messages: steps.length >= 2
+          ? steps.slice(0, 3).map((s, i) => ({ sender: i % 2 === 0 ? 'left' : 'right', text: s.title }))
+          : [{ sender: 'left', text: title }, { sender: 'right', text: subtitle || req.bodyText || '' }],
+        theme,
+        style: compactVideoStyle,
+      };
+    case 'card:breaking-news':
+      return {
+        headline: title || 'BREAKING INSIGHT',
+        tickerText: subtitle || req.bodyText || title,
+        location: req.runtime?.attribution || 'SPECIAL REPORT',
+        accentColor,
+        style: compactVideoStyle,
+      };
+    case 'card:newspaper':
+      return {
+        publicationName: req.runtime?.attribution || 'THE DAILY BRIEF',
+        headline: title,
+        subheadline: subtitle,
+        bodyText: req.bodyText || bulletSource.join(' • ') || subtitle,
+        highlightKeyword: req.highlightWords?.[0] || '',
+        style: compactVideoStyle,
+      };
+    case 'card:article-cards':
+      return {
+        articles: (steps.length > 0 ? steps : [{ title, description: subtitle, label: '01', badge: 'Insight' }])
+          .slice(0, 3)
+          .map((s) => ({
+            source: s.badge || 'Brief',
+            headline: s.title,
+            summary: s.description || subtitle,
+          })),
+        style: compactVideoStyle,
+      };
+    default:
+      return {
+        title,
+        subtitle,
+        headline: title,
+        text: req.bodyText || subtitle,
+        items: bulletSource,
+        theme,
+        accentColor,
+        style: compactVideoStyle,
+      };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -132,13 +132,13 @@ The Homepage is composed of 10 modular components in exact vertical order:
 ```
 app/page.tsx
  ├── 1. Hero (`components/landing/Hero.tsx`)
- ├── 2. PlatformMarqueeTicker (`components/landing/PlatformMarqueeTicker.tsx`)
- ├── 3. TransformationShowcaseSection (`components/landing/TransformationShowcaseSection.tsx`)
- ├── 4. TenStudiosHubArchitecture (`components/landing/TenStudiosHubArchitecture.tsx`)
- ├── 5. TestimonialSection (`components/landing/TestimonialSection.tsx`)
- ├── 6. HomepagePricing (`components/landing/PricingSection.tsx`)
- ├── 7. FAQSection (`components/FAQSection.tsx`)
- ├── 8. FreeCreatorUtilitiesSection (`components/landing/FreeCreatorUtilitiesSection.tsx`)
+ ├── 2. HomepageTrustStrip (`components/landing/HomepageValueSections.tsx`)
+ ├── 3. BusyBusinessShowcase (`components/landing/BusyBusinessShowcase.tsx`)
+ ├── 4. PlatformMarqueeTicker (`components/landing/PlatformMarqueeTicker.tsx`)
+ ├── 5. TenStudiosHubArchitecture (`components/landing/TenStudiosHubArchitecture.tsx`)
+ ├── 6. TestimonialSection (`components/landing/TestimonialSection.tsx`)
+ ├── 7. HomepagePricing (`components/landing/PricingSection.tsx`)
+ ├── 8. FAQSection (`components/FAQSection.tsx`)
  ├── 9. HomepageFinalCta (`components/landing/HomepageValueSections.tsx`)
  └── 10. StickyMobileActionBar (`components/landing/StickyMobileActionBar.tsx`)
 ```

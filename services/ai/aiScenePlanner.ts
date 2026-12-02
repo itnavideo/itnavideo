@@ -1555,24 +1555,30 @@ Available Layout Templates — pick based on what the sentence is actually commu
 - "image_text" (speaker describes a concrete subject, place, tool, action, or object — pair with an asset from Available Unused Visual Assets; if no matching asset exists, still use this layout and leave assignedAssetId blank — the renderer will show a contextual illustration)
 - "full_bleed_visual" (the sentence has strong visual imagery — a scene, environment, event — where showing is more powerful than explaining)
 - "stat_card" (ONLY when the script cites a specific number, %, $, or multiplier — MUST populate "statValue" and "statLabel" with REAL values from the script)
-- "comparison" | "before_after_transformation" (ONLY when contrasting two ideas/before-vs-after — MUST populate "comparisonItems": { "left": "...", "right": "..." })
-- "horizontal_process" | "workflow" | "checklist" (ONLY when the script explicitly lists 2–4 sequential steps — MUST populate "timelineSteps" or "listItems" with exact phrases from the script)
-- "data_visualization" (ONLY when comparing multiple numeric metrics — MUST populate "chartItems")
-- "quote" (speaker states a memorable rule, principle, or quotable phrase)
-- "drawing_story" | "card_concept" (conceptual explanation best shown with a clean vector illustration and a punchy takeaway — use when none of the above fit)
+- "comparison" | "before_after_transformation" (ONLY when contrasting two ideas/before-vs-after — MUST populate "comparisonItems": { "left": "...", "right": "...", "leftPoints": ["..."], "rightPoints": ["..."] } with real points from the script)
+- "horizontal_process" | "workflow" | "checklist" (ONLY when the script explicitly lists 2–4 sequential steps — MUST populate "timelineSteps" or "listItems" with exact concise phrases from the script)
+- "data_visualization" (ONLY when comparing multiple numeric metrics — MUST populate "chartItems" with real labels and numbers from the script)
+- "quote" (speaker states a memorable rule, principle, or quotable phrase — populate "bodyText" with the quote and "quoteAuthor" if mentioned)
+- "drawing_story" | "card_concept" (conceptual explanation best shown with a clean vector illustration/infographic and a punchy takeaway — populate "listItems" with 2–3 key takeaways or "bodyText" with a 1-sentence insight)
 - "big_typography" (a single powerful statement where the words themselves are the visual — no data, no steps, no comparisons needed)
 - "library_overlay" (ONLY when a specialized diagram like iceberg-diagram, funnel-chart, world-map, breaking-news-banner, mind-map, bar-chart, line-chart, mobile-mockup, code-editor, or terminal directly illustrates the narration — MUST include "overlayComponent": { "componentId": "...", "props": { ...real script data... } })
 
 Selected Canvas Background: "${backgroundTheme}"
 
-DIVERSITY REQUIREMENT: Across these ${chunkSegments.length} scenes, use AT LEAST 3 distinct layout families. Do NOT default to card_concept or drawing_story more than once per chunk unless the content genuinely demands it. Strongly prefer image_text and full_bleed_visual for concrete/visual content — these layouts do NOT require a matched asset.
+DIVERSITY & VISUAL DIRECTION REQUIREMENT:
+- Across these ${chunkSegments.length} scenes, use AT LEAST 3 distinct layout families. Do NOT default to card_concept or drawing_story more than once per chunk unless the content genuinely demands it.
+- NEVER leave a scene as plain text only: every scene MUST have either a matched visual asset ("assignedAssetId" / "brollSearchQuery"), real structured data ("listItems", "comparisonItems", "statValue", "chartItems"), or a clear visual metaphor.
+- When showing an image ("image_text" or "full_bleed_visual"), ALWAYS specify:
+  - "imagePlacement": vary between "right-half", "left-half", and "full" (never put every image on the same side!)
+  - "imageEffect": vary between "focus-zoom", "pan", "parallax", "mask-iris", "wipe-left", and "match-cut"
+- ALWAYS specify "sfx": choose "rise" (chapter/reveal), "hit" (stat/comparison), "pop" (list/step/card), "chime" (milestone/win), or "whoosh" (transition/scene shift).
 
 Guidelines:
 - Give each scene a short, punchy "heading" (3-5 words max, UPPERCASE) and a concise "supportingText" that adds insight — not a repeat of the narration.
 - Pick natural subject-matched "accentColor" and "secondaryColor" hex codes with good contrast against "${backgroundTheme}".
-- Populate layout-specific fields when relevant ("statValue"/"statLabel", "comparisonItems", "listItems", "chartItems", or "assignedAssetId" from the unused assets below).
+- Populate layout-specific fields ("statValue"/"statLabel", "comparisonItems" with "leftPoints"/"rightPoints", "listItems", "chartItems", "bodyText", or "assignedAssetId" from the unused assets below) using ONLY real facts/phrases from the script — NEVER generic placeholders.
 - Do NOT repeat the same "layoutType" on back-to-back scenes.
-- LANGUAGE RULE: Keep "heading", "supportingText", "listItems", "statLabel", and "comparisonItems" in the EXACT same language as the narration segment. For ANY language (Hindi, French, German, Chinese, Spanish, Arabic, English, etc.), ALWAYS provide a concise English translation + 3-5 concrete English visual keywords in "englishMeaning" and "brollSearchQuery" for asset matching.
+- LANGUAGE RULE: Keep "heading", "supportingText", "bodyText", "listItems", "statLabel", and "comparisonItems" in the EXACT same language as the narration segment. For ANY language (Hindi, French, German, Chinese, Spanish, Arabic, English, etc.), ALWAYS provide a concise English translation + 3-5 concrete English visual keywords in "englishMeaning" and "brollSearchQuery" for asset matching.
 
 Segments to Plan:
 ${JSON.stringify(
@@ -1605,7 +1611,10 @@ Return strict JSON:
       "secondaryColor": "#92400E",
       "assignedAssetId": "",
       "vectorDrawingId": "character_business_leader",
-      "comparisonItems": { "left": "", "right": "" },
+      "comparisonItems": { "left": "", "right": "", "leftPoints": [], "rightPoints": [] },
+      "bodyText": "",
+      "imagePlacement": "right-half",
+      "imageEffect": "focus-zoom",
       "listItems": [],
       "statValue": "",
       "statLabel": "",
@@ -1797,6 +1806,12 @@ Return strict JSON:
           ? {
             left: decision.comparisonItems.left.trim(),
             right: decision.comparisonItems.right.trim(),
+            ...(Array.isArray(decision.comparisonItems.leftPoints) && decision.comparisonItems.leftPoints.length > 0
+              ? { leftPoints: decision.comparisonItems.leftPoints.map(String).filter(Boolean).slice(0, 4) }
+              : {}),
+            ...(Array.isArray(decision.comparisonItems.rightPoints) && decision.comparisonItems.rightPoints.length > 0
+              ? { rightPoints: decision.comparisonItems.rightPoints.map(String).filter(Boolean).slice(0, 4) }
+              : {}),
           }
           : extractComparisonItemsFromText(text, heading, supportingText);
 
@@ -1890,6 +1905,24 @@ Return strict JSON:
         decision?.secondaryColor
       );
 
+      const validPlacements = new Set(['right-half', 'left-half', 'full', 'top-half']);
+      const fallbackPlacement: 'right-half' | 'left-half' | 'full' =
+        chosenLayout === 'full_bleed_visual'
+          ? 'full'
+          : (bStart + sIdx) % 3 === 1
+            ? 'left-half'
+            : 'right-half';
+      const resolvedImagePlacement =
+        typeof decision?.imagePlacement === 'string' && validPlacements.has(decision.imagePlacement)
+          ? (decision.imagePlacement as 'right-half' | 'left-half' | 'full' | 'top-half')
+          : fallbackPlacement;
+
+      const validEffects = ['focus-zoom', 'pan', 'parallax', 'mask-iris', 'wipe-left', 'match-cut', 'zoom'] as const;
+      const resolvedImageEffect =
+        typeof decision?.imageEffect === 'string' && (validEffects as readonly string[]).includes(decision.imageEffect)
+          ? (decision.imageEffect as (typeof validEffects)[number])
+          : validEffects[(bStart + sIdx) % validEffects.length];
+
       plannedScenes.push({
         sceneNumber: seg.id,
         sceneType,
@@ -1905,6 +1938,11 @@ Return strict JSON:
         },
         heading,
         supportingText,
+        bodyText: typeof decision?.bodyText === 'string' && decision.bodyText.trim()
+          ? decision.bodyText.trim()
+          : undefined,
+        imagePlacement: resolvedImagePlacement,
+        imageEffect: resolvedImageEffect,
         categoryPill: decision?.categoryPill || deriveCategoryPillForScene(chosenLayout, sceneType),
         highlightedWords: keywords,
         visualAssetRequirement: decision?.visualAssetRequirement || assetPlan.brollSearchQuery || '',

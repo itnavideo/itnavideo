@@ -2,21 +2,21 @@
  * ITNAVIDEO REMOTION LIBRARY — CURATED GRAPHICS & STORY SUITE
  */
 
-export { AdaptiveCard } from '../../components/graphics/AdaptiveCard';
-export { MockupFrames } from '../../components/graphics/MockupFrames';
-export { HandwritingHighlight } from '../../components/graphics/HandwritingHighlight';
-export { DynamicCurvedArrow } from '../../components/graphics/DynamicCurvedArrow';
-export { DataCharts } from '../../components/graphics/DataCharts';
-export { EditorialCards } from '../../components/graphics/EditorialCards';
-export { StorytellingFrames } from '../../components/graphics/StorytellingFrames';
-export { VectorDrawingIcon } from '../../components/graphics/VectorDrawingIcon';
-export { ViralMotionCards } from '../../components/graphics/ViralMotionCards';
-export { Whiteboard2DIcon } from '../../components/graphics/Whiteboard2DIcon';
-export type { Whiteboard2DIconProps, Whiteboard2DType } from '../../components/graphics/Whiteboard2DIcon';
-export { WhiteboardFlowArrow } from '../../components/graphics/WhiteboardFlowArrow';
-export type { WhiteboardFlowArrowProps } from '../../components/graphics/WhiteboardFlowArrow';
-export { WhiteboardHand } from '../../components/graphics/WhiteboardHand';
-export type { WhiteboardHandProps } from '../../components/graphics/WhiteboardHand';
+export { AdaptiveCard } from '../../../shared/graphics/AdaptiveCard';
+export { MockupFrames } from '../../../shared/graphics/MockupFrames';
+export { HandwritingHighlight } from '../../../shared/graphics/HandwritingHighlight';
+export { DynamicCurvedArrow } from '../../../shared/graphics/DynamicCurvedArrow';
+export { DataCharts } from '../../../shared/graphics/DataCharts';
+export { EditorialCards } from '../../../shared/graphics/EditorialCards';
+export { StorytellingFrames } from '../../../shared/graphics/StorytellingFrames';
+export { VectorDrawingIcon } from '../../../shared/graphics/VectorDrawingIcon';
+export { ViralMotionCards } from '../../../shared/graphics/ViralMotionCards';
+export { Whiteboard2DIcon } from '../../../shared/graphics/Whiteboard2DIcon';
+export type { Whiteboard2DIconProps, Whiteboard2DType } from '../../../shared/graphics/Whiteboard2DIcon';
+export { WhiteboardFlowArrow } from '../../../shared/graphics/WhiteboardFlowArrow';
+export type { WhiteboardFlowArrowProps } from '../../../shared/graphics/WhiteboardFlowArrow';
+export { WhiteboardHand } from '../../../shared/graphics/WhiteboardHand';
+export type { WhiteboardHandProps } from '../../../shared/graphics/WhiteboardHand';
 
 export { StaircaseGrowth } from './StaircaseGrowth';
 export type { StaircaseGrowthProps, StairStep } from './StaircaseGrowth';

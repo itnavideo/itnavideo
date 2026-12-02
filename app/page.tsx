@@ -94,18 +94,66 @@ const jsonLd = [
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'Can I create 16:9 YouTube Faceless Videos on Itnavideo?',
+        name: 'What is Itnavideo AI Video Generator?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Itnavideo provides a dedicated 16:9 Widescreen Faceless Video studio for YouTubers and creators to make long-form videos up to 5 minutes.',
+          text: 'Itnavideo is an all-in-one AI video generator with 15 specialized video studios. Each studio has its own dedicated pipeline, controls, and 1080p Full HD output format.',
         },
       },
       {
         '@type': 'Question',
-        name: 'What formats are supported for Faceless Video?',
+        name: 'Can I create 16:9 YouTube Faceless Videos on Itnavideo?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Faceless Video is built specifically for 16:9 Widescreen Full HD (1920×1080) YouTube videos up to 5 minutes. For 9:16 vertical shorts, creators can use our dedicated Auto Caption and Clip studios.',
+          text: 'Yes. Itnavideo provides a dedicated 16:9 Widescreen Faceless Video studio for YouTubers and creators to make long-form videos up to 5 minutes with automated B-roll, infographics, and captions.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'What video resolutions, quality, and durations are supported?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Every video exports in 1080p Full HD at 30 FPS. All 9:16 vertical short-form videos render at 1080×1920 up to 90 seconds, and 16:9 widescreen YouTube videos render at 1920×1080 up to 5 minutes (300s).',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'How does credit pricing and the welcome bonus work?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'New users get a welcome bonus to try up to 5 free videos across any studio. On paid plans, all 9:16 vertical videos (up to 90s) cost 1 credit, 16:9 widescreen videos cost 1 credit per minute (up to 5 credits max), and paid exports are 100% watermark-free.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Do I own full commercial rights to my videos?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes, 100%. Every video exported on any paid plan includes full commercial and client usage rights with zero watermark.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Can I use bilingual audio, different accents, or regional speech?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Itnavideo transcribes spoken audio in English, Hindi, Hinglish, and regional accents with dialect awareness, pairing concepts with relevant HD B-roll and phonetic word-synced subtitles.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Do I need manual video editing skills?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'No timeline editing is required. Upload your audio, video, or script, choose your studio options, and let AI generate a polished 1080p Full HD video.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'How long does video generation take?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Most short videos and auto-captions render in under 60 seconds on our cloud rendering engine, with live progress stages in the dashboard.',
         },
       },
     ],

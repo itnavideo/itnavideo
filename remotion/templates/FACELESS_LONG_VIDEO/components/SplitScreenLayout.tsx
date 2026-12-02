@@ -7,7 +7,7 @@ import {
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
-import { VectorDrawingIcon } from '../../../components/graphics/VectorDrawingIcon';
+import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { useVideoDesignSystem } from '../designSystem';
 import { SceneCanvas, EyebrowPill, StudioCard } from './DesignSystemPrimitives';
 import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';

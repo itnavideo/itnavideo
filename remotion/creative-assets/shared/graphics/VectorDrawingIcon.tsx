@@ -4,12 +4,12 @@ import {
   WHITEBOARD_VECTOR_DRAWINGS,
   VectorDrawingDef,
   resolveVectorDrawing,
-} from '../../../lib/whiteboard/vectorDrawings';
+} from '../../../../lib/whiteboard/vectorDrawings';
 import {
   SVG_MASTER_CATALOG,
   resolveSvgFromMasterCatalog,
   type SvgConceptItem,
-} from '../../../lib/visuals/svgMasterCatalog';
+} from '../../../../lib/visuals/svgMasterCatalog';
 import { resolveTheme, ThemeMode } from './themeTokens';
 
 export interface VectorDrawingIconProps {

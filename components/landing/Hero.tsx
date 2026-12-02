@@ -7,7 +7,6 @@ import {
   ArrowRight,
   CheckCircle2,
 } from 'lucide-react';
-import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 import { supabase } from '@/lib/supabase/client';
 import { getAuthRedirectUrl } from '@/lib/supabase/redirect';
 
@@ -191,7 +190,7 @@ export default function Hero() {
         <div className="mt-5 sm:mt-6 flex items-center justify-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 rounded-full bg-zinc-100 px-4 sm:px-5 py-2 text-xs font-medium text-zinc-600">
             <span className="text-zinc-950 font-bold shrink-0 text-orange-600">
-              2 Free Video Downloads Every Day
+              Welcome Bonus: 5 Free Videos Across Any Studio
             </span>
             <span className="text-zinc-300">•</span>
             <span className="text-zinc-600 shrink-0">

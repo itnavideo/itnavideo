@@ -5,7 +5,7 @@ import {
   WHITEBOARD_VECTOR_DRAWINGS,
   resolveVectorDrawing,
   VectorDrawingDef,
-} from '../../../lib/whiteboard/vectorDrawings';
+} from '../../../../lib/whiteboard/vectorDrawings';
 
 export type Whiteboard2DType =
   | 'character_thinking'

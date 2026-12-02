@@ -37,7 +37,7 @@ import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '../../components
 import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMultiLayerEngine';
 import { VirtualCameraLayer, type VirtualCameraConfig } from '../../components/library/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
-import { CanvasGraphicsLayer } from '../../layers/CanvasGraphicsLayer';
+import { CanvasGraphicsLayer } from '../../creative-assets/shared/layers/CanvasGraphicsLayer';
 import { CreativeSceneRenderer } from '../../creative-assets';
 import type { CreativeAssetsVideoPlan } from '../../../services/ai/creativeAssetsBridge';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
@@ -94,11 +94,11 @@ import {
 } from '../../captions/github-remotion-styles/GithubRemotionCaption';
 // These components are used inside renderModularScene (fallback path only).
 // Primary rendering goes through Creative Assets — these remain for backward compatibility.
-import { AdaptiveCard } from '../../components/graphics/AdaptiveCard';
-import { TypingSearchBar } from '../../components/graphics/MockupFrames';
-import { AnimatedBarChart, DonutBreakdown } from '../../components/graphics/DataCharts';
-import { StickyNoteCard, NumberedStepsCard } from '../../components/graphics/EditorialCards';
-import { SocialPostMockup, ChatConversation } from '../../components/graphics/StorytellingFrames';
+import { AdaptiveCard } from '../../creative-assets/shared/graphics/AdaptiveCard';
+import { TypingSearchBar } from '../../creative-assets/shared/graphics/MockupFrames';
+import { AnimatedBarChart, DonutBreakdown } from '../../creative-assets/shared/graphics/DataCharts';
+import { StickyNoteCard, NumberedStepsCard } from '../../creative-assets/shared/graphics/EditorialCards';
+import { SocialPostMockup, ChatConversation } from '../../creative-assets/shared/graphics/StorytellingFrames';
 import {
   IPhoneNotificationCard,
   VsBattleCard,
@@ -107,7 +107,7 @@ import {
   StampBadge,
   VerticalRoadmapDiagram,
   SupportingNoteCard,
-} from '../../components/graphics/ViralMotionCards';
+} from '../../creative-assets/shared/graphics/ViralMotionCards';
 
 // Reusable image visuals and transparent PNGs enabled
 const FACELESS_IMAGE_VISUALS_ENABLED = true;

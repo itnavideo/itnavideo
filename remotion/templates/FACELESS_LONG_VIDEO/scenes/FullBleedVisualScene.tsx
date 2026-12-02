@@ -11,7 +11,7 @@ import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintT
 import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
 import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
-import { VectorDrawingIcon } from '../../../components/graphics/VectorDrawingIcon';
+import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { resolveDynamicImageBorder } from '../designSystem';
 
 export interface FullBleedVisualSceneProps {
