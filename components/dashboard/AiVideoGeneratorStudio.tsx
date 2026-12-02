@@ -133,7 +133,7 @@ export default function AiVideoGeneratorStudio({
       const matchesCategory = captionCategoryTab === 'All' || style.category === captionCategoryTab;
       const matchesSearch =
         style.name.toLowerCase().includes(captionSearch.toLowerCase()) ||
-        style.description.toLowerCase().includes(captionSearch.toLowerCase());
+        ((style as { description?: string }).description || "").toLowerCase().includes(captionSearch.toLowerCase());
       return matchesCategory && matchesSearch;
     });
   }, [captionCategoryTab, captionSearch]);
@@ -445,7 +445,7 @@ export default function AiVideoGeneratorStudio({
 
     const targetScene = nextScenes[index];
     const nextCaptions = plan.captions.map((cap) => {
-      if (cap.sceneIndex === index) {
+      if (cap.index === index || (cap as { sceneIndex?: number }).sceneIndex === index) {
         return { ...cap, text: newText };
       }
       return cap;
@@ -814,12 +814,12 @@ export default function AiVideoGeneratorStudio({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2.5">
                   {THIRTY_TWO_CAPTION_STYLES.map((style) => {
-                    const isSelected = selectedCaptionStyleId === style.id;
+                    const isSelected = selectedCaptionStyle === style.id;
                     return (
                       <button
                         key={style.id}
                         type="button"
-                        onClick={() => setSelectedCaptionStyleId(style.id)}
+                        onClick={() => setSelectedCaptionStyle(style.id)}
                         className={`flex flex-col p-2.5 rounded-xl border text-left transition-all h-24 justify-between cursor-pointer ${
                           isSelected
                             ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-500/20 shadow-xs'

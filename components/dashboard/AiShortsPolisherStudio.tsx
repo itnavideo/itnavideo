@@ -225,7 +225,7 @@ export function AiShortsPolisherStudio({
       const matchesCategory = captionCategoryTab === "All" || style.category === captionCategoryTab;
       const matchesSearch =
         style.name.toLowerCase().includes(captionSearch.toLowerCase()) ||
-        style.description.toLowerCase().includes(captionSearch.toLowerCase());
+        ((style as { description?: string }).description || "").toLowerCase().includes(captionSearch.toLowerCase());
       return matchesCategory && matchesSearch;
     });
   }, [captionCategoryTab, captionSearch]);

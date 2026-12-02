@@ -238,7 +238,13 @@ export default function AutoCaptionsDetail() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {CAPTION_PAIRS.map((pair) => (
-              <VideoBeforeAfterCard key={pair.id} pair={pair} />
+              <VideoBeforeAfterCard
+                key={pair.id}
+                label={pair.label}
+                description={pair.description}
+                beforeSrc={pair.beforeSrc}
+                afterSrc={pair.afterSrc}
+              />
             ))}
           </div>
         </div>

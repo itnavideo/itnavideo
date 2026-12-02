@@ -4808,7 +4808,6 @@ function toMode(value: string): ReelMode | null {
   if (normalized.includes('whiteboard') || normalized.includes('white-board')) return 'whiteboardVideo';
   if (normalized.includes('youtube') || normalized.includes('youtubesubtitle') || normalized.includes('youtube-subtitle')) return 'youtubeSubtitleGenerator';
   if (normalized.includes('auto-caption') || normalized.includes('autocaption') || normalized.includes('caption') || normalized.includes('subtitle') || normalized.includes('captionstudio') || normalized.includes('long-form-captioned') || normalized.includes('longcaption')) return 'autoCaption';
-  if (normalized.includes('audio-clean') || normalized.includes('audioclean') || normalized.includes('audio_clean') || normalized.includes('clean-audio')) return 'audioClean';
   return null;
 }
 

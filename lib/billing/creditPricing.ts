@@ -31,6 +31,7 @@ export type BillableRenderMode =
   | "talkingHeadShorts"
   | "aiVideoPolisher"
   | "aiShortsPolisher"
+  | "splitScreenExplainer"
   | "screenRecording";
 
 type RenderCreditOptions = {
