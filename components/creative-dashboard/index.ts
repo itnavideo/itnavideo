@@ -25,6 +25,11 @@ export { AudioFileUpload, type AudioFileUploadProps } from "./AudioFileUpload";
 export { VideoFileUpload, type VideoFileUploadProps } from "./VideoFileUpload";
 export { YouTubeLinkInput, type YouTubeLinkInputProps } from "./YouTubeLinkInput";
 export {
+  SocialLinkImportCard,
+  type SocialLinkImportCardProps,
+  type SocialLinkExtractedMedia,
+} from "./SocialLinkImportCard";
+export {
   ImageBatchUpload,
   type ImageBatchUploadProps,
   type UploadedImageItem,

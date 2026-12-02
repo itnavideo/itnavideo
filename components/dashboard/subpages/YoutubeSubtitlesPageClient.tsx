@@ -16,6 +16,7 @@ import {
   DurationWindowModal,
   probeLocalMediaDurationSeconds,
 } from "@/components/dashboard/shared/DurationWindowModal";
+import { SocialLinkImportCard } from "@/components/creative-dashboard/SocialLinkImportCard";
 
 type BillingEntitlement = {
   active: boolean;
@@ -55,6 +56,7 @@ export default function YoutubeSubtitlesPageClient() {
 
   // Studio configuration states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [importedMediaKey, setImportedMediaKey] = useState<string>("");
   const [selectedStartSeconds, setSelectedStartSeconds] = useState<number>(0);
   const [selectedEndSeconds, setSelectedEndSeconds] = useState<number | undefined>(undefined);
   const [durationModalFile, setDurationModalFile] = useState<File | null>(null);
@@ -264,8 +266,8 @@ export default function YoutubeSubtitlesPageClient() {
       router.push("/login?returnUrl=/dashboard/youtube-subtitles");
       return;
     }
-    if (!selectedFile) {
-      alert("Please upload a 16:9 video file first.");
+    if (!selectedFile && !importedMediaKey) {
+      alert("Please upload a 16:9 video file or import a social link first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -278,17 +280,17 @@ export default function YoutubeSubtitlesPageClient() {
         progress: 0.1,
       });
 
-      const mediaKey = await uploadFileViaPresign(selectedFile, "youtubeSubtitleGenerator", user.id);
-      const plannedTitle = topicTitle || selectedFile.name.replace(/\.[^/.]+$/, "");
-      const isAudio = selectedFile.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac)$/i.test(selectedFile.name);
+      const mediaKey = importedMediaKey || await uploadFileViaPresign(selectedFile!, "youtubeSubtitleGenerator", user.id);
+      const plannedTitle = topicTitle || selectedFile?.name.replace(/\.[^/.]+$/, "") || "Imported Social Video";
+      const isAudio = !selectedFile || selectedFile.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac)$/i.test(selectedFile.name);
 
       const jobResponse = await fetch("/api/reels/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mediaKey,
-          fileName: selectedFile.name,
-          contentType: selectedFile.type || (isAudio ? "audio/mpeg" : "video/mp4"),
+          fileName: selectedFile?.name || `${plannedTitle}.mp3`,
+          contentType: selectedFile?.type || (isAudio ? "audio/mpeg" : "video/mp4"),
           mediaType: isAudio ? "audio" : "video",
           mode: "youtubeSubtitleGenerator",
           topicTitle: plannedTitle,
@@ -470,7 +472,7 @@ export default function YoutubeSubtitlesPageClient() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        <div className="px-4 pt-2">
+        <div className="px-4 pt-2 space-y-2">
           <ProjectDraftBanner
             pendingDraft={pendingDraft}
             saveStatus={saveStatus}
@@ -478,6 +480,18 @@ export default function YoutubeSubtitlesPageClient() {
             onRestore={handleRestoreDraft}
             onDiscard={clearDraft}
           />
+          {jobStatus.state === "idle" && (
+            <SocialLinkImportCard
+              userId={user?.id || "guest_user"}
+              aspectRatio="16:9"
+              onExtracted={(res) => {
+                setImportedMediaKey(res.mediaKey);
+                if (!topicTitle) setTopicTitle(res.title);
+                setSelectedStartSeconds(res.startSeconds);
+                setSelectedEndSeconds(res.endSeconds);
+              }}
+            />
+          )}
         </div>
         {jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">

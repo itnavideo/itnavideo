@@ -90,10 +90,33 @@ export function extractYoutubeId(url: string): string | null {
 }
 
 export async function resolveYoutubeAudio(youtubeUrl: string): Promise<YoutubeStreamInfo> {
-  const videoId = extractYoutubeId(youtubeUrl);
-  if (!videoId) {
-    throw new Error('Invalid YouTube URL format. Please paste a valid YouTube video link.');
+  const socialInfo = detectSocialVideoUrl(youtubeUrl);
+  if (!socialInfo) {
+    throw new Error('Invalid video link. Please paste a valid YouTube, Instagram, TikTok, or Facebook URL.');
   }
+
+  if (socialInfo.platform !== 'youtube') {
+    const { extractSocialVideoAudioToMp3 } = await import('./facelessAudioTrim');
+    const { createReadUrl } = await import('@/lib/aws/mediaStorage');
+    const extracted = await extractSocialVideoAudioToMp3({
+      canonicalUrl: socialInfo.canonicalUrl,
+      videoId: socialInfo.videoId,
+      startSeconds: 0,
+      endSeconds: 300,
+      maxSeconds: 300,
+      userId: 'social_resolver',
+    });
+    const streamUrl = await createReadUrl(extracted.mediaKey);
+    return {
+      streamUrl,
+      title: extracted.title || `${socialInfo.platform} Video`,
+      durationSeconds: extracted.durationSeconds || 90,
+      videoId: socialInfo.videoId,
+      platform: socialInfo.platform,
+    };
+  }
+
+  const videoId = socialInfo.videoId;
 
   try {
     const info = await ytdl.getInfo(youtubeUrl);
