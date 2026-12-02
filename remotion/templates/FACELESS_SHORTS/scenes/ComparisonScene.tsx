@@ -2,7 +2,7 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DualPhoneShowcase } from '../components/DualPhoneShowcase';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 
 export interface ComparisonSceneProps {
   scene: SceneBlueprintItem;

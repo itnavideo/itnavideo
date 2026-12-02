@@ -10,7 +10,7 @@ import { WorkflowScene } from './scenes/WorkflowScene';
 import { RoadmapScene } from './scenes/RoadmapScene';
 import { ChartScene } from './scenes/ChartScene';
 import { OutroScene } from './scenes/OutroScene';
-import Background from '../../components/backgrounds/Background';
+import Background from '../../creative-assets/backgrounds/Background';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 
 const FIXTURES: Array<{ id: string; name: string; scene: SceneBlueprintItem }> = [

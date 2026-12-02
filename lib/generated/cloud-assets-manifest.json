@@ -2,7 +2,7 @@
   "version": 3,
   "generatedAt": "2026-10-19T19:34:45.517Z",
   "s3BaseUrl": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com",
-  "totalAssets": 1334,
+  "totalAssets": 1397,
   "assets": [
     {
       "id": "icon-lucide-dollar-sign",
@@ -41761,6 +41761,1928 @@
         "distributed database database links"
       ],
       "status": "ingested_active"
+    },
+    {
+      "id": "cutout-affectionate-couple",
+      "title": "Affectionate Couple Portrait Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "couple",
+        "relationship",
+        "love",
+        "family",
+        "lifestyle",
+        "marriage",
+        "happiness",
+        "people"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/affectionate-couple-png-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/affectionate-couple-png-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-airport-baggage-check",
+      "title": "Airport Baggage Check Counter Scene",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "airport",
+        "travel",
+        "baggage",
+        "luggage",
+        "check-in",
+        "flight",
+        "vacation",
+        "tourism"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/airport-baggage-check-counter-scene.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/airport-baggage-check-counter-scene.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-airport-team-portrait",
+      "title": "Airport & Aviation Team Portrait Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "airport",
+        "crew",
+        "staff",
+        "aviation",
+        "travel",
+        "team",
+        "hospitality",
+        "career"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/airport-team-portrait-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/airport-team-portrait-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-app-discovery-hand",
+      "title": "Mobile App Discovery in Hand",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "mobile app",
+        "smartphone",
+        "app store",
+        "download",
+        "tech",
+        "ui",
+        "saas",
+        "hand"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/app-discovery-in-your-hand.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/app-discovery-in-your-hand.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-boarding-blue-jet",
+      "title": "Passengers Boarding Blue Jet Airplane",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "airplane",
+        "flight",
+        "boarding",
+        "travel",
+        "aviation",
+        "trip",
+        "vacation",
+        "jet"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/boarding-the-blue-jet.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/boarding-the-blue-jet.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-cheerful-schoolchildren",
+      "title": "Cheerful Schoolchildren Group Portrait",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1774,
+      "height": 887,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "students",
+        "school",
+        "kids",
+        "education",
+        "learning",
+        "children",
+        "classroom",
+        "study"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/cheerful-schoolchildren-group-portrait-1.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/cheerful-schoolchildren-group-portrait-1.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-code-editor-laptop-tech",
+      "title": "Code Editor Laptop with Floating Tech Icons",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "coding",
+        "developer",
+        "programming",
+        "software",
+        "laptop",
+        "ide",
+        "tech",
+        "ai",
+        "web dev"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/code-editor-laptop-with-floating-tech-icons.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/code-editor-laptop-with-floating-tech-icons.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-confident-doctor-stethoscope",
+      "title": "Confident Doctor with Stethoscope",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1312,
+      "height": 1199,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "doctor",
+        "healthcare",
+        "medical",
+        "hospital",
+        "clinic",
+        "physician",
+        "health",
+        "career"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/confident-doctor-with-stethoscope.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/confident-doctor-with-stethoscope.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-corporate-teamwork-handshake",
+      "title": "Corporate Teamwork Handshake",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "handshake",
+        "partnership",
+        "deal",
+        "business",
+        "teamwork",
+        "agreement",
+        "corporate",
+        "b2b"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/corporate-teamwork-handshake.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/corporate-teamwork-handshake.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-dubai-skyline-panorama",
+      "title": "Dubai Skyline Landmark Panorama",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "dubai",
+        "uae",
+        "burj khalifa",
+        "skyline",
+        "real estate",
+        "luxury",
+        "travel",
+        "business"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/dubai-skyline-landmark-panorama.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/dubai-skyline-landmark-panorama.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-ecommerce-shopping-essentials",
+      "title": "E-Commerce Shopping Essentials Illustration",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "ecommerce",
+        "shopping",
+        "online store",
+        "cart",
+        "delivery",
+        "retail",
+        "shopify",
+        "sales"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/e-commerce-shopping-essentials-illustration.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/e-commerce-shopping-essentials-illustration.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-entrepreneur-investor-pitch",
+      "title": "Entrepreneur Pitching to Investor Panel",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "startup",
+        "pitch",
+        "investors",
+        "funding",
+        "venture capital",
+        "presentation",
+        "entrepreneur"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/entrepreneur-pitch-to-investor-panel.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/entrepreneur-pitch-to-investor-panel.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-glossy-chrome-clock",
+      "title": "Glossy Chrome Clock Showing 10:10",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "clock",
+        "time",
+        "productivity",
+        "deadline",
+        "schedule",
+        "time management",
+        "focus"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-chrome-clock-showing-10-10.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-chrome-clock-showing-10-10.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-google-seo-ranking-growth",
+      "title": "Google SEO Ranking Growth Illustration",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "seo",
+        "google",
+        "search ranking",
+        "organic traffic",
+        "growth",
+        "analytics",
+        "marketing"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/google-seo-ranking-growth-illustration.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/google-seo-ranking-growth-illustration.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-hero-splendor-motorcycle",
+      "title": "Hero Splendor+ Motorcycle Side Profile",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "motorcycle",
+        "bike",
+        "splendor",
+        "commute",
+        "vehicle",
+        "india",
+        "transport",
+        "two wheeler"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/hero-splendor-plus-motorcycle-side-profile.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/hero-splendor-plus-motorcycle-side-profile.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-london-landmarks-panorama",
+      "title": "London Landmarks Panorama Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "london",
+        "uk",
+        "big ben",
+        "landmarks",
+        "travel",
+        "europe",
+        "city",
+        "tourism"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/london-landmarks-panorama-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/london-landmarks-panorama-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-luxury-apartment-entrance",
+      "title": "Luxury Apartment Complex Entrance at Dusk",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "apartment",
+        "real estate",
+        "property",
+        "luxury",
+        "housing",
+        "investment",
+        "architecture"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/luxury-apartment-complex-entrance-at-dusk.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/luxury-apartment-complex-entrance-at-dusk.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-mca-government-portal-laptop",
+      "title": "MCA Government Portal Laptop Banner",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "mca",
+        "company registration",
+        "gst",
+        "compliance",
+        "india",
+        "government portal",
+        "startup",
+        "legal"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/mca-government-portal-laptop-banner.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/mca-government-portal-laptop-banner.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-airport-security",
+      "title": "Modern Airport Security Checkpoint",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "airport",
+        "security",
+        "screening",
+        "travel",
+        "terminal",
+        "flight",
+        "checkpoint"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-airport-security-checkpoint.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-airport-security-checkpoint.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-clinic-exterior",
+      "title": "Modern Medical Clinic Exterior Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "clinic",
+        "hospital",
+        "healthcare",
+        "medical",
+        "building",
+        "doctor",
+        "health"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-clinic-exterior-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-clinic-exterior-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-luxury-villa",
+      "title": "Modern Luxury Villa Architecture Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "villa",
+        "real estate",
+        "luxury home",
+        "architecture",
+        "property",
+        "wealth",
+        "house"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-luxury-villa-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-luxury-villa-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-open-plan-office",
+      "title": "Modern Open-Plan Office Workspace",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "office",
+        "workspace",
+        "coworking",
+        "team",
+        "corporate",
+        "desk",
+        "productivity"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-open-plan-office-workspace.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-open-plan-office-workspace.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-school-building",
+      "title": "Modern School Building with Landscaping",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "school",
+        "education",
+        "campus",
+        "building",
+        "learning",
+        "students",
+        "academy"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-school-building-with-lush-landscaping.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-school-building-with-lush-landscaping.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-university-campus",
+      "title": "Modern University Campus Entrance",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "university",
+        "college",
+        "campus",
+        "higher education",
+        "students",
+        "degree",
+        "study"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-university-campus-entrance.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-university-campus-entrance.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-modern-white-coach-bus",
+      "title": "Modern White Luxury Coach Bus",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1774,
+      "height": 887,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "bus",
+        "coach",
+        "travel",
+        "transport",
+        "tour",
+        "commute",
+        "vehicle"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/modern-white-luxury-coach-bus.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/modern-white-luxury-coach-bus.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-mumbai-waterfront-ferries",
+      "title": "Mumbai Waterfront Icons with Ferries",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "mumbai",
+        "gateway of india",
+        "ferry",
+        "india",
+        "travel",
+        "city",
+        "waterfront"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/mumbai-waterfront-icons-with-ferries.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/mumbai-waterfront-icons-with-ferries.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-job-interview-meeting",
+      "title": "Professional Job Interview Meeting",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "interview",
+        "hiring",
+        "job",
+        "career",
+        "recruiter",
+        "hr",
+        "meeting",
+        "office"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/professional-job-interview-meeting.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/professional-job-interview-meeting.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-job-interview-setup",
+      "title": "Professional Job Interview Desk Setup",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "interview",
+        "career",
+        "hiring",
+        "desk",
+        "resume",
+        "job search",
+        "office"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/professional-job-interview-setup.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/professional-job-interview-setup.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-woman-working-laptop",
+      "title": "Professional Woman Working on Laptop",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1240,
+      "height": 1268,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "freelancer",
+        "remote work",
+        "woman",
+        "laptop",
+        "productivity",
+        "entrepreneur",
+        "career"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/professional-woman-working-on-laptop.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/professional-woman-working-on-laptop.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-rgb-gaming-pc-setup",
+      "title": "RGB Gaming PC Workstation Setup",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "gaming pc",
+        "workstation",
+        "desk setup",
+        "rgb",
+        "creator",
+        "streaming",
+        "hardware",
+        "tech"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/rgb-gaming-pc-workstation-setup.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/rgb-gaming-pc-workstation-setup.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-sleek-white-sedan",
+      "title": "Sleek White Sedan Car Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1774,
+      "height": 887,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "car",
+        "sedan",
+        "automobile",
+        "vehicle",
+        "transport",
+        "driving",
+        "auto"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/sleek-white-sedan-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/sleek-white-sedan-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-smiling-indian-students",
+      "title": "Smiling Indian Students with Backpacks",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "students",
+        "india",
+        "education",
+        "college",
+        "school",
+        "youth",
+        "learning"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/smiling-indian-students-with-backpacks-2.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/smiling-indian-students-with-backpacks-2.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-urban-traffic-jam",
+      "title": "Urban Traffic Jam with Taxis and Buses",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "traffic",
+        "city",
+        "commute",
+        "taxi",
+        "bus",
+        "urban",
+        "transport",
+        "road"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/urban-traffic-jam-with-taxis-and-buses.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/urban-traffic-jam-with-taxis-and-buses.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-vivid-gradient-laptop",
+      "title": "Vivid Gradient Laptop Cutout",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "laptop",
+        "saas",
+        "tech",
+        "web app",
+        "computer",
+        "digital",
+        "product",
+        "screen"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/vivid-gradient-laptop-cutout.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/vivid-gradient-laptop-cutout.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-graduation-cap-diploma",
+      "title": "3D Graduation Cap and Diploma Scroll",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "graduation",
+        "diploma",
+        "degree",
+        "education",
+        "university",
+        "college",
+        "scholarship",
+        "study"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/3d-graduation-cap-and-diploma-scroll.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/3d-graduation-cap-and-diploma-scroll.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-workflow-automation-gears",
+      "title": "3D Workflow Automation Gear Network",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "automation",
+        "workflow",
+        "gears",
+        "ai agents",
+        "integration",
+        "process",
+        "productivity",
+        "saas"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/3d-workflow-automation-gear-network.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/3d-workflow-automation-gear-network.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-futuristic-robot-mascot",
+      "title": "Cheerful Futuristic AI Robot Mascot",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1024,
+      "height": 1536,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "ai robot",
+        "assistant",
+        "chatbot",
+        "artificial intelligence",
+        "mascot",
+        "automation",
+        "tech"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/cheerful-futuristic-robot-mascot.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/cheerful-futuristic-robot-mascot.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-pink-piggy-bank-savings",
+      "title": "Piggy Bank with Dropping Gold Coins",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1241,
+      "height": 1267,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "piggy bank",
+        "savings",
+        "personal finance",
+        "emergency fund",
+        "budgeting",
+        "coins",
+        "wealth"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/cheerful-pink-piggy-bank-savings-scene.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/cheerful-pink-piggy-bank-savings-scene.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-contactless-payment-success",
+      "title": "Credit Card & Contactless Payment Terminal",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "credit card",
+        "payment",
+        "pos",
+        "contactless",
+        "upi",
+        "fintech",
+        "checkout",
+        "banking"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/contactless-payment-success-render.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/contactless-payment-success-render.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-express-shipping-package",
+      "title": "Express Shipping Cardboard Parcel Box",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "shipping",
+        "parcel",
+        "delivery",
+        "ecommerce",
+        "logistics",
+        "package",
+        "fulfillment"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/express-shipping-cardboard-package.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/express-shipping-cardboard-package.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-floating-trading-tablet",
+      "title": "Floating Stock Market Candlestick Tablet",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "stock market",
+        "trading",
+        "candlestick",
+        "investing",
+        "aapl",
+        "stocks",
+        "crypto",
+        "finance"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/floating-aapl-trading-tablet.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/floating-aapl-trading-tablet.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-gst-tax-filing-kit",
+      "title": "GST Tax Documents Filing Kit with Calculator",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "gst",
+        "tax",
+        "filing",
+        "invoice",
+        "calculator",
+        "accounting",
+        "compliance",
+        "india"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/gst-tax-documents-filing-kit-2.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/gst-tax-documents-filing-kit-2.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-gst-tax-workspace",
+      "title": "GST Tax Documents Workspace",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1319,
+      "height": 1192,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "gst",
+        "tax return",
+        "audit",
+        "bookkeeping",
+        "finance",
+        "documents",
+        "business"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/gst-tax-documents-workspace-1.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/gst-tax-documents-workspace-1.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-glossy-warning-triangle",
+      "title": "Glossy 3D Warning Exclamation Triangle",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1360,
+      "height": 1157,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "warning",
+        "alert",
+        "mistake",
+        "risk",
+        "caution",
+        "danger",
+        "avoid",
+        "error"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-3d-warning-triangle.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-3d-warning-triangle.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-bullseye-target-dart",
+      "title": "Glossy Bullseye Target with Dart",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "target",
+        "goal",
+        "bullseye",
+        "focus",
+        "marketing",
+        "strategy",
+        "kpi",
+        "aim"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-bullseye-target-with-dart.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-bullseye-target-with-dart.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-green-checklist-clipboard",
+      "title": "Glossy Green Checklist Clipboard",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1024,
+      "height": 1536,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "checklist",
+        "tasks",
+        "todo",
+        "audit",
+        "steps",
+        "requirements",
+        "productivity",
+        "completed"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-green-checklist-clipboard.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-green-checklist-clipboard.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-heart-rate-smartwatch",
+      "title": "Heart Rate ECG Smartwatch Render",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "smartwatch",
+        "heart rate",
+        "ecg",
+        "fitness",
+        "health",
+        "wearable",
+        "cardio"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-heart-rate-smartwatch-render.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-heart-rate-smartwatch-render.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-neon-cybersecurity-shield",
+      "title": "Cybersecurity Shield with Padlock",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1275,
+      "height": 1233,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "cybersecurity",
+        "security",
+        "padlock",
+        "privacy",
+        "fraud protection",
+        "encryption",
+        "safety"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-neon-cybersecurity-shield.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-neon-cybersecurity-shield.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-orange-megaphone-waves",
+      "title": "Orange Megaphone with Sound Waves",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "megaphone",
+        "announcement",
+        "marketing",
+        "promotion",
+        "viral",
+        "attention",
+        "cta"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-orange-megaphone-with-sound-waves.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-orange-megaphone-with-sound-waves.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-youtube-growth-milestone",
+      "title": "YouTube Play Button & Analytics Growth",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1672,
+      "height": 941,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "youtube",
+        "play button",
+        "subscribers",
+        "creator",
+        "analytics",
+        "channel growth",
+        "viral"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glossy-youtube-growth-milestone-icons.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glossy-youtube-growth-milestone-icons.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-glowing-cloud-server",
+      "title": "Glowing Cloud Server & Data Sync Network",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "cloud computing",
+        "server",
+        "aws",
+        "database",
+        "hosting",
+        "saas",
+        "infrastructure",
+        "sync"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glowing-cloud-server-network.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glowing-cloud-server-network.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-glowing-idea-open-book",
+      "title": "Open Hardcover Book with Glowing Lightbulb",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "book summary",
+        "reading",
+        "idea",
+        "knowledge",
+        "learning",
+        "education",
+        "insight",
+        "lightbulb"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glowing-idea-over-open-book.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glowing-idea-over-open-book.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-mindfulness-brain-lotus",
+      "title": "Mindfulness Brain & Lotus Focus Silhouette",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "mindfulness",
+        "meditation",
+        "mental health",
+        "focus",
+        "calm",
+        "brain",
+        "wellness"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/glowing-mindfulness-brain-and-lotus.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/glowing-mindfulness-brain-and-lotus.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-golden-rupee-wealth",
+      "title": "Stacked Gold Coins & Rupee Currency Growth",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "rupee",
+        "inr",
+        "wealth",
+        "passive income",
+        "money",
+        "coins",
+        "profit",
+        "india finance"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/golden-rupee-wealth-growth.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/golden-rupee-wealth-growth.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-golden-trophy-medal",
+      "title": "Golden Championship Trophy & Winner Medal",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "trophy",
+        "winner",
+        "award",
+        "best",
+        "comparison",
+        "champion",
+        "achievement",
+        "success"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/golden-trophy-and-winner-medal.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/golden-trophy-and-winner-medal.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-healthy-bowl-dumbbell",
+      "title": "Healthy Protein Bowl, Dumbbell & Water Bottle",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "fitness",
+        "nutrition",
+        "diet",
+        "workout",
+        "gym",
+        "healthy food",
+        "wellness"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/healthy-bowl-dumbbell-and-water-bottle.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/healthy-bowl-dumbbell-and-water-bottle.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-navy-passport-boarding-pass",
+      "title": "Navy Passport & Airline Boarding Pass",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "passport",
+        "visa",
+        "boarding pass",
+        "travel",
+        "immigration",
+        "international",
+        "flight"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/navy-passport-and-boarding-pass-duo.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/navy-passport-and-boarding-pass-duo.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-neural-core-microchip",
+      "title": "Glowing AI Neural Brain Microchip",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "ai chip",
+        "neural network",
+        "processor",
+        "machine learning",
+        "llm",
+        "semiconductor",
+        "gpu"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/neural-core-microchip.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/neural-core-microchip.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-golden-hourglass-sand",
+      "title": "Golden Hourglass with Flowing Sand",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1024,
+      "height": 1536,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "hourglass",
+        "time",
+        "urgency",
+        "deadline",
+        "patience",
+        "countdown",
+        "productivity"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/ornate-golden-hourglass-with-falling-sand.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/ornate-golden-hourglass-with-falling-sand.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-golden-scales-justice",
+      "title": "Polished Golden Scales of Justice",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "justice",
+        "law",
+        "legal",
+        "balance",
+        "comparison",
+        "court",
+        "compliance",
+        "fairness"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/polished-golden-scales-of-justice.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/polished-golden-scales-of-justice.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-camera-gimbal-setup",
+      "title": "Mirrorless Camera on 3-Axis Gimbal",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1024,
+      "height": 1536,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "camera",
+        "gimbal",
+        "filmmaking",
+        "youtube gear",
+        "videography",
+        "creator",
+        "stabilizer"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/professional-camera-gimbal-product-shot.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/professional-camera-gimbal-product-shot.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-podcast-microphone-boom",
+      "title": "Studio Podcast Microphone on Boom Arm",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "podcast",
+        "microphone",
+        "voiceover",
+        "audio",
+        "recording",
+        "youtube",
+        "studio gear"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/professional-podcast-microphone-setup.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/professional-podcast-microphone-setup.png",
+      "status": "verified_active"
+    },
+    {
+      "id": "cutout-smartphone-ring-light-tripod",
+      "title": "Smartphone on Tripod with LED Ring Light",
+      "category": "images",
+      "subCategory": "cutouts",
+      "type": "image",
+      "format": "png",
+      "mimeType": "image/png",
+      "width": 1024,
+      "height": 1536,
+      "recommendedVideoTypes": [
+        "facelessVideo",
+        "facelessShorts",
+        "imageToVideoAi",
+        "compare",
+        "splitScreenExplainer"
+      ],
+      "tags": [
+        "ring light",
+        "tripod",
+        "smartphone",
+        "reels setup",
+        "shorts",
+        "creator studio",
+        "filming"
+      ],
+      "s3Key": "assets/reusable/images/cutouts/smartphone-ring-light-tripod-setup.png",
+      "s3Url": "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/images/cutouts/smartphone-ring-light-tripod-setup.png",
+      "status": "verified_active"
     }
   ]
 }

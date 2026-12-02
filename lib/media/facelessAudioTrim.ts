@@ -218,11 +218,14 @@ export async function extractSocialVideoAudioToMp3({
   const ffmpegBin = resolveFfmpegBinary();
   const ffmpegDir = path.isAbsolute(ffmpegBin) ? path.dirname(ffmpegBin) : undefined;
 
-  // Anti-bot bypass args — impersonate a real Chrome browser session so YouTube
+  // Anti-bot bypass args — impersonate a real browser / mobile client so YouTube
   // and other platforms don't block yt-dlp on Cloud Run / Lambda environments.
-  const bypassArgs = [
+  const isYoutube = /(?:youtube\.com|youtu\.be)/i.test(canonicalUrl);
+  const baseBypassArgs = [
+    '--no-check-certificates',
+    '--geo-bypass',
     '--user-agent',
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     '--add-header',
     'Accept-Language:en-US,en;q=0.9',
     '--extractor-retries',
@@ -231,13 +234,36 @@ export async function extractSocialVideoAudioToMp3({
     'fragment:exp=1:1:5',
   ];
 
-  // 1. Fetch metadata first (no video/audio download)
-  const metaRes = await runProcess(
-    ytdlpBin,
-    ['--no-playlist', '--no-warnings', ...bypassArgs, '--dump-single-json', canonicalUrl],
-    45_000
-  );
-  const meta = JSON.parse(metaRes.stdout.trim());
+  const clientArgSets: string[][] = isYoutube
+    ? [
+        [...baseBypassArgs, '--extractor-args', 'youtube:player_client=android_vr,ios,tv_embedded'],
+        [...baseBypassArgs, '--extractor-args', 'youtube:player_client=mweb,web'],
+        baseBypassArgs,
+      ]
+    : [baseBypassArgs];
+
+  // 1. Fetch metadata first (try multiple player clients on YouTube; fall back gracefully)
+  let meta: any = null;
+  let activeBypassArgs = clientArgSets[0];
+  let lastMetaErr: any = null;
+  for (const argsSet of clientArgSets) {
+    try {
+      const metaRes = await runProcess(
+        ytdlpBin,
+        ['--no-playlist', '--no-warnings', ...argsSet, '--dump-single-json', canonicalUrl],
+        45_000
+      );
+      meta = JSON.parse(metaRes.stdout.trim());
+      activeBypassArgs = argsSet;
+      break;
+    } catch (err) {
+      lastMetaErr = err;
+    }
+  }
+  if (!meta) {
+    console.warn('[SOCIAL_AUDIO] Metadata fetch failed across client sets, continuing with stream fallback:', lastMetaErr?.message || lastMetaErr);
+  }
+  const bypassArgs = activeBypassArgs;
   const title = String(meta?.title || `Video ${videoId}`).trim();
   const originalDurationSeconds = Math.round(Number(meta?.duration) || 0);
   const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || videoId;

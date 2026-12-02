@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate, spring } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { useVideoDesignSystem } from '../designSystem';
 import {
   EyebrowPill,

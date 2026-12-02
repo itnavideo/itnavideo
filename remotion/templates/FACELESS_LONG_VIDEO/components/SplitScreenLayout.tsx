@@ -5,12 +5,12 @@ import {
   interpolate,
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
 import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { useVideoDesignSystem } from '../designSystem';
 import { SceneCanvas, EyebrowPill, StudioCard } from './DesignSystemPrimitives';
-import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
+import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
 
 export interface SplitScreenLayoutProps {
   scene: SceneBlueprintItem;

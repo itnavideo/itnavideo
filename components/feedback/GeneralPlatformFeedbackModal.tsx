@@ -29,11 +29,13 @@ export const RATING_OPTIONS = [
 export interface GeneralPlatformFeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSubmitted?: () => void;
 }
 
 export function GeneralPlatformFeedbackModal({
   isOpen,
   onClose,
+  onSubmitted,
 }: GeneralPlatformFeedbackModalProps) {
   const { user } = useAuth();
   const [rating, setRating] = useState<'excellent' | 'good' | 'average' | 'poor' | null>(null);
@@ -82,6 +84,7 @@ export function GeneralPlatformFeedbackModal({
       }
 
       setIsSubmitted(true);
+      onSubmitted?.();
       setTimeout(() => {
         onClose();
       }, 2500);

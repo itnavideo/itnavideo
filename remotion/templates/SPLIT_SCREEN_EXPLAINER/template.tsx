@@ -14,19 +14,19 @@ import {
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
 import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
-import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../components/library/MultiLayerTextOverlay';
-import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../components/library/MultiLayerImageOverlay';
-import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '../../components/library/MultiLayerSvgOverlay';
-import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '../../components/library/MultiLayerEffectsOverlay';
-import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '../../components/library/MultiLayerAdjustmentOverlay';
-import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '../../components/library/MultiLayerTransitionOverlay';
-import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '../../components/library/MultiLayerMaskOverlay';
-import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '../../components/library/MultiLayerPatternOverlay';
-import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '../../components/library/MultiLayerCalloutOverlay';
-import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '../../components/library/IsometricPerspectiveOverlay';
-import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '../../components/library/MultiLayerGaugeOverlay';
-import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '../../components/library/MultiLayerAudioVisualizerOverlay';
-import { VirtualCameraLayer, type VirtualCameraConfig } from '../../components/library/VirtualCameraLayer';
+import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../creative-assets/shared/overlays/MultiLayerTextOverlay';
+import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../creative-assets/shared/overlays/MultiLayerImageOverlay';
+import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '../../creative-assets/shared/overlays/MultiLayerSvgOverlay';
+import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '../../creative-assets/shared/overlays/MultiLayerEffectsOverlay';
+import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '../../creative-assets/shared/overlays/MultiLayerAdjustmentOverlay';
+import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '../../creative-assets/shared/overlays/MultiLayerTransitionOverlay';
+import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '../../creative-assets/shared/overlays/MultiLayerMaskOverlay';
+import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '../../creative-assets/shared/overlays/MultiLayerPatternOverlay';
+import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '../../creative-assets/shared/overlays/MultiLayerCalloutOverlay';
+import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '../../creative-assets/shared/overlays/IsometricPerspectiveOverlay';
+import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '../../creative-assets/shared/overlays/MultiLayerGaugeOverlay';
+import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioVisualizerOverlay';
+import { VirtualCameraLayer, type VirtualCameraConfig } from '../../creative-assets/shared/overlays/VirtualCameraLayer';
 import { VideoVisualThemeProvider, useVideoVisualTheme, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
 
 export interface SplitScreenExplainerProps {

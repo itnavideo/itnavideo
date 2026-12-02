@@ -3,7 +3,7 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BrowserMockupFrame } from '../components/BrowserMockupFrame';
 import { DecodingCardMockup } from '../components/DecodingCardMockup';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 
 export interface ScreenshotSceneProps {
   scene: SceneBlueprintItem;

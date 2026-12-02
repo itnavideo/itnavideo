@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { BorderBeam } from "@/components/magicui/BorderBeam";
 import { StudioWorkflowRoadmap } from "@/components/dashboard/StudioWorkflowRoadmap";
+import { CreditsAndQuotaBadge } from "@/components/creative-dashboard";
 import { NumberTicker } from "@/components/magicui/NumberTicker";
 import { AudioSpectrumVisualizer } from "@/components/dashboard/AudioSpectrumVisualizer";
 import { AutoCaptionWordReplacer } from "@/components/dashboard/AutoCaptionWordReplacer";
@@ -508,12 +509,14 @@ export function AutoCaptionStudio({
           </div>
         </div>
 
-        {/* 3 WhiteStair Tabs Switcher: [ Edit ] | [ Templates ] | [ Script & Words ] */}
-        <div
-          className={`flex items-center p-1 rounded-2xl border shrink-0 ${
-            isLight ? "bg-slate-100 border-slate-200" : "bg-[#070B14] border-white/10"
-          }`}
-        >
+        {/* 3 WhiteStair Tabs Switcher + Free Quota Badge */}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <CreditsAndQuotaBadge isFreeFeature freeDailyLimit={5} className="hidden sm:inline-flex" />
+          <div
+            className={`flex items-center p-1 rounded-2xl border shrink-0 ${
+              isLight ? "bg-slate-100 border-slate-200" : "bg-[#070B14] border-white/10"
+            }`}
+          >
           <button
             type="button"
             onClick={() => setActiveTab("edit")}
@@ -559,6 +562,7 @@ export function AutoCaptionStudio({
             <span>Script &amp; Words</span>
             {hasTranscribed && <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />}
           </button>
+          </div>
         </div>
       </div>
 

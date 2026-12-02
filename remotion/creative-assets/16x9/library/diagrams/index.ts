@@ -5,7 +5,7 @@ export type { TreeDiagramProps, TreeNode } from './TreeDiagram';
 export { OrgChart } from './OrgChart';
 export type { OrgChartProps, OrgPerson } from './OrgChart';
 export { MindMap } from './MindMap';
-export type { MindMapProps, MindMapNode } from './MindMap';
+export type { MindMapProps, MindMapBranch } from './MindMap';
 export { NetworkDiagram } from './NetworkDiagram';
 export type { NetworkDiagramProps, NetworkNode, NetworkLink } from './NetworkDiagram';
 export { CycleDiagram } from './CycleDiagram';

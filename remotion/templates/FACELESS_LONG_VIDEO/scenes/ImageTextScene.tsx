@@ -4,7 +4,7 @@ import { ResponsiveTypography } from '../components/ResponsiveTypography';
 import { HighlightText } from '../components/HighlightText';
 import { getSlideAnimation } from '../animations/Slide';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { resolveDynamicImageBorder } from '../designSystem';
 
 export interface ImageTextSceneProps {

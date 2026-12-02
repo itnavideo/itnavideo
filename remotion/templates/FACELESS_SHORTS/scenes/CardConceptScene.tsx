@@ -10,7 +10,7 @@ import {
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import { HighlightText } from '../components/HighlightText';
-import { getBackgroundPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import { getBackgroundPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
 import { SVGFullBleedScene } from './SVGFullBleedScene';
 

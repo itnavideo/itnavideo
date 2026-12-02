@@ -17,7 +17,7 @@ import { BlackoutRetentionCard } from './components/BlackoutRetentionCard';
 import { CurvedArrowCallout } from './components/CurvedArrowCallout';
 import { EquationFormulaCard, type EquationStep } from './components/EquationFormulaCard';
 import { SideBySideComparisonBanner, type ComparisonSide } from './components/SideBySideComparisonBanner';
-import { KineticTypographyEngine } from '../../components/library/KineticTypographyEngine';
+import { KineticTypographyEngine } from '../../creative-assets/shared/overlays/KineticTypographyEngine';
 import {
   planAutonomousTypographyAndStyle,
   detectScreenSyncMoments,

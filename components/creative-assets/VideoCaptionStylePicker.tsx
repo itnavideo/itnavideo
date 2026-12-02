@@ -47,8 +47,9 @@ export function VideoCaptionStylePicker({
   const [previewWordStep, setPreviewWordStep] = useState(0);
 
   useEffect(() => {
+    const previewLen = Array.isArray(STYLE_PREVIEW_WORDS) && STYLE_PREVIEW_WORDS.length > 0 ? STYLE_PREVIEW_WORDS.length : 1;
     const id = setInterval(() => {
-      setPreviewWordStep((prev) => (prev + 1) % STYLE_PREVIEW_WORDS.length);
+      setPreviewWordStep((prev) => (prev + 1) % previewLen);
     }, 650);
     return () => clearInterval(id);
   }, []);
@@ -57,9 +58,10 @@ export function VideoCaptionStylePicker({
     ALL_VIDEO_CAPTION_STYLES.find((t) => t.id === subtitleStyle) || ALL_VIDEO_CAPTION_STYLES[0];
 
   const filteredCaptionStyles = ALL_VIDEO_CAPTION_STYLES.filter((t) => {
-    const matchesCat = captionFilter === "all" || t.category.toLowerCase() === captionFilter;
+    const matchesCat = captionFilter === "all" || (t.category || "").toLowerCase() === captionFilter;
     const q = captionSearchQuery.trim().toLowerCase();
-    const matchesSearch = !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+    const matchesSearch =
+      !q || (t.name || "").toLowerCase().includes(q) || (t.desc || "").toLowerCase().includes(q);
     return matchesCat && matchesSearch;
   });
 

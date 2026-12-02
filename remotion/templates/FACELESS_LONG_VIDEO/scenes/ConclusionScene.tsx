@@ -1,6 +1,6 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
 import { useVideoDesignSystem } from '../designSystem';
 import {
@@ -8,7 +8,7 @@ import {
   SceneCanvas,
   StudioCard,
 } from '../components/DesignSystemPrimitives';
-import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
+import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
 
 export interface ConclusionSceneProps {
   scene: SceneBlueprintItem;

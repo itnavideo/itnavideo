@@ -163,5 +163,5 @@ export function SupportingSubheading({
 }: SupportingSubheadingRendererProps) {
   const entry = SUBHEADING_MAP[variant] || SUBHEADING_MAP['clean-muted'];
   const Component = entry.component;
-  return <Component {...props} />;
+  return React.createElement(Component, props);
 }

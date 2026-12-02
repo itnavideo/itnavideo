@@ -34,7 +34,7 @@ import {
   Zap,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard/shared/StudioStepper";
+import { StudioStepperRow } from "@/components/creative-dashboard";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { continueRender, delayRender, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { codeToHtml } from 'shiki';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 
 export interface AnimatedDiffLine {
   lineNum?: number;

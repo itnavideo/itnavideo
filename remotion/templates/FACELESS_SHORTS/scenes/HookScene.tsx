@@ -10,8 +10,8 @@ import {
   useVideoConfig,
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
 
 export interface HookSceneProps {

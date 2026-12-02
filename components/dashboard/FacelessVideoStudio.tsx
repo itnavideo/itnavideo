@@ -64,7 +64,7 @@ import {
   Palette,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepper, StudioStepperRow } from "@/components/dashboard/shared/StudioStepper";
+import { StudioStepsBar as StudioStepper, StudioStepperRow } from "@/components/creative-dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@remotion/player";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";

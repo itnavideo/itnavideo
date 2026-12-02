@@ -1,6 +1,6 @@
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { getBackgroundPalette, type BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import { getBackgroundPalette, type BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 
 interface HighlightTextProps {
   text: string;

@@ -1,6 +1,7 @@
 'use client';
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { StudioStepsBar } from "@/components/creative-dashboard";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Mic,
@@ -1161,63 +1162,13 @@ export function ImageToVideoStudio({
           </div>
 
           {/* Center: Desktop Stepper (>=1024px) */}
-          <nav aria-label="Studio Steps" className="hidden lg:flex items-center gap-2 lg:gap-3">
-            {STUDIO_STEPS.map((s, idx) => {
-              const isCompleted = s.step < currentStep;
-              const isActive = s.step === currentStep;
-              const isUpcoming = s.step > currentStep;
-              const isClickable = true;
-
-              return (
-                <React.Fragment key={s.step}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isClickable) setCurrentStep(s.step);
-                    }}
-                    className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer hover:bg-slate-50/80 active:scale-98`}
-                  >
-                    {/* Circle - Green for completed, Orange for active, Slate for upcoming */}
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black transition-all ${isCompleted
-                          ? 'bg-emerald-500 text-white shadow-xs shadow-emerald-500/25 ring-2 ring-emerald-500/20'
-                          : isActive
-                            ? 'bg-white border-2 border-orange-500 text-orange-600 shadow-[0_0_0_4px_rgba(249,115,22,0.14)] font-black'
-                            : 'bg-slate-100 border border-slate-200 text-slate-400 group-hover:border-slate-300'
-                        }`}
-                    >
-                      {isCompleted ? <Check size={14} className="stroke-[3]" /> : s.step}
-                    </div>
-
-                    {/* Label */}
-                    <div className="text-left hidden xl:block">
-                      <p
-                        className={`text-xs font-black leading-tight ${isActive
-                            ? 'text-slate-900'
-                            : isCompleted
-                              ? 'text-emerald-700'
-                              : 'text-slate-400'
-                          }`}
-                      >
-                        {s.title}
-                      </p>
-                      <p className="text-[10px] text-slate-400 leading-tight">
-                        {s.desc}
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Connecting Line between steps - Green for completed steps */}
-                  {idx < STUDIO_STEPS.length - 1 && (
-                    <div
-                      className={`h-0.5 w-6 lg:w-8 rounded-full transition-colors ${s.step < currentStep ? 'bg-emerald-500' : 'bg-slate-200'
-                        }`}
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </nav>
+          <StudioStepsBar
+            steps={[...STUDIO_STEPS]}
+            currentStep={currentStep}
+            onStepClick={setCurrentStep}
+            allowJumpAhead
+            className="hidden lg:flex"
+          />
 
           {/* Right: Render Rate & Credits */}
           <div className="flex items-center gap-2 shrink-0">

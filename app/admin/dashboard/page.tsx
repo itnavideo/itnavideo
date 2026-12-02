@@ -29,6 +29,8 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [posthogRows, setPosthogRows] = useState<any[]>([]);
+  const [posthogLoading, setPosthogLoading] = useState(true);
 
   async function loadData() {
     try {
@@ -43,8 +45,25 @@ export default function AdminDashboardPage() {
     }
   }
 
+  async function loadPosthogAnalytics() {
+    try {
+      setPosthogLoading(true);
+      const res = await fetch("/api/admin/analytics", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.videoTypes)) {
+        setPosthogRows(data.videoTypes);
+      }
+    } catch {
+      // Non-fatal
+    } finally {
+      setPosthogLoading(false);
+    }
+  }
+
   useEffect(() => {
     loadData();
+    loadPosthogAnalytics();
   }, []);
 
   if (loading) {
@@ -346,6 +365,68 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+      </div>
+
+      {/* Live PostHog Video-Type Performance (Current 30d vs. Previous 30d) */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <BarChart2 size={18} className="text-[#FF6D00]" />
+              <span>Live PostHog Video-Type Traffic &amp; Render Funnel (30d)</span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Compares Previous 30d vs. Current 30d visitors and cloud render success/failure counts per studio.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadPosthogAnalytics}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+          >
+            <RefreshCw size={13} className={posthogLoading ? "animate-spin" : ""} />
+            <span>Refresh PostHog</span>
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <th className="py-2.5 pr-4">Video Type</th>
+                <th className="py-2.5 px-3 text-right">Prev 30d Views (Users)</th>
+                <th className="py-2.5 px-3 text-right">Current 30d Views (Users)</th>
+                <th className="py-2.5 px-3 text-right">Started</th>
+                <th className="py-2.5 px-3 text-right">Completed</th>
+                <th className="py-2.5 pl-3 text-right">Failed</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {posthogRows.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-slate-400">
+                    {posthogLoading ? "Loading live PostHog metrics..." : "No PostHog rows returned."}
+                  </td>
+                </tr>
+              ) : (
+                posthogRows.map((row) => (
+                  <tr key={row.key} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 pr-4 font-bold text-slate-800">{row.label}</td>
+                    <td className="py-2.5 px-3 text-right text-slate-500">
+                      {row.prevViews} ({row.prevUsers})
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-bold text-slate-900">
+                      {row.currentViews} ({row.currentUsers})
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-slate-700">{row.rendersStarted}</td>
+                    <td className="py-2.5 px-3 text-right font-semibold text-emerald-600">{row.rendersCompleted}</td>
+                    <td className="py-2.5 pl-3 text-right font-semibold text-rose-600">{row.rendersFailed}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

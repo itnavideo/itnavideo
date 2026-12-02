@@ -696,7 +696,7 @@ User Dashboard
 | `public/assets/` | Local reusable/render asset index source; not deployed to Vercel. |
 | `public/visuals/` | Website UI/UX visual assets. |
 | `docs/` | Project documentation. |
-| `docs/video-types/` | Individual video type/template specs. |
+| `docs/🎬-video-types/` | Individual video type/template specs. |
 
 ## 16. Database
 
@@ -833,7 +833,7 @@ Environment variable tracker:
 > [Added by Codex] Recommended workflow based on current project rules.
 
 1. Read `docs/ITNAVIDEO_PROJECT_CONTEXT.md`.
-2. Read the relevant `docs/video-types/{template-name}.md` file before changing a template.
+2. Read the relevant `docs/🎬-video-types/{template-name}.md` file before changing a template.
 3. Make focused code changes.
 4. Keep Remotion template folders code-only.
 5. Update template documentation after modifying a template.
@@ -984,7 +984,7 @@ Analytics rules:
 - Confirm production status of every video type.
 - Confirm whether Custom AI Reel is production, beta, planned, or paused.
 - Add owner/status/priority for each template.
-- Write or update detailed docs for each video type in `docs/video-types/`.
+- Write or update detailed docs for each video type in `docs/🎬-video-types/`.
 - Confirm Supabase schema and document it.
 - Confirm API route list and document request/response shapes.
 - Confirm all environment variable names without exposing values.
@@ -1067,7 +1067,7 @@ Known limitations and constraints:
 | Module | Current State | Suggested Improvement | Expected Impact | Priority | Status |
 |---|---|---|---|---|---|
 | Auto Caption styles | Preview cards have improved but need polish. | Make every style preview look like real final output with safe-area placement and subtle animation. | Higher user trust and more generation attempts. | High | Open |
-| Template docs | Video type details are distributed across notes. | Maintain one detailed doc per video type in `docs/video-types/`. | Easier onboarding and fewer regressions. | High | Open |
+| Template docs | Video type details are distributed across notes. | Maintain one detailed doc per video type in `docs/🎬-video-types/`. | Easier onboarding and fewer regressions. | High | Open |
 | Database docs | Schema details not fully documented here. | Add Supabase table map, relationships, RLS notes, and ownership rules. | Better developer clarity and safer changes. | High | Open |
 | API docs | Endpoints need formal request/response docs. | Document auth, payloads, responses, errors, and retry behavior. | Easier debugging and future team onboarding. | High | Open |
 | Analytics | Source notes identify key events. | Implement/confirm funnel analytics from visitor to paid user. | Better product and marketing decisions. | Medium | Open |

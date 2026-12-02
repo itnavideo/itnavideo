@@ -297,12 +297,10 @@ export function getCreativeBackgroundsByCategory(
 export function toAssetPaletteInput(bg: CreativeBackgroundColor): AssetPaletteInput {
   return {
     isDark: bg.isDark,
-    background: bg.hex,
+    bg: bg.hex,
     text: bg.contrastColor,
-    textMuted: bg.mutedTextColor,
+    muted: bg.mutedTextColor,
     primary: bg.accentColor,
     accent: bg.accentColor,
-    surface: bg.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)',
-    border: bg.isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)',
   };
 }

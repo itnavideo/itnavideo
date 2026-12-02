@@ -47,6 +47,7 @@ import {
   Mic,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { StudioStepperRow } from "@/components/creative-dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import {
   AWS_BGM_TRACKS,
@@ -55,19 +56,19 @@ import {
   renderPreviewCaptionWords,
   type LibraryBgmTrack,
 } from "@/components/dashboard/ImageToVideoStudio";
-import type { DynamicTextLayer } from "@/remotion/components/library/MultiLayerTextOverlay";
-import type { DynamicImageLayer } from "@/remotion/components/library/MultiLayerImageOverlay";
-import type { DynamicSvgLayer } from "@/remotion/components/library/MultiLayerSvgOverlay";
-import type { DynamicEffectLayer } from "@/remotion/components/library/MultiLayerEffectsOverlay";
-import type { DynamicAdjustmentLayer } from "@/remotion/components/library/MultiLayerAdjustmentOverlay";
-import type { DynamicTransitionEvent } from "@/remotion/components/library/MultiLayerTransitionOverlay";
-import type { DynamicMaskLayer } from "@/remotion/components/library/MultiLayerMaskOverlay";
-import type { DynamicPatternLayer } from "@/remotion/components/library/MultiLayerPatternOverlay";
-import type { DynamicCalloutLayer } from "@/remotion/components/library/MultiLayerCalloutOverlay";
-import type { DynamicIsometricLayer } from "@/remotion/components/library/IsometricPerspectiveOverlay";
-import type { DynamicGaugeLayer } from "@/remotion/components/library/MultiLayerGaugeOverlay";
-import type { DynamicAudioVisualizerLayer } from "@/remotion/components/library/MultiLayerAudioVisualizerOverlay";
-import type { VirtualCameraConfig } from "@/remotion/components/library/VirtualCameraLayer";
+import type { DynamicTextLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerTextOverlay";
+import type { DynamicImageLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerImageOverlay";
+import type { DynamicSvgLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerSvgOverlay";
+import type { DynamicEffectLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerEffectsOverlay";
+import type { DynamicAdjustmentLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerAdjustmentOverlay";
+import type { DynamicTransitionEvent } from "@/remotion/creative-assets/shared/overlays/MultiLayerTransitionOverlay";
+import type { DynamicMaskLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerMaskOverlay";
+import type { DynamicPatternLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerPatternOverlay";
+import type { DynamicCalloutLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerCalloutOverlay";
+import type { DynamicIsometricLayer } from "@/remotion/creative-assets/shared/overlays/IsometricPerspectiveOverlay";
+import type { DynamicGaugeLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerGaugeOverlay";
+import type { DynamicAudioVisualizerLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerAudioVisualizerOverlay";
+import type { VirtualCameraConfig } from "@/remotion/creative-assets/shared/overlays/VirtualCameraLayer";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
 export const SHORTS_STEPS = [
@@ -808,47 +809,13 @@ export function FacelessShortsStudio({
 
   return (
     <div className="w-full flex-1 flex flex-col min-h-0 bg-slate-50/50">
-      {/* 4-Step Stepper Bar */}
-      <div className="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shrink-0 shadow-2xs">
-        <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          {SHORTS_STEPS.map((s) => {
-            const isActive = currentStep === s.step;
-            const isCompleted = currentStep > s.step;
-            return (
-              <button
-                key={s.step}
-                type="button"
-                onClick={() => setCurrentStep(s.step)}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all ${isActive
-                  ? "bg-orange-50/80 border-orange-200 text-orange-950 ring-1 ring-orange-400/40 shadow-xs"
-                  : isCompleted
-                    ? "bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-slate-100/80 cursor-pointer"
-                    : "bg-white/60 border-slate-200/60 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  }`}
-              >
-                <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black transition-all ${isActive
-                    ? "bg-orange-600 text-white shadow-2xs"
-                    : isCompleted
-                      ? "bg-emerald-600 text-white"
-                      : "bg-slate-100 text-slate-500 border border-slate-200"
-                    }`}
-                >
-                  {isCompleted ? <Check size={14} strokeWidth={3} /> : s.step}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-black truncate leading-tight tracking-tight">
-                    {s.title}
-                  </p>
-                  <p className="text-[10px] text-slate-500 truncate leading-tight font-medium mt-0.5">
-                    {s.desc}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Unified Creative Dashboard Stepper Bar */}
+      <StudioStepperRow
+        steps={[...SHORTS_STEPS]}
+        currentStep={currentStep}
+        onStepClick={setCurrentStep}
+        allowJumpAhead
+      />
 
       {/* Main Studio Body */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">

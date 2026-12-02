@@ -45,6 +45,7 @@ import {
   Download,
 } from 'lucide-react';
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { StudioStepperRow } from "@/components/creative-dashboard";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -519,106 +520,14 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
       />
 
       {/* ========================================================================= */}
-      {/* ROW 1: 4-STEP GUIDED STEPPER BAR (Unified Studio Stepper)                  */}
+      {/* ROW 1: 4-STEP GUIDED STEPPER BAR (Unified Creative Dashboard Stepper)     */}
       {/* ========================================================================= */}
-      <header className="shrink-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3 z-20">
-        <div className="max-w-7xl mx-auto flex items-center justify-center">
-          {/* Desktop Stepper (>=1024px) */}
-          <nav aria-label="Studio Steps" className="hidden lg:flex items-center gap-2 lg:gap-3">
-            {BOOK_SUMMARY_STEPS.map((s, idx) => {
-              const isCompleted = s.step < currentStep;
-              const isActive = s.step === currentStep;
-
-              return (
-                <React.Fragment key={s.step}>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(s.step)}
-                    className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer hover:bg-slate-50/80 active:scale-98"
-                  >
-                    {/* Circle */}
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black transition-all ${isCompleted
-                        ? "bg-emerald-500 text-white shadow-xs shadow-emerald-500/25 ring-2 ring-emerald-500/20"
-                        : isActive
-                          ? "bg-white border-2 border-orange-500 text-orange-600 shadow-[0_0_0_4px_rgba(249,115,22,0.14)] font-black"
-                          : "bg-slate-100 border border-slate-200 text-slate-400 group-hover:border-slate-300"
-                        }`}
-                    >
-                      {isCompleted ? <Check size={14} className="stroke-[3]" /> : s.step}
-                    </div>
-
-                    {/* Label */}
-                    <div className="text-left hidden xl:block">
-                      <p
-                        className={`text-xs font-black leading-tight ${isActive
-                          ? "text-slate-900"
-                          : isCompleted
-                            ? "text-emerald-700"
-                            : "text-slate-400"
-                          }`}
-                      >
-                        {s.title}
-                      </p>
-                      <p className="text-[10px] text-slate-400 leading-tight">{s.desc}</p>
-                    </div>
-                  </button>
-
-                  {/* Connecting Line */}
-                  {idx < BOOK_SUMMARY_STEPS.length - 1 && (
-                    <div
-                      className={`h-0.5 w-6 lg:w-8 rounded-full transition-colors ${s.step < currentStep ? "bg-emerald-500" : "bg-slate-200"
-                        }`}
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Tablet & Mobile Stepper Bar (<1024px) */}
-        <div className="lg:hidden mt-3 pt-2.5 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5 font-black text-slate-900 truncate">
-              <span className="text-orange-600 shrink-0">Step {currentStep} of 4:</span>
-              <span className="truncate">{BOOK_SUMMARY_STEPS[currentStep - 1].title}</span>
-              <span className="text-slate-400 font-normal hidden sm:inline">
-                · {BOOK_SUMMARY_STEPS[currentStep - 1].desc}
-              </span>
-            </div>
-            {currentStep > 1 && (
-              <button
-                type="button"
-                onClick={() => setCurrentStep((prev) => (Math.max(1, prev - 1)))}
-                className="text-[11px] font-bold text-orange-600 hover:text-orange-700 cursor-pointer shrink-0 ml-2"
-              >
-                ← Back
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 w-full">
-            {BOOK_SUMMARY_STEPS.map((s) => {
-              const isDone = s.step < currentStep;
-              const isCurrent = s.step === currentStep;
-              return (
-                <div
-                  key={s.step}
-                  onClick={() => setCurrentStep(s.step)}
-                  className={`h-1.5 flex-1 rounded-full transition-all cursor-pointer hover:opacity-80 ${isDone
-                    ? "bg-emerald-500 shadow-xs"
-                    : isCurrent
-                      ? "bg-gradient-to-r from-orange-500 to-amber-500 shadow-xs"
-                      : "bg-slate-200"
-                    }`}
-                  title={`Step ${s.step}: ${s.title}`}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </header>
+      <StudioStepperRow
+        steps={[...BOOK_SUMMARY_STEPS]}
+        currentStep={currentStep}
+        onStepClick={setCurrentStep}
+        allowJumpAhead
+      />
 
       {/* ========================================================================= */}
       {/* ROW 2: ACTIVE STEP CONTENT REGION (Internal scroll with smooth clearance)  */}

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import rough from 'roughjs';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 
 export type RoughAnnotationType = 'underline' | 'box' | 'circle' | 'highlight' | 'bracket';
 

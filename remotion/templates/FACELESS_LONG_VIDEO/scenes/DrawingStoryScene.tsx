@@ -2,7 +2,7 @@ import React from 'react';
 import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
+import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
 import { useVideoDesignSystem } from '../designSystem';
 import {
   EyebrowPill,

@@ -10,7 +10,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
+import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
 
 export interface SplitScreenLayoutProps {
   scene: SceneBlueprintItem;

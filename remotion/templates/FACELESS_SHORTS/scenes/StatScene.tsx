@@ -12,7 +12,7 @@ import {
 import { FullBleedVisualScene } from './FullBleedVisualScene';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
 
 export interface StatSceneProps {

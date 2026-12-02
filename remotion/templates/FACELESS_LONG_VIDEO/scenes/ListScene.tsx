@@ -1,7 +1,7 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import { resolveFont } from '../../../utils/fonts';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { type AccentTone, useVideoDesignSystem } from '../designSystem';
 import {
   SceneCanvas,

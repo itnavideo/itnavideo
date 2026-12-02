@@ -299,3 +299,100 @@ export async function updateFeedbackStatus(
     return false;
   }
 }
+
+export interface PublicFeedbackItem {
+  id: string;
+  rating: 'excellent' | 'good' | 'average' | 'poor';
+  improvementTags: string[];
+  comment: string;
+  createdAt: string;
+  isStarter?: boolean;
+}
+
+const STARTER_PUBLIC_FEEDBACK: PublicFeedbackItem[] = [
+  {
+    id: 'starter-1',
+    rating: 'excellent',
+    improvementTags: ['overall_quality'],
+    comment: 'This is a great platform for YouTube creators.',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    isStarter: true,
+  },
+  {
+    id: 'starter-2',
+    rating: 'good',
+    improvementTags: ['motion_graphics'],
+    comment: 'I would love to see more video templates.',
+    createdAt: '2026-12-01T09:30:00.000Z',
+    isStarter: true,
+  },
+  {
+    id: 'starter-3',
+    rating: 'average',
+    improvementTags: ['pacing_timing'],
+    comment: 'The video generation process needs improvement.',
+    createdAt: '2026-12-01T09:00:00.000Z',
+    isStarter: true,
+  },
+  {
+    id: 'starter-4',
+    rating: 'good',
+    improvementTags: ['other'],
+    comment: 'I want to try this product, but I need more information.',
+    createdAt: '2026-12-01T08:30:00.000Z',
+    isStarter: true,
+  },
+];
+
+/**
+ * Returns the latest public platform feedback items (without any PII),
+ * padded with curated starter examples until real visitor comments reach `limit`.
+ */
+export async function getRecentPublicFeedback(limit = 4): Promise<PublicFeedbackItem[]> {
+  let liveItems: PublicFeedbackItem[] = [];
+
+  if (!isSupabaseServerConfigured()) {
+    liveItems = localDevFeedbackMemory
+      .filter((f) => f.feedbackType === 'general_platform' && Boolean(f.comment?.trim()))
+      .slice(0, limit)
+      .map((f) => ({
+        id: f.id,
+        rating: f.rating,
+        improvementTags: f.improvementTags || [],
+        comment: String(f.comment).trim(),
+        createdAt: f.createdAt,
+      }));
+  } else {
+    try {
+      const supabase = createSupabaseServerClient();
+      const { data, error } = await supabase
+        .from('video_feedback')
+        .select('id, rating, improvement_tags, comment, created_at')
+        .eq('feedback_type', 'general_platform')
+        .not('comment', 'is', null)
+        .neq('comment', '')
+        .neq('status', 'archived')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (!error && Array.isArray(data)) {
+        liveItems = data
+          .filter((row: any) => String(row.comment || '').trim().length > 0)
+          .map((row: any) => ({
+            id: String(row.id),
+            rating: row.rating || 'good',
+            improvementTags: Array.isArray(row.improvement_tags) ? row.improvement_tags : [],
+            comment: String(row.comment).trim(),
+            createdAt: row.created_at || new Date().toISOString(),
+          }));
+      }
+    } catch (err: any) {
+      console.error('[feedbackStore] Error fetching recent public feedback:', err.message);
+    }
+  }
+
+  if (liveItems.length >= limit) {
+    return liveItems.slice(0, limit);
+  }
+  return [...liveItems, ...STARTER_PUBLIC_FEEDBACK].slice(0, limit);
+}

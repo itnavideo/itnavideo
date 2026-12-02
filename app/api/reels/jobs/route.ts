@@ -2451,11 +2451,15 @@ export async function POST(request: Request) {
             boardStyle: wbBoard,
             aspectRatio: '9:16',
           });
+          const wbPoints = Array.isArray(wbPlan?.points) ? wbPlan.points : [];
+          const wbScenes = Array.isArray(wbPlan?.scenes) ? wbPlan.scenes : [];
+          const wbCueSource = wbPoints.length > 0 ? wbPoints : wbScenes;
 
           console.log('[WHITEBOARD_PLANNER]', {
-            source: wbPlan.source,
-            title: wbPlan.title,
-            pointCount: wbPlan.points.length,
+            source: wbPlan?.source || 'client-plan',
+            title: wbPlan?.title || topicTitle || 'Whiteboard Explainer',
+            pointCount: wbPoints.length,
+            sceneCount: wbScenes.length,
             board: wbBoard,
             wordCount: wbWords.length,
             segmentCount: wbSegments.length,
@@ -2463,21 +2467,21 @@ export async function POST(request: Request) {
           });
 
           return {
-            title: wbPlan.title,
-            titleColor: wbPlan.titleColor,
-            layoutType: wbPlan.layoutType,
-            infographicData: wbPlan.infographicData,
+            title: wbPlan?.title || topicTitle || 'Whiteboard Explainer',
+            titleColor: wbPlan?.titleColor,
+            layoutType: wbPlan?.layoutType,
+            infographicData: wbPlan?.infographicData,
             showHand,
             handStyle,
             markerColor,
-            language: wbPlan.language,
-            direction: wbPlan.direction,
-            points: wbPlan.points,
-            tableRows: wbPlan.tableRows,
-            quiz: wbPlan.quiz,
-            conclusion: wbPlan.conclusion,
-            conclusionTime: wbPlan.conclusionTime,
-            scenes: wbPlan.scenes,
+            language: wbPlan?.language,
+            direction: wbPlan?.direction,
+            points: wbPoints,
+            tableRows: Array.isArray(wbPlan?.tableRows) ? wbPlan.tableRows : [],
+            quiz: wbPlan?.quiz,
+            conclusion: wbPlan?.conclusion,
+            conclusionTime: wbPlan?.conclusionTime,
+            scenes: wbScenes,
             fontPersonality,
             boardStyle: wbBoard,
             visualTheme,
@@ -2488,7 +2492,7 @@ export async function POST(request: Request) {
             captions: [],
             durationSeconds: renderWindow.durationSeconds,
             transcript: activeTranscript,
-            soundCues: wbPlan.points.map((p: unknown) => ({
+            soundCues: wbCueSource.map((p: unknown) => ({
               time: (p as { startTime?: number }).startTime ?? 0,
               type: 'paper' as const,
               volume: 0.35,

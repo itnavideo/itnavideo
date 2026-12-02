@@ -112,7 +112,7 @@ function BrowserFrameImage({ src, caption, palette, sceneFrame }: CreativeImageP
         ) : null}
       </div>
       <div style={{ flex: 1, overflow: 'hidden' }}>
-        <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        {src ? <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
       </div>
     </div>
   );
@@ -138,7 +138,7 @@ function PolaroidTiltImage({ src, caption, palette, sceneFrame }: CreativeImageP
       }}
     >
       <div style={{ flex: 1, borderRadius: '8px', overflow: 'hidden' }}>
-        <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        {src ? <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
       </div>
       {caption ? (
         <div

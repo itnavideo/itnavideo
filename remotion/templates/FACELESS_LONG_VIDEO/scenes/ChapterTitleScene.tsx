@@ -1,7 +1,7 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
-import { HandwritingHighlight } from '../../../components/library/HandwritingHighlight';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
 import { useVideoDesignSystem } from '../designSystem';
 import {
   EyebrowPill,

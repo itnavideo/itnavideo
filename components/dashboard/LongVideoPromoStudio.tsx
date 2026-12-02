@@ -41,6 +41,7 @@ import {
   MousePointerClick,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { StudioStepperRow } from "@/components/creative-dashboard";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -275,50 +276,13 @@ export function LongVideoPromoStudio({
 
   return (
     <div className="h-full flex flex-col bg-white overflow-hidden text-slate-800">
-      {/* ── ROW 1: 4-STEP GUIDED STEPPER BAR (Unified Studio Stepper) ── */}
-      <div className="border-b border-slate-200/90 bg-white px-4 sm:px-8 py-3 shrink-0 shadow-2xs">
-        <div className="max-w-6xl mx-auto flex items-center justify-center">
-          {/* Stepper Navigation Pills */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 bg-slate-50 border border-slate-200/90 rounded-2xl p-1.5 shadow-2xs">
-            {PROMO_STEPS.map((step) => {
-              const isActive = currentStep === step.step;
-              const isDone =
-                (step.step === 1 && hasThumbnail && hasVideo) ||
-                (step.step === 2 && Boolean(bgmTrackId)) ||
-                (step.step === 3 && Boolean(captionStyle)) ||
-                currentStep > step.step;
-
-              return (
-                <button
-                  key={step.step}
-                  type="button"
-                  onClick={() => setCurrentStep(step.step)}
-                  className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-white text-orange-600 shadow-xs border border-orange-200/60 ring-1 ring-orange-500/20"
-                      : isDone
-                        ? "text-slate-800 hover:text-slate-900 hover:bg-white/60"
-                        : "text-slate-400 hover:text-slate-600"
-                  }`}
-                >
-                  <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
-                      isActive
-                        ? "bg-orange-600 text-white"
-                        : isDone
-                          ? "bg-emerald-500 text-white"
-                          : "bg-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {isDone && !isActive ? <Check size={11} strokeWidth={3} /> : step.step}
-                  </span>
-                  <span>{step.title}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      {/* ── ROW 1: GUIDED STEPPER BAR (Unified Creative Dashboard Stepper) ── */}
+      <StudioStepperRow
+        steps={[...PROMO_STEPS]}
+        currentStep={currentStep}
+        onStepClick={setCurrentStep}
+        allowJumpAhead
+      />
 
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">

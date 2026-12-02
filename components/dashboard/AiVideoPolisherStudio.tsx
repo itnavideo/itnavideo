@@ -46,6 +46,7 @@ import {
   Film as FilmIcon,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { StudioStepperRow } from "@/components/creative-dashboard";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
@@ -434,49 +435,13 @@ export function AiVideoPolisherStudio({
 
   return (
     <div className="w-full flex-1 flex flex-col min-h-0 bg-slate-50/50">
-      {/* 4-Step Stepper Bar */}
-      <div className="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shrink-0 shadow-2xs">
-        <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          {POLISHER_STEPS.map((s) => {
-            const isActive = currentStep === s.step;
-            const isCompleted = currentStep > s.step;
-            return (
-              <button
-                key={s.step}
-                type="button"
-                onClick={() => setCurrentStep(s.step)}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all ${
-                  isActive
-                    ? "bg-orange-50/80 border-orange-200 text-orange-950 ring-1 ring-orange-400/40 shadow-xs"
-                    : isCompleted
-                    ? "bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-slate-100/80 cursor-pointer"
-                    : "bg-white/60 border-slate-200/60 text-slate-400 hover:text-slate-600 cursor-pointer"
-                }`}
-              >
-                <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black transition-all ${
-                    isActive
-                      ? "bg-orange-600 text-white shadow-2xs"
-                      : isCompleted
-                      ? "bg-emerald-600 text-white"
-                      : "bg-slate-100 text-slate-500 border border-slate-200"
-                  }`}
-                >
-                  {isCompleted ? <Check size={14} strokeWidth={3} /> : s.step}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-black truncate leading-tight tracking-tight">
-                    {s.title}
-                  </p>
-                  <p className="text-[10px] text-slate-500 truncate leading-tight font-medium mt-0.5">
-                    {s.desc}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Unified Creative Dashboard Stepper Bar */}
+      <StudioStepperRow
+        steps={[...POLISHER_STEPS]}
+        currentStep={currentStep}
+        onStepClick={setCurrentStep}
+        allowJumpAhead
+      />
 
       {/* Main Studio Body */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">

@@ -282,14 +282,14 @@ export function registerUnifiedVideoEffects(): void {
   if (registered) return;
   registered = true;
 
-  const entries16x9: AssetManifest16x9<any>[] = VIDEO_EFFECTS_CATALOG.map((item) => ({
+  const entries16x9 = VIDEO_EFFECTS_CATALOG.map((item) => ({
     ...item,
     visualWeight: 'light' as const,
-  }));
-  const entries9x16: AssetManifest9x16<any>[] = VIDEO_EFFECTS_CATALOG.map((item) => ({
+  })) as unknown as AssetManifest16x9<any>[];
+  const entries9x16 = VIDEO_EFFECTS_CATALOG.map((item) => ({
     ...item,
     visualWeight: 'light' as const,
-  }));
+  })) as unknown as AssetManifest9x16<any>[];
 
   register16x9Assets(entries16x9);
   register9x16Assets(entries9x16);

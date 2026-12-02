@@ -708,7 +708,7 @@ export function adaptCuratedComponentProps(
         headline: title,
         subheadline: subtitle,
         bodyText: req.bodyText || bulletSource.join(' • ') || subtitle,
-        highlightKeyword: req.highlightWords?.[0] || '',
+        highlightKeyword: (req as { highlightWords?: string[] }).highlightWords?.[0] || '',
         style: compactVideoStyle,
       };
     case 'card:article-cards':

@@ -4,7 +4,7 @@ import { ResponsiveTypography } from '../components/ResponsiveTypography';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import { resolveFont } from '../../../utils/fonts';
 
-import type { BackgroundColorPalette } from '../../../components/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 
 export interface TypographySceneProps {
   scene: SceneBlueprintItem;

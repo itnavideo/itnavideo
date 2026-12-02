@@ -121,11 +121,17 @@ itnavideo-project/
 │   ├── layout.tsx                      # Root HTML layout with providers and global styles
 │   └── globals.css                     # Tailwind CSS v4 design tokens and theme rules
 ├── components/                         # Modular React Components
-│   ├── dashboard/                      # Studio pickers, audio uploaders, style selectors
+│   ├── creative-assets/                # Shared UI pickers for Creative Assets (BGM, SFX, Ducking, Captions, Fonts, Colors)
+│   ├── creative-dashboard/             # Centralized Studio UI & Workflow System (all 16 studios wired)
+│   │   └── design/                     # StudioTheme tokens & layout blueprints (HeroIntroCard, SplitWorkspaceLayout, etc.)
+│   ├── dashboard/                      # 16 Studio components, paywalls, and shared wrappers
 │   ├── landing/                        # Landing page hero, interactive studios, pricing cards
 │   ├── layout/                         # Global Navbar, Mobile Navigation Drawer, Footer
 │   └── ui/                             # Buttons, inputs, modals, toasts, progress bars
 ├── docs/                               # Master Project Documentation
+│   ├── AWS_S3.md                       # Live AWS S3 asset inventory, alpha stats & storage usage (sync via scripts/sync-aws-s3-doc.mjs)
+│   ├── BLOG_POSTS.md                   # Complete 156-post inventory, word counts & SEO audit
+│   ├── ANALYTICS_TRACKER.md            # Live PostHog 30d vs prev 30d video-type traffic & render funnel
 │   ├── homepage.md                     # Dedicated Homepage Master Specification
 │   └── video-types/                    # Exactly 15 Dedicated Video Type Specifications
 │       ├── README.md                   # Video Types Master Registry
@@ -154,6 +160,7 @@ itnavideo-project/
 │   ├── brand/                          # Official logos, favicons, and brand marks
 │   └── visuals/                        # High-resolution UI illustrations and graphic assets
 ├── remotion/                           # Remotion Compositions & Video Templates
+│   ├── creative-assets/                # Single source of truth for all Remotion video assets, captions, fonts, colors & effects
 │   ├── index.ts                        # Root Remotion registry (`registerRoot`)
 │   └── templates/                      # Compositions matching active video tools
 ├── services/                           # Business Logic & Backend Services
@@ -289,6 +296,31 @@ The dashboard studios use a **6-color semantic palette**. Using 7 or 8 colors is
   - **Audio / SFX / Ducking Audition Previews** (`BackgroundMusic`, `SoundEffects`, `AudioDucking`)
 - ✅ Focus engineering effort on **cloud render quality, Creative Assets variety, and reliable MP4 output** rather than building a browser-based full video editor.
 
+### 7.7 Single Centralized Creative Assets Policy (Mandatory)
+
+> [!CAUTION]
+> **Single Source of Truth**: **`Creative Assets`** (`remotion/creative-assets/` and `components/creative-assets/`) **MUST** be the single centralized source for **everything** used in video generation across the entire platform.
+
+- ✅ **Everything Lives in Creative Assets**: All reusable video-generation resources must be registered in and consumed from `Creative Assets`, including:
+  - Visual components, infographics, charts, diagrams, and scene elements
+  - Text elements (headings, subheadings, captions, bullet points, numbered lists, highlighted text, quote cards)
+  - Fonts, color palettes, themes, animations, and visual effects
+  - Images, video clips, backgrounds, music, and sound effects (SFX)
+- ✅ **All Video Types Must Use Creative Assets**: Every video type and studio (both 16:9 long-form and 9:16 vertical shorts) must pull its components, styling, text elements, and media assets from `Creative Assets`.
+- ❌ **No Separate Libraries or Duplicate Resources**: Never create separate asset libraries, studio-local component silos, or duplicate font/color/media/component registries elsewhere in the codebase. Always build, register, and extend resources directly inside `Creative Assets` in all future development.
+- 📋 **Inventory Auto-Sync**: `remotion/creative-assets/CREATIVE_ASSETS.md` is the master inventory of all Creative Assets. Run `npm run creative-assets:sync` whenever assets are added, modified, or removed (also runs automatically on `prebuild` and git `pre-commit`).
+
+### 7.8 Mandatory Living Trackers Check: `ISSUES.md` & `IMPLEMENT_SOON.md`
+
+> [!IMPORTANT]
+> **Pre-Work & Pre-Audit Mandate**: All developers and AI agents **MUST** consult [ISSUES.md](file:///c:/Itnavideo%20Company/ISSUES.md) and [IMPLEMENT_SOON.md](file:///c:/Itnavideo%20Company/IMPLEMENT_SOON.md) before starting any new feature, bug fix, or codebase audit.
+
+- ✅ **Required Checks Before Starting Work or Audits**:
+  1. **Pending Issues (`ISSUES.md`)**: Check whether there are any open errors, missing assets, or unresolved issues that still need to be fixed or require immediate attention.
+  2. **Planned Implementations (`IMPLEMENT_SOON.md`)**: Check whether any planned implementations or P0/P1 roadmap items are still remaining for the area you are touching.
+  3. **Verify Previously Reported Issues**: Confirm whether any previously reported issues in `ISSUES.md` have already been fixed during your work, and remove/update resolved entries immediately.
+  4. **Continuous Maintenance**: Whenever you discover a new bug, missing asset, or deferred enhancement — or resolve an existing one — update `ISSUES.md` and `IMPLEMENT_SOON.md` in the same task so neither file ever goes stale.
+
 ---
 
 ## 8. Database Security, Supabase Data API & Mandatory RLS
@@ -408,6 +440,12 @@ sequenceDiagram
 
 ### 12.3 OpenAI Deprecation
 - OpenAI has been completely removed from the project. No OpenAI libraries, endpoints, or keys are used anywhere in the codebase.
+
+### 12.4 Subtitle & Caption Language Policy
+- **Supported Transcription Languages**: Groq Whisper handles transcription in **English** and **Roman Hinglish** only.
+- **No Paid Multi-Language Translation**: Multi-language translation is paused; never introduce paid external translation APIs.
+- **Roman Script Mandate**: Hindi/Hinglish speech must output clean **Roman Hinglish** captions (never Devanagari script).
+- **Fresh Per-Render Captions**: Every render generates fresh captions strictly from the current uploaded/imported media.
 
 ---
 
@@ -529,6 +567,11 @@ node scripts/verify-all-15-landing-pages.mjs
 ### 19.2 Zero Hanging Tasks Rule
 Always inspect background processes using `manage_task` (action: `list`). Never leave lingering background commands, hanging child processes, or active dev watchers running on the development laptop.
 
+### 19.3 Production Error & Session Auditing (PostHog API)
+- **Platform:** Itnavideo uses **PostHog** (`https://us.posthog.com`, Project ID `770215`) for real-user session replays, `$exception` / `$rageclick` tracking, and render/extraction failure events (`video_render_failed`, `youtube_extract_failed`, etc.).
+- **Direct API Access:** `POSTHOG_PERSONAL_API_KEY` is already configured in `.env.local` / `.env` (alongside `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`). Agents can query `https://us.posthog.com/api/projects/770215/query/` (HogQL) and `/api/projects/770215/session_recordings/` directly to investigate live production bugs, errors, and user sessions **without asking the user for PostHog access or Chrome remote debugging**.
+- **Note on Scopes & Security:** Query Project `770215` directly (the key does not require `/api/projects/` listing), and never print, log, or commit `POSTHOG_PERSONAL_API_KEY` (§7.1).
+
 ---
 
 ## 20. Documentation Maintenance Guidelines
@@ -538,6 +581,9 @@ Follow the **"Check First, Update After"** policy:
 2. **Implement**: Perform the visual, algorithmic, or pipeline update.
 3. **Update After**: Immediately update the corresponding specification file with any new props, parameters, or UI controls so that documentation never lags behind production code.
 4. **Maintain Simplicity**: All documentation must be written in simple, clear, professional English without colloquialisms or historical changelog noise.
+5. **Blog Inventory & SEO Tracking (`docs/BLOG_POSTS.md`)**: Whenever working on blog posts (`lib/blogPosts.ts`, `lib/conversionBlogPosts.ts`, `lib/newExpandedBlogPosts.ts`, `app/blog/`) or conducting SEO audits, always check and update `docs/BLOG_POSTS.md` (total count, publication dates, indexing status, word count, internal links, featured image, and pending SEO improvements). Target **1,500–2,500 words** for comprehensive new or expanded blog posts.
+6. **Video-Type Analytics & Performance (`docs/ANALYTICS_TRACKER.md`)**: Before prioritizing improvements across video types, check `docs/ANALYTICS_TRACKER.md` (and refresh it via `node scripts/sync-analytics-tracker.mjs`) to see Previous 30d vs. Current 30d visitor traffic and render success/failure rates per video type.
+7. **AWS S3 Asset Inventory (`docs/AWS_S3.md`)**: Whenever assets are added to, removed from, indexed, or wired in AWS S3 (`remotionlambda-useast1-2zq6twaok1`), run `node scripts/sync-aws-s3-doc.mjs` to update `docs/AWS_S3.md` with live bucket counts, alpha-transparency stats, indexing status, and MB/GB storage usage.
 
 ---
 

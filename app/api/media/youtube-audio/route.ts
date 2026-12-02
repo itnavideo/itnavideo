@@ -65,7 +65,15 @@ export async function POST(req: Request) {
     if (platform === 'youtube') {
       let info: ytdl.videoInfo;
       try {
-        info = await ytdl.getInfo(canonicalUrl);
+        info = await ytdl.getInfo(canonicalUrl, {
+          requestOptions: {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9',
+            },
+          },
+        });
       } catch (err: any) {
         console.error('[SOCIAL_AUDIO] ytdl-core fallback also failed:', err?.message || err);
         return NextResponse.json(

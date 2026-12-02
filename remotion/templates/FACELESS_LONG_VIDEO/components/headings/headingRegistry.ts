@@ -299,5 +299,5 @@ export function MainHeading({
 }: MainHeadingRendererProps) {
   const entry = HEADING_MAP[variant] || HEADING_MAP['mask-line-reveal'];
   const Component = entry.component;
-  return <Component {...props} />;
+  return React.createElement(Component, props);
 }

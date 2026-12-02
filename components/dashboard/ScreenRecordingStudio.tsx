@@ -17,8 +17,8 @@ import {
 import {
   StudioStepperRow,
   StudioBottomBar,
-  type StudioStepConfig,
-} from "@/components/dashboard/shared/StudioStepper";
+  type StepDefinition as StudioStepConfig,
+} from "@/components/creative-dashboard";
 import type { ScreenRecordingCategory } from "@/services/ai/screenRecordingCleaner";
 
 export interface ScreenRecordingClipDraft {
