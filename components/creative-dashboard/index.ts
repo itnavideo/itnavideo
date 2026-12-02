@@ -30,6 +30,12 @@ export {
   type SocialLinkExtractedMedia,
 } from "./SocialLinkImportCard";
 export {
+  detectSocialVideoUrl,
+  extractYoutubeId,
+  type SocialVideoInfo,
+  type SocialVideoPlatform,
+} from "@/lib/media/socialLinkParser";
+export {
   ImageBatchUpload,
   type ImageBatchUploadProps,
   type UploadedImageItem,
