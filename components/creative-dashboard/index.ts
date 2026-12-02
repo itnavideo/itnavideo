@@ -76,3 +76,10 @@ export {
 } from "./useVideoRenderJob";
 export { useStudioDraft } from "./hooks/useStudioDraft";
 export { useUserCredits, type UseUserCreditsOptions } from "./hooks/useUserCredits";
+export {
+  MAX_LONG_UPLOAD_SECONDS,
+  MAX_SHORTS_WINDOW_SECONDS,
+  MAX_LANDSCAPE_WINDOW_SECONDS,
+  getMaxWindowSecondsForAspectRatio,
+  clampSelectedDurationWindow,
+} from "@/lib/media/durationPolicy";

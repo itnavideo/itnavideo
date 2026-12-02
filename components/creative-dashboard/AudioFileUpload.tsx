@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import StudioDropzone from "@/components/dashboard/shared/StudioDropzone";
 import { STUDIO_CARD_CLASS, STUDIO_SECTION_TITLE, STUDIO_SECTION_SUBTITLE } from "@/components/dashboard/shared/studioDesignSystem";
+import { MAX_LONG_UPLOAD_SECONDS } from "@/lib/media/durationPolicy";
 
 export interface AudioFileUploadProps {
   selectedFile: File | null;
@@ -44,17 +45,25 @@ export function AudioFileUpload({
   selectedFile,
   onSelectFile,
   title = "Upload Voiceover Audio",
-  subtitle = "MP3, WAV, M4A or AAC • Clear speech produces the best results",
-  maxSizeMB = 200,
+  subtitle = "MP3, WAV, M4A or AAC • Uploads up to 50 min supported (select any 90s / 5m section)",
+  maxSizeMB = 300,
   maxDurationSeconds,
   className = "",
 }: AudioFileUploadProps) {
+  const [durationError, setDurationError] = useState<string | null>(null);
+
   const handleSelect = async (file: File | null) => {
+    setDurationError(null);
     if (!file) {
       onSelectFile(null, undefined);
       return;
     }
     const duration = await probeAudioDuration(file);
+    if (duration && duration > MAX_LONG_UPLOAD_SECONDS) {
+      setDurationError("Maximum upload duration is 50 minutes. Please upload a file under 50 minutes.");
+      onSelectFile(null, undefined);
+      return;
+    }
     onSelectFile(file, duration);
   };
 
@@ -64,9 +73,12 @@ export function AudioFileUpload({
         <h3 className={STUDIO_SECTION_TITLE}>{title}</h3>
         <p className={STUDIO_SECTION_SUBTITLE}>
           {subtitle}
-          {maxDurationSeconds ? ` • First ${Math.round(maxDurationSeconds)}s processed` : ""}
+          {maxDurationSeconds ? ` • Clip window ${Math.round(maxDurationSeconds)}s` : ""}
         </p>
       </div>
+      {durationError && (
+        <p className="mb-2 text-xs font-semibold text-red-600">{durationError}</p>
+      )}
       <StudioDropzone
         accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"
         mediaType="audio"

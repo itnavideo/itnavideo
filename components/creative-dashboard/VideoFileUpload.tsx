@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import StudioDropzone from "@/components/dashboard/shared/StudioDropzone";
 import { STUDIO_CARD_CLASS, STUDIO_SECTION_TITLE, STUDIO_SECTION_SUBTITLE } from "@/components/dashboard/shared/studioDesignSystem";
+import { MAX_LONG_UPLOAD_SECONDS } from "@/lib/media/durationPolicy";
 
 export interface VideoFileUploadProps {
   selectedFile: File | null;
@@ -44,17 +45,25 @@ export function VideoFileUpload({
   selectedFile,
   onSelectFile,
   title = "Upload Video File",
-  subtitle = "MP4, MOV or WebM • HD video recommended",
-  maxSizeMB = 500,
+  subtitle = "MP4, MOV or WebM • Uploads up to 50 min supported (select any 90s / 5m section)",
+  maxSizeMB = 1500,
   maxDurationSeconds,
   className = "",
 }: VideoFileUploadProps) {
+  const [durationError, setDurationError] = useState<string | null>(null);
+
   const handleSelect = async (file: File | null) => {
+    setDurationError(null);
     if (!file) {
       onSelectFile(null, undefined);
       return;
     }
     const duration = await probeVideoDuration(file);
+    if (duration && duration > MAX_LONG_UPLOAD_SECONDS) {
+      setDurationError("Maximum upload duration is 50 minutes. Please upload a file under 50 minutes.");
+      onSelectFile(null, undefined);
+      return;
+    }
     onSelectFile(file, duration);
   };
 
@@ -64,9 +73,12 @@ export function VideoFileUpload({
         <h3 className={STUDIO_SECTION_TITLE}>{title}</h3>
         <p className={STUDIO_SECTION_SUBTITLE}>
           {subtitle}
-          {maxDurationSeconds ? ` • Max ${Math.round(maxDurationSeconds)}s` : ""}
+          {maxDurationSeconds ? ` • Clip window ${Math.round(maxDurationSeconds)}s` : ""}
         </p>
       </div>
+      {durationError && (
+        <p className="mb-2 text-xs font-semibold text-red-600">{durationError}</p>
+      )}
       <StudioDropzone
         accept="video/*,.mp4,.mov,.webm,.m4v"
         mediaType="video"

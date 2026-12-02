@@ -845,7 +845,8 @@ export async function POST(request: Request) {
 
         markTiming('auto_caption_transcription_ms');
         const requestedTrimStart = readPositiveNumber(body.selectedStartSeconds) ?? readPositiveNumber(body.mediaTrimStartSeconds) ?? 0;
-        const renderWindow = selectRenderWindow(captionTranscription, MAX_RENDER_WINDOW_SECONDS, requestedTrimStart);
+        const requestedTrimEnd = readPositiveNumber(body.selectedEndSeconds);
+        const renderWindow = selectRenderWindow(captionTranscription, MAX_RENDER_WINDOW_SECONDS, requestedTrimStart, requestedTrimEnd);
         detectedDuration = requestedDuration || renderWindow.durationSeconds || captionTranscription.durationSeconds || fallbackDuration;
         captions = buildCompareCaptionsFromGroq(renderWindow);
         finalTranscript = renderWindow.transcript;
@@ -2180,7 +2181,8 @@ export async function POST(request: Request) {
     // Subtitles: only English/Hinglish supported (no paid translation APIs)
     // Groq handles both natively without external translation
     const requestedTrimStart = readPositiveNumber(body.selectedStartSeconds) ?? readPositiveNumber(body.mediaTrimStartSeconds) ?? 0;
-    const renderWindow = selectRenderWindow(transcription, maxRenderSeconds, requestedTrimStart);
+    const requestedTrimEnd = readPositiveNumber(body.selectedEndSeconds);
+    const renderWindow = selectRenderWindow(transcription, maxRenderSeconds, requestedTrimStart, requestedTrimEnd);
     const hasSpecializedPlanner =
       Boolean(templateConfig.skipPlanner) ||
       mode === 'whiteboardVideo' ||
@@ -4648,6 +4650,7 @@ function selectRenderWindow(
   transcription: PlanningTranscription,
   maxSeconds: number = MAX_RENDER_WINDOW_SECONDS,
   requestedStartSeconds: number = 0,
+  requestedEndSeconds?: number,
 ): {
   transcript: string;
   words?: ReelWord[];
@@ -4659,9 +4662,12 @@ function selectRenderWindow(
   const sourceDuration = Number.isFinite(transcription.durationSeconds || 0) && (transcription.durationSeconds || 0) > 0
     ? transcription.durationSeconds || maxSeconds
     : maxSeconds;
-  const maxAllowedStart = Math.max(0, sourceDuration - maxSeconds);
+  const maxAllowedStart = Math.max(0, sourceDuration - 1);
   const trimStartSeconds = Math.max(0, Math.min(maxAllowedStart, Number(requestedStartSeconds) || 0));
-  const trimEndSeconds = Math.min(sourceDuration, trimStartSeconds + maxSeconds);
+  const rawEnd = requestedEndSeconds && requestedEndSeconds > trimStartSeconds
+    ? requestedEndSeconds
+    : trimStartSeconds + maxSeconds;
+  const trimEndSeconds = Math.min(sourceDuration, trimStartSeconds + maxSeconds, rawEnd);
   const durationSeconds = Math.max(1, Math.min(maxSeconds, trimEndSeconds - trimStartSeconds));
   const words = shiftWordsToWindow(getTranscriptionWords(transcription), trimStartSeconds, trimEndSeconds);
   const segments = shiftSegmentsToWindow(getTranscriptionSegments(transcription), trimStartSeconds, trimEndSeconds);
