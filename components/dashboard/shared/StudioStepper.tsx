@@ -73,7 +73,7 @@ export function StudioStepper({
               disabled={!isClickable}
               onClick={() => handleClick(s.step)}
               className={[
-                "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs transition-all shrink-0",
+                "flex items-center gap-1.5 sm:gap-2 min-h-[44px] min-w-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs transition-all shrink-0",
                 "outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-1",
                 isClickable ? "cursor-pointer" : "cursor-default",
                 isActive
@@ -202,13 +202,13 @@ export function StudioBottomBar({
         {leftContent}
       </div>
 
-      {/* Right: Back + Next/Generate */}
-      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+      {/* Right: Back + Next/Generate (44px mobile touch targets) */}
+      <div className="flex items-center gap-2 w-full sm:w-auto sm:self-auto shrink-0">
         {!isFirstStep && (
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-all cursor-pointer active:scale-95 shadow-xs"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-all cursor-pointer active:scale-95 shadow-xs"
           >
             Back
           </button>
@@ -218,7 +218,7 @@ export function StudioBottomBar({
           <button
             type="button"
             onClick={onNext}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition-all cursor-pointer shadow-sm shadow-orange-500/20 active:scale-95"
+            className="flex-1 sm:flex-initial min-h-[44px] min-w-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition-all cursor-pointer shadow-sm shadow-orange-500/20 active:scale-95"
           >
             <span>
               {nextStep ? `Next: ${nextStep.title}` : "Next"}
@@ -242,7 +242,7 @@ export function StudioBottomBar({
             type="button"
             onClick={onGenerate}
             disabled={generateDisabled || isGenerating}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white text-xs font-black transition-all cursor-pointer shadow-md shadow-orange-500/25 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+            className="flex-1 sm:flex-initial min-h-[44px] min-w-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white text-xs font-black transition-all cursor-pointer shadow-md shadow-orange-500/25 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
           >
             {isGenerating ? (
               <>
