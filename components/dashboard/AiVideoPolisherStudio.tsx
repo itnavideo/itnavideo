@@ -901,8 +901,9 @@ export function AiVideoPolisherStudio({
                 <div className="flex items-center gap-3 w-full sm:w-auto">
                   {onRemoveAiWatermarkChange && (
                     <WatermarkRemoverToggle
-                      removeAiWatermark={removeAiWatermark}
-                      onToggle={onRemoveAiWatermarkChange}
+                      enabled={removeAiWatermark}
+                      onChange={onRemoveAiWatermarkChange}
+                      mediaType="video"
                     />
                   )}
 

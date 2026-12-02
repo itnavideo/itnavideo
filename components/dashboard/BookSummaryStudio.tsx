@@ -16,6 +16,7 @@ import {
   Copy,
   Check,
   Plus,
+  ArrowLeft,
   ArrowRight,
   AlertCircle,
   Clock,
@@ -386,37 +387,33 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
       const fallbackChapters: BookSummaryScene[] = [
         {
           id: 'ch-1',
-          sceneType: 'title_hook',
-          sceneIndex: 0,
-          startTimeSeconds: 0,
-          endTimeSeconds: 15,
-          durationSeconds: 15,
-          chapterNumber: 1,
-          chapterTitle: 'The Core Premise',
+          type: 'BOOK_COVER',
+          startSeconds: 0,
+          endSeconds: 15,
+          lessonNumber: 1,
+          bookTitle: bookTitle || 'Book Summary',
+          authorName: authorName || 'Featured Author',
           text: bookTitle ? `Key ideas and takeaways from ${bookTitle}` : 'Core foundational insights that drive outsized results',
           subtitle: authorName ? `By ${authorName}` : 'Executive Masterclass',
-          visualType: 'book_cover_hero',
         },
         {
           id: 'ch-2',
-          sceneType: 'core_principle',
-          sceneIndex: 1,
-          startTimeSeconds: 15,
-          endTimeSeconds: 30,
-          durationSeconds: 15,
-          chapterNumber: 2,
-          chapterTitle: 'The Compounding Effect',
+          type: 'KEY_IDEA',
+          startSeconds: 15,
+          endSeconds: 30,
+          lessonNumber: 2,
           text: 'Small daily adjustments produce massive long-term transformations.',
-          subtitle: 'Systemic Advantage',
-          visualType: 'bullet_hierarchy',
+          subtitle: 'The Compounding Effect',
         },
       ];
       setPlan({
-        bookTitle: bookTitle || 'Book Summary',
-        authorName: authorName || 'Featured Author',
-        topic: selectedTopic,
         scenes: fallbackChapters,
-        durationSeconds: audioDuration || 60,
+        metadata: {
+          suggestedTitle: bookTitle || 'Book Summary',
+          description: '',
+          chapters: [],
+          keyTakeaways: [],
+        },
       });
       setCurrentStep(4);
     } finally {
@@ -1175,7 +1172,11 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                       {/* Typography & Background details */}
                       <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium border-t border-slate-100 pt-2 w-full mt-auto">
                         <span className="truncate">{theme.typography.headingFont}</span>
-                        <span className="capitalize font-semibold text-slate-700">{theme.background.type}</span>
+                        <span className="capitalize font-semibold text-slate-700">
+                          {(theme.background as { type?: string; primaryType?: string }).type ||
+                            (theme.background as { primaryType?: string }).primaryType ||
+                            'solid'}
+                        </span>
                       </div>
                     </button>
                   );
@@ -1247,7 +1248,6 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                           style.id,
                           style.color,
                           style.fontFamily,
-                          previewWords,
                           previewWordStep
                         )}
                       </div>
@@ -1389,7 +1389,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                     {/* Headline & Takeaway */}
                     <div className="space-y-2 min-w-0">
                       <h3 className="text-base sm:text-xl font-black text-white leading-tight font-sans">
-                        {activeChapter.chapterTitle || activeChapter.text}
+                        {activeChapter.subtitle || activeChapter.text}
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-3 font-serif">
                         &ldquo;{activeChapter.text}&rdquo;
@@ -1463,11 +1463,11 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                           type="button"
                           onClick={() => {
                             const lines = currentChapters.map((ch, idx) => {
-                              const s = ch.startTimeSeconds || idx * 25;
+                              const s = ch.startSeconds || idx * 25;
                               const m = Math.floor(s / 60);
                               const sec = Math.floor(s % 60);
                               const stamp = `${m < 10 ? '0' : ''}${m}:${sec < 10 ? '0' : ''}${sec}`;
-                              return `${stamp} ${ch.chapterTitle || ch.text || `Chapter ${idx + 1}`}`;
+                              return `${stamp} ${ch.subtitle || ch.text || `Chapter ${idx + 1}`}`;
                             });
                             navigator.clipboard.writeText(lines.join('\n'));
                             setCopiedTimestamps(true);
