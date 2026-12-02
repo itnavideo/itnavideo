@@ -43,6 +43,7 @@ import type {
 } from "@/services/ai/audioCleanService";
 import { blocksToMarkdown } from "@/services/ai/structuredScriptService";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 
 export type AudioCleanStudioOptions = AudioCleanOptions & {
   exportFormat: "mp3" | "wav" | "m4a";
@@ -99,7 +100,7 @@ export function AudioCleanStudio({
   onBackToEdit,
 }: AudioCleanStudioProps) {
   // 4-Step Stepper State
-  const [currentStep, setCurrentStep] = useState<"upload" | "pacing" | "transcript" | "master">("upload");
+  const [currentStep, setCurrentStep] = useState<"overview" | "upload" | "pacing" | "transcript" | "master">("overview");
   const [showPauseList, setShowPauseList] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
   const [compareMode, setCompareMode] = useState<"after" | "before">("after");
@@ -337,19 +338,81 @@ export function AudioCleanStudio({
       {/* ── ROW 1: GUIDED STEPPER BAR (Unified Creative Dashboard Stepper) ── */}
       <StudioStepperRow
         steps={[
+          { step: 0, title: "Overview", desc: "Process & Time" },
           { step: 1, title: "Upload", desc: "Audio Source" },
           { step: 2, title: "Pacing", desc: "Silence & Speed" },
           { step: 3, title: "Transcript", desc: "Review & Edit" },
           { step: 4, title: "Master", desc: "Clean & Export" },
         ]}
-        currentStep={(["upload", "pacing", "transcript", "master"] as const).indexOf(currentStep) + 1}
-        onStepClick={(s) => setCurrentStep((["upload", "pacing", "transcript", "master"] as const)[s - 1])}
+        currentStep={(["overview", "upload", "pacing", "transcript", "master"] as const).indexOf(currentStep)}
+        onStepClick={(s) => setCurrentStep((["overview", "upload", "pacing", "transcript", "master"] as const)[s])}
         allowJumpAhead
       />
 
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div className="max-w-5xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === "overview" && (
+            <StudioOverviewStep
+              badgeTop="⚡ 1h Audio Edit → 20s with AI"
+              planBadge="Paid Plan • 1 Credit"
+              pipelineBadge="AI Audio Mastering Studio"
+              titlePrefix="AI Audio Cleaner – "
+              titleHighlight="Studio Quality"
+              description="Upload your raw voice recording or video, automatically trim awkward silences and filler pauses, review the transcript, and export broadcast-clear MP3/WAV."
+              ctaLabel="Start Cleaning Audio"
+              aspectRatio="audio"
+              timelineMarkers={["0:00", "2:30", "5:00", "7:30", "10:00 Max"]}
+              timelineHandNote="Up to 10 Minutes"
+              totalTimeLabel="~25s"
+              onStartCreating={() => setCurrentStep("upload")}
+              onSelectStep={(s) => setCurrentStep((["overview", "upload", "pacing", "transcript", "master"] as const)[s])}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Audio Source",
+                  time: "~5s",
+                  icon: Upload,
+                  tone: "orange",
+                  sticker: "🎙️ Required",
+                  bullets: ["MP3, WAV, M4A, MP4", "Noise & Echo Scan"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Pacing",
+                  title: "Silence & Speed",
+                  time: "~5s",
+                  icon: Scissors,
+                  tone: "sky",
+                  sticker: "✂️ Smart Trim",
+                  bullets: ["Remove Long Pauses", "Vocal Clarity Boost"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Transcript",
+                  title: "Review & Edit",
+                  time: "~10s",
+                  icon: FileText,
+                  tone: "emerald",
+                  sticker: "📝 Auto-Sync",
+                  bullets: ["Word-Level Script", "Copy or Export Text"],
+                },
+                {
+                  stepNumber: 4,
+                  phase: "Master",
+                  title: "Clean & Export",
+                  time: "~5s",
+                  icon: Sparkles,
+                  tone: "amber",
+                  sticker: "🎧 MP3 / WAV",
+                  bullets: ["Studio Mastering", "Instant Download"],
+                },
+              ]}
+            />
+          )}
 
           {/* ──────────────── STEP 1: UPLOAD AUDIO / VIDEO ──────────────── */}
           {currentStep === "upload" && (

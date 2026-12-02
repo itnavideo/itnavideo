@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
@@ -57,6 +58,7 @@ import {
 } from "@/components/dashboard/ImageToVideoStudio";
 
 export const POLISHER_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Talking Head & Screen Assets" },
   { step: 2, title: "Music", desc: "Soundtrack & Audio" },
   { step: 3, title: "AI Director", desc: "Kinetic Style & Cinema Grade" },
@@ -234,7 +236,7 @@ export function AiVideoPolisherStudio({
   onRemoveAiWatermarkChange,
 }: AiVideoPolisherStudioProps) {
   // Stepper State
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Audio audition state
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
@@ -446,6 +448,56 @@ export function AiVideoPolisherStudio({
       {/* Main Studio Body */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
         <div className="max-w-5xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 5h Talking-Head Edit → 60s"
+              planBadge="Paid Plan • 1 Credit/min"
+              pipelineBadge="16:9 AI Studio Polisher"
+              titlePrefix="Talking Head Video – "
+              titleHighlight="16:9 Studio"
+              description="Upload your raw talking-head video and screen overlays, mix background music, and let AI Director add smart punch-ins, B-roll callouts, and kinetic captions."
+              aspectRatio="16:9"
+              timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+              timelineHandNote="Up to 5 Minutes"
+              totalTimeLabel="~50s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Talking Head & Assets",
+                  time: "~15s",
+                  icon: Video,
+                  tone: "orange",
+                  sticker: "🎥 Required",
+                  bullets: ["Raw Talking-Head", "Optional Screen / B-Roll"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Audio",
+                  time: "~10s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Studio BGM Library", "Voice Clarity Mix"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "AI Director",
+                  title: "Kinetic Style & Grade",
+                  time: "~20s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "✨ Smart Punch-In",
+                  bullets: ["Kinetic Animations", "16:9 Cinema Render"],
+                },
+              ]}
+            />
+          )}
 
           {/* STEP 1: Upload (Primary Takes & PIP Callouts) */}
           {currentStep === 1 && (

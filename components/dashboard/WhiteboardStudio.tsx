@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { getBgmTrackAudioUrl } from "@/components/dashboard/ImageToVideoStudio";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
@@ -93,6 +94,7 @@ export const HAND_DRAWING_STYLES = [
 ];
 
 export const WHITEBOARD_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Audio & Script" },
   { step: 2, title: "Music", desc: "Soundtrack & SFX" },
   { step: 3, title: "Style", desc: "Hand, Marker & Fonts" },
@@ -164,7 +166,7 @@ export function WhiteboardStudio({
   onVisualThemeChange,
 }: WhiteboardStudioProps) {
   // ── Flexible Step State (supports any number of steps) ──
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   const [activeVisualTheme, setActiveVisualTheme] = useState<string>(visualTheme || "educational");
 
@@ -453,6 +455,58 @@ export function WhiteboardStudio({
       {/* ROW 2: ACTIVE STEP CONTENT REGION (Internal scroll with smooth clearance)  */}
       {/* ========================================================================= */}
       <main className="flex-1 overflow-y-auto overscroll-contain scroll-smooth px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 sm:pb-32 w-full">
+        {/* STEP 0: OVERVIEW */}
+        {currentStep === 0 && (
+          <div className="max-w-6xl mx-auto w-full">
+            <StudioOverviewStep
+              badgeTop="⚡ 4h Drawing Edit → 45s with AI"
+              planBadge="Paid Plan • 1 Credit"
+              pipelineBadge="9:16 Hand-Drawn Whiteboard"
+              titlePrefix="Whiteboard Animation – "
+              titleHighlight="9:16 Explainer"
+              description="Upload your explainer voiceover, add background music and SFX, customize the drawing hand, marker, and board theme, and generate a synced 9:16 whiteboard reel."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "0:20", "0:45", "1:10", "90s Max"]}
+              timelineHandNote="Up to 90 Seconds"
+              totalTimeLabel="~45s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Audio & Script",
+                  time: "~15s",
+                  icon: PenTool,
+                  tone: "orange",
+                  sticker: "✍️ Required",
+                  bullets: ["Voiceover Narration", "AI Lesson Director"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & SFX",
+                  time: "~10s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Background Track", "Drawing Sound FX"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Hand, Marker & Fonts",
+                  time: "~15s",
+                  icon: Palette,
+                  tone: "emerald",
+                  sticker: "🎨 Board Themes",
+                  bullets: ["Drawing Hand Style", "Marker & Export"],
+                },
+              ]}
+            />
+          </div>
+        )}
+
         {/* ======================================================================= */}
         {/* STEP 1: UPLOAD (Voiceover Audio & Script)                               */}
         {/* ======================================================================= */}

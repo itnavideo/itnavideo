@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -53,6 +54,7 @@ import {
 } from "@/components/dashboard/ImageToVideoStudio";
 
 export const CLIPS_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Long Video Source" },
   { step: 2, title: "Settings", desc: "Clip Count & Duration" },
 ] as const;
@@ -138,7 +140,7 @@ export function LongVideoClipsStudio({
   onRemoveAiWatermarkChange,
 }: LongVideoClipsStudioProps) {
   // ── Flexible Step State (supports any number of steps) ──
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Video duration & playback
   const [videoDurationSec, setVideoDurationSec] = useState<number>(180);
@@ -278,6 +280,46 @@ export function LongVideoClipsStudio({
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6">
         <div className="max-w-6xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 4h Clipping → 60s with AI"
+              planBadge="Paid Plan • 1 Credit/Clip"
+              pipelineBadge="9:16 Viral Hook Clipper"
+              titlePrefix="Long Video to Viral Clips – "
+              titleHighlight="9:16 Shorts"
+              description="Upload your long-form podcast, interview, or tutorial video, pick how many viral clips you want, and let AI extract hooks with 9:16 framing and captions."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "15:00", "30:00", "60:00", "2h Max"]}
+              timelineHandNote="Up to 2 Hours Source"
+              totalTimeLabel="~60s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Long Video Source",
+                  time: "~20s",
+                  icon: Film,
+                  tone: "orange",
+                  sticker: "🎬 Up to 2h",
+                  bullets: ["MP4 / MOV Long Video", "Auto-Hook Detection"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Settings",
+                  title: "Clip Count & Duration",
+                  time: "~15s",
+                  icon: Sliders,
+                  tone: "sky",
+                  sticker: "✨ 9:16 Framing",
+                  bullets: ["3 to 10 Viral Clips", "Captions & Export"],
+                },
+              ]}
+            />
+          )}
 
           {/* ══════════════════════════════════════════════════════════════
               STEP 1: UPLOAD (Long Video, Duration & Clip Strategy)

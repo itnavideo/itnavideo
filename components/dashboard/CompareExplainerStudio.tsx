@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -53,6 +54,7 @@ import {
 } from "@/components/dashboard/ImageToVideoStudio";
 
 export const COMPARE_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Voiceover Narration" },
   { step: 2, title: "Subjects", desc: "2 Comparison Images" },
   { step: 3, title: "Music", desc: "Soundtrack & Volume" },
@@ -199,7 +201,7 @@ export function CompareExplainerStudio({
   onRemoveAiWatermarkChange,
 }: CompareExplainerStudioProps) {
   // ── Flexible Step State (supports any number of steps) ──
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Audio duration & playback
   const [audioDurationSec, setAudioDurationSec] = useState<number>(30);
@@ -416,6 +418,66 @@ export function CompareExplainerStudio({
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6">
         <div className="max-w-6xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 3h Versus Edit → 40s with AI"
+              planBadge="Paid Plan • 1 Credit"
+              pipelineBadge="9:16 Side-by-Side Versus"
+              titlePrefix="Compare Explainer Shorts – "
+              titleHighlight="9:16 Versus"
+              description="Upload your narration, add 2 comparison subject images, pick a soundtrack and animated presenter character, and render a punchy 9:16 comparison reel."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "0:20", "0:45", "1:10", "90s Max"]}
+              timelineHandNote="Up to 90 Seconds"
+              totalTimeLabel="~40s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Voiceover Narration",
+                  time: "~10s",
+                  icon: Sliders,
+                  tone: "orange",
+                  sticker: "🎙️ Required",
+                  bullets: ["Narration Audio", "Auto-Transcript"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Subjects",
+                  title: "2 Comparison Images",
+                  time: "~10s",
+                  icon: ImageIcon,
+                  tone: "sky",
+                  sticker: "🆚 Dual Cards",
+                  bullets: ["Left vs Right Image", "VS Badge & Labels"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Music",
+                  title: "Soundtrack & Volume",
+                  time: "~5s",
+                  icon: Music,
+                  tone: "emerald",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Background Music", "Volume Balance"],
+                },
+                {
+                  stepNumber: 4,
+                  phase: "Character",
+                  title: "Presenter & Theme",
+                  time: "~15s",
+                  icon: User,
+                  tone: "amber",
+                  sticker: "✨ 16 Stickers",
+                  bullets: ["Animated Character", "Captions & Render"],
+                },
+              ]}
+            />
+          )}
 
           {/* ══════════════════════════════════════════════════════════════
               STEP 1: UPLOAD (Voiceover, Dual Subjects & Transcript)

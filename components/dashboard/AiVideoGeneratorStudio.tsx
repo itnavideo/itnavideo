@@ -43,6 +43,7 @@ import {
 import { BorderBeam } from '@/components/magicui/BorderBeam';
 import { WatermarkRemoverToggle } from '@/components/dashboard/WatermarkRemoverToggle';
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AiVideoGeneratorPlan,
   AiVideoGeneratorScene,
@@ -58,6 +59,7 @@ import {
 } from '@/components/dashboard/ImageToVideoStudio';
 
 export const AI_VIDEO_STEPS = [
+  { step: 0, id: 'overview', title: 'Overview', desc: 'Process & Time' },
   { step: 1, id: 'concept', title: 'Concept', desc: 'Prompt & Media' },
   { step: 2, id: 'music', title: 'Music', desc: 'Soundtrack & Volume' },
   { step: 3, id: 'style', title: 'Style', desc: 'Captions & Theme' },
@@ -100,7 +102,7 @@ export default function AiVideoGeneratorStudio({
   isRendering = false,
 }: AiVideoGeneratorStudioProps) {
   // ── 4-Step Stepper State
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // ── Launchpad Form State
   const [prompt, setPrompt] = useState<string>('');
@@ -512,6 +514,56 @@ export default function AiVideoGeneratorStudio({
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div className="max-w-5xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 4h Edit → 60s with AI"
+              planBadge="Paid Plan • 1 Credit/min"
+              pipelineBadge="AI Scene & Script Director"
+              titlePrefix="AI Video Generator – "
+              titleHighlight="16:9 Cinema"
+              description="Describe your video concept or upload your audio/media, choose a soundtrack, and let AI direct scenes, motion graphics, and kinetic subtitles."
+              aspectRatio="16:9"
+              timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+              timelineHandNote="Up to 5 Minutes"
+              totalTimeLabel="~50s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Concept",
+                  title: "Prompt & Media",
+                  time: "~15s",
+                  icon: Wand2,
+                  tone: "orange",
+                  sticker: "✨ AI Script",
+                  bullets: ["Topic or Script Prompt", "Audio & Custom Media"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Volume",
+                  time: "~10s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Mood-Filtered BGM", "Balanced Voice Mix"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Captions & Theme",
+                  time: "~15s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "🎬 1080p Render",
+                  bullets: ["32 Caption Presets", "Visual Theme & Export"],
+                },
+              ]}
+            />
+          )}
 
           {/* ──────────────── STEP 1: CONCEPT & PROMPT LAUNCHPAD ──────────────── */}
           {currentStep === 1 && (

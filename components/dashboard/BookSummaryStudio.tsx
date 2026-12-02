@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -79,6 +80,7 @@ const TOPIC_PRESETS = [
 ];
 
 export const BOOK_SUMMARY_STEPS = [
+  { step: 0, title: 'Overview', desc: 'Process & Time' },
   { step: 1, title: 'Upload', desc: 'Audio & Book Details' },
   { step: 2, title: 'Music', desc: 'Soundtrack & Volume' },
   { step: 3, title: 'Style', desc: 'Captions & Theme' },
@@ -102,7 +104,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
   onVisualThemeChange,
 }) => {
   // ── Flexible Step State (supports any number of steps) ──
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   const [activeVisualTheme, setActiveVisualTheme] = useState<string>(visualTheme || 'editorial-minimal');
   const [bookNotesText, setBookNotesText] = useState<string>('');
@@ -543,6 +545,58 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
             >
               Dismiss
             </button>
+          </div>
+        )}
+
+        {/* STEP 0: OVERVIEW */}
+        {currentStep === 0 && (
+          <div className="max-w-6xl mx-auto w-full">
+            <StudioOverviewStep
+              badgeTop="⚡ 3h Edit → 45s with AI"
+              planBadge="Paid Plan • 1 Credit/min"
+              pipelineBadge="16:9 Book Explainer AI"
+              titlePrefix="Book Summary Videos – "
+              titleHighlight="16:9 Ratio"
+              description="Upload your spoken book review audio, add book title & cover, pick your background soundtrack and subtitle style, and let AI generate animated 16:9 chapters."
+              aspectRatio="16:9"
+              timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+              timelineHandNote="Up to 5 Minutes"
+              totalTimeLabel="~45s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Input",
+                  title: "Audio & Book Details",
+                  time: "~15s",
+                  icon: BookOpen,
+                  tone: "orange",
+                  sticker: "📚 Required",
+                  bullets: ["Voiceover Audio", "Book Title & Cover"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Volume",
+                  time: "~10s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Mood-Matched BGM", "Auto-Lowered Voice"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Captions & Theme",
+                  time: "~15s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "✨ 32 Presets",
+                  bullets: ["Kinetic Subtitles", "Visual Theme & Render"],
+                },
+              ]}
+            />
           </div>
         )}
 

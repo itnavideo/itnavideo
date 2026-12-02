@@ -2,6 +2,7 @@
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepsBar } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Mic,
@@ -109,6 +110,7 @@ export const DEFAULT_STUDIO_SCENE_URLS = [
 export const CAPTION_PREVIEW_CREATOR_IMAGE = "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_600/v1793807678/itnavideo12345/blog_podcaster_new_york.png";
 
 export const STUDIO_STEPS = [
+  { step: 0, title: 'Overview', desc: 'Process & Time' },
   { step: 1, title: 'Upload', desc: 'Audio & Photos' },
   { step: 2, title: 'Music', desc: 'Soundtrack & Volume' },
   { step: 3, title: 'Style', desc: 'Captions & Motion' },
@@ -275,7 +277,7 @@ export function ImageToVideoStudio({
 }: ImageToVideoStudioProps) {
   // Audition & Preview States
   // 4-Step Guided Flow Stepper State (Responsive 3-Row Shell)
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   const [playingBgmId, setPlayingBgmId] = useState<string | null>(null);
   const [activePreviewIndex, setActivePreviewIndex] = useState<number>(0);
@@ -1241,6 +1243,58 @@ export function ImageToVideoStudio({
             <span>{inputError}</span>
           </div>
         )}
+        {/* STEP 0: OVERVIEW */}
+        {currentStep === 0 && (
+          <div className="max-w-6xl mx-auto w-full">
+            <StudioOverviewStep
+              badgeTop="⚡ 3h Edit → 45s with AI"
+              planBadge="Paid Plan • 1 Credit/min"
+              pipelineBadge="16:9 Ken Burns & Motion"
+              titlePrefix="Image to Video AI – "
+              titleHighlight="16:9 Story"
+              description="Upload your voiceover audio and story photos, add background music, and turn static images into smooth 16:9 cinematic motion with synced subtitles."
+              aspectRatio="16:9"
+              timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+              timelineHandNote="Up to 5 Minutes"
+              totalTimeLabel="~45s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Audio & Photos",
+                  time: "~15s",
+                  icon: ImageIcon,
+                  tone: "orange",
+                  sticker: "🖼️ Required",
+                  bullets: ["Voiceover Narration", "Batch Photo Upload"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Volume",
+                  time: "~10s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Cinematic BGM", "Auto Volume Balance"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Captions & Motion",
+                  time: "~15s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "✨ 32 Presets",
+                  bullets: ["Ken Burns Motion", "Subtitle Presets & Export"],
+                },
+              ]}
+            />
+          </div>
+        )}
+
         {/* ======================================================================= */}
         {/* STEP 1: UPLOAD (Voiceover Audio First, then Scene Photos)                */}
         {/* ======================================================================= */}

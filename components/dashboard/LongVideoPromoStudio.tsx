@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -51,6 +52,7 @@ import {
 } from "@/components/dashboard/ImageToVideoStudio";
 
 export const PROMO_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Clip & Thumbnail" },
   { step: 2, title: "Style", desc: "Captions & CTA" },
 ] as const;
@@ -162,7 +164,7 @@ export function LongVideoPromoStudio({
   onRemoveAiWatermarkChange,
 }: LongVideoPromoStudioProps) {
   // Stepper State
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Thumbnail State
   const [internalThumbMode, setInternalThumbMode] = useState<"upload" | "youtube">(thumbnailMode);
@@ -287,6 +289,46 @@ export function LongVideoPromoStudio({
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div className="max-w-5xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 2h Teaser Edit → 30s with AI"
+              planBadge="Paid Plan • 1 Credit"
+              pipelineBadge="9:16 Teaser Promo Reel"
+              titlePrefix="Long Video Promo Reel – "
+              titleHighlight="9:16 Teaser"
+              description="Upload your 16:9 thumbnail and highlight clip, customize your CTA banner and captions, and drive viewers from Shorts & Reels back to your full video."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "0:15", "0:30", "0:45", "90s Max"]}
+              timelineHandNote="Up to 90 Seconds"
+              totalTimeLabel="~30s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Clip & Thumbnail",
+                  time: "~15s",
+                  icon: ImageIcon,
+                  tone: "orange",
+                  sticker: "🖼️ Required",
+                  bullets: ["16:9 Cover Thumbnail", "Highlight Video Clip"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Style",
+                  title: "Captions & CTA",
+                  time: "~15s",
+                  icon: Sparkles,
+                  tone: "sky",
+                  sticker: "🚀 Watch Full Video",
+                  bullets: ["CTA Banner & Handle", "Captions & Render"],
+                },
+              ]}
+            />
+          )}
 
           {/* ──────────────── STEP 1: UPLOAD THUMBNAIL & VIDEO CLIP ──────────────── */}
           {currentStep === 1 && (

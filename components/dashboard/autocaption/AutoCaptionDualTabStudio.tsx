@@ -42,6 +42,7 @@ import {
   X,
 } from "lucide-react";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   KINETIC_STYLES,
   getKineticStyle,
@@ -88,6 +89,7 @@ export const CAPTION_LANGUAGES = [
 
 // ── 4-Step Guided Video Studio Roadmap ──
 export const AUTO_CAPTION_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Video & Audio" },
   { step: 2, title: "Music", desc: "Soundtrack & Volume" },
   { step: 3, title: "Style", desc: "Captions & Kinetics" },
@@ -180,7 +182,7 @@ export function AutoCaptionDualTabStudio({
   onChangeBgmVolume,
 }: AutoCaptionDualTabStudioProps) {
   // ── 4-Step Guided Video Studio State (Rule 7.3 Flexible Step System) ──
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Studio Settings
   const [localSpokenLang, setLocalSpokenLang] = useState<string>("auto");
@@ -699,16 +701,18 @@ export function AutoCaptionDualTabStudio({
         <div className="lg:hidden mt-3 pt-2.5 border-t border-slate-100 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5 font-black text-slate-900 truncate">
-              <span className="text-orange-600 shrink-0">Step {currentStep} of {AUTO_CAPTION_STEPS.length}:</span>
-              <span className="truncate">{AUTO_CAPTION_STEPS[currentStep - 1]?.title}</span>
+              <span className="text-orange-600 shrink-0">
+                {currentStep === 0 ? "Overview:" : `Step ${currentStep} of ${AUTO_CAPTION_STEPS.length - 1}:`}
+              </span>
+              <span className="truncate">{AUTO_CAPTION_STEPS.find((s) => s.step === currentStep)?.title}</span>
               <span className="text-slate-400 font-normal hidden sm:inline">
-                · {AUTO_CAPTION_STEPS[currentStep - 1]?.desc}
+                · {AUTO_CAPTION_STEPS.find((s) => s.step === currentStep)?.desc}
               </span>
             </div>
-            {currentStep > 1 && (
+            {currentStep > 0 && (
               <button
                 type="button"
-                onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))}
+                onClick={() => setCurrentStep((prev) => Math.max(0, prev - 1))}
                 className="text-[11px] font-bold text-orange-600 hover:text-orange-700 cursor-pointer shrink-0 ml-2"
               >
                 ← Back
@@ -742,6 +746,68 @@ export function AutoCaptionDualTabStudio({
       {/* ROW 2: ACTIVE STEP CONTENT REGION (Internal scroll with smooth clearance)  */}
       {/* ========================================================================= */}
       <main className="flex-1 overflow-y-auto overscroll-contain scroll-smooth px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 sm:pb-32 w-full">
+        {/* STEP 0: OVERVIEW */}
+        {currentStep === 0 && (
+          <div className="max-w-6xl mx-auto w-full">
+            <StudioOverviewStep
+              badgeTop="⚡ 2h Captioning → 30s with AI"
+              planBadge="Free Daily Quota"
+              pipelineBadge="9:16 Viral Karaoke Captions"
+              titlePrefix="Auto Caption Reels – "
+              titleHighlight="9:16 Vertical"
+              description="Upload your 9:16 video or voiceover audio, mix background music, choose from 32 viral karaoke caption presets, and preview on the studio monitor."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "0:20", "0:45", "1:10", "90s Max"]}
+              timelineHandNote="Up to 90 Seconds"
+              totalTimeLabel="~30s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Video & Audio",
+                  time: "~10s",
+                  icon: UploadCloud,
+                  tone: "orange",
+                  sticker: "📱 Required",
+                  bullets: ["9:16 Video or Audio", "Word-Level Sync"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Volume",
+                  time: "~5s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 Optional",
+                  bullets: ["14 Library Tracks", "Custom Volume Mix"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Captions & Kinetics",
+                  time: "~10s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "✨ 32 Presets",
+                  bullets: ["Karaoke Highlights", "Colors & Fonts"],
+                },
+                {
+                  stepNumber: 4,
+                  phase: "Preview",
+                  title: "Studio Monitor & Timeline",
+                  time: "~5s",
+                  icon: Play,
+                  tone: "amber",
+                  sticker: "🚀 Export 9:16",
+                  bullets: ["Live Reel Monitor", "1080p Render"],
+                },
+              ]}
+            />
+          </div>
+        )}
+
         {/* ======================================================================= */}
         {/* STEP 1: UPLOAD (Video or Spoken Audio)                                  */}
         {/* ======================================================================= */}

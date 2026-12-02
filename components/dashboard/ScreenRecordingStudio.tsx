@@ -19,6 +19,7 @@ import {
   StudioBottomBar,
   type StepDefinition as StudioStepConfig,
 } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import type { ScreenRecordingCategory } from "@/services/ai/screenRecordingCleaner";
 
 export interface ScreenRecordingClipDraft {
@@ -32,6 +33,7 @@ export interface ScreenRecordingClipDraft {
 }
 
 export const SCREEN_RECORDING_STEPS: readonly StudioStepConfig[] = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Recordings", desc: "Upload 1+ Clips" },
   { step: 2, title: "AI Setup", desc: "Topic & Smart Trim" },
   { step: 3, title: "Format", desc: "16:9 or 9:16" },
@@ -88,7 +90,7 @@ export function ScreenRecordingStudio({
   isSubmitting,
   onSubmit,
 }: ScreenRecordingStudioProps) {
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
   const completedSteps = [
     ...(clips.length > 0 ? [1] : []),
     ...(topicTitle.trim().length > 0 ? [2] : []),
@@ -111,6 +113,65 @@ export function ScreenRecordingStudio({
         currentStep={currentStep}
         onStepClick={(s: number) => setCurrentStep(s)}
       />
+
+      {currentStep === 0 && (
+        <StudioOverviewStep
+          badgeTop="⚡ 3h Screen Edit → 40s with AI"
+          planBadge="Paid Plan • 1 Credit/min"
+          pipelineBadge="Multi-Clip AI Screen Studio"
+          titlePrefix="Screen Recording Cleaner – "
+          titleHighlight="16:9 & 9:16"
+          description="Upload one or more desktop or mobile screen recordings, let AI trim dead air, add smart cursor/UI zooms, and export a polished tutorial."
+          aspectRatio="16:9"
+          timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+          timelineHandNote="Up to 5 Minutes"
+          totalTimeLabel="~40s"
+          onStartCreating={() => setCurrentStep(1)}
+          onSelectStep={(s) => setCurrentStep(s)}
+          pipelineCards={[
+            {
+              stepNumber: 1,
+              phase: "Recordings",
+              title: "Upload 1+ Clips",
+              time: "~15s",
+              icon: Upload,
+              tone: "orange",
+              sticker: "🖥️ Multi-Clip",
+              bullets: ["MP4, MOV, WebM", "Reorder Clips Easily"],
+            },
+            {
+              stepNumber: 2,
+              phase: "AI Setup",
+              title: "Topic & Smart Trim",
+              time: "~10s",
+              icon: Sparkles,
+              tone: "sky",
+              sticker: "✂️ Auto Dead-Air",
+              bullets: ["Smart Trim & Zoom", "Category Detection"],
+            },
+            {
+              stepNumber: 3,
+              phase: "Format",
+              title: "16:9 or 9:16",
+              time: "~5s",
+              icon: Monitor,
+              tone: "emerald",
+              sticker: "📐 Dual Aspect",
+              bullets: ["YouTube Widescreen", "Or Vertical Shorts"],
+            },
+            {
+              stepNumber: 4,
+              phase: "Render",
+              title: "Review & Export",
+              time: "~10s",
+              icon: CheckCircle2,
+              tone: "amber",
+              sticker: "🚀 1080p HD",
+              bullets: ["Summary Check", "Cloud Render"],
+            },
+          ]}
+        />
+      )}
 
       {/* Step 1: Upload Multiple Screen Recordings */}
       {currentStep === 1 && (
@@ -379,16 +440,18 @@ export function ScreenRecordingStudio({
         </div>
       )}
 
-      <StudioBottomBar
-        steps={SCREEN_RECORDING_STEPS}
-        currentStep={currentStep}
-        generateDisabled={!canProceed}
-        isGenerating={isSubmitting}
-        onBack={() => setCurrentStep((s) => Math.max(1, s - 1))}
-        onNext={() => setCurrentStep((s) => Math.min(SCREEN_RECORDING_STEPS.length, s + 1))}
-        onGenerate={onSubmit}
-        generateLabel="Generate Screen Recording Video"
-      />
+      {currentStep > 0 && (
+        <StudioBottomBar
+          steps={SCREEN_RECORDING_STEPS}
+          currentStep={currentStep}
+          generateDisabled={!canProceed}
+          isGenerating={isSubmitting}
+          onBack={() => setCurrentStep((s) => Math.max(0, s - 1))}
+          onNext={() => setCurrentStep((s) => Math.min(4, s + 1))}
+          onGenerate={onSubmit}
+          generateLabel="Generate Screen Recording Video"
+        />
+      )}
     </div>
   );
 }

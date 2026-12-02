@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
@@ -45,6 +46,7 @@ import {
 import { UniversalCaptionLiveRenderer } from "@/components/captions/UniversalCaptionLiveRenderer";
 
 export const YOUTUBE_SUBTITLES_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "16:9 Video or Audio" },
   { step: 2, title: "Music", desc: "Soundtrack & Volume" },
   { step: 3, title: "Style", desc: "Subtitles & Safe-Zone" },
@@ -195,7 +197,7 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
   isTranscribing = false,
 }) => {
   // ── Flexible Step State (supports any number of steps) ──
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Active Sample Video
   const [activeSampleId, setActiveSampleId] = useState<string>("podcast-interview");
@@ -428,6 +430,66 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6">
         <div className="max-w-6xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 2h Captioning → 45s with AI"
+              planBadge="Free Daily Quota"
+              pipelineBadge="16:9 Broadcast Subtitles"
+              titlePrefix="YouTube Subtitles Generator – "
+              titleHighlight="16:9 Ratio"
+              description="Upload your 16:9 video or audio, optionally mix background music, choose from 32 broadcast subtitle styles, and preview on a 16:9 cinema monitor."
+              aspectRatio="16:9"
+              timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+              timelineHandNote="Up to 5 Minutes"
+              totalTimeLabel="~45s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Input",
+                  title: "16:9 Video or Audio",
+                  time: "~15s",
+                  icon: Video,
+                  tone: "orange",
+                  sticker: "🎬 Required",
+                  bullets: ["MP4, MOV, MP3, WAV", "Auto-Transcript"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Volume",
+                  time: "~5s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 Optional",
+                  bullets: ["14 Library Tracks", "Custom Volume Mix"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Subtitles & Safe-Zone",
+                  time: "~10s",
+                  icon: Type,
+                  tone: "emerald",
+                  sticker: "✨ 32 Presets",
+                  bullets: ["Kinetic Word Sync", "Safe-Zone Positioning"],
+                },
+                {
+                  stepNumber: 4,
+                  phase: "Preview",
+                  title: "16:9 Cinema Monitor",
+                  time: "~15s",
+                  icon: Eye,
+                  tone: "amber",
+                  sticker: "📺 Export HD",
+                  bullets: ["Live Subtitle Check", "1080p Render"],
+                },
+              ]}
+            />
+          )}
 
           {/* ══════════════════════════════════════════════════════════════
               STEP 1: UPLOAD (16:9 Video & Audio, Samples & Transcript)

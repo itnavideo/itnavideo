@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import {
   AWS_BGM_TRACKS,
@@ -75,6 +76,7 @@ import type { VirtualCameraConfig } from "@/remotion/creative-assets/shared/over
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
 export const SHORTS_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Voiceover & Visuals" },
   { step: 2, title: "Music", desc: "Soundtrack & Audio" },
   { step: 3, title: "Style", desc: "Captions & Pacing" },
@@ -329,7 +331,7 @@ export function FacelessShortsStudio({
   const [selectedBrandKitId, setSelectedBrandKitId] = useState<string | null>(null);
 
   // Stepper State
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Audio Duration & Object URL
   const [audioDuration, setAudioDuration] = useState<number>(60);
@@ -823,6 +825,56 @@ export function FacelessShortsStudio({
       {/* Main Studio Body */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
         <div className="max-w-5xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 2h Shorts Edit → 30s with AI"
+              planBadge="Paid Plan • 1 Credit"
+              pipelineBadge="9:16 Viral Shorts AI"
+              titlePrefix="Faceless Viral Shorts – "
+              titleHighlight="9:16 Vertical"
+              description="Upload your voiceover audio, mix background music and SFX, pick a kinetic caption preset, and let AI generate a high-retention 9:16 vertical short."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "0:20", "0:45", "1:10", "90s Max"]}
+              timelineHandNote="Up to 90 Seconds"
+              totalTimeLabel="~30s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Voiceover & Visuals",
+                  time: "~10s",
+                  icon: Mic,
+                  tone: "orange",
+                  sticker: "🎙️ Required",
+                  bullets: ["MP3, WAV, M4A", "Optional B-Roll Photos"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Audio",
+                  time: "~5s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Mood-Filtered BGM", "Auto Voice Ducking"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "Style",
+                  title: "Captions & Pacing",
+                  time: "~15s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "✨ 32 Presets",
+                  bullets: ["Kinetic Word Sync", "Render 9:16 Short"],
+                },
+              ]}
+            />
+          )}
 
           {/* STEP 1: Upload (Voiceover & Visual Media) */}
           {currentStep === 1 && (

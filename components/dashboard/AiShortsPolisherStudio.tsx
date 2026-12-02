@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
@@ -49,6 +50,7 @@ import {
 } from "@/components/dashboard/ImageToVideoStudio";
 
 export const SHORTS_POLISHER_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Talking Head & Screen Overlays" },
   { step: 2, title: "Music", desc: "Soundtrack & Audio" },
   { step: 3, title: "AI Director", desc: "Kinetic Style & Cinema Grade" },
@@ -214,7 +216,7 @@ export function AiShortsPolisherStudio({
   onRemoveAiWatermarkChange,
 }: AiShortsPolisherStudioProps) {
   // 4-Step Stepper state
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
 
   // Caption filtering
   const [captionCategoryTab, setCaptionCategoryTab] = useState<string>("All");
@@ -358,6 +360,56 @@ export function AiShortsPolisherStudio({
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div className="max-w-5xl mx-auto space-y-6">
+
+          {/* STEP 0: OVERVIEW */}
+          {currentStep === 0 && (
+            <StudioOverviewStep
+              badgeTop="⚡ 3h Reel Edit → 40s with AI"
+              planBadge="Paid Plan • 1 Credit"
+              pipelineBadge="9:16 AI Shorts Polisher"
+              titlePrefix="Talking Head Shorts – "
+              titleHighlight="9:16 Vertical"
+              description="Upload your vertical smartphone takes and overlays, mix background music, and let AI Director polish your reel with dynamic zooms, captions, and color grade."
+              aspectRatio="9:16"
+              timelineMarkers={["0:00", "0:20", "0:45", "1:10", "90s Max"]}
+              timelineHandNote="Up to 90 Seconds"
+              totalTimeLabel="~40s"
+              onStartCreating={() => setCurrentStep(1)}
+              onSelectStep={(s) => setCurrentStep(s)}
+              pipelineCards={[
+                {
+                  stepNumber: 1,
+                  phase: "Upload",
+                  title: "Takes & Overlays",
+                  time: "~15s",
+                  icon: Video,
+                  tone: "orange",
+                  sticker: "📱 9:16 Video",
+                  bullets: ["Smartphone Takes", "Screen / Image Overlays"],
+                },
+                {
+                  stepNumber: 2,
+                  phase: "Music",
+                  title: "Soundtrack & Audio",
+                  time: "~10s",
+                  icon: Music,
+                  tone: "sky",
+                  sticker: "🎵 14 Tracks",
+                  bullets: ["Mood-Filtered BGM", "Auto Volume Balance"],
+                },
+                {
+                  stepNumber: 3,
+                  phase: "AI Director",
+                  title: "Kinetic Style & Grade",
+                  time: "~15s",
+                  icon: Sparkles,
+                  tone: "emerald",
+                  sticker: "✨ Viral Polish",
+                  bullets: ["Dynamic Captions", "Export 9:16 Short"],
+                },
+              ]}
+            />
+          )}
 
           {/* ──────────────── STEP 1: UPLOAD TAKES & OVERLAYS ──────────────── */}
           {currentStep === 1 && (
