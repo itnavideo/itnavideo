@@ -844,7 +844,8 @@ export async function POST(request: Request) {
         }
 
         markTiming('auto_caption_transcription_ms');
-        const renderWindow = selectRenderWindow(captionTranscription);
+        const requestedTrimStart = readPositiveNumber(body.selectedStartSeconds) ?? readPositiveNumber(body.mediaTrimStartSeconds) ?? 0;
+        const renderWindow = selectRenderWindow(captionTranscription, MAX_RENDER_WINDOW_SECONDS, requestedTrimStart);
         detectedDuration = requestedDuration || renderWindow.durationSeconds || captionTranscription.durationSeconds || fallbackDuration;
         captions = buildCompareCaptionsFromGroq(renderWindow);
         finalTranscript = renderWindow.transcript;
@@ -1006,7 +1007,8 @@ export async function POST(request: Request) {
       }
 
       markTiming('image_to_video_transcription_ms');
-      const renderWindow = selectRenderWindow(itvTranscription, MAX_IMAGE_TO_VIDEO_SECONDS);
+      const requestedTrimStart = readPositiveNumber(body.selectedStartSeconds) ?? readPositiveNumber(body.mediaTrimStartSeconds) ?? 0;
+      const renderWindow = selectRenderWindow(itvTranscription, MAX_IMAGE_TO_VIDEO_SECONDS, requestedTrimStart);
       const captions = buildCompareCaptionsFromGroq(renderWindow);
 
       const plannerDiagnostics = {
@@ -1468,7 +1470,8 @@ export async function POST(request: Request) {
         maxSeconds: 90,
       });
 
-      const renderWindow = selectRenderWindow(splitTranscription, 90);
+      const requestedTrimStart = readPositiveNumber(body.selectedStartSeconds) ?? readPositiveNumber(body.mediaTrimStartSeconds) ?? 0;
+      const renderWindow = selectRenderWindow(splitTranscription, 90, requestedTrimStart);
       const captions = buildCompareCaptionsFromGroq(renderWindow);
 
       const splitTitle = topicTitle || readString(body.topicTitle) || 'Split Screen Explainer';
@@ -2176,7 +2179,8 @@ export async function POST(request: Request) {
 
     // Subtitles: only English/Hinglish supported (no paid translation APIs)
     // Groq handles both natively without external translation
-    const renderWindow = selectRenderWindow(transcription, maxRenderSeconds);
+    const requestedTrimStart = readPositiveNumber(body.selectedStartSeconds) ?? readPositiveNumber(body.mediaTrimStartSeconds) ?? 0;
+    const renderWindow = selectRenderWindow(transcription, maxRenderSeconds, requestedTrimStart);
     const hasSpecializedPlanner =
       Boolean(templateConfig.skipPlanner) ||
       mode === 'whiteboardVideo' ||
@@ -4640,7 +4644,11 @@ function planMultiImageTimings(
   return windows;
 }
 
-function selectRenderWindow(transcription: PlanningTranscription, maxSeconds: number = MAX_RENDER_WINDOW_SECONDS): {
+function selectRenderWindow(
+  transcription: PlanningTranscription,
+  maxSeconds: number = MAX_RENDER_WINDOW_SECONDS,
+  requestedStartSeconds: number = 0,
+): {
   transcript: string;
   words?: ReelWord[];
   segments?: ReelTranscriptSegment[];
@@ -4651,9 +4659,9 @@ function selectRenderWindow(transcription: PlanningTranscription, maxSeconds: nu
   const sourceDuration = Number.isFinite(transcription.durationSeconds || 0) && (transcription.durationSeconds || 0) > 0
     ? transcription.durationSeconds || maxSeconds
     : maxSeconds;
-  // Per Founder Directive: Take strictly the first 90 seconds (0:00 to 1:30) of uploaded media
-  const trimStartSeconds = 0;
-  const trimEndSeconds = Math.min(sourceDuration, maxSeconds);
+  const maxAllowedStart = Math.max(0, sourceDuration - maxSeconds);
+  const trimStartSeconds = Math.max(0, Math.min(maxAllowedStart, Number(requestedStartSeconds) || 0));
+  const trimEndSeconds = Math.min(sourceDuration, trimStartSeconds + maxSeconds);
   const durationSeconds = Math.max(1, Math.min(maxSeconds, trimEndSeconds - trimStartSeconds));
   const words = shiftWordsToWindow(getTranscriptionWords(transcription), trimStartSeconds, trimEndSeconds);
   const segments = shiftSegmentsToWindow(getTranscriptionSegments(transcription), trimStartSeconds, trimEndSeconds);
@@ -4663,8 +4671,8 @@ function selectRenderWindow(transcription: PlanningTranscription, maxSeconds: nu
     words,
     segments,
     durationSeconds,
-    trimStartSeconds: 0,
-    source: 'start',
+    trimStartSeconds,
+    source: trimStartSeconds > 0 ? 'timestamp-segment' : 'start',
   };
 }
 

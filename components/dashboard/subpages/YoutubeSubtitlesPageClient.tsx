@@ -12,6 +12,10 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
 import { useProjectDraft, type DraftPayload } from "@/lib/hooks/useProjectDraft";
 import { ProjectDraftBanner } from "@/components/dashboard/shared/ProjectDraftBanner";
+import {
+  DurationWindowModal,
+  probeLocalMediaDurationSeconds,
+} from "@/components/dashboard/shared/DurationWindowModal";
 
 type BillingEntitlement = {
   active: boolean;
@@ -51,6 +55,28 @@ export default function YoutubeSubtitlesPageClient() {
 
   // Studio configuration states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedStartSeconds, setSelectedStartSeconds] = useState<number>(0);
+  const [selectedEndSeconds, setSelectedEndSeconds] = useState<number | undefined>(undefined);
+  const [durationModalFile, setDurationModalFile] = useState<File | null>(null);
+  const [durationModalTotal, setDurationModalTotal] = useState<number>(0);
+
+  const handleFileSelected = async (file: File | null) => {
+    if (!file) {
+      setSelectedFile(null);
+      setSelectedStartSeconds(0);
+      setSelectedEndSeconds(undefined);
+      return;
+    }
+    const dur = await probeLocalMediaDurationSeconds(file);
+    if (dur > 300) {
+      setDurationModalFile(file);
+      setDurationModalTotal(dur);
+      return;
+    }
+    setSelectedStartSeconds(0);
+    setSelectedEndSeconds(dur > 0 ? dur : undefined);
+    setSelectedFile(file);
+  };
   const [topicTitle, setTopicTitle] = useState("");
   const [captionStyle, setCaptionStyle] = useState<string>("glow-viral");
   const [captionPosition, setCaptionPosition] = useState<"top" | "center" | "bottom">("bottom");
@@ -276,6 +302,8 @@ export default function YoutubeSubtitlesPageClient() {
           removeAiWatermark: Boolean(removeAiWatermark),
           bgmUrl: selectedBgmUrl || undefined,
           bgmVolume: overridePayload?.bgmVolume ?? bgmVolume,
+          selectedStartSeconds,
+          selectedEndSeconds,
           aspectRatio: "16:9",
           mediaAspect: "landscape",
         }),
@@ -475,7 +503,7 @@ export default function YoutubeSubtitlesPageClient() {
         ) : (
           <YoutubeSubtitlesStudio
             selectedFile={selectedFile}
-            onSelectFile={setSelectedFile}
+            onSelectFile={handleFileSelected}
             topicTitle={topicTitle}
             onTopicTitleChange={setTopicTitle}
             captionStyle={captionStyle}
@@ -535,6 +563,25 @@ export default function YoutubeSubtitlesPageClient() {
           </div>
         </div>
       )}
+
+      <DurationWindowModal
+        open={Boolean(durationModalFile)}
+        fileName={durationModalFile?.name || ""}
+        totalDurationSeconds={durationModalTotal}
+        maxWindowSeconds={300}
+        studioLabel="YouTube Subtitles (16:9)"
+        onConfirmWindow={(startSec, endSec) => {
+          setSelectedStartSeconds(startSec);
+          setSelectedEndSeconds(endSec);
+          setSelectedFile(durationModalFile);
+          setDurationModalFile(null);
+        }}
+        onUploadShorter={() => {
+          setDurationModalFile(null);
+          setSelectedFile(null);
+        }}
+        onClose={() => setDurationModalFile(null)}
+      />
     </div>
   );
 }
