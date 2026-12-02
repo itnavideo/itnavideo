@@ -30,7 +30,8 @@ export type BillableRenderMode =
   | "talkingHeadVideo"
   | "talkingHeadShorts"
   | "aiVideoPolisher"
-  | "aiShortsPolisher";
+  | "aiShortsPolisher"
+  | "screenRecording";
 
 type RenderCreditOptions = {
   durationSeconds?: number;

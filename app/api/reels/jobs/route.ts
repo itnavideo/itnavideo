@@ -755,7 +755,7 @@ export async function POST(request: Request) {
       uploadedImageAnchors.map(async (anchor, idx) => {
         try {
           const rawAnchorUrl = anchor?.url;
-          const anchorUrl = typeof rawAnchorUrl === 'string' ? rawAnchorUrl : (rawAnchorUrl?.url || '');
+          const anchorUrl = typeof rawAnchorUrl === 'string' ? rawAnchorUrl : '';
           if (!anchorUrl || typeof anchorUrl !== 'string') return { url: '', targetPhrase: anchor?.targetPhrase, sequenceIndex: idx, originalKey: '' };
           if (anchorUrl.startsWith('http://') || anchorUrl.startsWith('https://')) {
             return { url: anchorUrl, targetPhrase: anchor?.targetPhrase, sequenceIndex: (anchor as any).sequenceIndex ?? idx, originalKey: anchorUrl };
@@ -2021,7 +2021,7 @@ export async function POST(request: Request) {
     }
 
     // For facelessVideo / aiVideoGenerator, enforce voiceover audio input
-    if ((mode === 'facelessVideo' || mode === 'facelessShorts') || mode === 'aiVideoGenerator') {
+    if ((mode === 'facelessVideo' || mode === 'facelessShorts') || (mode as string) === 'aiVideoGenerator') {
       const isAudioUpload = mediaType === 'audio' || /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(fileName);
       if (!isAudioUpload) {
         return NextResponse.json(
@@ -2187,7 +2187,7 @@ export async function POST(request: Request) {
       Boolean(templateConfig.skipPlanner) ||
       mode === 'whiteboardVideo' ||
       (mode === 'facelessVideo' || mode === 'facelessShorts') ||
-      mode === 'aiVideoGenerator' ||
+      (mode as string) === 'aiVideoGenerator' ||
       mode === 'compare';
 
     let plan: ReturnType<typeof validateAndRepairReelPlan>;
@@ -2516,7 +2516,7 @@ export async function POST(request: Request) {
           };
         })()
         : {}),
-      ...((mode === 'facelessVideo' || mode === 'facelessShorts') || mode === 'aiVideoGenerator'
+      ...((mode === 'facelessVideo' || mode === 'facelessShorts') || (mode as string) === 'aiVideoGenerator'
         ? await (async () => {
           const facelessCaptions = Array.isArray(body.approvedCaptions) && body.approvedCaptions.length > 0
             ? body.approvedCaptions
@@ -2797,8 +2797,8 @@ export async function POST(request: Request) {
                     highlightWords: Array.isArray(sc.highlightedWords)
                       ? sc.highlightedWords
                       : undefined,
-                    imageUrl: healedBrollUrls[String(sc.sceneNumber)]
-                      ? toAbsoluteS3AssetUrl(healedBrollUrls[String(sc.sceneNumber)])
+                    imageUrl: healedBrollUrls[Number(sc.sceneNumber)]
+                      ? toAbsoluteS3AssetUrl(healedBrollUrls[Number(sc.sceneNumber)])
                       : (sc.assetUrl ? toAbsoluteS3AssetUrl(sc.assetUrl) : undefined),
                     imageRegion:
                       sc.imagePlacement === 'left-half' || sc.imagePlacement === 'right-half' || sc.imagePlacement === 'full' || sc.imagePlacement === 'top-half'

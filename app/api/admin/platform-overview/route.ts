@@ -468,7 +468,7 @@ export async function GET(request: NextRequest) {
   );
 
   const rankedVideoTypes = VIDEO_TYPE_CATALOG.map((vt) => {
-    const sb = supabaseData.configured && "modeRenderStats" in supabaseData
+    const sb = supabaseData.configured && "modeRenderStats" in supabaseData && supabaseData.modeRenderStats
       ? supabaseData.modeRenderStats.get(vt.key) || { total: 0, today: 0, failed: 0 }
       : { total: 0, today: 0, failed: 0 };
 

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = getClientIp(req);
+    const ip = getClientIp(req.headers);
     const limit = checkRateLimit({ key: `analyze-image:${ip}`, limit: 30, windowMs: 60_000 });
     if (!limit.allowed) {
       return NextResponse.json(

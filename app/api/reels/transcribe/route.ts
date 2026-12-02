@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const ip = getClientIp(request);
+    const ip = getClientIp(request.headers);
     const limit = checkRateLimit({ key: `transcribe:${ip}`, limit: 20, windowMs: 60_000 });
     if (!limit.allowed) {
       return NextResponse.json(
