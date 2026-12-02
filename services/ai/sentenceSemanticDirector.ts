@@ -155,18 +155,14 @@ export function analyzeSentenceDeterministically(
   // 5. Context-Aware Props Extraction for Stat, Comparison & List
   let statValue: string | undefined = undefined;
   let statLabel: string | undefined = undefined;
-  if (hasRealMetric) {
-    if (numMatch && numMatch[2]) {
-      const p = numMatch[1] || '';
-      const v = numMatch[2] || '';
-      const s = (numMatch[3] || '').toUpperCase();
-      statValue = `${p}${v}${s}`.trim();
-    } else {
-      statValue = '+142%';
-    }
+  if (hasRealMetric && numMatch && numMatch[2]) {
+    const p = numMatch[1] || '';
+    const v = numMatch[2] || '';
+    const s = (numMatch[3] || '').toUpperCase();
+    statValue = `${p}${v}${s}`.trim();
     const cleanWithoutNum = clean.replace(numberRegex, '').trim();
     const metricWords = cleanWithoutNum.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length > 3 && !stopWords.has(w));
-    statLabel = metricWords.length > 0 ? metricWords.slice(0, 3).join(' ').toUpperCase() : 'PERFORMANCE GROWTH';
+    statLabel = metricWords.length > 0 ? metricWords.slice(0, 3).join(' ').toUpperCase() : 'KEY METRIC';
   }
 
   let comparisonItems: { left: string; right: string } | undefined = undefined;

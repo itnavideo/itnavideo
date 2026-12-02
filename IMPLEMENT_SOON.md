@@ -97,7 +97,7 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
 - [ ] **Deterministic AI Planning Contract (Zod Schema)**:
   - Gemini prompt must output structured JSON validated against a versioned Zod schema.
   - Time continuity validation: zero time gaps or overlaps between scenes.
-- [ ] **Procedural SVG Data Grounding**:
+- [x] **Procedural SVG Data Grounding**:
   - Prevent fake statistics generation; force conceptual layouts when numerical evidence is absent.
 
 #### P1 — High-Value Enhancements

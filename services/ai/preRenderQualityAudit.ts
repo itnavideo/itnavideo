@@ -235,9 +235,14 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       }
 
       if (statValue) {
+        // Verify numeric grounding: statValue digits must appear in the scene narration text
+        const statDigits = String(statValue).match(/\d+(?:[.,]\d+)?/)?.[0]?.replace(/,/g, '');
+        const textDigits = text.replace(/,/g, '');
+        const isGroundedInScript = Boolean(statDigits && textDigits.includes(statDigits));
         const normStat = String(statValue).trim().toLowerCase();
-        if (usedStatValues.has(normStat)) {
-          // Block duplicate stat values across scenes — switch to conceptual layout instead
+
+        if (!isGroundedInScript || usedStatValues.has(normStat)) {
+          // Block hallucinated or duplicate stats — downgrade to conceptual card layout
           currentLayout = 'card_concept';
           statValue = undefined;
           statLabel = undefined;

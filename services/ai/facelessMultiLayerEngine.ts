@@ -195,47 +195,48 @@ export function buildMultiLayerTextStack(
     zIndex: 27,
   });
 
-  // 7. Statistic / Numeric Metric Callout
-  const statVal = scene.statValue || '+340%';
-  layers.push({
-    id: `text-stat-callout-${scene.sceneNumber}`,
-    presetType: 'stat-callout',
-    text: statVal,
-    startSeconds: start + 0.9,
-    durationSeconds: dur - 1.0,
-    x: isLandscape ? 1450 : centerX,
-    y: isLandscape ? 380 : 920,
-    fontSize: isLandscape ? 72 : 68,
-    fontWeight: 900,
-    fontFamily: headingFont,
-    color: '#10B981',
-    textShadow: '0 4px 30px rgba(16, 185, 129, 0.65)',
-    inAnimation: 'zoom-in',
-    outAnimation: 'fade-out',
-    anchor: 'center',
-    zIndex: 28,
-  });
+  // 7 & 8. Statistic / Numeric Metric Callout — ONLY when scene has a real grounded statValue (never invent +340%)
+  if (scene.statValue && String(scene.statValue).trim()) {
+    layers.push({
+      id: `text-stat-callout-${scene.sceneNumber}`,
+      presetType: 'stat-callout',
+      text: String(scene.statValue).trim(),
+      startSeconds: start + 0.9,
+      durationSeconds: dur - 1.0,
+      x: isLandscape ? 1450 : centerX,
+      y: isLandscape ? 380 : 920,
+      fontSize: isLandscape ? 72 : 68,
+      fontWeight: 900,
+      fontFamily: headingFont,
+      color: '#10B981',
+      textShadow: '0 4px 30px rgba(16, 185, 129, 0.65)',
+      inAnimation: 'zoom-in',
+      outAnimation: 'fade-out',
+      anchor: 'center',
+      zIndex: 28,
+    });
 
-  // 8. Stat Context Label
-  const statLbl = scene.statLabel || 'AUDIENCE RETENTION';
-  layers.push({
-    id: `text-stat-label-${scene.sceneNumber}`,
-    presetType: 'stat-label',
-    text: statLbl,
-    startSeconds: start + 1.05,
-    durationSeconds: dur - 1.1,
-    x: isLandscape ? 1450 : centerX,
-    y: isLandscape ? 450 : 985,
-    fontSize: isLandscape ? 18 : 20,
-    fontWeight: 800,
-    textTransform: 'uppercase',
-    color: '#94A3B8',
-    letterSpacing: '0.12em',
-    inAnimation: 'slide-up',
-    outAnimation: 'fade-out',
-    anchor: 'center',
-    zIndex: 28,
-  });
+    if (scene.statLabel && String(scene.statLabel).trim()) {
+      layers.push({
+        id: `text-stat-label-${scene.sceneNumber}`,
+        presetType: 'stat-label',
+        text: String(scene.statLabel).trim(),
+        startSeconds: start + 1.05,
+        durationSeconds: dur - 1.1,
+        x: isLandscape ? 1450 : centerX,
+        y: isLandscape ? 450 : 985,
+        fontSize: isLandscape ? 18 : 20,
+        fontWeight: 800,
+        textTransform: 'uppercase',
+        color: '#94A3B8',
+        letterSpacing: '0.12em',
+        inAnimation: 'slide-up',
+        outAnimation: 'fade-out',
+        anchor: 'center',
+        zIndex: 28,
+      });
+    }
+  }
 
   // 9. Highlighted Word / Kinetic Punch
   const highlightWord = scene.highlightedWords && scene.highlightedWords.length > 0

@@ -560,16 +560,29 @@ export function buildLocalBookSummaryPlan(request: BookSummaryPlanRequest): Book
           comparisonRight: segText.length > 60 ? `${segText.slice(0, 58)}...` : segText,
         });
       } else if (chosenType === 'STAT_INSIGHT') {
-        scenes.push({
-          id: `scene-stat-rot-${i}`,
-          type: 'STAT_INSIGHT',
-          startSeconds: seg.start,
-          endSeconds: sceneEndTime,
-          text: segText,
-          statValue: '80 / 20',
-          statLabel: 'Pareto Law Takeaway',
-          subtitle: bookTitle || 'Core Multiplier',
-        });
+        const groundedStat = extractStatInsight(segText);
+        if (groundedStat) {
+          scenes.push({
+            id: `scene-stat-rot-${i}`,
+            type: 'STAT_INSIGHT',
+            startSeconds: seg.start,
+            endSeconds: sceneEndTime,
+            text: segText,
+            statValue: groundedStat.statValue,
+            statLabel: groundedStat.statLabel,
+            subtitle: bookTitle || 'Key Metric',
+          });
+        } else {
+          scenes.push({
+            id: `scene-keyidea-${i}`,
+            type: 'KEY_IDEA',
+            startSeconds: seg.start,
+            endSeconds: sceneEndTime,
+            text: segText,
+            subtitle: bookTitle ? `Key Insight — ${bookTitle}` : 'Core Concept',
+            assetUrl,
+          });
+        }
       } else {
         // Fallback to KEY_IDEA
         scenes.push({
