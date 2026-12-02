@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useMemo } from 'react';
 import { interpolate, random, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BACKGROUND_CATALOG, CREATOR_CORE_COLORS, getBackgroundPalette } from './BackgroundCatalog';

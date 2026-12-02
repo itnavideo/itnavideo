@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * CanvasGraphicsLayer — Reusable Canvas-based motion graphics for Remotion templates.
  *
