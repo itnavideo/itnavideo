@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { analyzeImageContent, analyzeMultipleImages } from '../../../../services/ai/imageUnderstanding';
+import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit({ key: `analyze-image:${ip}`, limit: 30, windowMs: 60_000 });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many image analysis requests. Please wait a moment.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const { imageUrl, imageUrls, originalFileName } = body;
 

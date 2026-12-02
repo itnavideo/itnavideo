@@ -89,3 +89,64 @@
 ### OD9 — YouTubeSubtitles now 3 steps — Step 2 "Style" combines Music + Subtitle settings
 - **What:** Step 2 now shows subtitle style + BGM picker combined (was separate steps). UX should confirm this combination works or split into 3-step like before but without the "Music" label.
 - **Fix:** Review Step 2 content in `YoutubeSubtitlesStudio.tsx` and ensure the Music picker + Subtitle picker are both accessible in one clean step.
+
+---
+
+## 🔍 Deep Frontend & Backend Audit Findings (2026-12-02)
+
+### 🔴 Critical & High Severity
+
+#### A3 — Unsanitized CMS HTML Rendering / Stored XSS Risk (High)
+- **File:** `app/p/[slug]/page.tsx` (line 82)
+- **What:** Renders `dangerouslySetInnerHTML={{ __html: page.content || '' }}` directly without `sanitizeCmsHtml(...)` (whereas `app/blog/[slug]/page.tsx:375` properly sanitizes).
+- **Impact:** Any unsafe `<script>` or inline event handler stored in CMS `pages.content` executes in visitors' browsers.
+
+#### A4 — Unnecessary `dangerouslySetInnerHTML` on Heading (Medium–High)
+- **File:** `app/video-types/page.tsx` (line 692)
+- **What:** Renders `<h3 dangerouslySetInnerHTML={{ __html: title }} />` instead of standard JSX `{title}`.
+- **Impact:** Unnecessary XSS surface and potential HTML entity rendering issues.
+
+#### A5 — Wrong Studio Name in YouTube Subtitles Header (High UX Bug)
+- **File:** `components/dashboard/subpages/YoutubeSubtitlesPageClient.tsx` (line 485)
+- **What:** `<StudioHeader studioName="Auto Caption Generator" ... />` is hardcoded on `/dashboard/youtube-subtitles` instead of `"YouTube Subtitles Generator"`.
+- **Impact:** Users see the wrong studio name in the top navigation bar.
+
+---
+
+### 🟠 Medium Severity
+
+#### A6 — Hardcoded `http://localhost:3333` Link in Production UI
+- **File:** `app/dashboard/components-library/ComponentsLibraryClient.tsx` (line 109)
+- **What:** Contains a hardcoded `href="http://localhost:3333"` link.
+- **Impact:** Broken link in production.
+
+#### A7 — Image-to-Video AI Hard-Blocks Audio > 5 Minutes Instead of Window Selection
+- **File:** `components/dashboard/subpages/ImageToVideoPageClient.tsx` (line 383)
+- **What:** Blocks audio > 300s with `alert(...)` instead of opening `DurationWindowModal` + 50-minute upload policy.
+- **Impact:** Violates the universal 50-minute upload + 5-minute window rule.
+
+#### A8 — Blocking Browser `alert()` Dialogs Across Studios
+- **Files:** `components/dashboard/subpages/*.tsx` (20+ calls), `components/dashboard/ImageToVideoStudio.tsx` (lines 470, 525), `components/render/InteractiveRenderEngine.tsx` (line 271), `app/admin/feedback/page.tsx` (line 122)
+- **What:** Uses blocking `window.alert()` instead of non-blocking `toast.error()` / inline banners.
+- **Impact:** Freezes browser tab interaction and degrades mobile UX.
+
+#### A9 — Duplicated Admin Auth Helper Across 3 Admin Routes
+- **Files:** `app/api/admin/free-tier/route.ts`, `app/api/admin/creator-invites/route.ts`, `app/api/admin/platform-overview/route.ts`
+- **What:** Each defines a local `isAuthorized()` instead of importing `isAdminRequestAuthorized()` from `lib/admin/auth.ts`.
+- **Impact:** Duplicated auth logic across admin endpoints.
+
+---
+
+### 🟡 Low Severity
+
+#### A10 — TypeScript Suppression (`@ts-ignore`)
+- **File:** `components/auth/AuthShell.tsx` (line 76)
+- **What:** Uses `// @ts-ignore` instead of proper typing.
+
+#### A11 — Leftover Debug `console.log`
+- **File:** `app/admin/blog/new/page.tsx` (line 83)
+- **What:** Logs `[BLOG] SQL hint:` to the browser console.
+
+#### A12 — Legacy Route Pending Alignment
+- **Location:** `app/dashboard/components-library/`
+- **What:** Pending migration to `/dashboard/creative-assets/` to match `remotion/creative-assets/` (logged in `IMPLEMENT_SOON.md`).

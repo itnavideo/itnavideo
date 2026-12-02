@@ -2,12 +2,22 @@ import { NextResponse } from "next/server";
 import { createReadUrl } from "@/lib/aws/mediaStorage";
 import { transcribeMediaUrlWithGroq, transcribeMediaBlobWithGroq } from "@/services/ai/groqTranscription";
 import { transcribeMediaWithGeminiFallback, transcribeBlobWithGeminiFallback } from "@/services/ai/geminiTranscription";
+import { checkRateLimit, getClientIp } from "@/services/rateLimit/inMemoryRateLimiter";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const limit = checkRateLimit({ key: `transcribe:${ip}`, limit: 20, windowMs: 60_000 });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many transcription requests. Please wait a moment." },
+        { status: 429 }
+      );
+    }
+
     const contentTypeHeader = request.headers.get("content-type") || "";
 
     if (contentTypeHeader.includes("multipart/form-data")) {
