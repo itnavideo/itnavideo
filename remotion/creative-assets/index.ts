@@ -72,3 +72,4 @@ export * from './9x16/images/s3Images';
 export * from './shared/graphics';
 export * from './shared/infographics';
 export * from './shared/layers/CanvasGraphicsLayer';
+export { BrandWatermark, type BrandWatermarkProps } from '../components/BrandWatermark';
