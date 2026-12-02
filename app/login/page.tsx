@@ -51,6 +51,8 @@ function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get('mode') || searchParams.get('tab');
+  const rawNext = searchParams.get('next') || '';
+  const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
   
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>(
     initialMode === 'signup' ? 'signup' : 'signin'
@@ -100,7 +102,7 @@ function LoginFormContent() {
       setAnalyticsUser(result.data.user.id);
 
       toast.success('Authenticated successfully.');
-      router.push('/dashboard');
+      router.push(nextPath);
     } catch (error) {
       const message = getErrorMessage(error);
       setAuthError(message);
@@ -127,7 +129,7 @@ function LoginFormContent() {
               name: name.trim(),
               full_name: name.trim(),
             },
-            emailRedirectTo: getAuthRedirectUrl('/dashboard'),
+            emailRedirectTo: getAuthRedirectUrl(nextPath),
           },
         }),
         'auth/timeout'
@@ -143,7 +145,7 @@ function LoginFormContent() {
 
       if (result.data.session) {
         toast.success('Account created! Welcome to Itnavideo.');
-        router.push('/dashboard');
+        router.push(nextPath);
       } else {
         const targetEmail = email.trim();
         setConfirmationEmail(targetEmail);
@@ -166,7 +168,7 @@ function LoginFormContent() {
         supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {
-            redirectTo: getAuthRedirectUrl('/dashboard'),
+            redirectTo: getAuthRedirectUrl(nextPath),
             queryParams: {
               prompt: 'select_account',
             },

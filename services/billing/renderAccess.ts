@@ -4,6 +4,7 @@ import { getBillingEntitlementFromServer, getEntitlementCreditWindow, isEntitlem
 import { createSupabaseServerClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { countRenderHistoryInWindowFromServer, getAppSettingFromServer, setAppSettingFromServer } from "@/services/supabase/siteStore";
 import { ensureFreeSignupCreditForUser, getFreeSignupCreditWindow, isFreeSignupCreditActive } from "@/services/supabase/freeTrialCredits";
+import { getCreatorInviteGrantForUser, isCreatorInviteGrantActive } from "@/services/supabase/creatorInvites";
 
 const USAGE_PREFIX = "render_usage";
 const USAGE_LEDGER_LIMIT = 600;
@@ -83,6 +84,33 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
   if (isEntitlementActive(entitlement) && entitlement) {
     const creditWindow = getEntitlementCreditWindow(entitlement);
     return accessForWindow(cleanUserId, entitlement.planId, entitlement.planName, true, creditWindow.startAt, creditWindow.endAt, entitlement.monthlyVideoLimit, requiredCreditUnits);
+  }
+
+  // ── VIP CREATOR INVITE TRIAL: 10 successful videos, 7-day validity, watermark-free ──
+  try {
+    const creatorGrant = await getCreatorInviteGrantForUser(cleanUserId);
+    if (creatorGrant) {
+      if (isCreatorInviteGrantActive(creatorGrant)) {
+        const trialAccess = await accessForWindow(
+          cleanUserId,
+          "creator-invite",
+          `Creator Trial (${creatorGrant.creatorHandle})`,
+          true,
+          creatorGrant.claimedAt,
+          creatorGrant.expiresAt,
+          creatorGrant.maxVideos,
+          requiredCreditUnits,
+        );
+        return { ...trialAccess, watermark: false };
+      }
+      return deniedAccess(
+        "creator-trial-expired",
+        "Creator Trial Expired",
+        "Your 7-day Creator Trial has expired. Upgrade to a paid plan to continue creating!"
+      );
+    }
+  } catch (error) {
+    console.warn("[renderAccess] Creator invite check bypassed:", error);
   }
 
   try {

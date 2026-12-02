@@ -5,6 +5,7 @@ import {
   BarChart3,
   Settings,
   MessageSquareHeart,
+  Sparkles,
 } from "lucide-react";
 
 export type SidebarItem = {
@@ -28,6 +29,11 @@ export const ADMIN_SIDEBAR_ITEMS: SidebarItem[] = [
     label: "Analytics & VC",
     href: "/admin/analytics",
     icon: BarChart3,
+  },
+  {
+    label: "Creator Invites",
+    href: "/admin/invites",
+    icon: Sparkles,
   },
   {
     label: "Users",

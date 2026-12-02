@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminCommandPalette from "@/components/admin/AdminCommandPalette";
 import { AdminProvider, useAdmin } from "@/components/admin/AdminContext";
 import { useRouter, usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,21 +20,33 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { isAdminLoggedIn, loading } = useAdmin();
   const router = useRouter();
   const pathname = usePathname();
-  const isLoginPage = pathname === '/admin/login';
+  const isLoginPage = pathname === "/admin/login";
+  const [commandOpen, setCommandOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !isAdminLoggedIn && !isLoginPage) {
-      router.push('/admin/login');
+      router.push("/admin/login");
     }
   }, [isAdminLoggedIn, loading, router, isLoginPage]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-800 flex items-center justify-center">
+      <div className="min-h-screen bg-[#0B0F19] text-slate-200 flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-slate-200 border-t-[#FF6D00] mx-auto" />
-          <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-            Loading Admin Console...
+          <div className="animate-spin rounded-full h-9 w-9 border-2 border-white/10 border-t-[#FF6D00] mx-auto" />
+          <p className="text-xs font-medium tracking-wider text-slate-400 uppercase">
+            Opening Itnavideo App...
           </p>
         </div>
       </div>
@@ -47,33 +61,50 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex font-sans antialiased">
-      <AdminSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Light Top Header Bar matching screenshot */}
-        <header className="h-16 bg-[#F8FAFC] border-b border-slate-200/60 sticky top-0 z-20 px-6 lg:px-10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-slate-500 hidden sm:inline">ItnaVideo</span>
-            <span className="text-slate-300 hidden sm:inline">/</span>
-            <span className="text-sm font-bold text-slate-900 capitalize">
-              {pathname.replace('/admin/', '').replace('/admin', 'Dashboard').replace('/', ' › ') || 'Dashboard'}
-            </span>
-          </div>
+  const pageTitle =
+    pathname
+      .replace("/admin/", "")
+      .replace("/admin", "Home")
+      .split("/")[0]
+      .replace(/-/g, " ") || "Home";
 
-          {/* Top Right Admin Profile Pill matching screenshot */}
-          <div className="flex items-center gap-2.5 ml-auto cursor-pointer hover:opacity-90 transition">
-            <div className="h-8 w-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
-              R
-            </div>
-            <span className="text-xs font-bold text-slate-800">Admin</span>
-            <ChevronDown size={14} className="text-slate-500" />
-          </div>
+  return (
+    <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex font-sans antialiased selection:bg-[#FF6D00]/25 selection:text-orange-200">
+      <AdminSidebar onOpenCommand={() => setCommandOpen(true)} />
+      <AdminCommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Sleek App Header Bar (Desktop) */}
+        <header className="hidden lg:flex h-13 bg-[#0B0F19]/85 backdrop-blur-md border-b border-white/[0.06] sticky top-0 z-20 px-6 items-center justify-between gap-4">
+          <span className="text-sm font-semibold text-white capitalize tracking-tight">
+            {pageTitle}
+          </span>
+
+          <button
+            onClick={() => setCommandOpen(true)}
+            className="flex items-center justify-between gap-6 w-72 h-8.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.07] text-xs text-slate-400 transition"
+          >
+            <span className="flex items-center gap-2">
+              <Search size={13} />
+              <span>Search views or actions...</span>
+            </span>
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400">
+              ⌘K
+            </kbd>
+          </button>
+
+          <Link
+            href="/admin/invites"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-slate-200 transition"
+          >
+            <Sparkles size={13} className="text-[#FF6D00]" />
+            <span>DM Invite</span>
+          </Link>
         </header>
 
-        {/* Main Content Area */}
-        <main className="flex-1 p-6 lg:p-10 overflow-y-auto">
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        {/* Main Workspace */}
+        <main className="flex-1 px-4 pt-16 pb-24 lg:px-8 lg:py-6 overflow-y-auto">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
     </div>

@@ -6,6 +6,7 @@ import {
   getFreeSignupCreditWindow,
   isFreeSignupCreditActive,
 } from "@/services/supabase/freeTrialCredits";
+import { getCreatorInviteGrantForUser, isCreatorInviteGrantActive } from "@/services/supabase/creatorInvites";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,6 +59,32 @@ export async function GET(request: NextRequest) {
         entitlement: { ...entitlement, active: true, creditRenewalAt: creditWindow.endAt },
         usage,
         creditWindow,
+      });
+    }
+
+    const creatorGrant = await getCreatorInviteGrantForUser(userId);
+    if (creatorGrant && isCreatorInviteGrantActive(creatorGrant)) {
+      const usage = await getBillingUsageForUser(userId, creatorGrant.claimedAt, creatorGrant.expiresAt, creatorGrant.maxVideos);
+      return NextResponse.json({
+        ok: true,
+        active: true,
+        entitlement: {
+          userId,
+          email: creatorGrant.email,
+          planId: "creator-invite",
+          planName: `Creator Trial (${creatorGrant.creatorHandle})`,
+          creatorHandle: creatorGrant.creatorHandle,
+          monthlyVideoLimit: creatorGrant.maxVideos,
+          amount: 0,
+          currency: "INR",
+          paymentId: `creator-invite:${creatorGrant.token}`,
+          orderId: creatorGrant.token,
+          status: "active",
+          activatedAt: creatorGrant.claimedAt,
+          expiresAt: creatorGrant.expiresAt,
+        },
+        usage,
+        creditWindow: { startAt: creatorGrant.claimedAt, endAt: creatorGrant.expiresAt },
       });
     }
 
