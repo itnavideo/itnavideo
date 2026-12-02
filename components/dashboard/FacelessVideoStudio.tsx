@@ -1047,8 +1047,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const processNarrationFile = (file: File) => {
     if (!isValidMediaFile(file, true)) return;
 
-    setYoutubeMediaLabel("");
-    setImportedMediaKey("");
     setWasAudioTrimmed(false);
     setOriginalAudioDurationSec(0);
     onSelectFile(file);
@@ -1118,9 +1116,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         setBrollUrls(planRes.brollUrls || {});
         if ((planRes as any).availableAssetsPool && (planRes as any).availableAssetsPool.length > 0) {
           setAvailableAssets((planRes as any).availableAssetsPool);
-        }
-        if (planRes.mediaKey) {
-          setImportedMediaKey(planRes.mediaKey);
         }
         if (planRes.audioUrl) {
           setAudioPreviewUrl(planRes.audioUrl);
