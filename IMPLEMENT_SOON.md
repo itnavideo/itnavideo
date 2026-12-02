@@ -42,7 +42,7 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
 - [x] **Platform Safe-Zone Overlay Toggle**:
   - Interactive overlay toggle in preview: TikTok, Instagram Reels, YouTube Shorts.
   - Visual warning and real UI button bounding boxes to verify zero collision with sound discs or comment buttons.
-- [ ] **Structured `CaptionToken[]` Data Model**:
+- [x] **Structured `CaptionToken[]` Data Model**:
   - Store transcript as token array, NOT plain text.
   - Deleting a word removes its timing entry; merging words combines timestamps (`startMs` of first, `endMs` of last).
 - [ ] **Undo / Redo & Autosave**:
@@ -67,7 +67,7 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
   - Cleaned all non-standard colors to 6-color palette (Rule 7.4).
 - [x] **Controlled Mastering Presets**:
   - Vocal character presets: Natural Voice (-16 LUFS), Studio Clarity (+2dB Highs), Podcast Warmth (Pro Rich).
-- [ ] **Non-Destructive `AudioCleanEditPlan` Architecture**:
+- [x] **Non-Destructive `AudioCleanEditPlan` Architecture**:
   - Structured segment model with explicit userAction (`KEEP`, `REMOVE`, `SHORTEN_PAUSE`).
 - [ ] **Reviewable Retake Detection (Assistive, Not Autonomous)**:
   - Detect repeated sentences, hesitation markers ("um", "uh"), and false starts with 1-click restore.
@@ -152,7 +152,7 @@ Applicable across all 15 studios:
   - Configure explicit `framesPerLambda` (baseline: 20–40 frames).
   - Enforce concurrency ceiling (max 200 functions per render).
   - Use signed, short-lived (48-hour) download URLs.
-- [ ] **Mandatory Brand Watermark Enforcement (Rule 7.2)**:
+- [x] **Mandatory Brand Watermark Enforcement (Rule 7.2)**:
   - Audit all Remotion templates to verify `<BrandWatermark watermark={watermark} />` renders before `</AbsoluteFill>`.
 
 ---

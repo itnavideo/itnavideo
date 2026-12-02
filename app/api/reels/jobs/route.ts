@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
+import { compileCaptionEditPlanToWords, type CaptionEditPlan } from '@/lib/editing/nonDestructiveEditPlan';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { resolveYoutubeAudio } from '@/lib/media/youtubeResolver';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
@@ -2069,8 +2070,15 @@ export async function POST(request: Request) {
       const fullText = userProvidedTranscript || userProvidedSceneBlueprint!.map((s: any) => s.narrationSegment?.text || s.heading || '').filter(Boolean).join(' ');
       const dur = Number(body.durationSeconds) || Number(body.sourceDurationSeconds) || (userProvidedApprovedCaptions && userProvidedApprovedCaptions.length > 0 ? Math.ceil(userProvidedApprovedCaptions[userProvidedApprovedCaptions.length - 1].end) : 60);
 
-      // Extract clean flat word list from client approved captions or chunks
-      let flattenedWords: Array<{ word: string; start: number; end: number }> = Array.isArray(body.words) && body.words.length > 0 ? body.words : [];
+      // Extract clean flat word list from non-destructive CaptionEditPlan, client words, or approved captions
+      const captionEditPlan = body.captionEditPlan && typeof body.captionEditPlan === 'object'
+        ? (body.captionEditPlan as CaptionEditPlan)
+        : null;
+      let flattenedWords: Array<{ word: string; start: number; end: number }> = captionEditPlan
+        ? compileCaptionEditPlanToWords(captionEditPlan)
+        : Array.isArray(body.words) && body.words.length > 0
+          ? body.words
+          : [];
       if (flattenedWords.length === 0 && Array.isArray(userProvidedApprovedCaptions)) {
         for (const item of userProvidedApprovedCaptions) {
           if (!item) continue;

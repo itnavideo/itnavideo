@@ -4,6 +4,7 @@ import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
 import { getRenderAccessForUser } from '@/services/billing/renderAccess';
 import { analyzeAudioScript, type AudioCleanOptions, type AudioTranscriptData } from '@/services/ai/audioCleanService';
+import { buildAudioCleanEditPlan, buildCaptionEditPlan } from '@/lib/editing/nonDestructiveEditPlan';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -135,11 +136,27 @@ export async function POST(request: Request) {
 
       await send({ ok: true, state: 'progress', progress: 0.95, message: 'Transcript and pause analysis ready for review.' });
 
+      const editPlan = buildAudioCleanEditPlan(
+        mediaKey,
+        (analysis.allSilenceCuts || []).map((c: any) => ({
+          start: Number(c.start || 0),
+          end: Number(c.end || 0),
+          reason: c.reason,
+          kind: 'pause' as const,
+        })),
+      );
+      const captionEditPlan = buildCaptionEditPlan(
+        mediaKey,
+        analysis.words || [],
+        analysis.transcript || '',
+      );
+
       await send({
         ok: true,
         state: 'done',
         result: {
           mediaKey,
+          sourceMediaKey: mediaKey,
           transcript: analysis.transcript,
           segments: analysis.segments,
           structuredBlocks: analysis.structuredBlocks || [],
@@ -151,6 +168,8 @@ export async function POST(request: Request) {
           estimatedCleanDuration: analysis.estimatedCleanDuration,
           stats: analysis.stats,
           rawTranscript: transcript,
+          editPlan,
+          captionEditPlan,
         }
       });
     });

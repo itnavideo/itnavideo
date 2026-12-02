@@ -5,6 +5,10 @@ import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscrip
 import { getRenderAccessForUser } from '@/services/billing/renderAccess';
 import { cleanAudioWithAI, type AudioTranscriptData } from '@/services/ai/audioCleanService';
 import { upsertRenderHistoryFromServer } from '@/services/supabase/siteStore';
+import {
+  compileAudioEditPlanToCutRegions,
+  type AudioCleanEditPlan,
+} from '@/lib/editing/nonDestructiveEditPlan';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -114,7 +118,17 @@ export async function POST(request: Request) {
         message: 'Compressing dead air pauses & non-destructive FFmpeg splicing...'
       });
 
-      // Process audio with FFmpeg engine (100% exact original voice preservation)
+      const editPlan = body.audioCleanEditPlan && typeof body.audioCleanEditPlan === 'object'
+        ? (body.audioCleanEditPlan as AudioCleanEditPlan)
+        : null;
+      const compiledCuts = editPlan ? compileAudioEditPlanToCutRegions(editPlan) : [];
+      const customSegmentsToCut = compiledCuts.length > 0
+        ? compiledCuts
+        : Array.isArray(body.segmentsToCut) && body.segmentsToCut.length > 0
+          ? body.segmentsToCut
+          : undefined;
+
+      // Process audio with FFmpeg engine (100% exact original voice preservation; source mediaKey stays immutable)
       const result = await cleanAudioWithAI({
         mediaUrl,
         mediaKey,
@@ -130,9 +144,7 @@ export async function POST(request: Request) {
           playbackSpeed: Number(options.playbackSpeed || options.speed || 1.0),
         },
         transcript: transcript || undefined,
-        customSegmentsToCut: Array.isArray(body.segmentsToCut) && body.segmentsToCut.length > 0
-          ? body.segmentsToCut
-          : undefined,
+        customSegmentsToCut,
       });
 
       if (!result.ok) {
