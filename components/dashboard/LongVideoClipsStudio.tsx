@@ -847,7 +847,7 @@ export function LongVideoClipsStudio({
               {/* Watermark Toggle */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <WatermarkRemoverToggle
-                  checked={removeAiWatermark}
+                  enabled={removeAiWatermark}
                   onChange={(val) => onRemoveAiWatermarkChange?.(val)}
                   label="Remove AI Watermark"
                   description="Export completely clean, unbranded vertical shorts ready for TikTok, Instagram Reels, and YouTube Shorts."

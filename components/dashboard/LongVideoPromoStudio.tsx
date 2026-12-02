@@ -222,7 +222,7 @@ export function LongVideoPromoStudio({
       const matchesCategory = captionCategoryTab === "All" || style.category === captionCategoryTab;
       const matchesSearch =
         style.name.toLowerCase().includes(captionSearch.toLowerCase()) ||
-        style.description.toLowerCase().includes(captionSearch.toLowerCase());
+        ((style as { description?: string }).description || "").toLowerCase().includes(captionSearch.toLowerCase());
       return matchesCategory && matchesSearch;
     });
   }, [captionCategoryTab, captionSearch]);
@@ -838,7 +838,7 @@ export function LongVideoPromoStudio({
 
                         {/* Animated Sample Word Preview */}
                         <div className="my-auto py-1 flex items-center justify-center">
-                          {renderPreviewCaptionWords(style)}
+                          {renderPreviewCaptionWords(style.id)}
                         </div>
 
                         <span className="text-[9px] text-slate-400 truncate">{style.category}</span>
@@ -885,9 +885,8 @@ export function LongVideoPromoStudio({
                   {/* Watermark Toggle */}
                   {onRemoveAiWatermarkChange && (
                     <WatermarkRemoverToggle
-                      removeAiWatermark={removeAiWatermark}
-                      onRemoveAiWatermarkChange={onRemoveAiWatermarkChange}
-                      variant="inline"
+                      enabled={removeAiWatermark}
+                      onChange={onRemoveAiWatermarkChange}
                     />
                   )}
                 </div>

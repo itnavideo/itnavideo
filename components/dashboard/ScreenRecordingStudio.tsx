@@ -109,8 +109,7 @@ export function ScreenRecordingStudio({
       <StudioStepperRow
         steps={SCREEN_RECORDING_STEPS}
         currentStep={currentStep}
-        completedSteps={completedSteps}
-        onStepSelect={(s) => setCurrentStep(s)}
+        onStepClick={(s: number) => setCurrentStep(s)}
       />
 
       {/* Step 1: Upload Multiple Screen Recordings */}
@@ -383,7 +382,7 @@ export function ScreenRecordingStudio({
       <StudioBottomBar
         steps={SCREEN_RECORDING_STEPS}
         currentStep={currentStep}
-        canProceed={canProceed}
+        generateDisabled={!canProceed}
         isGenerating={isSubmitting}
         onBack={() => setCurrentStep((s) => Math.max(1, s - 1))}
         onNext={() => setCurrentStep((s) => Math.min(SCREEN_RECORDING_STEPS.length, s + 1))}
