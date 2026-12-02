@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import WidescreenQualityPreviewClient from "@/components/preview/WidescreenQualityPreviewClient";
+import PreviewLoader from "./PreviewLoader";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "16:9 Widescreen Quality Preview — Typography, SVG Scale & Timeline | Itnavideo",
@@ -7,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function WidescreenPreviewPage() {
-  return <WidescreenQualityPreviewClient />;
+  return <PreviewLoader />;
 }
