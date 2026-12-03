@@ -174,13 +174,10 @@ export default function LandingPage() {
       <PlatformMarqueeTicker />
       <TenStudiosHubArchitecture />
       <TestimonialSection />
-      {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? (
-        <HomepageFeedbackBanner />
-      ) : (
-        <HomepagePricing />
-      )}
+      <HomepagePricing />
       <FAQSection />
       <HomepageFinalCta />
+      <HomepageFeedbackBanner />
       <StickyMobileActionBar />
     </div>
   );

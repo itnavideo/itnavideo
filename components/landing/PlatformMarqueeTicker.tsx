@@ -20,11 +20,11 @@ export interface StudioShowcaseItem {
 const SHORTS_916_ITEMS: StudioShowcaseItem[] = [
   {
     id: 'ai-shorts-polisher',
-    title: 'Face Head Video',
+    title: 'Talking Head Shorts',
     aspect: '9:16',
     imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744108/Professional_Studio_Presenter_with_Dream_Plan_Grow_Decor_vooqtc.png',
     slug: '/dashboard/talking-head-shorts',
-    badgeLabel: '9:16 Face Head',
+    badgeLabel: '9:16 Talking Head',
   },
   {
     id: 'auto-caption',
@@ -52,11 +52,11 @@ const SHORTS_916_ITEMS: StudioShowcaseItem[] = [
   },
   {
     id: 'whiteboard-shorts',
-    title: 'Whiteboard Doodle',
+    title: 'Whiteboard Animation',
     aspect: '9:16',
     imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792950977/file_00000000a8388211b1207dad39960dc7_ahvk9g.png',
     slug: '/dashboard/whiteboard-video',
-    badgeLabel: '9:16 Stickman',
+    badgeLabel: '9:16 Whiteboard',
   },
   {
     id: 'compare-shorts',
@@ -97,44 +97,12 @@ const CINEMA_169_ITEMS: StudioShowcaseItem[] = [
     badgeLabel: '16:9 YouTube Cinema',
   },
   {
-    id: 'whiteboard-video',
-    title: 'Whiteboard Animation',
-    aspect: '16:9',
-    imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794743849/Money_Saving_Tips_Infographic_sxwtuz.png',
-    slug: '/dashboard/whiteboard-video',
-    badgeLabel: '16:9 Doodle Cinema',
-  },
-  {
-    id: 'compare-explainer',
-    title: 'Compare Explainer',
-    aspect: '16:9',
-    imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744487/Option_A_vs_Option_B__Laptop_Comparison_tucwjk.png',
-    slug: '/dashboard/compare-explainer',
-    badgeLabel: '16:9 VS Breakdown',
-  },
-  {
-    id: 'split-screen-explainer',
-    title: 'Split Screen Explainer',
-    aspect: '16:9',
-    imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744816/Smart_Investing__Build_Wealth_Wisely_aqdjgj.png',
-    slug: '/dashboard/split-screen-explainer',
-    badgeLabel: '16:9 Creator Split',
-  },
-  {
-    id: 'long-video-clips',
-    title: 'Viral Video Clips',
-    aspect: '16:9',
-    imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744492/Long_Video_to_Multiple_Clips_Workflow_terxja.png',
-    slug: '/dashboard/long-video-clips',
-    badgeLabel: '16:9 Hook Cutter',
-  },
-  {
     id: 'youtube-subtitles',
     title: 'YouTube Subtitles',
     aspect: '16:9',
     imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946360/youtube_subtitles_generator_who62l.png',
     slug: '/dashboard/youtube-subtitles',
-    badgeLabel: 'FREE · 16:9 Strips',
+    badgeLabel: 'FREE · 16:9 Subtitles',
   },
   {
     id: 'book-summary',
@@ -153,14 +121,6 @@ const CINEMA_169_ITEMS: StudioShowcaseItem[] = [
     badgeLabel: 'Autonomous Studio',
   },
   {
-    id: 'long-video-promo',
-    title: 'Long Video Promo',
-    aspect: '16:9',
-    imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794745139/Promote_Your_Long_Video_w9w9ab.png',
-    slug: '/dashboard/long-video-promo',
-    badgeLabel: '16:9 Teaser Promo',
-  },
-  {
     id: 'image-to-video',
     title: 'Image to Video AI',
     aspect: '16:9',
@@ -177,11 +137,10 @@ function RibbonCard({ item }: { item: StudioShowcaseItem }) {
     <Link
       href={item.slug}
       aria-label={item.title}
-      className={`group relative shrink-0 overflow-hidden rounded-2xl sm:rounded-[22px] transition-all duration-300 cursor-pointer block bg-black ${
-        is169
-          ? 'h-[170px] sm:h-[195px] md:h-[215px] aspect-[16/9] border-[1.5px] border-orange-500/60 shadow-[0_4px_18px_rgba(249,115,22,0.22)] hover:border-orange-500 hover:shadow-[0_10px_32px_rgba(249,115,22,0.45)] hover:scale-[1.02]'
-          : 'h-[240px] sm:h-[275px] md:h-[295px] aspect-[9/16] border-[1.5px] border-[#1D70F5]/60 shadow-[0_4px_18px_rgba(29,112,245,0.22)] hover:border-[#1D70F5] hover:shadow-[0_10px_32px_rgba(29,112,245,0.45)] hover:scale-[1.02]'
-      }`}
+      className={`group relative shrink-0 overflow-hidden rounded-2xl sm:rounded-[22px] transition-all duration-300 cursor-pointer block bg-black border border-slate-200/90 shadow-[0_4px_18px_rgba(15,23,42,0.08)] hover:scale-[1.02] ${is169
+          ? 'h-[170px] sm:h-[195px] md:h-[215px] aspect-[16/9] hover:border-orange-400 hover:shadow-[0_10px_28px_rgba(234,88,12,0.22)]'
+          : 'h-[240px] sm:h-[275px] md:h-[295px] aspect-[9/16] hover:border-sky-400 hover:shadow-[0_10px_28px_rgba(2,132,199,0.22)]'
+        }`}
     >
       <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
         {/* Full-Bleed Clean Image */}
@@ -243,56 +202,56 @@ export default function PlatformMarqueeTicker() {
 
       {/* Line 1 Modern Floating Island Header: 9:16 Shorts */}
       <div className="relative z-30 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="group relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:px-6 sm:py-4.5 rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-blue-200/70 shadow-[0_4px_24px_-4px_rgba(29,112,245,0.12),0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-blue-400/80 hover:shadow-[0_12px_36px_-6px_rgba(29,112,245,0.22)]">
+        <div className="group relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 sm:px-6 sm:py-4 rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-sky-200/80 shadow-[0_4px_24px_-4px_rgba(2,132,199,0.12),0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-sky-400/80 hover:shadow-[0_12px_36px_-6px_rgba(2,132,199,0.2)]">
           {/* Top specular beam */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#1D70F5]/50 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-sky-500/50 to-transparent" />
           {/* Ambient radial glow bloom */}
-          <div className="pointer-events-none absolute -left-12 -top-12 h-36 w-48 rounded-full bg-blue-500/10 blur-2xl" />
+          <div className="pointer-events-none absolute -left-12 -top-12 h-36 w-48 rounded-full bg-sky-500/10 blur-2xl" />
 
           {/* Left: 9:16 Aspect Pill + Title + Duration */}
-          <div className="relative z-10 flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 sm:gap-3.5">
             {/* 3D Modern Aspect Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1D70F5] to-blue-600 text-white shadow-md shadow-[#1D70F5]/30 ring-1 ring-white/25 select-none">
-              <Smartphone className="w-3.5 h-3.5 text-blue-100" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-600 to-sky-500 text-white shadow-md shadow-sky-500/25 ring-1 ring-white/25 select-none shrink-0">
+              <Smartphone className="w-3.5 h-3.5 text-sky-100" />
               <span className="text-[11px] font-mono font-black uppercase tracking-wider">9:16 VERTICAL</span>
               <span className="relative flex h-2 w-2 ml-0.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-200 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-100" />
               </span>
             </div>
 
             {/* Title with sleek gradient accent */}
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight font-sans flex flex-wrap items-center gap-2.5">
-              <span>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight font-sans flex flex-wrap items-center gap-2">
+              <span className="whitespace-nowrap">
                 Viral Shorts{' '}
-                <span className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 bg-clip-text text-transparent">
+                <span className="text-sky-600">
                   &amp; Reels
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold font-sans">
-                <Clock className="w-3.5 h-3.5 text-blue-700" />
-                Up to 90 seconds
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold font-sans whitespace-nowrap">
+                <Clock className="w-3.5 h-3.5 text-sky-600" />
+                Up to 90 sec
               </span>
             </h2>
           </div>
 
           {/* Right: Ecosystem Chips + Pricing + CTA */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between lg:justify-end gap-2.5 sm:gap-3 text-xs font-semibold">
-            {/* Platform Micro-Chips */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between lg:justify-end gap-2 text-xs font-semibold">
+            {/* Platform Micro-Chips (uniform neutral slate) */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold shadow-2xs">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-bold">
                 TikTok
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-rose-50 to-pink-50 text-rose-700 border border-rose-200/80 text-[11px] font-bold">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-bold">
                 Instagram Reels
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200/80 text-[11px] font-bold">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-bold">
                 YouTube Shorts
               </span>
             </div>
 
             {/* Flat Credit Pricing Tag */}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-500/30 text-xs font-black shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-500/30 text-xs font-black shadow-xs whitespace-nowrap">
               <Zap className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
               1 Credit Flat
             </span>
@@ -300,7 +259,7 @@ export default function PlatformMarqueeTicker() {
             {/* Interactive Link */}
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 border border-blue-200/70 text-xs font-bold transition-all"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200/80 text-xs font-bold transition-all whitespace-nowrap"
             >
               <span>Open Studio</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -318,16 +277,16 @@ export default function PlatformMarqueeTicker() {
 
       {/* Line 2 Modern Floating Island Header: 16:9 Cinema Long Videos */}
       <div className="relative z-30 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
-        <div className="group relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:px-6 sm:py-4.5 rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-orange-200/70 shadow-[0_4px_24px_-4px_rgba(249,115,22,0.12),0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-orange-400/80 hover:shadow-[0_12px_36px_-6px_rgba(249,115,22,0.22)]">
+        <div className="group relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 sm:px-6 sm:py-4 rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-orange-200/80 shadow-[0_4px_24px_-4px_rgba(234,88,12,0.12),0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-orange-400/80 hover:shadow-[0_12px_36px_-6px_rgba(234,88,12,0.2)]">
           {/* Top specular beam */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-orange-500/50 to-transparent" />
           {/* Ambient radial glow bloom */}
           <div className="pointer-events-none absolute -left-12 -top-12 h-36 w-48 rounded-full bg-orange-500/10 blur-2xl" />
 
           {/* Left: 16:9 Aspect Pill + Title + Duration */}
-          <div className="relative z-10 flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 sm:gap-3.5">
             {/* 3D Modern Aspect Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500 text-white shadow-md shadow-orange-500/30 ring-1 ring-white/25 select-none">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-md shadow-orange-500/25 ring-1 ring-white/25 select-none shrink-0">
               <Monitor className="w-3.5 h-3.5 text-amber-100" />
               <span className="text-[11px] font-mono font-black uppercase tracking-wider">16:9 CINEMA</span>
               <span className="relative flex h-2 w-2 ml-0.5">
@@ -337,37 +296,34 @@ export default function PlatformMarqueeTicker() {
             </div>
 
             {/* Title with sleek gradient accent */}
-            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight font-sans flex flex-wrap items-center gap-2.5">
-              <span>
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight font-sans flex flex-wrap items-center gap-2">
+              <span className="whitespace-nowrap">
                 Long Videos{' '}
-                <span className="bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500 bg-clip-text text-transparent">
+                <span className="text-orange-600">
                   &amp; Documentaries
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/25 text-orange-700 text-xs font-bold font-sans">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold font-sans whitespace-nowrap">
                 <Clock className="w-3.5 h-3.5 text-orange-600" />
-                Long videos up to 5 min
+                Up to 5 min
               </span>
             </h3>
           </div>
 
           {/* Right: Ecosystem Chips + Pricing + CTA */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between lg:justify-end gap-2.5 sm:gap-3 text-xs font-semibold">
-            {/* Specs & Channels Micro-Chips */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between lg:justify-end gap-2 text-xs font-semibold">
+            {/* Specs & Channels Micro-Chips (uniform neutral slate) */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-300/70 text-[11px] font-mono font-bold">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-bold">
                 1080p Full HD
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200/80 text-[11px] font-bold">
-                YouTube Channels
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300/70 text-[11px] font-bold">
-                Courses &amp; Lessons
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-bold">
+                YouTube &amp; Courses
               </span>
             </div>
 
             {/* Credit Pricing Tag */}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-500/30 text-xs font-black shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-500/30 text-xs font-black shadow-xs whitespace-nowrap">
               <Sparkles className="w-3.5 h-3.5 text-amber-600" />
               1 Min = 1 Credit
             </span>
@@ -375,7 +331,7 @@ export default function PlatformMarqueeTicker() {
             {/* Interactive Link */}
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 text-orange-700 hover:bg-orange-100 hover:text-orange-800 border border-orange-200/70 text-xs font-bold transition-all"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200/80 text-xs font-bold transition-all whitespace-nowrap"
             >
               <span>Open Studio</span>
               <ArrowRight className="w-3.5 h-3.5" />

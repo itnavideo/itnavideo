@@ -1053,14 +1053,14 @@ function WhiteboardVideoContent({
         />
 
         {/* ── AUDIO TRACK A1: Primary User Speech & Voiceover (100% Normalized) ── */}
-        {resolvedSrc && mediaType === 'audio' && (
+        {resolvedSrc && (mediaType === 'audio' || /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(resolvedSrc)) && (
           <Audio
             src={resolvedSrc}
             volume={sourceAudioVolume}
             startFrom={Math.round(mediaTrimStartSeconds * fps)}
           />
         )}
-        {resolvedSrc && mediaType === 'video' && (
+        {resolvedSrc && mediaType === 'video' && !/\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(resolvedSrc) && (
           <OffthreadVideo
             src={resolvedSrc}
             volume={sourceAudioVolume}
@@ -1098,14 +1098,14 @@ function WhiteboardVideoContent({
         <WhiteboardStoryInfographic {...infographicData} showHand={showHand} />
 
         {/* ── AUDIO TRACK A1: Primary User Speech & Voiceover (100% Normalized) ── */}
-        {resolvedSrc && mediaType === 'audio' && (
+        {resolvedSrc && (mediaType === 'audio' || /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(resolvedSrc)) && (
           <Audio
             src={resolvedSrc}
             volume={sourceAudioVolume}
             startFrom={Math.round(mediaTrimStartSeconds * fps)}
           />
         )}
-        {resolvedSrc && mediaType === 'video' && (
+        {resolvedSrc && mediaType === 'video' && !/\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(resolvedSrc) && (
           <OffthreadVideo
             src={resolvedSrc}
             volume={sourceAudioVolume}

@@ -4,10 +4,12 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCheck,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   Edit3,
   FileText,
   Mic,
@@ -15,6 +17,7 @@ import {
   Play,
   RefreshCw,
   Save,
+  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -126,6 +129,7 @@ export function VideoNarrationInput({
   const [inputSourceTab, setInputSourceTab] = useState<"upload" | "record">("upload");
   const [isDraggingNarration, setIsDraggingNarration] = useState(false);
   const [showTranscriptEditor, setShowTranscriptEditor] = useState(false);
+  const [copiedTranscript, setCopiedTranscript] = useState(false);
 
   // In-browser voice recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -619,47 +623,75 @@ export function VideoNarrationInput({
         </div>
       )}
 
-      {/* Collapsible Transcript Editor */}
+      {/* Generated Transcription Card (Visible Immediately Below Upload) */}
       {transcriptText && (
-        <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-all">
-          <button
-            type="button"
-            onClick={() => setShowTranscriptEditor(!showTranscriptEditor)}
-            className="w-full px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="h-9 w-9 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-orange-600 shrink-0">
-                <FileText size={17} />
+        <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-all">
+          {/* Header Bar */}
+          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-orange-600 shrink-0">
+                <FileText size={16} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-black text-slate-900">Review &amp; Fix Transcript</h3>
-                  <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                  <h3 className="text-sm font-black text-slate-900">Generated Transcription</h3>
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                     {transcriptText.trim().split(/\s+/).filter(Boolean).length} words
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 truncate mt-0.5">
-                  {showTranscriptEditor
-                    ? "Fix brand names, numbers, or spelling before captions & scenes render"
-                    : transcriptText}
+                <p className="text-[11px] text-slate-500 hidden sm:block">
+                  Review your spoken transcript or edit names &amp; terms before generating scenes.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 shrink-0">
-              <span className="hidden sm:inline">{showTranscriptEditor ? "Collapse" : "Edit"}</span>
-              {showTranscriptEditor ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof navigator !== "undefined" && navigator.clipboard) {
+                    navigator.clipboard.writeText(editableTranscript || transcriptText);
+                    setCopiedTranscript(true);
+                    setTimeout(() => setCopiedTranscript(false), 1800);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer"
+              >
+                {copiedTranscript ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                <span>{copiedTranscript ? "Copied" : "Copy"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTranscriptEditor((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer ${
+                  showTranscriptEditor
+                    ? "border-orange-300 bg-orange-50 text-orange-700"
+                    : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                }`}
+              >
+                <Edit3 size={12} />
+                <span>{showTranscriptEditor ? "Done Editing" : "Edit"}</span>
+              </button>
             </div>
-          </button>
+          </div>
 
-          {showTranscriptEditor && (
-            <div className="px-5 sm:px-7 pb-6 pt-1 space-y-3 border-t border-slate-100">
+          {/* Body: Clean Readable Transcription OR Inline Editor */}
+          {!showTranscriptEditor ? (
+            <div className="p-4 sm:p-6">
+              <div className="rounded-xl sm:rounded-2xl bg-slate-50/70 border border-slate-200/70 p-3.5 sm:p-4 max-h-56 overflow-y-auto scrollbar-thin">
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                  {editableTranscript || transcriptText}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 sm:p-6 space-y-3">
               <textarea
                 value={editableTranscript}
                 onChange={(e) => onEditableTranscriptChange(e.target.value)}
-                rows={5}
+                rows={6}
                 placeholder="Edit your spoken transcript here..."
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono font-medium text-slate-800 focus:bg-white focus:border-orange-500 focus:outline-none transition leading-relaxed"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4 text-xs sm:text-sm font-mono font-medium text-slate-800 focus:bg-white focus:border-orange-500 focus:outline-none transition leading-relaxed"
               />
               {hasSceneBlueprint && editableTranscript.trim() !== transcriptText.trim() && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap">

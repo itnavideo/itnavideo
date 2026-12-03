@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Check, ChevronRight } from "lucide-react";
 
 /**
@@ -38,6 +38,16 @@ export function StudioStepper({
   className = "",
 }: StudioStepperProps) {
   const totalSteps = steps.length;
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const activeEl = container.querySelector('[aria-selected="true"]') as HTMLElement | null;
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [currentStep]);
 
   const handleClick = (step: number) => {
     if (!onStepClick) return;
@@ -51,6 +61,7 @@ export function StudioStepper({
 
   return (
     <div
+      ref={scrollContainerRef}
       className={`flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none ${className}`}
       role="tablist"
       aria-label="Studio steps"
@@ -189,6 +200,16 @@ export function StudioBottomBar({
   className = "",
 }: StudioBottomBarProps) {
   const totalSteps = steps.length;
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const activeEl = container.querySelector('[aria-selected="true"]') as HTMLElement | null;
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [currentStep]);
   const isFirstStep = currentStep === 1;
   const isLastStep = currentStep === totalSteps;
   const nextStep = steps.find((s) => s.step === currentStep + 1);

@@ -73,6 +73,7 @@ export function calculateRenderCreditUnits(mode: BillableRenderMode, options: Re
     case "facelessShorts":
     case "talkingHeadShorts":
     case "aiShortsPolisher":
+    case "splitScreenExplainer":
       return SHORT_FORM_VIDEO_UNITS * CREDIT_UNITS_PER_CREDIT;
 
     // AI Audio Cleaner: 1 Credit
@@ -101,6 +102,11 @@ export function calculateRenderCreditUnits(mode: BillableRenderMode, options: Re
     case "talkingHeadVideo":
     case "aiVideoPolisher":
       return calculateLongFormCaptionCreditUnits(duration);
+
+    case "screenRecording":
+      return duration > SHORT_REEL_MAX_SECONDS
+        ? calculateLongFormCaptionCreditUnits(duration)
+        : SHORT_FORM_VIDEO_UNITS * CREDIT_UNITS_PER_CREDIT;
 
     default: {
       const unsupportedMode: never = mode;

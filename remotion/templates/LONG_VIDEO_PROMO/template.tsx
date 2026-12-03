@@ -10,10 +10,10 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock} from '../../components/PremiumAudioLayer';
-import {PremiumVisualTreatment, type PremiumVisualStyleLock} from '../../components/PremiumVisualTreatment';
-import {DEFAULT_FPS, secondsToFrames} from '../../constants';
-import {BrandWatermark} from '../../components/BrandWatermark';
+import { PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock } from '../../components/PremiumAudioLayer';
+import { PremiumVisualTreatment, type PremiumVisualStyleLock } from '../../components/PremiumVisualTreatment';
+import { DEFAULT_FPS, secondsToFrames } from '../../constants';
+import { BrandWatermark } from '../../components/BrandWatermark';
 
 // Self-hosted fonts (Lambda-safe). Title uses a bold clean sans; badges/CTA use a heavy display face.
 const resolveFont = (fontFamily: string) => fontFamily;
@@ -88,19 +88,19 @@ function resolveAsset(value: string): string {
 }
 
 /** Floating Atmospheric Bokeh Dust Particles */
-function AmbientDustParticles({frame}: {frame: number}) {
+function AmbientDustParticles({ frame }: { frame: number }) {
   const particles = [
-    {x: 12, y: 18, size: 4, speed: 0.6, opacity: 0.35},
-    {x: 84, y: 25, size: 5, speed: 0.8, opacity: 0.4},
-    {x: 30, y: 65, size: 3, speed: 0.5, opacity: 0.25},
-    {x: 75, y: 82, size: 6, speed: 0.7, opacity: 0.3},
-    {x: 50, y: 40, size: 4, speed: 0.9, opacity: 0.35},
-    {x: 90, y: 55, size: 3, speed: 0.4, opacity: 0.2},
-    {x: 15, y: 90, size: 5, speed: 0.65, opacity: 0.3},
+    { x: 12, y: 18, size: 4, speed: 0.6, opacity: 0.35 },
+    { x: 84, y: 25, size: 5, speed: 0.8, opacity: 0.4 },
+    { x: 30, y: 65, size: 3, speed: 0.5, opacity: 0.25 },
+    { x: 75, y: 82, size: 6, speed: 0.7, opacity: 0.3 },
+    { x: 50, y: 40, size: 4, speed: 0.9, opacity: 0.35 },
+    { x: 90, y: 55, size: 3, speed: 0.4, opacity: 0.2 },
+    { x: 15, y: 90, size: 5, speed: 0.65, opacity: 0.3 },
   ];
 
   return (
-    <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden'}}>
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       {particles.map((p, i) => {
         const floatY = (p.y - (frame * p.speed * 0.12)) % 100;
         const normalizedY = floatY < 0 ? floatY + 100 : floatY;
@@ -149,7 +149,7 @@ function AudioSpectrumVisualizer({
         padding: '0 16px',
       }}
     >
-      {Array.from({length: barCount}).map((_, i) => {
+      {Array.from({ length: barCount }).map((_, i) => {
         const centerWeight = 1 - Math.abs((i - barCount / 2) / (barCount / 2)) * 0.45;
         const wave1 = Math.sin(frame * 0.22 + i * 0.75);
         const wave2 = Math.cos(frame * 0.32 - i * 0.5);
@@ -205,9 +205,10 @@ export function LongVideoPromo({
   captionStyle = 'Pop Word',
 }: LongVideoPromoProps) {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const { fps } = useVideoConfig();
 
-  const hasPromoClip = Boolean(mediaSrc);
+  const isAudioMedia = /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(mediaSrc || '');
+  const hasPromoClip = Boolean(mediaSrc) && !isAudioMedia;
   const isPortraitClip = mediaAspect === 'portrait' || mediaAspect === 'reel' || mediaAspect === '9:16';
   const displayCreatorHandle = (promoCreatorHandle || channelName || '').trim().replace(/^@+/, '');
 
@@ -247,7 +248,7 @@ export function LongVideoPromo({
   // === AFTER EFFECTS MOTION GRAPHICS CALCULATIONS ===
 
   // 1. 3D Floating Parallax Card Physics for Thumbnail
-  const thumbSpring = spring({frame, fps, config: {damping: 14, mass: 0.8}});
+  const thumbSpring = spring({ frame, fps, config: { damping: 14, mass: 0.8 } });
   const thumbScale = interpolate(thumbSpring, [0, 1], [0.92, 1.0]);
   const thumbOpacity = interpolate(thumbSpring, [0, 1], [0, 1]);
   const cardTiltX = Math.sin(frame * 0.035) * 3.2; // 3D X rotation
@@ -264,12 +265,12 @@ export function LongVideoPromo({
   const playPulse = 1 + Math.sin(frame * 0.12) * 0.05;
 
   // 3. Title Spring
-  const titleSpring = spring({frame: Math.max(0, frame - 10), fps, config: {damping: 14, mass: 0.6}});
-  const titleY = interpolate(frame, [10, 26], [20, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const titleSpring = spring({ frame: Math.max(0, frame - 10), fps, config: { damping: 14, mass: 0.6 } });
+  const titleY = interpolate(frame, [10, 26], [20, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   // 4. Video Stage Spring & Ken Burns Drift
-  const clipSpring = spring({frame: Math.max(0, frame - 16), fps, config: {damping: 13, mass: 0.7}});
-  const kenBurnsScale = 1.0 + interpolate(frame, [0, 900], [0, 0.04], {extrapolateRight: 'clamp'});
+  const clipSpring = spring({ frame: Math.max(0, frame - 16), fps, config: { damping: 13, mass: 0.7 } });
+  const kenBurnsScale = 1.0 + interpolate(frame, [0, 900], [0, 0.04], { extrapolateRight: 'clamp' });
 
   // 5. Blinking Live REC Dot & Timecode
   const isRecDotVisible = Math.floor(frame / 15) % 2 === 0;
@@ -285,10 +286,10 @@ export function LongVideoPromo({
   );
 
   // 7. CTA Spring & Bouncing Arrows
-  const ctaSpring = spring({frame: Math.max(0, frame - 25), fps, config: {damping: 13, mass: 0.6}});
+  const ctaSpring = spring({ frame: Math.max(0, frame - 25), fps, config: { damping: 13, mass: 0.6 } });
   const ctaPulse = 1 + Math.sin(frame * 0.1) * 0.025;
   const arrowBounce = Math.sin(frame * 0.16) * 7;
-  const arrowOpacity = interpolate(frame, [20, 36], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const arrowOpacity = interpolate(frame, [20, 36], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   // CTA Style Configs
   const ctaThemeMap = {
@@ -334,8 +335,15 @@ export function LongVideoPromo({
   const isWhiteBg = promoBackgroundMode === 'white';
 
   return (
-    <AbsoluteFill style={{backgroundColor: isWhiteBg ? '#FFFFFF' : '#090D16', overflow: 'hidden'}}>
+    <AbsoluteFill style={{ backgroundColor: isWhiteBg ? '#FFFFFF' : '#090D16', overflow: 'hidden' }}>
       <PremiumAudioLayer enabled={premiumEditing} styleLock={styleLock} soundCues={soundCues} />
+      {isAudioMedia && mediaSrc && (
+        <Audio
+          src={resolveAsset(mediaSrc)}
+          startFrom={Math.max(0, Math.round(mediaTrimStartSeconds * fps))}
+          volume={sourceAudioVolume}
+        />
+      )}
 
       {/* Background Music Loop */}
       {bgmUrl && bgmUrl !== 'none' && (
@@ -356,7 +364,7 @@ export function LongVideoPromo({
           }}
         />
       ) : promoBackgroundMode === 'blur' && thumbnailSrc ? (
-        <div style={{position: 'absolute', inset: -30, overflow: 'hidden'}}>
+        <div style={{ position: 'absolute', inset: -30, overflow: 'hidden' }}>
           <Img
             src={resolveAsset(thumbnailSrc)}
             style={{
@@ -369,7 +377,7 @@ export function LongVideoPromo({
           />
         </div>
       ) : hasPromoClip && promoBackgroundMode === 'blur' && !fastRender ? (
-        <div style={{position: 'absolute', inset: -20, overflow: 'hidden'}}>
+        <div style={{ position: 'absolute', inset: -20, overflow: 'hidden' }}>
           <OffthreadVideo
             src={resolveAsset(mediaSrc)}
             startFrom={Math.max(0, Math.round(mediaTrimStartSeconds * fps))}
@@ -474,7 +482,7 @@ export function LongVideoPromo({
                   justifyContent: 'center',
                 }}
               >
-                <span style={{fontSize: 28, color: 'rgba(255,255,255,0.4)', fontWeight: 800}}>THUMBNAIL</span>
+                <span style={{ fontSize: 28, color: 'rgba(255,255,255,0.4)', fontWeight: 800 }}>THUMBNAIL</span>
               </div>
             )}
 
@@ -513,7 +521,7 @@ export function LongVideoPromo({
                   boxShadow: '0 0 8px #FFFFFF',
                 }}
               />
-              <span style={{fontFamily: DISPLAY_FONT, fontSize: 18, letterSpacing: 1.2, color: '#FFFFFF'}}>
+              <span style={{ fontFamily: DISPLAY_FONT, fontSize: 18, letterSpacing: 1.2, color: '#FFFFFF' }}>
                 FULL VIDEO
               </span>
             </div>
@@ -531,7 +539,7 @@ export function LongVideoPromo({
                 border: '1px solid rgba(255, 255, 255, 0.25)',
               }}
             >
-              <span style={{fontFamily: DISPLAY_FONT, fontSize: 14, letterSpacing: 1, color: '#F8FAFC'}}>
+              <span style={{ fontFamily: DISPLAY_FONT, fontSize: 14, letterSpacing: 1, color: '#F8FAFC' }}>
                 4K UHD
               </span>
             </div>
@@ -613,7 +621,7 @@ export function LongVideoPromo({
             textAlign: 'center',
           }}
         >
-          <div style={{position: 'relative', display: 'inline-block', maxWidth: '100%', padding: '0 16px 8px'}}>
+          <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', padding: '0 16px 8px' }}>
             <h1
               style={{
                 position: 'relative',
@@ -871,8 +879,8 @@ export function LongVideoPromo({
                                 color: isActive
                                   ? '#FFA726'
                                   : isKeyword
-                                  ? '#FFDD00'
-                                  : '#FFFFFF',
+                                    ? '#FFDD00'
+                                    : '#FFFFFF',
                                 transform: isActive ? 'scale(1.08)' : 'scale(1.0)',
                                 transition: 'transform 0.1s ease-out, color 0.1s ease-out',
                                 textShadow: isActive
@@ -914,7 +922,7 @@ export function LongVideoPromo({
             </div>
           </div>
         ) : (
-          /* Placeholder area */
+          /* Audio-only or no-clip studio card (never show editor placeholder in rendered video) */
           <div
             style={{
               width: '100%',
@@ -922,15 +930,42 @@ export function LongVideoPromo({
               minHeight: 0,
               marginTop: 18,
               borderRadius: 24,
-              border: '2px dashed rgba(255, 255, 255, 0.2)',
+              border: '1px solid rgba(56, 189, 248, 0.25)',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'rgba(255, 255, 255, 0.03)',
+              gap: 22,
+              padding: '32px 28px',
+              background: 'radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.14) 0%, rgba(15, 23, 42, 0.85) 75%)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
             }}
           >
-            <div style={{color: 'rgba(255,255,255,0.4)', fontSize: 20, fontWeight: 700}}>
-              ▶ Upload Promo Clip
+            <div style={{
+              padding: '8px 18px',
+              borderRadius: 999,
+              background: 'rgba(245, 158, 11, 0.16)',
+              border: '1px solid rgba(245, 158, 11, 0.45)',
+              color: '#FBBF24',
+              fontSize: 16,
+              fontWeight: 800,
+              letterSpacing: 1.8,
+              textTransform: 'uppercase',
+            }}>
+              {isAudioMedia ? 'Audio Highlight' : 'Featured Preview'}
+            </div>
+            <div style={{ transform: 'scale(1.6)' }}>
+              <AudioSpectrumVisualizer frame={frame} accentColor={accentColor} barCount={20} />
+            </div>
+            <div style={{
+              color: 'rgba(248, 250, 252, 0.86)',
+              fontSize: 22,
+              fontWeight: 700,
+              textAlign: 'center',
+              maxWidth: '85%',
+              lineHeight: 1.35,
+            }}>
+              {resolvedCtaSubtext}
             </div>
           </div>
         )}
@@ -1023,7 +1058,7 @@ export function LongVideoPromo({
           </span>
 
           {/* CTA Text & Subtext */}
-          <span style={{display: 'flex', flexDirection: 'column', minWidth: 0}}>
+          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span
               style={{
                 fontFamily: DISPLAY_FONT,
@@ -1087,7 +1122,7 @@ export const LongVideoPromoComposition = () => (
     width={1080}
     height={1920}
     defaultProps={defaultProps}
-    calculateMetadata={({props}) => {
+    calculateMetadata={({ props }) => {
       const p = props as LongVideoPromoProps;
       const dur = Math.max(8, Math.min(90, Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || 60));
       return {

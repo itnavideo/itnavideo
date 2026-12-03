@@ -580,7 +580,11 @@ export async function POST(request: Request) {
   if (!rateLimit.allowed) {
     return NextResponse.json({ ok: false, error: 'Render limit reached for this session. Please wait a few minutes before submitting another render.' }, { status: 429 });
   }
-  const mediaType = toMediaType(readString(body.mediaType) || 'video');
+  const explicitMediaType = readString(body.mediaType);
+  const looksLikeAudio =
+    (typeof contentType === 'string' && contentType.toLowerCase().startsWith('audio/')) ||
+    /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(fileName || mediaKey || readString(body.mediaUrl) || '');
+  const mediaType = toMediaType(explicitMediaType || (looksLikeAudio ? 'audio' : 'video'));
 
   if (!(templateConfig.allowedMedia as readonly string[]).includes(mediaType)) {
     return NextResponse.json(
@@ -2022,7 +2026,10 @@ export async function POST(request: Request) {
 
     // For facelessVideo / aiVideoGenerator, enforce voiceover audio input
     if ((mode === 'facelessVideo' || mode === 'facelessShorts') || (mode as string) === 'aiVideoGenerator') {
-      const isAudioUpload = mediaType === 'audio' || /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(fileName);
+      const isAudioUpload =
+        mediaType === 'audio' ||
+        (typeof contentType === 'string' && contentType.toLowerCase().startsWith('audio/')) ||
+        /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(fileName || mediaKey || mediaUrl || '');
       if (!isAudioUpload) {
         return NextResponse.json(
           {
@@ -3781,12 +3788,14 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
   const cleanRequest = { ...request };
   delete (cleanRequest as any).framesPerLambda;
 
-  // AW10 Fix: Default aligned to 4 so concurrent user renders fit within AWS Lambda unreserved quota (~10).
-  const configuredConcurrency = Number(process.env.REMOTION_LAMBDA_CONCURRENCY) || 4;
-  const maxAccountConcurrency = Math.max(2, Math.min(20, configuredConcurrency));
+  // AWS Lambda in us-east-1 account concurrency quota is 10 total (orchestrator + workers).
+  // Use 4 workers (5 total Lambdas) for short-form and 5 workers (6 total Lambdas) for long-form
+  // so chunks finish well within the 900s Lambda timeout without exceeding the 10-execution quota.
+  const configuredConcurrency = Number(process.env.REMOTION_LAMBDA_CONCURRENCY) || 5;
+  const maxAccountConcurrency = Math.max(2, Math.min(5, configuredConcurrency));
   const safeConcurrency = Math.min(
     maxAccountConcurrency,
-    Math.max(2, Math.ceil(frameCount / 450))
+    frameCount > 3600 ? 5 : 4
   );
 
   const attempts: LambdaRenderRequest[] = [
@@ -4801,6 +4810,7 @@ function toMode(value: string): ReelMode | null {
   // BE7 Fix: check ai-video-generator BEFORE the broader 'faceless' match to avoid wrong dispatch
   if (normalized === 'aivideogenerator' || normalized === 'ai-video-generator' || normalized === 'ai_video_generator' || normalized.includes('text-to-video') || normalized.includes('script-to-video')) return 'aiVideoGenerator';
   if (normalized.includes('faceless-shorts') || normalized.includes('facelessshorts') || normalized.includes('faceless_shorts')) return 'facelessShorts';
+  if (normalized.includes('long-video-promo') || normalized.includes('longvideopromo')) return 'longVideoPromo';
   if (normalized.includes('faceless') || normalized.includes('audio-to-video') || normalized.includes('longvideopro') || normalized.includes('long-video-pro') || normalized.includes('aivideo') || normalized.includes('ai-video')) return 'facelessVideo';
   if (normalized.includes('compare') || normalized.includes('comparison') || normalized === 'vs') return 'compare';
   if (normalized.includes('long-video-clip') || normalized.includes('longvideoclip') || normalized.includes('video-clips')) return 'longVideoClips';
@@ -4921,7 +4931,14 @@ function validateBeforeRender({
     };
   }
 
-  if (composition !== templateConfig.compositionId || readString(inputProps.compositionId) !== templateConfig.compositionId) {
+  const allowedCompositions =
+    templateName === 'AUTO_CAPTION_GENERATOR'
+      ? ['AUTO-CAPTION-GENERATOR', 'AUTO-CAPTION-GENERATOR-LANDSCAPE']
+      : templateName === 'SCREEN_RECORDING'
+        ? ['SCREEN-RECORDING', 'SCREEN-RECORDING-SHORTS']
+        : [templateConfig.compositionId];
+
+  if (!allowedCompositions.includes(composition) || !allowedCompositions.includes(readString(inputProps.compositionId))) {
     return {
       reasonCode: 'COMPOSITION_TEMPLATE_MISMATCH',
       message: `${humanTemplateName(templateName)} is mapped to the wrong render composition.`,

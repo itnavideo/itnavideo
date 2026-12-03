@@ -6,7 +6,9 @@ import {
   Sparkles,
   ArrowRight,
   CheckCircle2,
+  LayoutDashboard,
 } from 'lucide-react';
+import { useAuth } from '@/components/auth/AuthContext';
 import { supabase } from '@/lib/supabase/client';
 import { getAuthRedirectUrl } from '@/lib/supabase/redirect';
 
@@ -38,11 +40,12 @@ const CREATOR_AVATARS = [
   'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018755/UK_Female_Video_Agency_Owner_adhqor.jpg',
   'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018756/Saudi_Arabia_Female_Content_Creator_wycpcd.jpg',
   'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018756/USA_Female_Technology_Educator_rxlo0i.jpg',
-  'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018757/Dubai_UAE_Male_Tech_Podcaster_fipqvv.jpg',
+  'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018756/Dubai_Male_Digital_Entrepreneur_zqsgit.jpg',
 ];
 
 export default function Hero() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const { user, loading: authLoading } = useAuth();
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -111,54 +114,82 @@ export default function Hero() {
         {/* ───────────────────────────────────────────────────────────── */}
         {/* DUAL CTA BUTTONS & HANDWRITTEN ANNOTATION (INSPIRED DESIGN)   */}
         {/* ───────────────────────────────────────────────────────────── */}
-        <div className="relative mt-8 sm:mt-10 flex flex-col items-center">
-          
-          {/* Handwritten note with curved doodle arrow (Desktop / Tablet) */}
-          <div className="hidden md:flex items-start gap-1 absolute -bottom-10 lg:-bottom-12 left-4 lg:left-12 -rotate-6 pointer-events-none select-none z-20">
-            <div className="text-left font-['Caveat',cursive] text-lg lg:text-xl font-bold text-emerald-600 leading-tight">
-              <span>Set up once.</span>
-              <br />
-              <span>Create videos on repeat</span>
+        <div className="mt-8 sm:mt-10 flex flex-col items-center">
+          {/* Dual Action Buttons Row + Handwritten Annotation */}
+          {authLoading ? (
+            /* Skeleton placeholder while checking auth session to prevent guest-CTA flicker */
+            <div
+              aria-busy="true"
+              aria-label="Checking session"
+              className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto z-10"
+            >
+              <div className="h-[50px] sm:h-[58px] w-full sm:w-48 rounded-full sm:rounded-2xl bg-zinc-200/70 animate-pulse" />
+              <div className="h-[50px] sm:h-[58px] w-full sm:w-56 rounded-full sm:rounded-2xl bg-orange-200/60 animate-pulse" />
             </div>
-            <svg
-              className="w-8 h-8 text-emerald-600 shrink-0 transform -rotate-6 -mt-2 ml-0.5"
-              viewBox="0 0 40 40"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {/* Hand-drawn curved arrow pointing up-right toward the buttons */}
-              <path d="M10 32 C14 18, 22 10, 32 6" />
-              <path d="M22 6 L32 6 L30 16" />
-            </svg>
-          </div>
+          ) : user ? (
+            /* Logged-in user CTA: Welcome Back + Go to Dashboard */
+            <div className="flex flex-col items-center gap-3 w-full sm:w-auto z-10">
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-bold text-emerald-700">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span>
+                  Welcome Back{user.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}!
+                </span>
+              </div>
+              <Link
+                href="/dashboard"
+                className="w-full sm:w-auto group inline-flex items-center justify-center gap-2.5 rounded-full sm:rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 px-8 sm:px-9 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-white shadow-[0_12px_28px_-6px_rgba(249,115,22,0.45),0_4px_16px_rgba(249,115,22,0.2)] hover:shadow-[0_16px_36px_-6px_rgba(249,115,22,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+              >
+                <LayoutDashboard size={18} className="text-white" />
+                <span>Go to Dashboard</span>
+                <ArrowRight size={17} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+          ) : (
+            <div className="relative flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto z-10">
+              {/* Handwritten note with curved doodle arrow pointing to CTA buttons (Desktop / Tablet) */}
+              <div className="hidden lg:flex items-center gap-1 absolute -left-60 top-1/2 -translate-y-1/2 -rotate-6 pointer-events-none select-none z-20">
+                <div className="text-left font-['Caveat',cursive] text-lg xl:text-xl font-bold text-emerald-600 leading-tight whitespace-nowrap">
+                  <span>Set up once.</span>
+                  <br />
+                  <span>Create videos on repeat</span>
+                </div>
+                <svg
+                  className="w-8 h-8 text-emerald-600 shrink-0 -mt-2 ml-0.5"
+                  viewBox="0 0 40 40"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {/* Hand-drawn curved arrow pointing right-up toward the CTA buttons */}
+                  <path d="M6 26 C14 14, 22 10, 34 12" />
+                  <path d="M26 6 L34 12 L26 18" />
+                </svg>
+              </div>
 
-          {/* Dual Action Buttons Row */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto z-10">
-            
-            {/* Button 1: Join with Google */}
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isGoogleLoading}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full sm:rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 px-6 sm:px-7 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-zinc-800 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer group active:scale-[0.98]"
-            >
-              <GoogleSvgIcon className="w-5 h-5 shrink-0" />
-              <span>{isGoogleLoading ? 'Connecting...' : 'Join with Google'}</span>
-            </button>
+              {/* Button 1: Join with Google */}
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={isGoogleLoading}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full sm:rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 px-6 sm:px-7 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-zinc-800 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer group active:scale-[0.98]"
+              >
+                <GoogleSvgIcon className="w-5 h-5 shrink-0" />
+                <span>{isGoogleLoading ? 'Connecting...' : 'Join with Google'}</span>
+              </button>
 
-            {/* Button 2: Get Started for Free */}
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto group inline-flex items-center justify-center gap-2.5 rounded-full sm:rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-white shadow-[0_12px_28px_-6px_rgba(249,115,22,0.45),0_4px_16px_rgba(249,115,22,0.2)] hover:shadow-[0_16px_36px_-6px_rgba(249,115,22,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-            >
-              <Sparkles size={17} className="text-white group-hover:rotate-12 transition-transform" />
-              <span>Get Started for Free</span>
-              <ArrowRight size={17} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
+              {/* Button 2: Get Started for Free */}
+              <Link
+                href="/dashboard"
+                className="w-full sm:w-auto group inline-flex items-center justify-center gap-2.5 rounded-full sm:rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-white shadow-[0_12px_28px_-6px_rgba(249,115,22,0.45),0_4px_16px_rgba(249,115,22,0.2)] hover:shadow-[0_16px_36px_-6px_rgba(249,115,22,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+              >
+                <Sparkles size={17} className="text-white group-hover:rotate-12 transition-transform" />
+                <span>Get Started for Free</span>
+                <ArrowRight size={17} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+          )}
 
           {/* Social Proof Strip: Creator Avatars + 5 Gold Stars */}
           <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -189,7 +220,7 @@ export default function Hero() {
         {/* ───────────────────────────────────────────────────────────── */}
         <div className="mt-5 sm:mt-6 flex items-center justify-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 rounded-full bg-zinc-100 px-4 sm:px-5 py-2 text-xs font-medium text-zinc-600">
-            <span className="text-zinc-950 font-bold shrink-0 text-orange-600">
+            <span className="font-bold shrink-0 text-orange-600">
               Welcome Bonus: 5 Free Videos Across Any Studio
             </span>
             <span className="text-zinc-300">•</span>

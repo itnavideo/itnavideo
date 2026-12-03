@@ -125,10 +125,10 @@ export function executeSentenceSplitter(
   );
 
   return fallbackTimeline.map((item) => ({
-    text: item.sentenceText,
-    start: item.startSec,
-    end: item.endSec,
-    words: words.filter((w) => w.start >= item.startSec - 0.08 && w.end <= item.endSec + 0.08),
+    text: item.text,
+    start: item.startSeconds,
+    end: item.endSeconds,
+    words: words.filter((w) => w.start >= item.startSeconds - 0.08 && w.end <= item.endSeconds + 0.08),
   }));
 }
 
@@ -156,7 +156,7 @@ export function executeVectorArtist(scenes: SceneBlueprintItem[]): SceneBlueprin
 
   return scenes.map((scene) => {
     if (scene.layoutType === 'vector_concept' || scene.layoutType === 'drawing_story' || !scene.vectorDrawingId) {
-      const matchedSvg = resolveSvgFromMasterCatalog(scene.narrationText || scene.heading || '', usedDrawingIds);
+      const matchedSvg = resolveSvgFromMasterCatalog(scene.narrationSegment?.text || scene.heading || '', usedDrawingIds);
       usedDrawingIds.push(matchedSvg.id);
 
       return {
@@ -223,7 +223,7 @@ export function executeMediaPlacer(
         // Feature S3 images across ~35-40% of scenes (every 2-3 scenes, preserving hook, stats, comparisons & steps)
         if (alreadyFilled?.has(idx)) return scene;
         if (idx > 0 && idx % 3 === 1 && !protectedLayouts.has(scene.layoutType as string)) {
-          const textTokens = (scene.narrationText || '').toLowerCase().split(/\s+/).filter((w) => w.length > 3);
+          const textTokens = (scene.narrationSegment?.text || scene.heading || '').toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
 
           let bestImage = s3Library.find((img) => {
             if (usedS3Urls.has(img.url)) return false;
@@ -383,7 +383,7 @@ export function executeStatDesigner(scenes: SceneBlueprintItem[]): SceneBlueprin
 
   return scenes.map((scene) => {
     if (scene.layoutType === 'hook') return scene;
-    const text = scene.narrationText || '';
+    const text = scene.narrationSegment?.text || scene.heading || '';
     const clean = text.toLowerCase();
     const match = text.match(numberRegex);
     const hasMetricKeyword = metricKeywordsRegex.test(clean);
@@ -415,7 +415,7 @@ export function executeComparisonSpecialist(scenes: SceneBlueprintItem[]): Scene
 
   return scenes.map((scene) => {
     if (scene.layoutType === 'hook' || scene.layoutType === 'stat_card') return scene;
-    const text = (scene.narrationText || '').toLowerCase();
+    const text = (scene.narrationSegment?.text || scene.heading || '').toLowerCase();
     const hasContrast = contrastKeywords.some((kw) => text.includes(kw));
 
     if (hasContrast) {
@@ -454,7 +454,7 @@ export function executeChecklistSpecialist(scenes: SceneBlueprintItem[]): SceneB
 
   return scenes.map((scene) => {
     if (scene.layoutType === 'hook' || scene.layoutType === 'stat_card' || scene.layoutType === 'comparison') return scene;
-    const text = (scene.narrationText || '').toLowerCase();
+    const text = (scene.narrationSegment?.text || scene.heading || '').toLowerCase();
     const hasSteps = stepKeywords.some((kw) => text.includes(kw));
 
     if (hasSteps) {

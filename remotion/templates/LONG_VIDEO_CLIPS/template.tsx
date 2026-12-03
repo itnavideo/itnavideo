@@ -294,6 +294,7 @@ function LongVideoClips({
   const punchInZoom = currentSegment?.isZoomed ? maxPunchIn : 1.0;
   const slowZoom = 1 + (frame / Math.max(1, durationInFrames)) * 0.035;
   const currentScale = punchInZoom * slowZoom;
+  const effectiveScale = currentScale;
 
   // Cinematic fade transitions
   const transitionOpacity = interpolate(

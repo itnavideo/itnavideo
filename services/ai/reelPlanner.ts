@@ -88,7 +88,7 @@ export type ReelVideoTypeConfig = {
   compositionId: string;
   videoCategory: VideoCategory;
   allowedMedia: readonly ('audio' | 'video' | 'image')[];
-  transcriptRequirement: 'required' | 'not-required';
+  transcriptRequirement: 'required' | 'not-required' | 'audio-or-video';
   plannerMode: string;
   mediaFit: string;
   // Feature flags — determines what the dashboard/API should do for this template

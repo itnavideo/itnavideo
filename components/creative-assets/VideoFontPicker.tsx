@@ -74,8 +74,8 @@ export function VideoFontPicker({
         </span>
       </div>
 
-      {/* Live Typography Preview */}
-      <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50/70 via-[#FAF6F2] to-amber-50/60 p-5 sm:p-7 text-zinc-900 relative overflow-hidden shadow-sm">
+      {/* Live Typography Preview (Sticky on mobile so font changes remain visible while scrolling) */}
+      <div className="sticky top-0 z-10 lg:static rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50/95 via-[#FAF6F2] to-amber-50/95 backdrop-blur-sm p-3.5 sm:p-7 text-zinc-900 overflow-hidden shadow-sm">
         <div className="relative z-10 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[10px] font-mono font-extrabold uppercase tracking-widest text-orange-700 bg-orange-100/90 border border-orange-200 px-2.5 py-0.5 rounded-full">

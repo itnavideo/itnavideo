@@ -65,7 +65,7 @@ const RESOURCE_ITEMS = PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [mobileStudioTab, setMobileStudioTab] = useState<'9:16' | '16:9'>('9:16');
+  const [mobileSection, setMobileSection] = useState<'products' | 'resources' | null>(null);
   const [activeMenu, setActiveMenu] = useState<'products' | 'resources' | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -457,170 +457,244 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* MOBILE FLYOUT DRAWER — MODERN STUDIO BENTO LAYOUT */}
+      {/* MOBILE NAVIGATION DRAWER — CLEAN MODERN MENU */}
       {isOpen && (
-        <div className="fixed inset-0 z-[120] flex flex-col bg-zinc-950/98 backdrop-blur-2xl text-white lg:hidden animate-in fade-in duration-200">
-          {/* Subtle Ambient Top Glow */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(234,88,12,0.22),transparent_70%)]" />
-
+        <div
+          className={`fixed inset-0 z-[120] flex flex-col lg:hidden animate-in fade-in duration-200 ${
+            isLightPage
+              ? 'bg-white/98 backdrop-blur-2xl text-slate-900'
+              : 'bg-zinc-950/98 backdrop-blur-2xl text-white'
+          }`}
+        >
           {/* Top Brand & Close Bar */}
-          <div className="relative flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
-            <BrandLogo size="md" showBadge={false} variant="dark" />
+          <div
+            className={`flex items-center justify-between px-5 py-4 border-b shrink-0 ${
+              isLightPage ? 'border-slate-200/80' : 'border-white/10'
+            }`}
+          >
+            <BrandLogo size="md" showBadge={false} variant={isLightPage ? 'light' : 'dark'} />
             <button
               type="button"
               onClick={closeMobileMenu}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-zinc-200 hover:text-white hover:bg-white/20 active:scale-95 transition cursor-pointer"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition cursor-pointer ${
+                isLightPage
+                  ? 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  : 'border-white/15 bg-white/10 text-zinc-200 hover:bg-white/20'
+              }`}
               aria-label="Close menu"
             >
               <X size={18} />
             </button>
           </div>
 
-          {/* Scrollable Navigation Body */}
-          <div className="relative flex-1 overflow-y-auto px-5 py-4 space-y-5">
-
-            {/* 1. Segmented Studio Hub (9:16 vs 16:9) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
-                  AI Video Studios
-                </span>
-                <Link
-                  href="/video-types"
-                  onClick={closeMobileMenu}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-400 hover:text-orange-300 transition"
-                >
-                  <span>All Specs</span>
-                  <ArrowRight size={12} />
-                </Link>
-              </div>
-
-              {/* Aspect Ratio Segmented Control */}
-              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-1">
-                <button
-                  type="button"
-                  onClick={() => setMobileStudioTab('9:16')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
-                    mobileStudioTab === '9:16'
-                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-500/25'
-                      : 'text-zinc-400 hover:text-white'
+          {/* Scrollable Vertical Navigation List */}
+          <nav
+            aria-label="Mobile navigation"
+            className="flex-1 overflow-y-auto px-5 py-4 divide-y divide-slate-200/70 dark:divide-white/10"
+          >
+            {/* Products Accordion */}
+            <div className="py-1">
+              <button
+                type="button"
+                onClick={() => setMobileSection((s) => (s === 'products' ? null : 'products'))}
+                className="w-full flex items-center justify-between py-3.5 text-base font-bold tracking-tight cursor-pointer"
+              >
+                <span>Products</span>
+                <ChevronDown
+                  size={18}
+                  className={`transition-transform duration-200 ${
+                    mobileSection === 'products' ? 'rotate-180 text-orange-600' : 'text-slate-400'
                   }`}
-                >
-                  <Smartphone size={13} />
-                  <span>9:16 Shorts</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileStudioTab('16:9')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
-                    mobileStudioTab === '16:9'
-                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-500/25'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <MonitorPlay size={13} />
-                  <span>16:9 Long-Form</span>
-                </button>
-              </div>
+                />
+              </button>
 
-              {/* 2-Column Studio Bento Cards */}
-              <div className="grid grid-cols-2 gap-2">
-                {(mobileStudioTab === '9:16' ? SHORT_STUDIOS : WIDESCREEN_STUDIOS).map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={closeMobileMenu}
-                      className={`group flex flex-col gap-2 rounded-2xl border p-3 transition-all active:scale-[0.98] ${
-                        active
-                          ? 'border-orange-500/50 bg-orange-500/15'
-                          : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-xl border ${
-                            mobileStudioTab === '9:16'
-                              ? 'border-orange-500/25 bg-orange-500/15 text-orange-400'
-                              : 'border-amber-500/25 bg-amber-500/15 text-amber-400'
-                          }`}
-                        >
-                          <Icon size={15} />
-                        </span>
-                        <ChevronRight
-                          size={14}
-                          className="text-zinc-600 group-hover:text-zinc-300 transition-colors"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{item.label}</p>
-                        <p className="mt-0.5 text-[10px] leading-snug text-zinc-400 line-clamp-1">
-                          {item.desc}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              {mobileSection === 'products' && (
+                <div className="pb-4 pl-2 space-y-4 animate-in fade-in duration-150">
+                  <div>
+                    <p className="px-2 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-orange-600">
+                      9:16 Vertical Shorts
+                    </p>
+                    <div className="space-y-0.5">
+                      {SHORT_STUDIOS.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={closeMobileMenu}
+                            className={`flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-semibold transition ${
+                              isActive(item.href)
+                                ? 'bg-orange-500/10 text-orange-600'
+                                : isLightPage
+                                  ? 'text-slate-700 hover:bg-slate-100'
+                                  : 'text-zinc-300 hover:bg-white/5'
+                            }`}
+                          >
+                            <Icon size={15} className="text-orange-500 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="px-2 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-600">
+                      16:9 Widescreen Video
+                    </p>
+                    <div className="space-y-0.5">
+                      {WIDESCREEN_STUDIOS.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={closeMobileMenu}
+                            className={`flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-semibold transition ${
+                              isActive(item.href)
+                                ? 'bg-orange-500/10 text-orange-600'
+                                : isLightPage
+                                  ? 'text-slate-700 hover:bg-slate-100'
+                                  : 'text-zinc-300 hover:bg-white/5'
+                            }`}
+                          >
+                            <Icon size={15} className="text-amber-500 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* 2. Quick Navigation Grid */}
-            <div className="space-y-2.5">
-              <span className="block px-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
-                Explore
-              </span>
-              <nav className="grid grid-cols-2 gap-2">
-                {[
-                  { label: 'Features', href: '/features', icon: Sparkles },
-                  ...(!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS
-                    ? [{ label: 'Pricing', href: '/pricing', icon: CreditCard }]
-                    : []),
-                  { label: 'Blog', href: '/blog', icon: FileText },
-                  { label: 'Video Types', href: '/video-types', icon: BookOpen },
-                  { label: 'About Us', href: '/about', icon: LayoutDashboard },
-                  { label: 'Contact', href: '/contact', icon: Mic },
-                ].map((navItem) => {
-                  const NavIcon = navItem.icon;
-                  const active = isActive(navItem.href);
-                  return (
-                    <Link
-                      key={navItem.href}
-                      href={navItem.href}
-                      onClick={closeMobileMenu}
-                      className={`flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-xs font-bold transition-all active:scale-[0.98] ${
-                        active
-                          ? 'border-orange-500/50 bg-orange-500/15 text-orange-300'
-                          : 'border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07] hover:text-white'
-                      }`}
-                    >
-                      <NavIcon size={14} className={active ? 'text-orange-400' : 'text-zinc-400'} />
-                      <span className="truncate">{navItem.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          </div>
+            {/* Direct Top-Level Nav Links */}
+            <Link
+              href="/features"
+              onClick={closeMobileMenu}
+              className={`flex items-center justify-between py-4 text-base font-bold tracking-tight transition ${
+                isActive('/features') ? 'text-orange-600' : ''
+              }`}
+            >
+              <span>Features</span>
+              <ChevronRight size={16} className="text-slate-400" />
+            </Link>
 
-          {/* Bottom Sticky Glass Action Dock */}
-          <div className="relative px-5 py-4 border-t border-white/10 bg-zinc-950/90 backdrop-blur-xl shrink-0">
+            {!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS && (
+              <Link
+                href="/pricing"
+                onClick={closeMobileMenu}
+                className={`flex items-center justify-between py-4 text-base font-bold tracking-tight transition ${
+                  isActive('/pricing') ? 'text-orange-600' : ''
+                }`}
+              >
+                <span>Pricing</span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </Link>
+            )}
+
+            <Link
+              href="/blog"
+              onClick={closeMobileMenu}
+              className={`flex items-center justify-between py-4 text-base font-bold tracking-tight transition ${
+                isActive('/blog') ? 'text-orange-600' : ''
+              }`}
+            >
+              <span>Blog</span>
+              <ChevronRight size={16} className="text-slate-400" />
+            </Link>
+
+            {/* Resources Accordion */}
+            <div className="py-1">
+              <button
+                type="button"
+                onClick={() => setMobileSection((s) => (s === 'resources' ? null : 'resources'))}
+                className="w-full flex items-center justify-between py-3.5 text-base font-bold tracking-tight cursor-pointer"
+              >
+                <span>Resources</span>
+                <ChevronDown
+                  size={18}
+                  className={`transition-transform duration-200 ${
+                    mobileSection === 'resources' ? 'rotate-180 text-orange-600' : 'text-slate-400'
+                  }`}
+                />
+              </button>
+
+              {mobileSection === 'resources' && (
+                <div className="pb-4 pl-2 space-y-0.5 animate-in fade-in duration-150">
+                  {RESOURCE_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={closeMobileMenu}
+                        className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                          isActive(item.href)
+                            ? 'bg-orange-500/10 text-orange-600'
+                            : isLightPage
+                              ? 'text-slate-700 hover:bg-slate-100'
+                              : 'text-zinc-300 hover:bg-white/5'
+                        }`}
+                      >
+                        <Icon size={15} className="text-orange-500 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                  <Link
+                    href="/contact"
+                    onClick={closeMobileMenu}
+                    className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                      isActive('/contact')
+                        ? 'bg-orange-500/10 text-orange-600'
+                        : isLightPage
+                          ? 'text-slate-700 hover:bg-slate-100'
+                          : 'text-zinc-300 hover:bg-white/5'
+                    }`}
+                  >
+                    <Mic size={15} className="text-orange-500 shrink-0" />
+                    <span>Contact</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Bottom Action Footer */}
+          <div
+            className={`px-5 py-4 border-t shrink-0 ${
+              isLightPage
+                ? 'border-slate-200/80 bg-slate-50/90'
+                : 'border-white/10 bg-zinc-950/90'
+            }`}
+          >
             {user ? (
               <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+                <div
+                  className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
+                    isLightPage
+                      ? 'border-slate-200 bg-white'
+                      : 'border-white/10 bg-white/[0.04]'
+                  }`}
+                >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 border border-orange-500/30">
                       <User size={13} />
                     </span>
-                    <span className="truncate text-xs font-medium text-zinc-300">
+                    <span
+                      className={`truncate text-xs font-semibold ${
+                        isLightPage ? 'text-slate-700' : 'text-zinc-300'
+                      }`}
+                    >
                       {user.email}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => { closeMobileMenu(); void logout(); }}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-rose-400 transition cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-rose-500 transition cursor-pointer shrink-0"
                   >
                     <LogOut size={12} />
                     <span>Log Out</span>
@@ -629,10 +703,10 @@ export default function Navbar() {
                 <Link
                   href="/dashboard"
                   onClick={closeMobileMenu}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all"
+                  className="w-full flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all"
                 >
-                  <Sparkles size={16} className="text-white" />
-                  <span>Open Studio Dashboard</span>
+                  <LayoutDashboard size={16} className="text-white" />
+                  <span>Go to Dashboard</span>
                   <ArrowRight size={16} />
                 </Link>
               </div>
@@ -641,14 +715,18 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   onClick={closeMobileMenu}
-                  className="col-span-2 flex items-center justify-center rounded-2xl border border-white/15 bg-white/[0.05] py-3.5 text-xs font-bold text-zinc-200 hover:bg-white/10 hover:text-white active:scale-[0.98] transition"
+                  className={`col-span-2 flex items-center justify-center rounded-full border py-3 text-xs font-bold active:scale-[0.98] transition ${
+                    isLightPage
+                      ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                      : 'border-white/15 bg-white/[0.05] text-zinc-200 hover:bg-white/10'
+                  }`}
                 >
                   Log In
                 </Link>
                 <Link
                   href="/dashboard"
                   onClick={closeMobileMenu}
-                  className="col-span-3 flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3.5 text-xs font-bold text-white shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all"
+                  className="col-span-3 flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 py-3 text-xs font-bold text-white shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all"
                 >
                   <Sparkles size={14} className="text-white" />
                   <span>Get Started</span>

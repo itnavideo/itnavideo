@@ -63,7 +63,7 @@ export default function ScreenRecordingPageClient() {
     );
   }
 
-  if (isFeatureLockedForUser(user?.email, "screenRecording")) {
+  if (isFeatureLockedForUser("screenRecording", null, user?.email ?? undefined, user?.id)) {
     return <FeaturePaywall featureName="Screen Recording Studio" />;
   }
 
@@ -184,10 +184,10 @@ export default function ScreenRecordingPageClient() {
             mode={"screenRecording" as any}
             status={{
               state: "rendering",
-              renderId: renderJob.renderId,
+              jobId: renderJob.renderId,
               bucketName: renderJob.bucketName,
               title: renderJob.title,
-            }}
+            } as any}
             title={renderJob.title}
             onRetry={() => setRenderJob(null)}
             onReset={() => setRenderJob(null)}

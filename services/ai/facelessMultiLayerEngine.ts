@@ -432,7 +432,6 @@ export function buildMultiLayerSvgStack(
     // SVG Layer 1: Concept Vector Badge / Icon
     {
       id: `svg-icon-${scene.sceneNumber}`,
-      svgType: 'badge',
       startSeconds: start + 0.3,
       durationSeconds: dur - 0.4,
       x: isLandscape ? 1450 : 540,
@@ -446,14 +445,13 @@ export function buildMultiLayerSvgStack(
         shape: { shapeType: 'squircle', width: 220, height: 220, cornerRadius: 40 },
       },
       motion: {
-        enter: { type: 'spring-pop', durationFrames: 10 },
+        enter: { type: 'spring-pop', durationInFrames: 10 },
         continuous: { type: 'float' },
       },
     },
     // SVG Layer 2: Directional Annotation Arrow pointing to the key metric
     {
       id: `svg-arrow-${scene.sceneNumber}`,
-      svgType: 'annotation',
       startSeconds: start + 0.85,
       durationSeconds: dur - 0.95,
       x: isLandscape ? 1280 : 380,
@@ -467,7 +465,7 @@ export function buildMultiLayerSvgStack(
         annotationStyle: 'arrow',
       },
       motion: {
-        enter: { type: 'spring-pop', durationFrames: 8 },
+        enter: { type: 'spring-pop', durationInFrames: 8 },
       },
     },
   ];

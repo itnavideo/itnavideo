@@ -117,7 +117,7 @@ export function buildFallbackStoryboard(options: {
   characterDna?: string;
   pacing?: ScenePacing;
 }): StoryboardScene[] {
-  const { durationSeconds, visualStyle, characterDna, pacing = 'balanced' } = options;
+  const { transcript, durationSeconds, visualStyle, characterDna, pacing = 'balanced' } = options;
   const styleBooster = STYLE_PROMPT_BOOSTERS[visualStyle];
 
   // Cut frequency: dynamic ~4.0s, balanced ~5.5s, relaxed ~7.5s

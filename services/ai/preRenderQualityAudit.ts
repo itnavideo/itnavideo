@@ -459,20 +459,30 @@ export function assertPreRenderQualityGate(params: {
     }
   }
 
-  // 2. Block consecutive duplicate headings or duplicate statValues across scenes
+  // 2. Auto-heal consecutive duplicate headings or duplicate statValues across scenes
   const seenStats = new Set<string>();
   for (let i = 0; i < healedScenes.length; i++) {
     const curr = healedScenes[i];
     const prev = healedScenes[i - 1];
     if (prev && curr.heading && prev.heading && curr.heading.trim().toLowerCase() === prev.heading.trim().toLowerCase()) {
-      violations.push(`Consecutive duplicate heading at scenes ${prev.sceneNumber} & ${curr.sceneNumber}: "${curr.heading}"`);
+      const nextWords = String(curr.narrationSegment?.text || curr.supportingText || '')
+        .replace(/[^\w\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(' ');
+      curr.heading = nextWords && nextWords.toLowerCase() !== prev.heading.trim().toLowerCase()
+        ? nextWords.toUpperCase()
+        : `${curr.heading} (${curr.sceneNumber})`;
     }
     if (curr.statValue) {
       const statKey = String(curr.statValue).trim().toLowerCase();
       if (seenStats.has(statKey)) {
-        violations.push(`Duplicate statValue "${curr.statValue}" at scene ${curr.sceneNumber}`);
+        delete curr.statValue;
+      } else {
+        seenStats.add(statKey);
       }
-      seenStats.add(statKey);
     }
   }
 

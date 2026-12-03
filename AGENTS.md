@@ -584,6 +584,7 @@ Follow the **"Check First, Update After"** policy:
 5. **Blog Inventory & SEO Tracking (`docs/BLOG_POSTS.md`)**: Whenever working on blog posts (`lib/blogPosts.ts`, `lib/conversionBlogPosts.ts`, `lib/newExpandedBlogPosts.ts`, `app/blog/`) or conducting SEO audits, always check and update `docs/BLOG_POSTS.md` (total count, publication dates, indexing status, word count, internal links, featured image, and pending SEO improvements). Target **1,500–2,500 words** for comprehensive new or expanded blog posts.
 6. **Video-Type Analytics & Performance (`docs/ANALYTICS_TRACKER.md`)**: Before prioritizing improvements across video types, check `docs/ANALYTICS_TRACKER.md` (and refresh it via `node scripts/sync-analytics-tracker.mjs`) to see Previous 30d vs. Current 30d visitor traffic and render success/failure rates per video type.
 7. **AWS S3 Asset Inventory (`docs/AWS_S3.md`)**: Whenever assets are added to, removed from, indexed, or wired in AWS S3 (`remotionlambda-useast1-2zq6twaok1`), run `node scripts/sync-aws-s3-doc.mjs` to update `docs/AWS_S3.md` with live bucket counts, alpha-transparency stats, indexing status, and MB/GB storage usage.
+8. **Video Types Error & Quality Tracker (`docs/VIDEO_TYPES_ERRORS.md`)**: Whenever working on, debugging, testing, or modifying any video type, Remotion template, or render pipeline, **always check `docs/VIDEO_TYPES_ERRORS.md` first** to review known errors, expected behaviors, and quality requirements — and update it with any newly discovered root causes, fixes, verification results, and remaining issues.
 
 ---
 

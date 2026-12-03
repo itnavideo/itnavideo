@@ -94,10 +94,10 @@ function normalizeCaptions(
       const text = casing === 'uppercase' ? rawText.toUpperCase() : rawText;
       const words = Array.isArray(caption.words)
         ? caption.words.map((word) => ({
-            word: casing === 'uppercase' ? String(word.word || '').toUpperCase() : String(word.word || ''),
-            start: Number(word.start ?? 0),
-            end: Number(word.end ?? 0),
-          }))
+          word: casing === 'uppercase' ? String(word.word || '').toUpperCase() : String(word.word || ''),
+          start: Number(word.start ?? 0),
+          end: Number(word.end ?? 0),
+        }))
         : undefined;
 
       return {
@@ -134,6 +134,8 @@ export function AutoCaptionGenerator({
   durationSeconds = 60,
   watermark = false,
   wordClickSound = false,
+  bgmUrl = '',
+  bgmVolume = 0.12,
   captionEmphasisAnimation = 'bounce',
   youtubeSubtitleSafeZone = 'scrubber',
   youtubeSubtitleCase = 'natural',
@@ -184,8 +186,8 @@ export function AutoCaptionGenerator({
       captionPosition === 'top'
         ? 'top-center'
         : captionPosition === 'center'
-        ? 'center'
-        : 'bottom-center';
+          ? 'center'
+          : 'bottom-center';
 
     return planCaptionEvents(doc, {
       styleName: captionStyle,
@@ -312,10 +314,10 @@ export function AutoCaptionGenerator({
       {/* Dynamic Word Pop / Click Sound Effect */}
       {wordClickSound && clickFrames.length > 0
         ? clickFrames.map((f, idx) => (
-            <Sequence key={`click-${idx}`} from={f} durationInFrames={10} layout="none">
-              <Audio src="https://itnavideo-media-assets.s3.ap-south-1.amazonaws.com/click_aydqtp.mp3" volume={0.25} />
-            </Sequence>
-          ))
+          <Sequence key={`click-${idx}`} from={f} durationInFrames={10} layout="none">
+            <Audio src="https://itnavideo-media-assets.s3.ap-south-1.amazonaws.com/click_aydqtp.mp3" volume={0.25} />
+          </Sequence>
+        ))
         : null}
 
       {/* ── AUDIO TRACK A3: Background Music Score (Looped, Ducked) ── */}

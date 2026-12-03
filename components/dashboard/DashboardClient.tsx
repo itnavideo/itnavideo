@@ -809,25 +809,22 @@ export default function DashboardClient() {
                     <div className="flex flex-wrap items-center gap-2 self-start sm:self-center text-xs font-mono font-bold">
                       <Link
                         href="/video-types"
-                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors mr-1"
+                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors"
                       >
                         <BookOpen size={13} />
                         <span>Specs &amp; Guides</span>
                         <ChevronRight size={13} />
                       </Link>
-                      <span className="px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-400">
-                        9:16 &amp; 16:9 Full HD
-                      </span>
                     </div>
                   </div>
 
                   {/* Unified Studio Cards Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
                     {filteredUnified
-                      .filter((item) => item.id !== "audio-cleaner" && item.id !== "ai-video-generator")
-                      .map((item) => {
+                      .map((item, idx) => {
                         const Icon = item.icon;
                         const isDual = item.hasDualFormat;
+                        const numLabel = String(idx + 1).padStart(2, "0");
 
                         const innerCard = (
                           <>
@@ -842,27 +839,16 @@ export default function DashboardClient() {
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
 
-                              {/* Aspect Ratio Badge (Top Left) */}
-                              <div className="absolute top-2.5 left-2.5 z-10">
-                                <span
-                                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shadow-sm border ${
-                                    isDual
-                                      ? "bg-orange-500/25 border-orange-500/50 text-orange-300"
-                                      : "bg-black/80 border-white/20 text-zinc-300"
-                                  }`}
-                                >
-                                  {isDual ? "9:16 · 16:9" : item.aspectRatio}
+                              {/* Stylish Number Badge (Top Left) */}
+                              <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
+                                <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
+                                  {numLabel}
                                 </span>
+                                <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M5 12h14" />
+                                  <path d="m13 6 6 6-6 6" />
+                                </svg>
                               </div>
-
-                              {/* Badge Tag (Top Right) */}
-                              {item.badge && (
-                                <div className="absolute top-2.5 right-2.5 z-10">
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-black/80 border border-white/20 text-white shadow-sm">
-                                    {item.badge}
-                                  </span>
-                                </div>
-                              )}
 
                               {/* 3D Clapperboard Floating Badge for Faceless Video */}
                               {item.id === "faceless-video" && (
@@ -891,6 +877,7 @@ export default function DashboardClient() {
                                     )}
                                   </div>
                                   <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-1">
+                                    <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
                                     {item.title}
                                   </h3>
                                 </div>
@@ -900,29 +887,9 @@ export default function DashboardClient() {
                                 </p>
                               </div>
 
-                              {/* Card Footer CTA */}
-                              <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
-                                <span className={`text-[10px] font-mono font-bold inline-flex items-center gap-1 ${
-                                  item.id === "auto-caption"
-                                    ? "text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20"
-                                    : isDual
-                                    ? "text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-md border border-orange-500/20"
-                                    : "text-zinc-400"
-                                }`}>
-                                  {item.id === "faceless-video" ? (
-                                    <>
-                                      <ThreeDCoinIcon size={13} className="shrink-0" />
-                                      <span>Dual Format</span>
-                                    </>
-                                  ) : item.id === "auto-caption" ? (
-                                    "FREE • 5/Day"
-                                  ) : isDual ? (
-                                    "Dual Format"
-                                  ) : (
-                                    item.singlePricing
-                                  )}
-                                </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
+                              {/* Clean Card Footer CTA */}
+                              <div className="pt-2.5 border-t border-white/10 flex items-center justify-end text-xs">
+                                <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
                                   <span>{isDual ? "Select Format" : "Create"}</span>
                                   <ChevronRight size={13} />
                                 </span>
@@ -995,15 +962,16 @@ export default function DashboardClient() {
 
                   {/* 16:9 Cards Gallery Grid: Responsive 4-Columns */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                    {filtered169.map((item) => {
+                    {filtered169.map((item, idx) => {
                       const Icon = item.icon;
+                      const numLabel = String(idx + 1).padStart(2, "0");
                       return (
                         <Link
                           key={item.id}
                           href={item.slug}
                           className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
                         >
-                          {/* 16:9 Featured Widescreen Image Stage */}
+                          {/* Featured Widescreen Image Stage */}
                           <div className="relative aspect-[16/9] w-full rounded-2xl bg-[#0B0B0E] mb-4 border border-white/10 overflow-hidden shadow-inner flex items-center justify-center group-hover:border-orange-500/40 transition-colors">
                             <img
                               src={optimizeCloudinary(item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945592/file_000000004290821180a71f25ad75480e_nztpwe.png", 600)}
@@ -1014,14 +982,16 @@ export default function DashboardClient() {
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
 
-                            {/* Badge Tag on Image */}
-                            {item.badge && (
-                              <div className="absolute top-2.5 right-2.5 z-10">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-black/80 border border-white/20 text-white shadow-sm">
-                                  {item.badge}
-                                </span>
-                              </div>
-                            )}
+                            {/* Stylish Number Badge (Top Left) */}
+                            <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
+                              <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
+                                {numLabel}
+                              </span>
+                              <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M5 12h14" />
+                                <path d="m13 6 6 6-6 6" />
+                              </svg>
+                            </div>
 
                             {/* Center Play Button on Hover */}
                             <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/45">
@@ -1039,6 +1009,7 @@ export default function DashboardClient() {
                                   <Icon size={15} />
                                 </div>
                                 <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-2">
+                                  <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
                                   {item.title}
                                 </h3>
                               </div>
@@ -1048,12 +1019,9 @@ export default function DashboardClient() {
                               </p>
                             </div>
 
-                            {/* Card Footer CTA */}
-                            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                              <span className={`text-[10px] font-mono font-bold ${item.id === "youtube-subtitles" ? "text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20" : "text-zinc-400"}`}>
-                                {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Min • 5 Free Total"}
-                              </span>
-                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
+                            {/* Clean Card Footer CTA */}
+                            <div className="pt-3 border-t border-white/10 flex items-center justify-end text-xs">
+                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
                                 <span>Create</span>
                                 <ChevronRight size={13} />
                               </span>
@@ -1106,11 +1074,11 @@ export default function DashboardClient() {
                     </div>
                   </div>
 
-                  {/* 9:16 Cards Gallery Grid: 4 Columns on Large Screens */}
+                  {/* Cards Gallery Grid: 4 Columns on Large Screens */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-                    {filtered916.map((item) => {
+                    {filtered916.map((item, idx) => {
                       const Icon = item.icon;
-                      const isClips = item.id === "long-video-clips";
+                      const numLabel = String(idx + 1).padStart(2, "0");
 
                       return (
                         <Link
@@ -1118,7 +1086,7 @@ export default function DashboardClient() {
                           href={item.slug}
                           className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
                         >
-                          {/* 9:16 Featured Vertical Smartphone Preview Stage (Full Uncropped Display) */}
+                          {/* Featured Vertical Preview Stage */}
                           <div className="relative aspect-[9/16] w-full rounded-2xl bg-[#0B0B0E] mb-3.5 border border-white/10 overflow-hidden shadow-inner flex flex-col items-center justify-center group-hover:border-orange-500/40 transition-colors">
                             {/* Ambient Blurred Background Glow Layer */}
                             <img
@@ -1137,14 +1105,16 @@ export default function DashboardClient() {
                               className="relative z-10 h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-102"
                             />
 
-                            {/* Badge Tag on Image */}
-                            {item.badge && (
-                              <div className="absolute top-2.5 right-2.5 z-20">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-black/80 border border-white/20 text-white shadow-sm">
-                                  {item.badge}
-                                </span>
-                              </div>
-                            )}
+                            {/* Stylish Number Badge (Top Left) */}
+                            <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
+                              <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
+                                {numLabel}
+                              </span>
+                              <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M5 12h14" />
+                                <path d="m13 6 6 6-6 6" />
+                              </svg>
+                            </div>
 
                             {/* Center Play Button on Hover */}
                             <div className="absolute inset-0 z-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/35">
@@ -1162,6 +1132,7 @@ export default function DashboardClient() {
                                   <Icon size={14} />
                                 </div>
                                 <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-2">
+                                  <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
                                   {item.title}
                                 </h3>
                               </div>
@@ -1171,12 +1142,9 @@ export default function DashboardClient() {
                               </p>
                             </div>
 
-                            {/* Card Footer CTA */}
-                            <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
-                              <span className={`text-[10px] font-mono font-bold ${item.id === "auto-caption" ? "text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20" : "text-zinc-400"}`}>
-                                {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : (isClips ? "1 Credit / Clip" : "1 Credit / Video • 5 Free Total")}
-                              </span>
-                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
+                            {/* Clean Card Footer CTA */}
+                            <div className="pt-2.5 border-t border-white/10 flex items-center justify-end text-xs">
+                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
                                 <span>Create</span>
                                 <ChevronRight size={13} />
                               </span>
@@ -1190,223 +1158,8 @@ export default function DashboardClient() {
                 </div>
               )}
 
-              {/* ---------------------------------------------------- */}
-              {/* BOTTOM 1: AUDIO STUDIO & UTILITIES                   */}
-              {/* ---------------------------------------------------- */}
-              {showUtilitySection && (
-                <div className="rounded-[32px] border border-white/10 bg-[#101014] p-6 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 border-b border-white/10 pb-5">
-                    <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3.5 py-1 text-xs font-bold text-teal-400 uppercase tracking-wider mb-2">
-                        <Mic size={13} className="text-teal-400" />
-                        <span>Studio Utility &amp; Audio Clean</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
-                        Audio Cleaning &amp; Mastering
-                      </h2>
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-                        Remove background noise, hum, room echo, and retakes to broadcast standard.
-                      </p>
-                    </div>
-
-                    <span className="px-3 py-1.5 rounded-xl bg-teal-500/10 border border-teal-500/30 text-teal-400 text-xs font-mono font-bold self-start sm:self-center">
-                      {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit • Studio Clean"}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-6">
-                    {filteredUtility.map((item) => {
-                      const Icon = item.icon;
-                      const imageSrc = item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792946356/audio_cleaner_pipcxj.png";
-
-                      return (
-                        <Link
-                          key={item.id}
-                          href={item.slug}
-                          className="group relative flex flex-col lg:flex-row lg:items-center justify-between gap-6 rounded-[28px] border border-white/10 bg-[#15151D] hover:bg-[#1C1C26] p-4 sm:p-6 hover:border-teal-500/60 transition-[transform,border-color,background-color] duration-200 active:scale-[0.99] shadow-xl cursor-pointer overflow-hidden"
-                        >
-                          {/* Left: 16:9 Studio Preview Image */}
-                          <div className="relative aspect-[16/9] w-full lg:w-96 shrink-0 rounded-2xl bg-[#0B0B0E] border border-white/10 overflow-hidden shadow-inner group-hover:border-teal-500/50 transition-colors">
-                            <img
-                              src={optimizeCloudinary(imageSrc, 600)}
-                              alt={item.title}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-300"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-
-                            {/* Badge Tag on Image */}
-                            {item.badge && (
-                              <div className="absolute top-2.5 right-2.5 z-10">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-black/80 border border-teal-500/40 text-teal-300 shadow-sm">
-                                  {item.badge}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* Center Play / Audio Button on Hover */}
-                            <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/45">
-                              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-teal-500 to-emerald-400 text-black shadow-xl shadow-teal-500/40 scale-90 group-hover:scale-100 transition-transform">
-                                <Play size={20} className="fill-current text-black ml-0.5" />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Middle: Title, Description, & 3 Core Verified Feature Pills */}
-                          <div className="flex flex-col flex-1 justify-between gap-4">
-                            <div>
-                              <div className="flex items-center gap-3 mb-2">
-                                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${item.iconBgClass} ${item.iconColorClass}`}>
-                                  <Icon size={18} />
-                                </div>
-                                <h3 className="text-lg sm:text-xl font-black text-white tracking-tight group-hover:text-teal-300 transition-colors">
-                                  {item.title}
-                                </h3>
-                              </div>
-
-                              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-2xl">
-                                {item.description}
-                              </p>
-                            </div>
-
-                            {/* Feature Badges */}
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="px-2.5 py-1 rounded-lg bg-teal-500/10 border border-teal-500/30 text-[11px] font-semibold text-teal-300">
-                                -14dB Noise Isolation
-                              </span>
-                              <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-zinc-300">
-                                Auto Retake Cut
-                              </span>
-                              <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-zinc-300">
-                                EBU R128 Loudness
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Right / Bottom: Price & Open CTA Button */}
-                          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/10 shrink-0">
-                            <span className="text-[11px] font-mono font-bold text-teal-400 px-2.5 py-1 rounded-lg bg-teal-500/10 border border-teal-500/20">
-                              {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Video"}
-                            </span>
-                            <div className="inline-flex items-center gap-1.5 font-bold text-white text-xs bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-5 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 group-hover:translate-x-0.5 transition-transform">
-                              <span>Open Audio Studio</span>
-                              <ChevronRight size={14} />
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* ---------------------------------------------------- */}
-              {/* BOTTOM 2: FEATURED FLAGSHIP - AI VIDEO GENERATOR     */}
-              {/* ---------------------------------------------------- */}
-              {(activeCategory === "all" || activeCategory === "long") && searchQuery === "" && (
-                <div className="rounded-[32px] border border-orange-500/30 bg-gradient-to-b from-[#181216] via-[#101014] to-[#101014] p-6 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 border-b border-white/10 pb-5">
-                    <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">
-                        <Sparkles size={13} className="text-orange-400" />
-                        <span>Flagship Studio · Prompt to Production</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
-                        AI Video Generator
-                      </h2>
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-                        Describe your idea, optionally attach media, and generate a 16:9 widescreen video with cinematic visuals, narration, and kinetic typography.
-                      </p>
-                    </div>
-
-                    <span className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono font-black uppercase tracking-wider self-start sm:self-center flex items-center gap-2 shadow-xs">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                      <span>Coming Soon · In Active Development</span>
-                    </span>
-                  </div>
-
-                  <Link
-                    href="/dashboard/ai-video-generator"
-                    className="group relative flex flex-col lg:flex-row lg:items-center justify-between gap-6 rounded-[28px] border border-white/10 bg-[#15151D] hover:bg-[#1C1C26] p-4 sm:p-6 hover:border-orange-500/60 transition-[transform,border-color,background-color] duration-200 active:scale-[0.99] shadow-xl cursor-pointer overflow-hidden"
-                  >
-                    {/* Left: 16:9 Studio Preview Image */}
-                    <div className="relative aspect-[16/9] w-full lg:w-96 shrink-0 rounded-2xl bg-[#0B0B0E] border border-white/10 overflow-hidden shadow-inner group-hover:border-orange-500/50 transition-colors">
-                      <img
-                        src={optimizeCloudinary("https://res.cloudinary.com/dhouh9idx/image/upload/v1794750594/AI_Video_Generator_Studio_j1fbid.png", 640)}
-                        alt="AI Video Generator"
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-
-                      {/* Coming Soon Badge Tag on Image */}
-                      <div className="absolute top-2.5 right-2.5 z-10">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/85 border border-amber-500/40 text-amber-300 shadow-sm">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                          Coming Soon
-                        </span>
-                      </div>
-
-                      {/* Center Play / Preview Button on Hover */}
-                      <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/45">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xl shadow-orange-500/40 scale-90 group-hover:scale-100 transition-transform">
-                          <Play size={20} className="fill-current text-white ml-0.5" />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Middle: Title, Description, & Feature Highlights */}
-                    <div className="flex flex-col flex-1 justify-between gap-4">
-                      <div>
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-500">
-                            <Sparkles size={18} />
-                          </div>
-                          <h3 className="text-lg sm:text-xl font-black text-white tracking-tight group-hover:text-orange-300 transition-colors">
-                            AI Video Generator (16:9 Cinema)
-                          </h3>
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-2xl">
-                          Prompt-to-production studio: AI plans complete scenes, matches footage, records voiceover, and builds kinetic captions with full multitrack timeline control.
-                        </p>
-                      </div>
-
-                      {/* Feature Badges */}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-orange-500/10 border border-orange-500/30 text-[11px] font-semibold text-orange-300">
-                          16:9 Widescreen Cinema
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-zinc-300">
-                          Prompt to Video
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-zinc-300">
-                          Multitrack Timeline
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-400">
-                          100% Free Draft Preview
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Right / Bottom: Price & Open CTA Button */}
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/10 shrink-0">
-                      <span className="text-[11px] font-mono font-bold text-orange-400 px-2.5 py-1 rounded-lg bg-orange-500/10 border border-orange-500/20">
-                        {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Min = 1 Credit"}
-                      </span>
-                      <div className="inline-flex items-center gap-1.5 font-bold text-white text-xs bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-5 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 group-hover:translate-x-0.5 transition-transform">
-                        <span>Preview Studio (Coming Soon)</span>
-                        <ChevronRight size={14} />
-                      </div>
-                    </div>
-                  </Link>
-                </div>
-              )}
-
               {/* Empty Search Result */}
-              {!showUnifiedSection && !show916Section && !show169Section && !showUtilitySection && (
+              {!showUnifiedSection && !show916Section && !show169Section && (
                 <div className="text-center py-16 border border-dashed border-white/15 rounded-[32px] bg-[#0E1526]/80">
                   <Search className="w-10 h-10 text-zinc-500 mx-auto mb-3" />
                   <p className="text-sm text-zinc-300 font-bold">

@@ -175,7 +175,9 @@ export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> =
   const { fps, width, height } = useVideoConfig();
 
   // Active Spoken Media & Creator Facecam Video
-  const finalCreatorVideo = resolveUrl(creatorVideoUrl || mediaSrc);
+  const rawCreatorMedia = resolveUrl(creatorVideoUrl || mediaSrc);
+  const isAudioOnlySrc = /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(rawCreatorMedia || '');
+  const finalCreatorVideo = isAudioOnlySrc ? '' : rawCreatorMedia;
   const finalAudioUrl = resolveUrl(audioUrl || audioSrc || creatorVideoUrl || mediaSrc);
   const finalBgmUrl = resolveUrl(bgmUrl);
   const activeCaptions = captions.length > 0 ? captions : subtitleChunks;
@@ -431,15 +433,30 @@ export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> =
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#94A3B8',
-                backgroundColor: '#0F172A',
+                gap: 24,
+                padding: '0 48px',
+                background: 'radial-gradient(ellipse at 50% 40%, #1E293B 0%, #0F172A 65%, #020617 100%)',
               }}
             >
-              <p style={{ fontSize: 20, fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
-                Creator Video Feed
-              </p>
-              <p style={{ fontSize: 13, color: '#94A3B8', marginTop: 6 }}>
-                Talking head facecam video plays in bottom 50%
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 52 }}>
+                {Array.from({ length: 18 }).map((_, idx) => {
+                  const h = 14 + Math.round(Math.abs(Math.sin(frame * 0.22 + idx * 0.65)) * 38);
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        width: 7,
+                        height: h,
+                        borderRadius: 999,
+                        background: idx % 2 === 0 ? '#FF5722' : '#38BDF8',
+                        opacity: 0.9,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <p style={{ fontSize: 32, fontWeight: 800, color: '#FFFFFF', margin: 0, textAlign: 'center', lineHeight: 1.25 }}>
+                {effectiveTitle}
               </p>
             </div>
           )}

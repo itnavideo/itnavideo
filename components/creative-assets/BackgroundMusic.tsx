@@ -160,7 +160,7 @@ export function BackgroundMusic({
   };
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 lg:p-10 shadow-sm space-y-8 sm:space-y-10">
+    <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-4 sm:p-8 lg:p-10 shadow-sm space-y-5 sm:space-y-8">
       <audio
         ref={audioRef}
         preload="auto"
@@ -168,20 +168,23 @@ export function BackgroundMusic({
         className="hidden"
       />
 
-      {/* Centered Header */}
-      <div className="text-center max-w-xl mx-auto space-y-2.5 pb-1 pt-1">
-        <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white shadow-md shadow-orange-500/25 mb-1">
-          <Music size={26} />
+      {/* Compact Mobile-First Header */}
+      <div className="flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 max-w-xl sm:mx-auto">
+        <div className="inline-flex items-center justify-center h-10 w-10 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white shadow-md shadow-orange-500/25 shrink-0">
+          <Music size={20} className="sm:hidden" />
+          <Music size={26} className="hidden sm:block" />
         </div>
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          Audio &amp; Soundtrack
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Choose from our music library, upload your own audio, or render with no background music.
-        </p>
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-2xl font-black text-slate-900 tracking-tight">
+            Background Music
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 leading-snug sm:leading-relaxed">
+            Pick a library track, upload your own audio, or mute music.
+          </p>
+        </div>
       </div>
 
-      <div className="space-y-6 sm:space-y-8">
+      <div className="space-y-4 sm:space-y-6">
         <input
           ref={bgmInputRef}
           type="file"
@@ -190,22 +193,22 @@ export function BackgroundMusic({
           className="hidden"
         />
 
-        {/* 3-Option Source Selector */}
-        <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 max-w-4xl mx-auto px-1">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono flex items-center gap-2">
-              <span>Select Music Source</span>
+        {/* Compact 3-Tab Segmented Source Selector (Single Row on Mobile) */}
+        <div className="space-y-2 max-w-4xl mx-auto">
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 font-mono">
+              Music Source
             </span>
-            <span className="text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+            <span className="text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full truncate max-w-[65%]">
               {!enabled
-                ? "Active: No Background Music"
+                ? "No Music"
                 : sourceMode === "custom" && customUrl
-                  ? "Active: Your Uploaded Music"
-                  : `Active: Library (${activeLibraryTrack.label})`}
+                  ? `Custom: ${customName || "Uploaded"}`
+                  : activeLibraryTrack.label}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl sm:rounded-2xl border border-slate-200">
             <button
               type="button"
               onClick={() => {
@@ -213,36 +216,14 @@ export function BackgroundMusic({
                 onSourceModeChange("library");
                 if (playingPreview === "custom") stopPreview();
               }}
-              className={`flex items-center justify-between p-3.5 sm:px-4 rounded-xl text-left transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl text-xs font-extrabold transition cursor-pointer ${
                 enabled && sourceMode === "library"
-                  ? "bg-white text-slate-900 shadow-sm border border-slate-200 ring-2 ring-orange-500/50"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                  ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/40"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    enabled && sourceMode === "library"
-                      ? "bg-orange-500 text-white shadow-xs"
-                      : "bg-slate-200 text-slate-500"
-                  }`}
-                >
-                  <Music size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black truncate">Choose from Library</p>
-                  <p className="text-[11px] text-slate-400 truncate">13 royalty-free tracks</p>
-                </div>
-              </div>
-              <div className="shrink-0 pl-2">
-                {enabled && sourceMode === "library" ? (
-                  <span className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-2xs">
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                ) : (
-                  <span className="block w-4 h-4 rounded-full border-2 border-slate-300" />
-                )}
-              </div>
+              <Music size={14} className="shrink-0" />
+              <span className="truncate">Library</span>
             </button>
 
             <button
@@ -252,38 +233,14 @@ export function BackgroundMusic({
                 onSourceModeChange("custom");
                 if (playingPreview && playingPreview !== "custom") stopPreview();
               }}
-              className={`flex items-center justify-between p-3.5 sm:px-4 rounded-xl text-left transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl text-xs font-extrabold transition cursor-pointer ${
                 enabled && sourceMode === "custom"
-                  ? "bg-white text-slate-900 shadow-sm border border-slate-200 ring-2 ring-orange-500/50"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                  ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/40"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    enabled && sourceMode === "custom"
-                      ? "bg-orange-500 text-white shadow-xs"
-                      : "bg-slate-200 text-slate-500"
-                  }`}
-                >
-                  <UploadCloud size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black truncate">Upload My Own Music</p>
-                  <p className="text-[11px] text-slate-400 truncate">
-                    {customName ? `Uploaded: ${customName}` : "MP3, WAV, M4A"}
-                  </p>
-                </div>
-              </div>
-              <div className="shrink-0 pl-2">
-                {enabled && sourceMode === "custom" ? (
-                  <span className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-2xs">
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                ) : (
-                  <span className="block w-4 h-4 rounded-full border-2 border-slate-300" />
-                )}
-              </div>
+              <UploadCloud size={14} className="shrink-0" />
+              <span className="truncate">Upload</span>
             </button>
 
             <button
@@ -292,34 +249,14 @@ export function BackgroundMusic({
                 onEnabledChange(false);
                 stopPreview();
               }}
-              className={`flex items-center justify-between p-3.5 sm:px-4 rounded-xl text-left transition cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl text-xs font-extrabold transition cursor-pointer ${
                 !enabled
-                  ? "bg-white text-slate-900 shadow-sm border border-slate-200 ring-2 ring-orange-500/50"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                  ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-300"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    !enabled ? "bg-orange-500 text-white shadow-xs" : "bg-slate-200 text-slate-500"
-                  }`}
-                >
-                  <VolumeX size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-black truncate">No Background Music</p>
-                  <p className="text-[11px] text-slate-400 truncate">Voiceover only</p>
-                </div>
-              </div>
-              <div className="shrink-0 pl-2">
-                {!enabled ? (
-                  <span className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-2xs">
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                ) : (
-                  <span className="block w-4 h-4 rounded-full border-2 border-slate-300" />
-                )}
-              </div>
+              <VolumeX size={14} className="shrink-0" />
+              <span className="truncate">None</span>
             </button>
           </div>
         </div>
@@ -468,7 +405,7 @@ export function BackgroundMusic({
                 </div>
               </div>
 
-              <div className="max-h-[310px] sm:max-h-[380px] overflow-y-auto space-y-2.5 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3 pr-1 scrollbar-thin">
+              <div className="space-y-2.5 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:max-h-[380px] sm:overflow-y-auto sm:pr-1 scrollbar-thin">
                 {filteredTracks.map((track) => {
                   const isSelected = selectedTrackId === track.id;
                   const isPlaying = playingPreview === track.id;

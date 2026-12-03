@@ -172,6 +172,7 @@ export function AiShortsPolisher({
 
   // 2. PRIMARY FULLSCREEN 9:16 MEDIA RESOLUTION
   const activeMediaSrc = mediaSrc || (mediaItems.length > 0 ? mediaItems[0].url : '');
+  const isAudioMedia = /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(activeMediaSrc || '');
 
   // 3. OVERLAY LAYER (Picture-in-Picture Callout or Full B-Roll Cutaway)
   const screenCues = React.useMemo(() => {
@@ -200,6 +201,17 @@ export function AiShortsPolisher({
     (c) => currentSeconds >= (c.start ?? 0) && currentSeconds <= (c.end ?? (c.start ?? 0) + 2.5)
   );
 
+  // 4b. AUTONOMOUS KINETIC TYPOGRAPHY
+  const allKineticSegments = React.useMemo(() => {
+    if (kineticSegments && kineticSegments.length > 0) return kineticSegments;
+    if (captions && captions.length > 0) return planAutonomousTypographyAndStyle(captions, fps);
+    return [];
+  }, [kineticSegments, captions, fps]);
+
+  const activeKinetic = allKineticSegments.find(
+    (seg) => currentSeconds >= seg.startSeconds && currentSeconds <= seg.startSeconds + seg.durationSeconds
+  );
+
   // 5. TOP CREATOR FEATURE #1: NEON PROOF STAT DETECTION
   const statRegex = /(?:[\$₹€£]\s*)?\d+(?:[,\.]\d+)*(?:\s*(?:k|m|b|%|x|cr|lakh))?/i;
   const statMatch = activeCaption?.text ? activeCaption.text.match(statRegex) : null;
@@ -219,6 +231,9 @@ export function AiShortsPolisher({
   return (
     <AbsoluteFill style={{ backgroundColor: '#070B14', overflow: 'hidden' }}>
       {/* 0. SYNCHRONIZED TOP-CREATOR MOTION SFX (Whoosh on punch-in, Pop on overlays) */}
+      {isAudioMedia && activeMediaSrc && (
+        <Audio src={resolveAsset(activeMediaSrc)} volume={sourceAudioVolume} />
+      )}
       {enableSfx && punchInFrames.map((f, idx) => (
         <Sequence key={`punch-sfx-${idx}`} from={f} durationInFrames={18} layout="none">
           <Audio src={resolveAsset('assets/reusable/sfx/whoosh.wav')} volume={0.16} />
@@ -261,7 +276,7 @@ export function AiShortsPolisher({
           transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        {activeMediaSrc ? (
+        {activeMediaSrc && !isAudioMedia ? (
           <OffthreadVideo
             src={resolveAsset(activeMediaSrc)}
             style={{

@@ -89,13 +89,11 @@ export const FACELESS_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Audio & Script" },
   { step: 2, title: "Creator Styles", desc: "1-Click or Skip" },
-  { step: 3, title: "Music", desc: "Library or Custom" },
-  { step: 4, title: "Audio Ducking", desc: "Auto-Lower Music" },
-  { step: 5, title: "Sound Effects", desc: "Scene Impacts" },
-  { step: 6, title: "Captions", desc: "Kinetic Presets" },
-  { step: 7, title: "Fonts", desc: "Typography & Accent" },
-  { step: 8, title: "Canvas", desc: "Backdrop Tone" },
-  { step: 9, title: "Edit & Download", desc: "Preview & Export" },
+  { step: 3, title: "Audio & Music", desc: "BGM, Ducking & SFX" },
+  { step: 4, title: "Captions", desc: "Kinetic Presets" },
+  { step: 5, title: "Fonts", desc: "Typography & Accent" },
+  { step: 6, title: "Canvas", desc: "Backdrop Tone" },
+  { step: 7, title: "Edit & Download", desc: "Preview & Export" },
 ] as const;
 
 import {
@@ -389,6 +387,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 }) => {
   // ── Flexible Step State (Step 0: Overview Roadmap, Step 1: Upload, Step 2: Music, Step 3: Style, Step 4: Storyboard) ──
   const [currentStep, setCurrentStep] = useState<number>(selectedFile ? 1 : 0);
+  const [audioSectionTab, setAudioSectionTab] = useState<"music" | "ducking" | "sfx">("music");
 
   useEffect(() => {
     if (selectedFile && currentStep === 0) {
@@ -485,10 +484,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       onSubtitleStyleChange?.(bundle.subtitleStyle);
     }
 
-    // Apply creator style across all existing scenes & jump to Step 9
+    // Apply creator style across all existing scenes & jump to Edit & Download
     if (jumpToFinal) {
-      setShowStep9QuickCustom(true);
-      setCurrentStep(9);
+      setShowStep9QuickCustom(false);
+      setCurrentStep(7);
     }
   };
   const [replanningSceneIndex, setReplanningSceneIndex] = useState<number | null>(null);
@@ -1529,7 +1528,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         ⚡ 4h Edit → 60s with AI
                       </span>
                       <span className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-emerald-50 text-[11px] sm:text-xs font-bold text-emerald-800 border border-emerald-200/80 font-mono tracking-tight shadow-2xs">
-                        Free Daily Quota
+                        1080p HD Export
                       </span>
                       <span className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 text-[11px] sm:text-xs font-bold text-slate-800 border border-slate-200/80 font-mono tracking-tight shadow-2xs">
                         Automated AI Pipeline
@@ -2184,7 +2183,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                           onClick={() => applyCreatorBundle(bundle, true)}
                           className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-black transition cursor-pointer shadow-sm shadow-orange-600/20"
                         >
-                          Use This Template
+                          Apply Style &amp; Preview →
                         </button>
                       </div>
                     );
@@ -2198,83 +2197,115 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               STEP 3: MUSIC (Direct Tracks First & Sleek Controls)
               ══════════════════════════════════════════════════════════════ */}
           {/* ══════════════════════════════════════════════════════════════
-              STEP 3: MUSIC (Shared BackgroundMusic)
+              STEP 3: AUDIO & MUSIC (Consolidated: Music, Ducking, Sound Effects)
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 3 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <BackgroundMusic
-                enabled={isBgmActive}
-                onEnabledChange={(enabled) => {
-                  setIsBgmActive(enabled);
-                  onBgmEnabledChange?.(enabled);
-                }}
-                sourceMode={bgmSourceMode}
-                onSourceModeChange={setBgmSourceMode}
-                selectedTrackId={selectedBgmTrack}
-                onSelectTrack={(trackId, url) => {
-                  setSelectedBgmTrack(trackId);
-                  onBgmTrackSelect?.(trackId, url);
-                }}
-                volume={activeBgmVolume}
-                onVolumeChange={(val) => {
-                  setActiveBgmVolume(val);
-                  onBgmVolumeChange?.(val / 100);
-                }}
-                customUrl={customBgmUrl}
-                customName={customBgmName}
-                onCustomUpload={(file) => {
-                  const url = URL.createObjectURL(file);
-                  setCustomBgmUrl(url);
-                  setCustomBgmName(file.name);
-                  setCustomBgmFile(file);
-                  setBgmSourceMode("custom");
-                  setIsBgmActive(true);
-                  onBgmEnabledChange?.(true);
-                }}
-                onClearCustom={() => {
-                  setCustomBgmUrl("");
-                  setCustomBgmName("");
-                  setCustomBgmFile(null);
-                }}
-              />
+            <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-200">
+              {/* Clear 3-Tab Audio Section Switcher */}
+              <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 max-w-2xl mx-auto">
+                <button
+                  type="button"
+                  onClick={() => setAudioSectionTab("music")}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    audioSectionTab === "music"
+                      ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Music size={14} className="shrink-0" />
+                  <span className="truncate">Music</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudioSectionTab("ducking")}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    audioSectionTab === "ducking"
+                      ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Sliders size={14} className="shrink-0" />
+                  <span className="truncate">Auto-Ducking</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudioSectionTab("sfx")}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    audioSectionTab === "sfx"
+                      ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Zap size={14} className="shrink-0" />
+                  <span className="truncate">Sound FX</span>
+                </button>
+              </div>
+
+              {audioSectionTab === "music" && (
+                <BackgroundMusic
+                  enabled={isBgmActive}
+                  onEnabledChange={(enabled) => {
+                    setIsBgmActive(enabled);
+                    onBgmEnabledChange?.(enabled);
+                  }}
+                  sourceMode={bgmSourceMode}
+                  onSourceModeChange={setBgmSourceMode}
+                  selectedTrackId={selectedBgmTrack}
+                  onSelectTrack={(trackId, url) => {
+                    setSelectedBgmTrack(trackId);
+                    onBgmTrackSelect?.(trackId, url);
+                  }}
+                  volume={activeBgmVolume}
+                  onVolumeChange={(val) => {
+                    setActiveBgmVolume(val);
+                    onBgmVolumeChange?.(val / 100);
+                  }}
+                  customUrl={customBgmUrl}
+                  customName={customBgmName}
+                  onCustomUpload={(file) => {
+                    const url = URL.createObjectURL(file);
+                    setCustomBgmUrl(url);
+                    setCustomBgmName(file.name);
+                    setCustomBgmFile(file);
+                    setBgmSourceMode("custom");
+                    setIsBgmActive(true);
+                    onBgmEnabledChange?.(true);
+                  }}
+                  onClearCustom={() => {
+                    setCustomBgmUrl("");
+                    setCustomBgmName("");
+                    setCustomBgmFile(null);
+                  }}
+                />
+              )}
+
+              {audioSectionTab === "ducking" && (
+                <AudioDucking
+                  autoDucking={autoDucking}
+                  onAutoDuckingChange={setAutoDucking}
+                  duckingStrength={duckingStrength}
+                  onDuckingStrengthChange={setDuckingStrength}
+                  isBgmActive={isBgmActive}
+                  onGoToMusic={() => setAudioSectionTab("music")}
+                  selectedBgmTrack={selectedBgmTrack}
+                  bgmSourceMode={bgmSourceMode}
+                  customBgmUrl={customBgmUrl}
+                />
+              )}
+
+              {audioSectionTab === "sfx" && (
+                <SoundEffects
+                  enabled={Boolean(facelessEnableSfx)}
+                  onToggle={(val) => onEnableSfxChange?.(val)}
+                />
+              )}
             </div>
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              STEP 4: DYNAMIC AUDIO DUCKING (Shared AudioDucking)
+              STEP 4: CAPTIONS (Shared VideoCaptionStylePicker)
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 4 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <AudioDucking
-                autoDucking={autoDucking}
-                onAutoDuckingChange={setAutoDucking}
-                duckingStrength={duckingStrength}
-                onDuckingStrengthChange={setDuckingStrength}
-                isBgmActive={isBgmActive}
-                onGoToMusic={() => setCurrentStep(3)}
-                selectedBgmTrack={selectedBgmTrack}
-                bgmSourceMode={bgmSourceMode}
-                customBgmUrl={customBgmUrl}
-              />
-            </div>
-          )}
-
-          {/* ══════════════════════════════════════════════════════════════
-              STEP 5: SOUND EFFECTS (Shared SoundEffects)
-              ══════════════════════════════════════════════════════════════ */}
-          {currentStep === 5 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <SoundEffects
-                enabled={Boolean(facelessEnableSfx)}
-                onToggle={(val) => onEnableSfxChange?.(val)}
-              />
-            </div>
-          )}
-
-          {/* ══════════════════════════════════════════════════════════════
-              STEP 6: CAPTIONS (Shared VideoCaptionStylePicker)
-              ══════════════════════════════════════════════════════════════ */}
-          {currentStep === 6 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <VideoCaptionStylePicker
                 captionsEnabled={isCaptionsEnabled}
@@ -2294,9 +2325,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              STEP 7: FONTS (Shared VideoFontPicker)
+              STEP 5: FONTS (Shared VideoFontPicker)
               ══════════════════════════════════════════════════════════════ */}
-          {currentStep === 7 && (
+          {currentStep === 5 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <VideoFontPicker
                 primaryFont={activeFont}
@@ -2309,9 +2340,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              STEP 8: BACKGROUND CANVAS (Shared VideoBackgroundColorPicker)
+              STEP 6: BACKGROUND CANVAS (Shared VideoBackgroundColorPicker)
               ══════════════════════════════════════════════════════════════ */}
-          {currentStep === 8 && (
+          {currentStep === 6 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <VideoBackgroundColorPicker
                 value={activeBackgroundTheme}
@@ -2327,9 +2358,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           )}
 
           {/* ══════════════════════════════════════════════════════════════
-              STEP 9: VIDEO SCENES (Clean Storyboard & Visual Library)
+              STEP 7: VIDEO SCENES (Clean Storyboard & Visual Library)
               ══════════════════════════════════════════════════════════════ */}
-          {currentStep === 9 && (
+          {currentStep === 7 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 lg:p-10 shadow-sm space-y-6">
                 {/* Clean Pictory-Style Header: Title on left, Count + Export CTA on right */}
@@ -2502,7 +2533,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         </select>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(4)}
+                          onClick={() => {
+                            setAudioSectionTab("ducking");
+                            setCurrentStep(3);
+                          }}
                           className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
                         >
                           Audio ducking settings →
@@ -2530,7 +2564,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         </p>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(5)}
+                          onClick={() => {
+                            setAudioSectionTab("sfx");
+                            setCurrentStep(3);
+                          }}
                           className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
                         >
                           Sound effects settings →
@@ -2568,7 +2605,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         </select>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(6)}
+                          onClick={() => setCurrentStep(4)}
                           className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
                         >
                           All caption styles →

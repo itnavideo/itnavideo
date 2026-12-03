@@ -18,6 +18,9 @@ export async function GET(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ ok: false, renders: [], error: 'userId is required' }, { status: 400 });
     }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+      return NextResponse.json({ ok: true, renders: [] });
+    }
 
     const renders = await listRecentRenderHistoryFromServer(userId, 24);
     const now = Date.now();

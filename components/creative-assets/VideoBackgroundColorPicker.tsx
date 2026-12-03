@@ -99,8 +99,8 @@ export function VideoBackgroundColorPicker({
 
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        {/* LEFT PANEL: Live Canvas Preview, Textures & Custom Hex */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* LEFT PANEL: Live Canvas Preview, Textures & Custom Hex (Sticky on mobile) */}
+        <div className="lg:col-span-5 space-y-3 sm:space-y-4 sticky top-0 z-10 lg:static bg-white/95 backdrop-blur-sm pb-2 lg:pb-0 rounded-xl">
           <div
             className={`${
               aspectRatio === "9:16" ? "aspect-[9/16] max-w-[240px] mx-auto" : "aspect-[16/9] w-full"

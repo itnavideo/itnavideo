@@ -168,6 +168,7 @@ export function AiVideoPolisher({
 
   // 2. PRIMARY FULLSCREEN MEDIA RESOLUTION
   const activeMediaSrc = mediaSrc || (mediaItems.length > 0 ? mediaItems[0].url : '');
+  const isAudioMedia = /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(activeMediaSrc || '');
 
   // 3. OVERLAY LAYER (Picture-in-Picture Callout or Full B-Roll Cutaway)
   // Smart Screen Recording Sync: Auto-detects verbal triggers in speech ("as you can see", "look at my screen")
@@ -240,6 +241,9 @@ export function AiVideoPolisher({
       )}
 
       {/* PRIMARY FULLSCREEN VIDEO CANVAS with Dynamic +15% Zoom */}
+      {isAudioMedia && activeMediaSrc && (
+        <Audio src={resolveAsset(activeMediaSrc)} volume={sourceAudioVolume} />
+      )}
       <div
         style={{
           position: 'absolute',
@@ -252,7 +256,7 @@ export function AiVideoPolisher({
           transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        {activeMediaSrc ? (
+        {activeMediaSrc && !isAudioMedia ? (
           <OffthreadVideo
             src={resolveAsset(activeMediaSrc)}
             style={{
