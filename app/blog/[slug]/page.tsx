@@ -6,16 +6,12 @@ import { blogPosts, getDbBlogPost } from '@/lib/blogPosts';
 import { getPublicTopicLink, BlogInternalLinks } from '@/components/blog/BlogInternalLinks';
 import { ReadingProgressBar } from '@/components/blog/ReadingProgressBar';
 import { BlogKeyTakeaways } from '@/components/blog/BlogKeyTakeaways';
+import { sanitizeCmsHtml } from '@/lib/security/sanitizeCmsHtml';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.itnavideo.com').replace(/\/$/, '');
 
 function safeJson(value: unknown) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
-}
-
-function sanitizeCmsHtml(html: string): string {
-  if (!html) return '';
-  return html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
 }
 
 function applyEditorialHighlightSyntax(html: string): string {

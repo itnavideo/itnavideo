@@ -94,23 +94,6 @@
 
 ## 🔍 Deep Frontend & Backend Audit Findings (2026-12-02)
 
-### 🔴 Critical & High Severity
-
-#### A3 — Unsanitized CMS HTML Rendering / Stored XSS Risk (High)
-- **File:** `app/p/[slug]/page.tsx` (line 82)
-- **What:** Renders `dangerouslySetInnerHTML={{ __html: page.content || '' }}` directly without `sanitizeCmsHtml(...)` (whereas `app/blog/[slug]/page.tsx:375` properly sanitizes).
-- **Impact:** Any unsafe `<script>` or inline event handler stored in CMS `pages.content` executes in visitors' browsers.
-
-#### A4 — Unnecessary `dangerouslySetInnerHTML` on Heading (Medium–High)
-- **File:** `app/video-types/page.tsx` (line 692)
-- **What:** Renders `<h3 dangerouslySetInnerHTML={{ __html: title }} />` instead of standard JSX `{title}`.
-- **Impact:** Unnecessary XSS surface and potential HTML entity rendering issues.
-
-#### A5 — Wrong Studio Name in YouTube Subtitles Header (High UX Bug)
-- **File:** `components/dashboard/subpages/YoutubeSubtitlesPageClient.tsx` (line 485)
-- **What:** `<StudioHeader studioName="Auto Caption Generator" ... />` is hardcoded on `/dashboard/youtube-subtitles` instead of `"YouTube Subtitles Generator"`.
-- **Impact:** Users see the wrong studio name in the top navigation bar.
-
 ---
 
 ### 🟠 Medium Severity

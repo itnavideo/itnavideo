@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
+import { sanitizeCmsHtml } from '@/lib/security/sanitizeCmsHtml';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.itnavideo.com').replace(/\/$/, '');
 
@@ -79,7 +80,7 @@ export default async function PublicCustomPage({ params }: { params: Promise<{ s
       <div className="mx-auto max-w-4xl px-6 py-12">
         <article
           className="prose prose-lg max-w-none text-gray-800 leading-relaxed font-sans"
-          dangerouslySetInnerHTML={{ __html: page.content || '' }}
+          dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(page.content || '') }}
         />
       </div>
     </main>

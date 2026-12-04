@@ -458,7 +458,7 @@ export default function YoutubeSubtitlesPageClient() {
     <div className="h-dvh bg-white text-slate-900 flex flex-col selection:bg-orange-500/20 selection:text-orange-600 overflow-hidden font-sans">
       {/* Top Navigation Bar (Clean White Surface - Full Bleed, matching Image to Video AI) */}
       <StudioHeader
-        studioName="Auto Caption Generator"
+        studioName="YouTube Subtitles Generator"
         aspectRatioLabel="16:9 Cinema"
         badgeLabel="FREE · 5/Day"
         alternateFormat={{
