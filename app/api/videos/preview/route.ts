@@ -1,10 +1,10 @@
 /**
- * /api/reels/preview
+ * /api/videos/preview
  *
  * Generates a preview plan (transcript + captions + scene timeline) for any video type.
  * Does NOT start a Lambda render. Does NOT deduct credits.
  * Returns inputProps JSON that can be passed directly to @remotion/player
- * and later sent to /api/reels/jobs for the final render.
+ * and later sent to /api/videos/jobs for the final render.
  */
 import { NextResponse } from 'next/server';
 import { createReadUrl } from '@/lib/aws/mediaStorage';

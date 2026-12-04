@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, plan });
   } catch (err: any) {
-    console.error('[/api/reels/plan-ai-video] Error:', err);
+    console.error('[/api/videos/plan-ai-video] Error:', err);
     return NextResponse.json(
       { ok: false, error: err.message || 'Failed to plan AI video' },
       { status: 500 }
