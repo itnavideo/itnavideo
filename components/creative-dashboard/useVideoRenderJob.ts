@@ -56,12 +56,13 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
     setStatusMessage(`Uploading ${file.name}…`);
     setError(null);
 
-    const presignRes = await fetch("/api/media/upload", {
+    const presignRes = await fetch("/api/media/presign", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        filename: file.name,
+        fileName: file.name,
         contentType: file.type || "application/octet-stream",
+        fileSize: file.size,
         folder,
       }),
     });
@@ -71,7 +72,7 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
       throw new Error(errData?.error || `Failed to get upload URL (${presignRes.status})`);
     }
 
-    const { uploadUrl, publicUrl, key } = await presignRes.json();
+    const { uploadUrl, readUrl, publicUrl, key } = await presignRes.json();
     const putRes = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": file.type || "application/octet-stream" },
@@ -82,7 +83,7 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
       throw new Error(`Upload to storage failed (${putRes.status})`);
     }
 
-    return publicUrl || key;
+    return readUrl || publicUrl || key;
   }, []);
 
   const pollJobStatus = useCallback(
