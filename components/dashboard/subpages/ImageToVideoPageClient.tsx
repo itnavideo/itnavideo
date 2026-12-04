@@ -12,6 +12,7 @@ import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import { useAuth } from "@/components/auth/AuthContext";
 import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { evaluateMediaDuration } from "@/lib/media/durationPolicy";
 import {
   ArrowLeft,
   Sparkles,
@@ -379,8 +380,9 @@ export default function ImageToVideoDashboardPage() {
       alert("Please upload a voiceover audio file first.");
       return;
     }
-    if (estimatedDurationSeconds > 300) {
-      alert("Image to Video AI supports audio up to 5 minutes (300s). Please trim your audio file and try again.");
+    const durationCheck = evaluateMediaDuration(estimatedDurationSeconds, "16:9");
+    if (!durationCheck.allowed) {
+      alert(durationCheck.reason || "Audio duration exceeds the 20-minute upload limit.");
       return;
     }
     if ((imageToVideoAssetMode === "upload" || imageToVideoAssetMode === "mix") && imageFiles.length === 0) {
@@ -466,6 +468,7 @@ export default function ImageToVideoDashboardPage() {
           contentType: selectedAudio.type || "audio/mpeg",
           mediaType: "audio",
           mode: "imageToVideoAi",
+          ...(durationCheck.needsWindowTrim ? { trimStart: 0, trimEnd: durationCheck.effectiveWindowEnd } : {}),
           removeAiWatermark: Boolean(removeAiWatermark),
           topicTitle: plannedTitle,
           userId: user.id,

@@ -98,11 +98,6 @@
 
 ### 🟠 Medium Severity
 
-#### A7 — Image-to-Video AI Hard-Blocks Audio > 5 Minutes Instead of Window Selection
-- **File:** `components/dashboard/subpages/ImageToVideoPageClient.tsx` (line 383)
-- **What:** Blocks audio > 300s with `alert(...)` instead of opening `DurationWindowModal` + 50-minute upload policy.
-- **Impact:** Violates the universal 50-minute upload + 5-minute window rule.
-
 #### A8 — Blocking Browser `alert()` Dialogs Across Studios
 - **Files:** `components/dashboard/subpages/*.tsx` (20+ calls), `components/dashboard/ImageToVideoStudio.tsx` (lines 470, 525), `components/render/InteractiveRenderEngine.tsx` (line 271), `app/admin/feedback/page.tsx` (line 122)
 - **What:** Uses blocking `window.alert()` instead of non-blocking `toast.error()` / inline banners.
