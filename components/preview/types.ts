@@ -1,6 +1,6 @@
 /**
  * Shared types for the universal preview editor system.
- * Used by PreviewEditor, CaptionEditor, timeline, and the /api/reels/preview response.
+ * Used by PreviewEditor, CaptionEditor, timeline, and the /api/videos/preview response.
  */
 
 export type PreviewCaption = {
@@ -69,7 +69,7 @@ export type PreviewPlan = {
   transcriptWords: Array<{ word: string; start: number; end: number }>;
 };
 
-// What gets sent to /api/reels/jobs after user confirms preview
+// What gets sent to /api/videos/jobs after user confirms preview
 export type FinalRenderRequest = {
   // Original upload keys (already in S3 from preview step)
   mediaKey: string;

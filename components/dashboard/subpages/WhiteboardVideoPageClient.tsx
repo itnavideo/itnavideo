@@ -133,7 +133,7 @@ export default function WhiteboardVideoPage() {
     if (jobStatus.state === "rendering" && jobStatus.renderId) {
       interval = setInterval(async () => {
         try {
-          const res = await fetch(`/api/reels/jobs/status?renderId=${jobStatus.renderId}`);
+          const res = await fetch(`/api/videos/jobs/status?renderId=${jobStatus.renderId}`);
           if (!res.ok) return;
           const data = await res.json();
           const isDone = Boolean(data.done || data.state === "ready" || data.state === "completed" || data.outputFile);
@@ -229,7 +229,7 @@ export default function WhiteboardVideoPage() {
         selectedFile.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ") ||
         "Whiteboard Explainer";
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -296,7 +296,7 @@ export default function WhiteboardVideoPage() {
     setIsCancelling(true);
     try {
       if (jobStatus.renderId) {
-        await fetch(`/api/reels/jobs/cancel?renderId=${jobStatus.renderId}`, {
+        await fetch(`/api/videos/jobs/cancel?renderId=${jobStatus.renderId}`, {
           method: "POST",
         });
       }

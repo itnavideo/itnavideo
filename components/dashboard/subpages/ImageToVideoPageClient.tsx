@@ -134,7 +134,7 @@ export default function ImageToVideoDashboardPage() {
 
     if (jobStatus.renderId) {
       try {
-        await fetch('/api/reels/jobs/cancel', {
+        await fetch('/api/videos/jobs/cancel', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -248,7 +248,7 @@ export default function ImageToVideoDashboardPage() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/reels/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           const itvRenders: RecentRender[] = payload.renders.filter(
@@ -456,7 +456,7 @@ export default function ImageToVideoDashboardPage() {
 
       const plannedTitle = topicTitle.trim() || 'Image to Video AI';
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: currentSignal,
@@ -556,7 +556,7 @@ export default function ImageToVideoDashboardPage() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(plannedTitle)}&mode=imageToVideoAi`
+            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(plannedTitle)}&mode=imageToVideoAi`
           );
           const statusPayload = await statusRes.json().catch(() => ({}));
 
@@ -597,7 +597,7 @@ export default function ImageToVideoDashboardPage() {
               });
 
               // Save to history endpoint
-              fetch("/api/reels/history", {
+              fetch("/api/videos/history", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

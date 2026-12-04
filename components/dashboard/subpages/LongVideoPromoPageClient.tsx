@@ -200,7 +200,7 @@ export default function LongVideoPromoPage() {
       const effectiveDuration = Math.min(90, Math.max(5, mediaDurationSeconds || 30));
       const totalFrames = Math.min(2700, Math.round(effectiveDuration * 30));
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -280,7 +280,7 @@ export default function LongVideoPromoPage() {
             attempt: String(attempts),
           });
 
-          const statusRes = await fetch(`/api/reels/jobs/status?${statusParams.toString()}`);
+          const statusRes = await fetch(`/api/videos/jobs/status?${statusParams.toString()}`);
           const statusPayload = await statusRes.json().catch(() => ({}));
 
           if (!statusRes.ok || !statusPayload.ok) {

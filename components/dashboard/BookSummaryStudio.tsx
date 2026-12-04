@@ -247,7 +247,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
       formData.append('file', file);
       formData.append('fileName', file.name);
 
-      const res = await fetch('/api/reels/transcribe', {
+      const res = await fetch('/api/videos/transcribe', {
         method: 'POST',
         body: formData,
       });
@@ -365,7 +365,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
     setIsAnalyzing(true);
 
     try {
-      const res = await fetch('/api/reels/plan-book-summary', {
+      const res = await fetch('/api/videos/plan-book-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

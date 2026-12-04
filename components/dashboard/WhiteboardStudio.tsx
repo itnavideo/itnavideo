@@ -237,7 +237,7 @@ export function WhiteboardStudio({
     }
   }, [selectedFile]);
 
-  // Transcribe audio using /api/reels/transcribe
+  // Transcribe audio using /api/videos/transcribe
   const triggerDirectTranscription = async (file: File) => {
     setTranscribeState("transcribing");
     setTranscribeError(null);
@@ -248,7 +248,7 @@ export function WhiteboardStudio({
       formData.append("fileName", file.name);
       formData.append("maxSeconds", "90");
 
-      const res = await fetch("/api/reels/transcribe", {
+      const res = await fetch("/api/videos/transcribe", {
         method: "POST",
         body: formData,
       });

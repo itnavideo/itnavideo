@@ -714,7 +714,7 @@ export function ImageToVideoStudio({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Trigger speech transcription via /api/reels/transcribe
+  // Trigger speech transcription via /api/videos/transcribe
   const triggerDirectTranscription = async (file: File) => {
     setTranscribeState('transcribing');
     setTranscribeError(null);
@@ -724,7 +724,7 @@ export function ImageToVideoStudio({
       formData.append('file', file);
       formData.append('fileName', file.name);
 
-      const res = await fetch('/api/reels/transcribe', {
+      const res = await fetch('/api/videos/transcribe', {
         method: 'POST',
         body: formData,
       });

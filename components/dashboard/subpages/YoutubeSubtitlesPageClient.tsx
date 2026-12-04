@@ -232,7 +232,7 @@ export default function YoutubeSubtitlesPageClient() {
           body: selectedFile,
         });
 
-        const transcribeRes = await fetch("/api/reels/transcribe", {
+        const transcribeRes = await fetch("/api/videos/transcribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -283,7 +283,7 @@ export default function YoutubeSubtitlesPageClient() {
       const plannedTitle = topicTitle || selectedFile?.name.replace(/\.[^/.]+$/, "") || "Imported Social Video";
       const isAudio = !selectedFile || selectedFile.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac)$/i.test(selectedFile.name);
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -345,7 +345,7 @@ export default function YoutubeSubtitlesPageClient() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(
+            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(
               renderId
             )}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(
               user.id
@@ -376,7 +376,7 @@ export default function YoutubeSubtitlesPageClient() {
                 title: plannedTitle,
               });
 
-              fetch("/api/reels/history", {
+              fetch("/api/videos/history", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -423,7 +423,7 @@ export default function YoutubeSubtitlesPageClient() {
     if (!jobStatus.renderId) return;
     setIsCancelling(true);
     try {
-      await fetch("/api/reels/jobs/cancel", {
+      await fetch("/api/videos/jobs/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

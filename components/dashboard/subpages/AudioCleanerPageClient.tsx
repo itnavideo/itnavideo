@@ -447,7 +447,7 @@ export default function AudioCleanerPageClient() {
       });
 
       // Save render to history database
-      fetch("/api/reels/history", {
+      fetch("/api/videos/history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

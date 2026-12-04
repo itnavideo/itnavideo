@@ -89,7 +89,7 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
     async (targetJobId: string) => {
       if (!isMountedRef.current) return;
       try {
-        const res = await fetch(`/api/reels/jobs/status?jobId=${encodeURIComponent(targetJobId)}`);
+        const res = await fetch(`/api/videos/jobs/status?jobId=${encodeURIComponent(targetJobId)}`);
         if (!res.ok) {
           throw new Error(`Status check failed (${res.status})`);
         }
@@ -145,7 +145,7 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
       }, 1000);
 
       try {
-        const res = await fetch("/api/reels/jobs", {
+        const res = await fetch("/api/videos/jobs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),

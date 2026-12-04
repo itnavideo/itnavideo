@@ -194,7 +194,7 @@ export default function AutoCaptionPage() {
       setStep1Progress(40);
       setStep1Message("Transcribing speech with Groq Whisper Cloud...");
 
-      // 2. Call /api/reels/transcribe
+      // 2. Call /api/videos/transcribe
       const formData = new FormData();
       formData.append("file", selectedFile);
       formData.append("fileName", selectedFile.name);
@@ -202,7 +202,7 @@ export default function AutoCaptionPage() {
         formData.append("spokenLanguage", spokenLanguage);
       }
 
-      const res = await fetch("/api/reels/transcribe", {
+      const res = await fetch("/api/videos/transcribe", {
         method: "POST",
         body: formData,
       });
@@ -350,7 +350,7 @@ export default function AutoCaptionPage() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/reels/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           const captionRenders: RecentRender[] = payload.renders.filter(
@@ -429,7 +429,7 @@ export default function AutoCaptionPage() {
 
       try {
         const statusRes = await fetch(
-          `/api/reels/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(plannedTitle)}&mode=autoCaption`
+          `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(plannedTitle)}&mode=autoCaption`
         );
         const statusPayload = await statusRes.json().catch(() => ({}));
 
@@ -471,7 +471,7 @@ export default function AutoCaptionPage() {
             });
 
             if (user) {
-              fetch("/api/reels/history", {
+              fetch("/api/videos/history", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -523,7 +523,7 @@ export default function AutoCaptionPage() {
       const currentActive = getActiveRenderJob("autoCaption");
       if (currentActive && currentActive.renderId) {
         fetch(
-          `/api/reels/jobs/status?jobId=${encodeURIComponent(currentActive.jobId || "")}&renderId=${encodeURIComponent(currentActive.renderId)}&bucketName=${encodeURIComponent(currentActive.bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(currentActive.title || "")}&mode=autoCaption`
+          `/api/videos/jobs/status?jobId=${encodeURIComponent(currentActive.jobId || "")}&renderId=${encodeURIComponent(currentActive.renderId)}&bucketName=${encodeURIComponent(currentActive.bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(currentActive.title || "")}&mode=autoCaption`
         ).then(r => r.json()).then(payload => {
           if (payload.ok && payload.outputFile) {
             setJobStatus({
@@ -593,7 +593,7 @@ export default function AutoCaptionPage() {
 
       const isAudio = fileToUpload.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac)$/i.test(fileToUpload.name);
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

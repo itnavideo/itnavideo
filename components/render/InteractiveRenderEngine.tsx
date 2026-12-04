@@ -428,7 +428,7 @@ export default function InteractiveRenderEngine({
     if (youtubeMetadata || isLoadingMetadata) return;
     setIsLoadingMetadata(true);
     try {
-      const res = await fetch('/api/reels/generate-metadata', {
+      const res = await fetch('/api/videos/generate-metadata', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -234,7 +234,7 @@ export default function FacelessVideoPageClient() {
       );
 
       // 3. Call dedicated plan endpoint with brandNamesHint bias
-      const planRes = await fetch("/api/reels/plan-faceless-video", {
+      const planRes = await fetch("/api/videos/plan-faceless-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -434,7 +434,7 @@ export default function FacelessVideoPageClient() {
       }
 
       // 2. Submit Render Job with Approved Storyboard Blueprint
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -560,7 +560,7 @@ export default function FacelessVideoPageClient() {
           attempt: String(attempts),
         });
 
-        const statusRes = await fetch(`/api/reels/jobs/status?${params.toString()}`);
+        const statusRes = await fetch(`/api/videos/jobs/status?${params.toString()}`);
         const statusPayload = await statusRes.json().catch(() => ({}));
 
         if (!statusRes.ok || !statusPayload.ok) {
@@ -675,7 +675,7 @@ export default function FacelessVideoPageClient() {
     if (!jobStatus.renderId) return;
     setIsCancelling(true);
     try {
-      await fetch("/api/reels/jobs/cancel", {
+      await fetch("/api/videos/jobs/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

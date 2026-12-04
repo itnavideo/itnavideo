@@ -435,7 +435,7 @@ export default function DashboardClient() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/reels/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           setRecentRenders(payload.renders.slice(0, 8));

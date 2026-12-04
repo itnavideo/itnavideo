@@ -269,7 +269,7 @@ export default function AiVideoGeneratorStudio({
     setIsEnhancingPrompt(true);
     setLaunchpadError(null);
     try {
-      const res = await fetch('/api/reels/plan-ai-video', {
+      const res = await fetch('/api/videos/plan-ai-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -301,7 +301,7 @@ export default function AiVideoGeneratorStudio({
     setIsGeneratingDraft(true);
     setLaunchpadError(null);
     try {
-      const res = await fetch('/api/reels/plan-ai-video', {
+      const res = await fetch('/api/videos/plan-ai-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -335,7 +335,7 @@ export default function AiVideoGeneratorStudio({
     if (!plan || isRegeneratingScene) return;
     setIsRegeneratingScene(true);
     try {
-      const res = await fetch('/api/reels/plan-ai-video', {
+      const res = await fetch('/api/videos/plan-ai-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

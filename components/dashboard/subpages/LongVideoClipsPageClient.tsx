@@ -259,7 +259,7 @@ export default function LongVideoClipsPage() {
 
       const plannedTitle = selectedFile.name.replace(/\.[^/.]+$/, "");
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -389,7 +389,7 @@ export default function LongVideoClipsPage() {
               title: clip.title,
             });
 
-            const response = await fetch(`/api/reels/jobs/status?${statusParams.toString()}`);
+            const response = await fetch(`/api/videos/jobs/status?${statusParams.toString()}`);
             const status = await response.json().catch(() => ({}));
 
             if (!response.ok || !status.ok || status.state === "error" || (status.done && status.errors?.length)) {

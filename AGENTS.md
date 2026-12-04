@@ -192,7 +192,7 @@ itnavideo-project/
 
 ### 6.3 Permitted Local Operations
 - ✅ Code editing, static code analysis, and git version control.
-- ✅ Static type checking: `npx tsc --noEmit`
+- ⚠️ **Static type checking (`npx tsc --noEmit`) — On-Demand Only**: Do **NOT** run `npx tsc --noEmit` repeatedly or automatically after every edit. Only run it when the user explicitly asks or when strictly necessary, because the 4GB RAM + HDD laptop can slow down or freeze.
 - ✅ Memory-guarded script execution: `NODE_OPTIONS="--max-old-space-size=1024" node <script>`.
 - ✅ Direct deployment to Google Cloud Run via `gcloud run deploy` using the machine's local disk space.
 
@@ -201,7 +201,7 @@ itnavideo-project/
 ## 7. Coding Standards, Type Safety & Zero-Error Policy
 
 - **Strict TypeScript**: Never use `any` when a typed interface can be defined. Ensure strict null checking.
-- **Zero-Error Mandate**: Every code modification must pass `npx tsc --noEmit` with zero errors and zero warnings before completion.
+- **Zero-Error Mandate**: Write strictly typed, error-free TypeScript code on every modification. Do **NOT** run `npx tsc --noEmit` automatically after every task — only run it when the user explicitly asks or when strictly necessary (4GB RAM safeguard).
 - **Safe Prop Defaults**: All Remotion composition props must have robust defaults in `services/ai/reelPlanner.ts` and `app/api/reels/jobs/route.ts` to ensure backward compatibility with in-flight render jobs.
 - **Preserve Existing Comments**: Maintain existing code comments, docstrings, and architectural annotations.
 - **GitHub Data-Safety Push Permitted**: Agents may run `git add`, `git commit`, and `git push origin main` after completing verified work so code remains safely backed up on GitHub, as the local 4GB RAM laptop freezes/stucks frequently.
