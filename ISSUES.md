@@ -18,6 +18,9 @@
   - All studios with `StudioStepper` import — check for missing `Check` icon import conflicts
   - `components/dashboard/CompareExplainerStudio.tsx` — now 5 steps, preview at step 5 not 4
 
+### E2 — `lib/videos/jobs/constants.ts` and `helpers.ts` — UTF-16 encoding corruption (FIXED 2026-12-04)
+- **Fix:** Both files were rewritten from scratch with clean UTF-8 TypeScript. All garbled `t y p e R e e l M o d e` sections decoded and restored. Exports now properly named and exported.
+
 ---
 
 ## 🟠 Missing — Needs Manual Action
@@ -53,14 +56,6 @@
 ---
 
 ## 🟡 Open Decisions
-
-### OD1 — Free trial (`free-signup-credit`) scope
-- **Decision:** Should `free-signup-credit` trial users access paid features, or stay locked to only Auto Captions + YouTube Subtitles?
-- **Current behavior:** Trial = locked. Change `isFreeTierUser` in `lib/billing/freeTierAccess.ts` if you want trial users to try paid features.
-
-### OD2 — `removeAiWatermark` toggle: should it be paid-only?
-- **What:** `WatermarkRemoverToggle` in `FacelessShortsStudio` and `AiShortsPolisherStudio` lets any user remove 3rd-party AI watermarks from source media. Not plan-gated.
-- **Fix (if paid-only):** Add `locked` prop to `WatermarkRemoverToggle`, pass `locked={isFreeTierUser(billingEntitlement)}`.
 
 ### OD3 — Long Video Clips source duration: 2h vs 3h
 - **What:** Docs say 2h. Some UI references say 3h. Confirm canonical limit and reconcile docs + jobs route constant.
@@ -98,22 +93,9 @@
 
 ### 🟠 Medium Severity
 
-#### A9 — Duplicated Admin Auth Helper Across 3 Admin Routes
-- **Files:** `app/api/admin/free-tier/route.ts`, `app/api/admin/creator-invites/route.ts`, `app/api/admin/platform-overview/route.ts`
-- **What:** Each defines a local `isAuthorized()` instead of importing `isAdminRequestAuthorized()` from `lib/admin/auth.ts`.
-- **Impact:** Duplicated auth logic across admin endpoints.
-
 ---
 
 ### 🟡 Low Severity
-
-#### A10 — TypeScript Suppression (`@ts-ignore`)
-- **File:** `components/auth/AuthShell.tsx` (line 76)
-- **What:** Uses `// @ts-ignore` instead of proper typing.
-
-#### A11 — Leftover Debug `console.log`
-- **File:** `app/admin/blog/new/page.tsx` (line 83)
-- **What:** Logs `[BLOG] SQL hint:` to the browser console.
 
 #### A12 — Legacy Route Pending Alignment
 - **Location:** `app/dashboard/components-library/`
