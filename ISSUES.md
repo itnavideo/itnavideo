@@ -98,11 +98,6 @@
 
 ### 🟠 Medium Severity
 
-#### A8 — Blocking Browser `alert()` Dialogs Across Studios
-- **Files:** `components/dashboard/subpages/*.tsx` (20+ calls), `components/dashboard/ImageToVideoStudio.tsx` (lines 470, 525), `components/render/InteractiveRenderEngine.tsx` (line 271), `app/admin/feedback/page.tsx` (line 122)
-- **What:** Uses blocking `window.alert()` instead of non-blocking `toast.error()` / inline banners.
-- **Impact:** Freezes browser tab interaction and degrades mobile UX.
-
 #### A9 — Duplicated Admin Auth Helper Across 3 Admin Routes
 - **Files:** `app/api/admin/free-tier/route.ts`, `app/api/admin/creator-invites/route.ts`, `app/api/admin/platform-overview/route.ts`
 - **What:** Each defines a local `isAuthorized()` instead of importing `isAdminRequestAuthorized()` from `lib/admin/auth.ts`.

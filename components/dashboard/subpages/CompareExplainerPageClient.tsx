@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -116,11 +117,11 @@ export default function CompareExplainerPage() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload your comparison voiceover audio first.");
+      toast.error("Please upload your comparison voiceover audio first.");
       return;
     }
     if (comparisonFiles.length < 2) {
-      alert("Please upload both left and right comparison images.");
+      toast.error("Please upload both left and right comparison images.");
       return;
     }
 

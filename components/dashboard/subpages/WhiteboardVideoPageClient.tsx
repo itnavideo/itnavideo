@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import React, { useState, useEffect, useRef } from "react";
@@ -174,7 +175,7 @@ export default function WhiteboardVideoPage() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload a voiceover audio file first.");
+      toast.error("Please upload a voiceover audio file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

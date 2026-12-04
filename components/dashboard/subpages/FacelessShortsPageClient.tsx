@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -222,7 +223,7 @@ export default function FacelessShortsPageClient() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload a voiceover audio file first.");
+      toast.error("Please upload a voiceover audio file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

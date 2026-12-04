@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import React, { useState, useEffect, useRef } from "react";
@@ -12,7 +13,7 @@ import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import { useAuth } from "@/components/auth/AuthContext";
 import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
-import { evaluateMediaDuration } from "@/lib/media/durationPolicy";
+import { evaluateMediaDuration } from "@/lib/media/uploadLimit";
 import {
   ArrowLeft,
   Sparkles,
@@ -314,7 +315,7 @@ export default function ImageToVideoDashboardPage() {
     setImageFiles((prev) => {
       const combined = [...prev, ...newFiles];
       if (combined.length > 100) {
-        alert("You can upload up to 100 images maximum. Keeping the first 100 images.");
+        toast.error("You can upload up to 100 images maximum. Keeping the first 100 images.");
         return combined.slice(0, 100);
       }
       return combined;
@@ -377,16 +378,16 @@ export default function ImageToVideoDashboardPage() {
       return;
     }
     if (!selectedAudio) {
-      alert("Please upload a voiceover audio file first.");
+      toast.error("Please upload a voiceover audio file first.");
       return;
     }
     const durationCheck = evaluateMediaDuration(estimatedDurationSeconds, "16:9");
     if (!durationCheck.allowed) {
-      alert(durationCheck.reason || "Audio duration exceeds the 20-minute upload limit.");
+      toast.error(durationCheck.reason || "Audio duration exceeds the 20-minute upload limit.");
       return;
     }
     if ((imageToVideoAssetMode === "upload" || imageToVideoAssetMode === "mix") && imageFiles.length === 0) {
-      alert("Please upload at least one image, or choose Itnavideo Assets.");
+      toast.error("Please upload at least one image, or choose Itnavideo Assets.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

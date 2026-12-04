@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -148,7 +149,7 @@ export default function LongVideoPromoPage() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload your video teaser first.");
+      toast.error("Please upload your video teaser first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

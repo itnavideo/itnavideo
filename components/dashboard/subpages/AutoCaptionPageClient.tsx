@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
@@ -561,7 +562,7 @@ export default function AutoCaptionPage() {
         fileToUpload = new File([blob], "sample_walking.mp4", { type: "audio/mp3" });
         setSelectedFile(fileToUpload);
       } catch {
-        alert("Please upload a video or audio file first.");
+        toast.error("Please upload a video or audio file first.");
         return;
       }
     }

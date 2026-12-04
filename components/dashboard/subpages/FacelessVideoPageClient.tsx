@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -313,7 +314,7 @@ export default function FacelessVideoPageClient() {
 
     if (!selectedFile && !resolvedCachedKey) {
       trackEvent("video_render_blocked", { mode: "facelessVideo", reason: "missing_audio_and_media_key" });
-      alert("Please upload an audio or video file first.");
+      toast.error("Please upload an audio or video file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -214,7 +215,7 @@ export default function LongVideoClipsPage() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload a video file first.");
+      toast.error("Please upload a video file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

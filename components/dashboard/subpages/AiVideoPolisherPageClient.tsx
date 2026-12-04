@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -161,7 +162,7 @@ export default function AiVideoPolisherPageClient() {
       return;
     }
     if (primaryMediaList.length === 0) {
-      alert("Please upload at least one primary video clip first.");
+      toast.error("Please upload at least one primary video clip first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

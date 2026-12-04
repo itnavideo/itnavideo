@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -266,7 +267,7 @@ export default function YoutubeSubtitlesPageClient() {
       return;
     }
     if (!selectedFile && !importedMediaKey) {
-      alert("Please upload a 16:9 video file first.");
+      toast.error("Please upload a 16:9 video file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;

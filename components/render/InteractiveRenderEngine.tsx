@@ -1,4 +1,5 @@
 'use client';
+import { toast } from "sonner";
 
 import React, { useState, useEffect } from 'react';
 import PhoneQrDownloadModal from '@/components/media/PhoneQrDownloadModal';
@@ -268,7 +269,7 @@ export default function InteractiveRenderEngine({
     }
 
     if (!user) {
-      alert('Please log in with Google or Email to download your video.');
+      toast.error('Please log in with Google or Email to download your video.');
       return;
     }
 

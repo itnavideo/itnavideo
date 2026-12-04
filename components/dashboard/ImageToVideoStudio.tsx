@@ -1,4 +1,5 @@
 'use client';
+import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepsBar } from "@/components/creative-dashboard";
@@ -469,7 +470,7 @@ export function ImageToVideoStudio({
 
     // Minimum split chunk is 0.8s
     if (splitPoint < 0.8 || (range.duration - splitPoint) < 0.8) {
-      alert("Split point must be at least 0.8s from the start and end of the scene.");
+      toast.error("Split point must be at least 0.8s from the start and end of the scene.");
       return;
     }
 
@@ -524,7 +525,7 @@ export function ImageToVideoStudio({
   const handleDeleteScene = (index: number) => {
     const totalScenes = activeDisplaySceneUrls.length;
     if (totalScenes <= 1) {
-      alert("At least 1 scene is required for your video.");
+      toast.error("At least 1 scene is required for your video.");
       return;
     }
 

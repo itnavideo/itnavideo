@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -361,7 +362,7 @@ export default function AudioCleanerPageClient() {
       setJobStatus({ state: "idle", message: "" });
     } catch (err: unknown) {
       console.error("Audio alignment error:", err);
-      alert(getErrorMessage(err, "Failed to align script."));
+      toast.error(getErrorMessage(err, "Failed to align script."));
     } finally {
       setIsAnalyzingAudio(false);
     }
@@ -370,7 +371,7 @@ export default function AudioCleanerPageClient() {
   // Submit actual Audio Cleaning Process (Smart Pause Compression)
   const handleCleanAudio = async () => {
     if (!selectedFile || !user?.id || !audioCleanAnalysis) {
-      alert("Please wait for transcription to complete first.");
+      toast.error("Please wait for transcription to complete first.");
       return;
     }
     if (isCleaning) return;
