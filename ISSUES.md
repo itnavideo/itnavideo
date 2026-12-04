@@ -98,11 +98,6 @@
 
 ### 🟠 Medium Severity
 
-#### A6 — Hardcoded `http://localhost:3333` Link in Production UI
-- **File:** `app/dashboard/components-library/ComponentsLibraryClient.tsx` (line 109)
-- **What:** Contains a hardcoded `href="http://localhost:3333"` link.
-- **Impact:** Broken link in production.
-
 #### A7 — Image-to-Video AI Hard-Blocks Audio > 5 Minutes Instead of Window Selection
 - **File:** `components/dashboard/subpages/ImageToVideoPageClient.tsx` (line 383)
 - **What:** Blocks audio > 300s with `alert(...)` instead of opening `DurationWindowModal` + 50-minute upload policy.
