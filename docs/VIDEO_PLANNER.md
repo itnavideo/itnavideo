@@ -57,10 +57,9 @@ services/video-planner/
 | `GET/POST/DELETE /api/videos/history` | User render history | [app/api/videos/history/route.ts](../../app/api/videos/history/route.ts) |
 
 > **Migration Status:**
-> - All real route implementations (`jobs`, `jobs/status`, `jobs/cancel`, `jobs/presign`, `history`, `preview`, `transcribe`, `generate-metadata`, `subtitles/export`, `ai-storyboard`, `plan-*`) now live in `app/api/videos/`.
-> - Dead 410 routes (`reels/plan`, `reels/plan-faceless-shorts`, `reels/jobs/worker`) have been removed.
-> - Remaining files in `app/api/reels/` are thin re-export aliases to `app/api/videos/` for backward compatibility.
-> - Frontend components and studios now call `/api/videos/*`.
+> - All route implementations (`jobs`, `jobs/status`, `jobs/cancel`, `jobs/presign`, `history`, `preview`, `transcribe`, `generate-metadata`, `subtitles/export`, `ai-storyboard`, `plan-*`) now live exclusively in `app/api/videos/`.
+> - The legacy `app/api/reels/` directory has been completely removed.
+> - Frontend components and studios call `/api/videos/*`.
 
 ---
 
