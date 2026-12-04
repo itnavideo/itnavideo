@@ -14,6 +14,7 @@ import {
 import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
+import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -307,13 +308,30 @@ export async function POST(req: Request) {
       );
     }
 
+    const contractResult = validateAndEnforceSceneContract(healedScenes, durationSeconds);
+    if (!contractResult.ok) {
+      console.error('[PLAN_FACELESS] Zod scene contract failed:', contractResult.errors);
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'SCENE_CONTRACT_FAILED',
+          retryable: true,
+          violations: contractResult.errors,
+          error: 'AI scene format validation failed. Please click Retry — no credits were used.',
+        },
+        { status: 422 }
+      );
+    }
+
     return NextResponse.json({
       ok: true,
+      contractVersion: contractResult.contractVersion,
+      continuityIssuesFixed: contractResult.continuityIssuesFixed,
       transcript,
       segments,
       words,
       durationSeconds,
-      sceneBlueprint: healedScenes,
+      sceneBlueprint: contractResult.scenes,
       brollUrls: healedBrollUrls,
       uploadedAssets: analyzedUploadedAssets,
       availableAssetsPool,

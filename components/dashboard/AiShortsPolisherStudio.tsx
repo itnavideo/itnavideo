@@ -38,7 +38,7 @@ import {
   Tv,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioStepperRow, EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
@@ -520,6 +520,14 @@ export function AiShortsPolisherStudio({
                   </label>
                 )}
               </div>
+
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={editorialTranscript}
+                onTranscriptChange={(next) => onEditorialTranscriptChange(next)}
+                title="Talking Head Shorts Transcript"
+                subtitle="Read paragraph by paragraph and edit any words before polishing"
+              />
 
               {/* Floating PIP / Overlay Layers */}
               <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">

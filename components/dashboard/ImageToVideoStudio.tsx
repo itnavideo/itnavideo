@@ -2,7 +2,7 @@
 import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepsBar } from "@/components/creative-dashboard";
+import { StudioStepsBar, EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
@@ -1579,6 +1579,20 @@ export function ImageToVideoStudio({
                     </div>
                   )}
                 </div>
+                {/* Editorial Paragraph Transcript Reader & Editor (Below Audio Upload) */}
+                {selectedAudio && (
+                  <EditorialTranscriptPanel
+                    transcript={editableTranscript}
+                    onTranscriptChange={(next) => setEditableTranscript(next)}
+                    isLoading={transcribeState === 'transcribing'}
+                    loadingMessage="Transcribing your narration into clean paragraphs..."
+                    error={transcribeState === 'error' ? (transcribeError || 'Speech transcription could not be completed.') : null}
+                    onRetry={() => selectedAudio && triggerDirectTranscription(selectedAudio)}
+                    title="Spoken Narration Transcript"
+                    subtitle="Read paragraph by paragraph and edit any words before AI matches scenes"
+                  />
+                )}
+
                 {/* Smart Pacing Recommendation Card */}
                 {selectedAudio && (
                   <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs text-slate-600 space-y-1.5 shadow-2xs">

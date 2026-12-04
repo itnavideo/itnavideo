@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminRequestAuthorized } from '@/lib/admin/auth';
 import { getAppSettingFromServer, setAppSettingFromServer } from '@/services/supabase/siteStore';
 
 export const runtime = 'nodejs';
@@ -9,7 +9,7 @@ const FREE_TIER_SETTING_KEY = 'free_tier_render_enabled';
 const FREE_TIER_QUEUE_LIMIT = getPositiveNumber(process.env.FREE_TIER_QUEUE_LIMIT, 50);
 
 export async function GET(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  if (!(await isAdminRequestAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  if (!(await isAdminRequestAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -56,15 +56,6 @@ async function getFreeTierStatus() {
     paidUsersCanRender: true,
     queue,
   };
-}
-
-async function isAuthorized(request: NextRequest) {
-  const cookieStore = await cookies();
-  if (cookieStore.get('admin_session')?.value === 'authenticated') return true;
-
-  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
-  const adminSecret = process.env.ADMIN_API_KEY;
-  return Boolean(token && adminSecret && token === adminSecret);
 }
 
 function getUpdatedBy(request: NextRequest) {

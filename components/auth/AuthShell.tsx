@@ -73,7 +73,6 @@ export default function AuthShell({
               alt="Executive Presenter in Charcoal Suit"
               loading="eager"
               decoding="async"
-              // @ts-ignore
               fetchPriority="high"
               className="relative z-10 max-h-[580px] lg:max-h-[660px] w-auto object-contain drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] transition-transform duration-500 hover:scale-[1.01]"
               style={{

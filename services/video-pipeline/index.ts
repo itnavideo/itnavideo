@@ -1,12 +1,12 @@
 import { getVideoTypeProfile } from './profiles';
 import { runAIDirector } from './aiDirector';
 import { computeSceneCacheKey, getCachedScenePlan, setCachedScenePlan } from './sceneCache';
-import { runTranscriptEmployee } from './employees/transcriptEmployee';
-import { runVisualMediaEmployee } from './employees/visualMediaEmployee';
-import { runGraphicsEmployee } from './employees/graphicsEmployee';
-import { runTextEmployee } from './employees/textEmployee';
-import { runMusicEmployee, runSfxEmployee } from './employees/audioEmployee';
-import { runLayoutAndMotionForAllScenes } from './employees/layoutAndMotionEmployee';
+import { runTranscriptEmployee } from './workers/transcriptWorker';
+import { runVisualMediaEmployee } from './workers/visualMediaWorker';
+import { runGraphicsEmployee } from './workers/graphicsWorker';
+import { runTextEmployee } from './workers/textWorker';
+import { runMusicEmployee, runSfxEmployee } from './workers/audioWorker';
+import { runLayoutAndMotionForAllScenes } from './workers/layoutAndMotionWorker';
 import { validateAndHealVideoBlueprint } from './qualityValidator';
 import type {
   PlacedSfxCue,
@@ -19,7 +19,7 @@ export * from './types';
 export * from './profiles';
 
 /**
- * Central Video Planner (`services/video-planner/index.ts`).
+ * Central Video Pipeline (`services/video-pipeline/index.ts`).
  * Single unified entry point for all video types (using `videos` naming, zero `reels`).
  *
  * Flow:

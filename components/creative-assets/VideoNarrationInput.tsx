@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import {
   AlertCircle,
   ArrowRight,
@@ -623,127 +624,25 @@ export function VideoNarrationInput({
         </div>
       )}
 
-      {/* Generated Transcription Card (Visible Immediately Below Upload) */}
-      {transcriptText && (
-        <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden transition-all">
-          {/* Header Bar */}
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-orange-600 shrink-0">
-                <FileText size={16} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-black text-slate-900">Generated Transcription</h3>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    {transcriptText.trim().split(/\s+/).filter(Boolean).length} words
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 hidden sm:block">
-                  Review your spoken transcript or edit names &amp; terms before generating scenes.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof navigator !== "undefined" && navigator.clipboard) {
-                    navigator.clipboard.writeText(editableTranscript || transcriptText);
-                    setCopiedTranscript(true);
-                    setTimeout(() => setCopiedTranscript(false), 1800);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer"
-              >
-                {copiedTranscript ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                <span>{copiedTranscript ? "Copied" : "Copy"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowTranscriptEditor((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer ${
-                  showTranscriptEditor
-                    ? "border-orange-300 bg-orange-50 text-orange-700"
-                    : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-                }`}
-              >
-                <Edit3 size={12} />
-                <span>{showTranscriptEditor ? "Done Editing" : "Edit"}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Body: Clean Readable Transcription OR Inline Editor */}
-          {!showTranscriptEditor ? (
-            <div className="p-4 sm:p-6">
-              <div className="rounded-xl sm:rounded-2xl bg-slate-50/70 border border-slate-200/70 p-3.5 sm:p-4 max-h-56 overflow-y-auto scrollbar-thin">
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                  {editableTranscript || transcriptText}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 sm:p-6 space-y-3">
-              <textarea
-                value={editableTranscript}
-                onChange={(e) => onEditableTranscriptChange(e.target.value)}
-                rows={6}
-                placeholder="Edit your spoken transcript here..."
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4 text-xs sm:text-sm font-mono font-medium text-slate-800 focus:bg-white focus:border-orange-500 focus:outline-none transition leading-relaxed"
-              />
-              {hasSceneBlueprint && editableTranscript.trim() !== transcriptText.trim() && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
-                  <span className="text-[11px] font-semibold text-amber-800">
-                    Transcript changed — re-plan scenes so headlines, cards, and captions match your edits.
-                  </span>
-                </div>
-              )}
-              {transcriptReplanError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-[11px] font-semibold text-red-700">
-                  {transcriptReplanError}
-                </div>
-              )}
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-[11px] text-slate-500">
-                  Edits here update your captions and scene narration before rendering.
-                </span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={onSaveEditedTranscript}
-                    disabled={isReplanningFromTranscript}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
-                  >
-                    {transcriptSavedFeedback && !isReplanningFromTranscript ? (
-                      <>
-                        <CheckCheck size={13} className="text-emerald-600" />
-                        <span>Saved!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save size={13} />
-                        <span>Save Text Only</span>
-                      </>
-                    )}
-                  </button>
-                  {hasSceneBlueprint && onApplyAndReplanTranscript && (
-                    <button
-                      type="button"
-                      onClick={onApplyAndReplanTranscript}
-                      disabled={isReplanningFromTranscript || !editableTranscript.trim()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer shadow-xs disabled:opacity-50"
-                    >
-                      <Sparkles size={13} className={isReplanningFromTranscript ? "animate-spin" : ""} />
-                      <span>{isReplanningFromTranscript ? "Re-planning Scenes..." : "Apply & Re-plan Scenes"}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+      {/* Generated Editorial Paragraph Transcription Card (Visible Immediately Below Upload) */}
+      {(transcriptText || editableTranscript) && (
+        <EditorialTranscriptPanel
+          transcript={editableTranscript || transcriptText}
+          onTranscriptChange={(next) => onEditableTranscriptChange(next)}
+          error={transcriptReplanError || null}
+          onReset={() => onEditableTranscriptChange(transcriptText)}
+          onGenerateAiJson={
+            hasSceneBlueprint && onApplyAndReplanTranscript
+              ? () => onApplyAndReplanTranscript()
+              : undefined
+          }
+          isGeneratingAiJson={isReplanningFromTranscript}
+          aiJsonButtonLabel="Apply Edits & Build AI Scene JSON"
+          isAiJsonReady={hasSceneBlueprint && editableTranscript.trim() === transcriptText.trim()}
+          aiJsonReadyLabel="AI Scene JSON Synced"
+          title="Generated Transcription"
+          subtitle="Read paragraph by paragraph and fix any words or names before AI builds your scenes"
+        />
       )}
     </div>
   );

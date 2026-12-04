@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { EditorialTranscriptPanel } from '@/components/creative-dashboard';
 import {
   Mic,
   BookOpen,
@@ -823,29 +824,18 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                     </div>
                   )}
 
-                  {/* Editable Transcript Review Box */}
+                  {/* Editorial Paragraph Transcript Reader & Editor */}
                   {audioUrl && (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FileText size={16} className="text-orange-600" />
-                          <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-                            Book Transcript &amp; Dialogue Review
-                          </h3>
-                        </div>
-                        <span className="text-[11px] font-mono text-slate-500 font-bold">
-                          {editableTranscript.trim().split(/\s+/).filter(Boolean).length} Words
-                        </span>
-                      </div>
-
-                      <textarea
-                        rows={4}
-                        value={editableTranscript}
-                        onChange={(e) => setEditableTranscript(e.target.value)}
-                        placeholder="Spoken transcript from your audio appears here. You can edit any sentence to correct book quotes and author insights..."
-                        className="w-full p-3.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 leading-relaxed font-sans resize-none shadow-2xs"
-                      />
-                    </div>
+                    <EditorialTranscriptPanel
+                      transcript={editableTranscript}
+                      onTranscriptChange={(next) => setEditableTranscript(next)}
+                      isLoading={isTranscribing}
+                      loadingMessage="Transcribing book narration into clean paragraphs..."
+                      title="Book Transcript & Dialogue Review"
+                      subtitle="Read paragraph by paragraph and fix book quotes or author names before AI builds your summary"
+                      showWhenEmpty={true}
+                      emptyPlaceholder="Spoken transcript from your audio will appear here in clean paragraphs."
+                    />
                   )}
                 </div>
               </div>

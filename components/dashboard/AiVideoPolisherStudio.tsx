@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import {
   Sparkles,
   Upload,
@@ -755,6 +756,14 @@ export function AiVideoPolisherStudio({
                   </div>
                 )}
               </div>
+
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={editorialTranscript}
+                onTranscriptChange={(next) => onEditorialTranscriptChange(next)}
+                title="Talking Head Transcript"
+                subtitle="Read paragraph by paragraph and fix any words before polishing"
+              />
 
               {/* Next Button */}
               <div className="flex justify-end pt-2">

@@ -42,6 +42,13 @@ import type {
   DetectedPause,
 } from "@/services/ai/audioCleanService";
 import { blocksToMarkdown } from "@/services/ai/structuredScriptService";
+import {
+  detectAudioMistakes,
+  mapCleanedToOriginalTime,
+  mapOriginalToCleanedTime,
+  type DetectedAudioMistake,
+  type TimeInterval,
+} from "@/services/ai/audioMistakeDetector";
 import { StudioStepperRow } from "@/components/creative-dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 
@@ -117,7 +124,85 @@ export function AudioCleanStudio({
 
   const rawAudioRef = useRef<HTMLAudioElement | null>(null);
   const cleanAudioRef = useRef<HTMLAudioElement | null>(null);
+  const mistakeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const mistakeStopTimerRef = useRef<number | null>(null);
   const [rawAudioUrl, setRawAudioUrl] = useState<string | null>(null);
+  const [playingMistakeId, setPlayingMistakeId] = useState<string | null>(null);
+  const [mistakeDecisions, setMistakeDecisions] = useState<Record<string, "keep" | "remove">>({});
+
+  const detectedMistakes: DetectedAudioMistake[] = useMemo(() => {
+    const words =
+      audioCleanAnalysis?.words ||
+      audioCleanAnalysis?.rawTranscript?.words ||
+      [];
+    return detectAudioMistakes(words);
+  }, [audioCleanAnalysis?.words, audioCleanAnalysis?.rawTranscript?.words]);
+
+  const stopMistakePreview = () => {
+    if (mistakeStopTimerRef.current !== null) {
+      window.clearTimeout(mistakeStopTimerRef.current);
+      mistakeStopTimerRef.current = null;
+    }
+    if (mistakeAudioRef.current) {
+      mistakeAudioRef.current.pause();
+    }
+    setPlayingMistakeId(null);
+  };
+
+  const handleTogglePlayMistake = (mistake: DetectedAudioMistake) => {
+    if (!rawAudioUrl) return;
+    if (playingMistakeId === mistake.id) {
+      stopMistakePreview();
+      return;
+    }
+    stopMistakePreview();
+
+    if (!mistakeAudioRef.current) {
+      mistakeAudioRef.current = new Audio(rawAudioUrl);
+    } else if (mistakeAudioRef.current.src !== rawAudioUrl) {
+      mistakeAudioRef.current.src = rawAudioUrl;
+    }
+
+    const audio = mistakeAudioRef.current;
+    const clipStart = Math.max(0, mistake.start - 0.35);
+    const clipEnd = mistake.end + 0.35;
+    const durationMs = Math.max(600, Math.round((clipEnd - clipStart) * 1000));
+
+    audio.currentTime = clipStart;
+    setPlayingMistakeId(mistake.id);
+    audio.play().catch(() => setPlayingMistakeId(null));
+
+    mistakeStopTimerRef.current = window.setTimeout(() => {
+      audio.pause();
+      setPlayingMistakeId(null);
+      mistakeStopTimerRef.current = null;
+    }, durationMs);
+  };
+
+  const handleMistakeDecision = (mistakeId: string, decision: "keep" | "remove") => {
+    const nextDecisions = { ...mistakeDecisions, [mistakeId]: decision };
+    setMistakeDecisions(nextDecisions);
+    if (setAudioCleanAnalysis && audioCleanAnalysis) {
+      const userRemovedMistakeCuts = detectedMistakes
+        .filter((m) => nextDecisions[m.id] === "remove")
+        .map((m) => ({
+          start: m.start,
+          end: m.end,
+          reason: "user" as const,
+          text: m.cutText,
+        }));
+      setAudioCleanAnalysis({
+        ...audioCleanAnalysis,
+        userRemovedMistakeCuts,
+      });
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopMistakePreview();
+    };
+  }, [rawAudioUrl]);
 
   // Audio Blob URL Memory Protection
   useEffect(() => {
@@ -143,7 +228,25 @@ export function AudioCleanStudio({
     }
   }, [audioCleanResult, audioCleanAnalysis, isAnalyzingAudio]);
 
-  // Handle playing Before audio with proportional A/B scrub sync
+  // Applied cut intervals for Content-Sync A/B word alignment
+  const appliedCutIntervals: TimeInterval[] = useMemo(() => {
+    const baseCuts =
+      audioCleanAnalysis?.allSilenceCuts && audioCleanAnalysis.allSilenceCuts.length > 0
+        ? audioCleanAnalysis.allSilenceCuts
+        : Array.isArray(audioCleanAnalysis?.segments)
+          ? audioCleanAnalysis.segments.flatMap((segment: any) =>
+              segment.action === "cut" ? [segment] : segment.internalCuts || [],
+            )
+          : [];
+    const userCuts = Array.isArray(audioCleanAnalysis?.userRemovedMistakeCuts)
+      ? audioCleanAnalysis.userRemovedMistakeCuts
+      : [];
+    return [...baseCuts, ...userCuts]
+      .filter((c: any) => typeof c?.start === "number" && typeof c?.end === "number")
+      .map((c: any) => ({ start: c.start, end: c.end }));
+  }, [audioCleanAnalysis]);
+
+  // Handle playing Before audio with Content-Sync word alignment
   const handleTogglePlayBefore = () => {
     if (!rawAudioRef.current) return;
     if (isPlayingBefore) {
@@ -154,9 +257,12 @@ export function AudioCleanStudio({
         const currentCleanTime = cleanAudioRef.current.currentTime || 0;
         const cleanDur = cleanAudioRef.current.duration || audioCleanResult?.cleanedDuration || 1;
         const origDur = rawAudioRef.current.duration || audioCleanResult?.originalDuration || 1;
-        if (cleanDur > 0 && origDur > 0) {
-          rawAudioRef.current.currentTime = Math.min(origDur, (currentCleanTime / cleanDur) * origDur);
-        }
+        rawAudioRef.current.currentTime = mapCleanedToOriginalTime(
+          currentCleanTime,
+          appliedCutIntervals,
+          origDur,
+          cleanDur
+        );
         cleanAudioRef.current.pause();
         setIsPlayingAfter(false);
       }
@@ -168,7 +274,7 @@ export function AudioCleanStudio({
     }
   };
 
-  // Handle playing After audio with proportional A/B scrub sync
+  // Handle playing After audio with Content-Sync word alignment
   const handleTogglePlayAfter = () => {
     if (!cleanAudioRef.current) return;
     if (isPlayingAfter) {
@@ -179,9 +285,12 @@ export function AudioCleanStudio({
         const currentRawTime = rawAudioRef.current.currentTime || 0;
         const origDur = rawAudioRef.current.duration || audioCleanResult?.originalDuration || 1;
         const cleanDur = cleanAudioRef.current.duration || audioCleanResult?.cleanedDuration || 1;
-        if (origDur > 0 && cleanDur > 0) {
-          cleanAudioRef.current.currentTime = Math.min(cleanDur, (currentRawTime / origDur) * cleanDur);
-        }
+        cleanAudioRef.current.currentTime = mapOriginalToCleanedTime(
+          currentRawTime,
+          appliedCutIntervals,
+          origDur,
+          cleanDur
+        );
         rawAudioRef.current.pause();
         setIsPlayingBefore(false);
       }
@@ -213,6 +322,63 @@ export function AudioCleanStudio({
     if (onReset) onReset();
   };
 
+  // Keyboard shortcuts on Master Preview (Space: Play/Pause, J/K/L: -5s/Stop/+5s, B: A/B Switch)
+  useEffect(() => {
+    if (currentStep !== "master" || !audioCleanResult) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const activeAudio = compareMode === "before" ? rawAudioRef.current : cleanAudioRef.current;
+      const key = e.key.toLowerCase();
+
+      if (e.code === "Space" || key === " ") {
+        e.preventDefault();
+        if (compareMode === "before") {
+          handleTogglePlayBefore();
+        } else {
+          handleTogglePlayAfter();
+        }
+      } else if (key === "j") {
+        e.preventDefault();
+        if (activeAudio) {
+          activeAudio.currentTime = Math.max(0, (activeAudio.currentTime || 0) - 5);
+        }
+      } else if (key === "k") {
+        e.preventDefault();
+        if (rawAudioRef.current) {
+          rawAudioRef.current.pause();
+          setIsPlayingBefore(false);
+        }
+        if (cleanAudioRef.current) {
+          cleanAudioRef.current.pause();
+          setIsPlayingAfter(false);
+        }
+      } else if (key === "l") {
+        e.preventDefault();
+        if (activeAudio) {
+          const maxDur = activeAudio.duration || Infinity;
+          activeAudio.currentTime = Math.min(maxDur, (activeAudio.currentTime || 0) + 5);
+        }
+      } else if (key === "b") {
+        e.preventDefault();
+        handleInstantABSwitch();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentStep, audioCleanResult, compareMode, isPlayingBefore, isPlayingAfter]);
+
   // Instant seamless A/B toggle
   const handleInstantABSwitch = () => {
     const targetMode = compareMode === "after" ? "before" : "after";
@@ -222,7 +388,12 @@ export function AudioCleanStudio({
       const currentCleanTime = cleanAudioRef.current?.currentTime || 0;
       const cleanDur = cleanAudioRef.current?.duration || audioCleanResult?.cleanedDuration || 1;
       const origDur = rawAudioRef.current?.duration || audioCleanResult?.originalDuration || 1;
-      const targetTime = Math.min(origDur, (currentCleanTime / cleanDur) * origDur);
+      const targetTime = mapCleanedToOriginalTime(
+        currentCleanTime,
+        appliedCutIntervals,
+        origDur,
+        cleanDur
+      );
 
       if (cleanAudioRef.current) {
         cleanAudioRef.current.pause();
@@ -239,7 +410,12 @@ export function AudioCleanStudio({
       const currentRawTime = rawAudioRef.current?.currentTime || 0;
       const origDur = rawAudioRef.current?.duration || audioCleanResult?.originalDuration || 1;
       const cleanDur = cleanAudioRef.current?.duration || audioCleanResult?.cleanedDuration || 1;
-      const targetTime = Math.min(cleanDur, (currentRawTime / origDur) * cleanDur);
+      const targetTime = mapOriginalToCleanedTime(
+        currentRawTime,
+        appliedCutIntervals,
+        origDur,
+        cleanDur
+      );
 
       if (rawAudioRef.current) {
         rawAudioRef.current.pause();
@@ -834,6 +1010,109 @@ export function AudioCleanStudio({
                   </div>
                 )}
 
+                {/* AI Mistakes & Retakes Review List (Listen & Decide Keep / Remove) */}
+                {detectedMistakes.length > 0 && (
+                  <div className="border-t border-slate-200 p-5 sm:p-6 bg-amber-50/30 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                          <Scissors size={15} className="text-orange-600" />
+                          <span>AI Detected Mistakes &amp; Retakes ({detectedMistakes.length})</span>
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Listen to each clip and decide: Keep it in your audio or Remove it.
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700">
+                        {detectedMistakes.filter((m) => mistakeDecisions[m.id] === "remove").length} marked to remove
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                      {detectedMistakes.map((mistake) => {
+                        const decision = mistakeDecisions[mistake.id] || "keep";
+                        const isPlaying = playingMistakeId === mistake.id;
+                        return (
+                          <div
+                            key={mistake.id}
+                            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-3.5 transition ${
+                              decision === "remove"
+                                ? "border-rose-200 bg-rose-50/60"
+                                : "border-slate-200 bg-white"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3 min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePlayMistake(mistake)}
+                                disabled={!rawAudioUrl}
+                                title={isPlaying ? "Stop clip" : "Listen to this part"}
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition cursor-pointer ${
+                                  isPlaying
+                                    ? "bg-orange-600 border-orange-600 text-white"
+                                    : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600"
+                                }`}
+                              >
+                                {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+                              </button>
+
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span
+                                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                      mistake.type === "retake"
+                                        ? "bg-amber-100 text-amber-800"
+                                        : mistake.type === "stutter"
+                                          ? "bg-sky-100 text-sky-800"
+                                          : "bg-slate-100 text-slate-700"
+                                    }`}
+                                  >
+                                    {mistake.label}
+                                  </span>
+                                  <span className="font-mono text-[11px] font-semibold text-slate-500">
+                                    {formatTime(mistake.start)} – {formatTime(mistake.end)}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-700 leading-relaxed">
+                                  “{mistake.contextSnippet}”{" "}
+                                  <span className="font-bold text-rose-600">
+                                    (cut: “{mistake.cutText}”)
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                              <button
+                                type="button"
+                                onClick={() => handleMistakeDecision(mistake.id, "keep")}
+                                className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
+                                  decision === "keep"
+                                    ? "bg-emerald-600 border-emerald-600 text-white shadow-xs"
+                                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                                }`}
+                              >
+                                Keep
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMistakeDecision(mistake.id, "remove")}
+                                className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
+                                  decision === "remove"
+                                    ? "bg-rose-600 border-rose-600 text-white shadow-xs"
+                                    : "bg-white border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
+                                }`}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Clean Audio CTA Footer */}
                 <div className="border-t border-slate-200 p-5 sm:p-6 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="text-center sm:text-left">
@@ -1115,6 +1394,193 @@ export function AudioCleanStudio({
                     </div>
                   </div>
 
+                  {/* DUAL SYNCHRONIZED WAVEFORM LANES */}
+                  {(() => {
+                    const origDur = Math.max(1, durationBefore || audioCleanResult.originalDuration || 1);
+                    const cleanDur = Math.max(1, durationAfter || audioCleanResult.cleanedDuration || 1);
+
+                    // Synced playhead positions across both lanes
+                    const activeOrigTime = isPlayingAfter
+                      ? mapCleanedToOriginalTime(currentTimeAfter, appliedCutIntervals, origDur, cleanDur)
+                      : currentTimeBefore;
+                    const activeCleanTime = isPlayingBefore
+                      ? mapOriginalToCleanedTime(currentTimeBefore, appliedCutIntervals, origDur, cleanDur)
+                      : currentTimeAfter;
+
+                    const origPct = Math.min(100, Math.max(0, (activeOrigTime / origDur) * 100));
+                    const cleanPct = Math.min(100, Math.max(0, (activeCleanTime / cleanDur) * 100));
+
+                    const userCutSet = new Set(
+                      (Array.isArray(audioCleanAnalysis?.userRemovedMistakeCuts)
+                        ? audioCleanAnalysis.userRemovedMistakeCuts
+                        : []
+                      ).map((c: any) => `${Number(c.start).toFixed(2)}-${Number(c.end).toFixed(2)}`)
+                    );
+
+                    const waveformBars = 64;
+                    return (
+                      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Activity size={15} className="text-orange-600" />
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                              Dual Synchronized Waveform Lanes
+                            </h4>
+                          </div>
+                          <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2.5 w-2.5 rounded-sm bg-slate-400" />
+                              Original
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                              Cleaned
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                className="h-2.5 w-2.5 rounded-sm border border-rose-300"
+                                style={{
+                                  backgroundImage:
+                                    "repeating-linear-gradient(45deg, rgba(244,63,94,0.28) 0 3px, transparent 3px 6px)",
+                                }}
+                              />
+                              Removed ({appliedCutIntervals.length})
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Top Lane: Original (Slate Gray) + Cut Region Overlays */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                            <span>Original (Before)</span>
+                            <span className="font-mono text-slate-500">
+                              {formatTime(activeOrigTime)} / {formatTime(origDur)}
+                            </span>
+                          </div>
+                          <div
+                            role="slider"
+                            aria-label="Original audio waveform"
+                            aria-valuenow={Math.round(activeOrigTime)}
+                            tabIndex={0}
+                            onClick={(e) => {
+                              if (!rawAudioRef.current) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                              const target = ratio * origDur;
+                              rawAudioRef.current.currentTime = target;
+                              setCurrentTimeBefore(target);
+                            }}
+                            className="relative h-12 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden cursor-pointer flex items-center gap-[2px] px-1.5"
+                          >
+                            {Array.from({ length: waveformBars }).map((_, idx) => {
+                              const barPct = (idx / waveformBars) * 100;
+                              const h = 28 + ((idx * 37) % 58);
+                              const isPassed = barPct <= origPct;
+                              return (
+                                <div
+                                  key={`orig-bar-${idx}`}
+                                  style={{ height: `${h}%` }}
+                                  className={`flex-1 rounded-full transition-colors ${
+                                    isPassed ? "bg-slate-600" : "bg-slate-300"
+                                  }`}
+                                />
+                              );
+                            })}
+
+                            {/* Removed Regions with Diagonal Hatch & Tag */}
+                            {appliedCutIntervals.map((cut, cIdx) => {
+                              const leftPct = Math.min(100, Math.max(0, (cut.start / origDur) * 100));
+                              const widthPct = Math.max(0.6, ((cut.end - cut.start) / origDur) * 100);
+                              const isRetake = userCutSet.has(
+                                `${Number(cut.start).toFixed(2)}-${Number(cut.end).toFixed(2)}`
+                              );
+                              return (
+                                <div
+                                  key={`cut-region-${cIdx}`}
+                                  title={`${isRetake ? "Retake" : "Pause"}: ${formatTime(cut.start)} – ${formatTime(cut.end)}`}
+                                  style={{
+                                    left: `${leftPct}%`,
+                                    width: `${widthPct}%`,
+                                    backgroundImage: isRetake
+                                      ? "repeating-linear-gradient(45deg, rgba(244,63,94,0.35) 0 4px, rgba(244,63,94,0.12) 4px 8px)"
+                                      : "repeating-linear-gradient(45deg, rgba(217,119,6,0.32) 0 4px, rgba(217,119,6,0.10) 4px 8px)",
+                                  }}
+                                  className={`absolute inset-y-0 border-x ${
+                                    isRetake ? "border-rose-400/70" : "border-amber-400/70"
+                                  }`}
+                                >
+                                  {widthPct >= 5 && (
+                                    <span
+                                      className={`absolute top-0.5 left-1 rounded px-1 text-[9px] font-bold leading-tight ${
+                                        isRetake
+                                          ? "bg-rose-600 text-white"
+                                          : "bg-amber-600 text-white"
+                                      }`}
+                                    >
+                                      {isRetake ? "Retake" : "Pause"}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+
+                            {/* Playhead */}
+                            <div
+                              style={{ left: `${origPct}%` }}
+                              className="absolute inset-y-0 w-0.5 bg-slate-900 shadow-xs pointer-events-none"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Bottom Lane: Cleaned (Emerald Green) */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700">
+                            <span>Cleaned (After)</span>
+                            <span className="font-mono text-emerald-600">
+                              {formatTime(activeCleanTime)} / {formatTime(cleanDur)}
+                            </span>
+                          </div>
+                          <div
+                            role="slider"
+                            aria-label="Cleaned audio waveform"
+                            aria-valuenow={Math.round(activeCleanTime)}
+                            tabIndex={0}
+                            onClick={(e) => {
+                              if (!cleanAudioRef.current) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                              const target = ratio * cleanDur;
+                              cleanAudioRef.current.currentTime = target;
+                              setCurrentTimeAfter(target);
+                            }}
+                            className="relative h-12 rounded-xl border border-emerald-200 bg-emerald-50/40 overflow-hidden cursor-pointer flex items-center gap-[2px] px-1.5"
+                          >
+                            {Array.from({ length: waveformBars }).map((_, idx) => {
+                              const barPct = (idx / waveformBars) * 100;
+                              const h = 34 + ((idx * 53) % 54);
+                              const isPassed = barPct <= cleanPct;
+                              return (
+                                <div
+                                  key={`clean-bar-${idx}`}
+                                  style={{ height: `${h}%` }}
+                                  className={`flex-1 rounded-full transition-colors ${
+                                    isPassed ? "bg-emerald-600" : "bg-emerald-200"
+                                  }`}
+                                />
+                              );
+                            })}
+
+                            {/* Playhead */}
+                            <div
+                              style={{ left: `${cleanPct}%` }}
+                              className="absolute inset-y-0 w-0.5 bg-emerald-900 shadow-xs pointer-events-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* INSTANT A/B COMPARISON SWITCHER BAR */}
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -1141,6 +1607,15 @@ export function AudioCleanStudio({
                       <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
                       <span>Original vocal frequency &amp; timbre 100% intact</span>
                     </div>
+                  </div>
+
+                  {/* Desktop-only Keyboard Shortcuts Hint (Hidden on Mobile) */}
+                  <div className="hidden sm:flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-500 pt-1">
+                    <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">Space</kbd> Play/Pause</span>
+                    <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">J</kbd> -5s</span>
+                    <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">K</kbd> Stop</span>
+                    <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">L</kbd> +5s</span>
+                    <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">B</kbd> Before/After</span>
                   </div>
 
                   {/* BOTTOM ACTION BAR */}

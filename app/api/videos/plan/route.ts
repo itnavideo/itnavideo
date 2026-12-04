@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { planVideo, VIDEO_TYPE_PROFILES, type VideoMode } from '@/services/video-planner';
+import { planVideo, VIDEO_TYPE_PROFILES, type VideoMode } from '@/services/video-pipeline';
 import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
 
 export const runtime = 'nodejs';

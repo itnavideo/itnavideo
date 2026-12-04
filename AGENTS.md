@@ -123,7 +123,6 @@ itnavideo-project/
 ├── components/                         # Modular React Components
 │   ├── creative-assets/                # Shared UI pickers for Creative Assets (BGM, SFX, Ducking, Captions, Fonts, Colors)
 │   ├── creative-dashboard/             # Centralized Studio UI & Workflow System (all 16 studios wired)
-│   │   └── design/                     # StudioTheme tokens & layout blueprints (HeroIntroCard, SplitWorkspaceLayout, etc.)
 │   ├── dashboard/                      # 16 Studio components, paywalls, and shared wrappers
 │   ├── landing/                        # Landing page hero, interactive studios, pricing cards
 │   ├── layout/                         # Global Navbar, Mobile Navigation Drawer, Footer

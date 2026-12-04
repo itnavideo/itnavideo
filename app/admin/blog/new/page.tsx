@@ -79,9 +79,6 @@ export default function AdminNewBlogPost() {
         setContent('');
       } else {
         toast.error(data.error || 'Failed to publish');
-        if (data.hint) {
-          console.log('[BLOG] SQL hint:', data.hint);
-        }
       }
     } catch (e) {
       toast.error('Network error. Try again.');

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import Image from "next/image";
 import type { PlayerRef } from "@remotion/player";
 import type { SafeZonePlatform } from "@/components/dashboard/PlatformSafeZoneOverlay";
@@ -562,6 +563,9 @@ export function FacelessShortsStudio({
     if (!selectedFile || audioError || !onTranscribeAndPlan) return;
     onTranscribeAndPlan(selectedFile, topicTitle)
       .then((res) => {
+        if (res && typeof res.transcript === "string" && res.transcript.trim()) {
+          setEditableTranscript(res.transcript);
+        }
         if (res && res.sceneBlueprint && Array.isArray(res.sceneBlueprint)) {
           setStudioBlueprint(res.sceneBlueprint);
         }
@@ -1145,6 +1149,19 @@ export function FacelessShortsStudio({
                   </button>
                 </div>
               </div>
+
+              {/* Editorial Paragraph Transcript Reader & Editor (Below Voiceover Upload) */}
+              {selectedFile && (
+                <EditorialTranscriptPanel
+                  transcript={editableTranscript}
+                  onTranscriptChange={(next) => setEditableTranscript(next)}
+                  isLoading={isPlanning}
+                  loadingMessage={planningMessage || "Transcribing voiceover into clean paragraphs..."}
+                  error={planningError || null}
+                  title="Spoken Shorts Transcript"
+                  subtitle="Read paragraph by paragraph and edit any words before rendering your 9:16 Short"
+                />
+              )}
 
               {/* Supporting Visual Media (Images & Video Clips) */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">

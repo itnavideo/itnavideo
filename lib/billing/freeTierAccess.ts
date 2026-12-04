@@ -73,17 +73,18 @@ export function isFreeTierUser(
     return false;
   }
 
-  // 2. If user has active remaining credits on a paid/founder plan, unlock everything
+  // 2. If user has active remaining credits (paid plan OR 5-video new-user free trial), unlock all studios
   if (
     typeof ent.usage?.remaining === 'number' &&
-    ent.usage.remaining > 0 &&
-    ent.planId !== 'free-signup-credit'
+    ent.usage.remaining > 0
   ) {
     return false;
   }
 
-  // 3. Free trial signup credit is restricted to free features only
-  if (ent.planId === 'free-signup-credit') return true;
+  // 3. Free trial signup credit with 0 remaining credits falls back to free-only features
+  if (ent.planId === 'free-signup-credit') {
+    return !ent.active;
+  }
 
   // 4. Inactive plan
   if (!ent.active && ent.status !== 'active') return true;

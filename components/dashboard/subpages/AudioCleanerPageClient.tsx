@@ -380,11 +380,15 @@ export default function AudioCleanerPageClient() {
     const renderFileName = selectedFile.name;
     const plannedTitle = renderFileName.replace(/\.[^/.]+$/, "") || "Cleaned Audio";
 
-    const segmentsToCut = audioCleanAnalysis.allSilenceCuts && audioCleanAnalysis.allSilenceCuts.length > 0
+    const baseCuts = audioCleanAnalysis.allSilenceCuts && audioCleanAnalysis.allSilenceCuts.length > 0
       ? audioCleanAnalysis.allSilenceCuts
       : audioCleanAnalysis.segments.flatMap((segment: any) =>
           segment.action === "cut" ? [segment] : segment.internalCuts || [],
         );
+    const userMistakeCuts = Array.isArray(audioCleanAnalysis.userRemovedMistakeCuts)
+      ? audioCleanAnalysis.userRemovedMistakeCuts
+      : [];
+    const segmentsToCut = [...baseCuts, ...userMistakeCuts];
 
     setJobStatus({
       state: "rendering",

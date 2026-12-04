@@ -1,9 +1,9 @@
-// Design System & Layout Blueprints
-export * from "./design/StudioTheme";
-export { HeroIntroCard, type HeroIntroCardProps } from "./design/HeroIntroCard";
-export { SplitWorkspaceLayout, type SplitWorkspaceLayoutProps } from "./design/SplitWorkspaceLayout";
-export { OptionCardGrid, type OptionCardGridProps, type OptionCardItem } from "./design/OptionCardGrid";
-export { CenteredStepContainer, type CenteredStepContainerProps } from "./design/CenteredStepContainer";
+// Dashboard UI Layout & Theme Blueprints
+export * from "./StudioTheme";
+export { HeroIntroCard, type HeroIntroCardProps } from "./HeroIntroCard";
+export { SplitWorkspaceLayout, type SplitWorkspaceLayoutProps } from "./SplitWorkspaceLayout";
+export { OptionCardGrid, type OptionCardGridProps, type OptionCardItem } from "./OptionCardGrid";
+export { CenteredStepContainer, type CenteredStepContainerProps } from "./CenteredStepContainer";
 
 // Layout & Navigation
 export { StudioPageLayout, type StudioPageLayoutProps } from "./StudioPageLayout";
@@ -32,6 +32,13 @@ export { DurationTrimSelector, type DurationTrimSelectorProps } from "./media-in
 export { VoiceRecorderCard, type VoiceRecorderCardProps } from "./media-input/VoiceRecorderCard";
 
 // Script & Scenes
+export {
+  EditorialTranscriptPanel,
+  buildEditorialParagraphs,
+  type EditorialTranscriptPanelProps,
+  type EditorialTranscriptSegment,
+  type EditorialParagraph,
+} from "./script-and-scenes/EditorialTranscriptPanel";
 export {
   TranscriptEditorPanel,
   type TranscriptEditorPanelProps,

@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequestAuthorized } from "@/lib/admin/auth";
 import { google } from "googleapis";
 import { createSupabaseServerClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { getSearchConsoleSummary } from "@/lib/google/search-console";
@@ -30,14 +30,6 @@ const VIDEO_TYPE_CATALOG = [
   { key: "audioClean", label: "AI Audio Cleaner", format: "Audio", publicPaths: ["/ai-audio-cleaner"], studioPaths: ["/dashboard/audio-cleaner"] },
   { key: "screenRecording", label: "Screen Recording Studio", format: "16:9", publicPaths: ["/screen-recording"], studioPaths: ["/dashboard/screen-recording"] },
 ];
-
-async function isAuthorized(request: NextRequest) {
-  const cookieStore = await cookies();
-  if (cookieStore.get("admin_session")?.value === "authenticated") return true;
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
-  const adminSecret = process.env.ADMIN_API_KEY;
-  return Boolean(token && adminSecret && token === adminSecret);
-}
 
 async function hogql(apiKey: string, query: string) {
   const res = await fetch(`${POSTHOG_BASE}/api/projects/${POSTHOG_PROJECT_ID}/query/`, {
@@ -447,7 +439,7 @@ async function getCreatorInvitesSummary() {
 }
 
 export async function GET(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  if (!(await isAdminRequestAuthorized(request))) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 

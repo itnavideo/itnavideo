@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import Image from "next/image";
 import {
   Sparkles,
@@ -519,6 +520,14 @@ export function LongVideoPromoStudio({
                   </div>
                 </div>
               </div>
+
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={editorialTranscript}
+                onTranscriptChange={(next) => onEditorialTranscriptChange?.(next)}
+                title="Long Video Transcript"
+                subtitle="Read paragraph by paragraph and edit any words before AI builds your promo"
+              />
 
               {/* Bottom Navigation */}
               <div className="flex items-center justify-end">
