@@ -194,3 +194,18 @@ flowchart TD
 
 - **2026-11-12**: Initial master roadmap compiled from comprehensive technical audits of `audioClean`, `autoCaption`, `facelessVideo`, and `youtubeSubtitleGenerator`.
 - **2026-12-02**: Rename/migrate `/dashboard/components-library` (`app/dashboard/components-library/`) to `/dashboard/creative-assets` (`app/dashboard/creative-assets/`) so the preview route aligns with `remotion/creative-assets/` (Creative Assets) and previews components directly from `@/remotion/creative-assets/`.
+- **2026-12-06**: Added Cloud Render Speed & Reliability optimizations from live Faceless Video (9,000 frames) production profiling.
+
+---
+
+## 6. Cloud Render Speed & Reliability Optimizations
+
+- [ ] **AWS Lambda Concurrency Quota Increase (`10` → `100`):**
+  - Currently `us-east-1` account `ConcurrentExecutions` quota is `10`, forcing `concurrency: 1` for long-form 5-minute (`9,000` frames) renders (~5–15 min, risk of hitting 900s Lambda timeout).
+  - Request a free quota increase in **AWS Console → Service Quotas → AWS Lambda (`us-east-1`) → Concurrent executions** from `10` to `100`. Once approved, raise `REMOTION_LAMBDA_CONCURRENCY` to `8–10` so 5-minute 1080p videos render in **60–90 seconds**.
+- [ ] **Eliminate Duplicate Planning in `POST /api/videos/jobs` (`72–96s` → `~10–15s`):**
+  - After `/api/videos/plan-faceless-video` (`~82s`) already generates & confirms `sceneBlueprint`, `POST /api/videos/jobs` still re-runs heavy visual matching & audit (`72–96s`), risking browser/proxy `Failed to fetch` drops.
+  - Skip redundant S3/library visual matching when a confirmed `sceneBlueprint` is provided so job dispatch finishes in **~10–15 seconds**.
+- [ ] **Trim Redundant `inputProps` Payload (`319KB` → `< 194KB`):**
+  - Currently `words`, `segments`, `sceneBlueprint`, and `creativeAssetsPlan` are all serialized together into Lambda `inputProps` (`319KB`, triggering the `>194KB` S3 props offload warning).
+  - Strip unused `words`/`segments` when `captions` + `creativeAssetsPlan` are already built to eliminate S3 props upload overhead and speed up Lambda cold starts.

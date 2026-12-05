@@ -435,10 +435,7 @@ export default function FacelessVideoPageClient() {
       }
 
       // 2. Submit Render Job with Approved Storyboard Blueprint
-      const jobResponse = await fetch("/api/videos/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const fetchOptionsBody = JSON.stringify({
           mediaKey,
           fileName: selectedFile?.name || "youtube-audio-5m.mp3",
           contentType: selectedFile?.type || "audio/mpeg",
@@ -484,15 +481,57 @@ export default function FacelessVideoPageClient() {
           sceneBlueprint: finalSceneBlueprint,
           brollUrls: finalBrollUrls,
           approvedCaptions: activeStoryboard?.approvedCaptions,
+          segments: activeStoryboard?.segments,
           transcript: activeStoryboard?.transcript,
           brandNamesHint: activeStoryboard?.brandNamesHint,
           frameRange: audioDuration > 0 ? [0, Math.min(18000, Math.round(audioDuration * 30)) - 1] : undefined,
-        }),
-      });
-
-      const jobPayload = await jobResponse.json().catch(() => ({}));
-      if (!jobResponse.ok || !jobPayload.ok) {
-        throw new Error(jobPayload.error || "Failed to start Faceless Video render job.");
+        });
+      const fetchStartedAt = Date.now();
+      let jobPayload: any = {};
+      try {
+        const jobResponse = await fetch("/api/videos/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: fetchOptionsBody,
+        });
+        jobPayload = await jobResponse.json().catch(() => ({}));
+        if (!jobResponse.ok || !jobPayload.ok) {
+          throw new Error(jobPayload.error || "Failed to start Faceless Video render job.");
+        }
+      } catch (fetchErr: any) {
+        const msg = String(fetchErr?.message || "");
+        const isNetworkDrop = /failed to fetch|load failed|networkerror|network request failed/i.test(msg);
+        const elapsedMs = Date.now() - fetchStartedAt;
+        if (isNetworkDrop && elapsedMs > 15000 && user?.id) {
+          setJobStatus({
+            state: "rendering",
+            message: "Connection reset while waiting — checking render cluster for your job...",
+          });
+          let recovered: any = null;
+          for (let attempt = 0; attempt < 4 && !recovered; attempt++) {
+            await new Promise((r) => setTimeout(r, 2500));
+            try {
+              const histRes = await fetch(`/api/videos/history?userId=${encodeURIComponent(user.id)}`);
+              const histData = await histRes.json().catch(() => ({}));
+              const list = Array.isArray(histData?.renders) ? histData.renders : [];
+              recovered = list.find((item: any) => {
+                const createdMs = Date.parse(item?.createdAt || "");
+                return Number.isFinite(createdMs) && createdMs >= fetchStartedAt - 15000 && item?.renderId;
+              });
+            } catch { }
+          }
+          if (recovered?.renderId) {
+            jobPayload = {
+              ok: true,
+              renderId: recovered.renderId,
+              bucketName: recovered.bucketName,
+            };
+          } else {
+            throw fetchErr;
+          }
+        } else {
+          throw fetchErr;
+        }
       }
 
       const renderId = jobPayload.renderId;

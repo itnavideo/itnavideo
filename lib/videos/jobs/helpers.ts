@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
+import { getRenderProgress, renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
@@ -442,21 +442,19 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
   const cleanRequest = { ...request };
   delete (cleanRequest as any).framesPerLambda;
 
-  // Use 4 workers (5 total Lambdas) for short-form and 5 workers (6 total Lambdas) for long-form
-  // so chunks finish well within the 900s Lambda timeout without exceeding the 10-execution quota.
-  const configuredConcurrency = Number(process.env.REMOTION_LAMBDA_CONCURRENCY) || 5;
-  const maxAccountConcurrency = Math.max(2, Math.min(5, configuredConcurrency));
-  const safeConcurrency = Math.min(maxAccountConcurrency, frameCount > 3600 ? 5 : 4);
+  // AWS us-east-1 unreserved account concurrency is 10; burst-invoking multiple workers
+  // can trigger "Rate Exceeded" inside the orchestrator Lambda. Default to concurrency: 1
+  // (1 orchestrator + 1 worker = 2 Lambdas total) unless REMOTION_LAMBDA_CONCURRENCY is raised.
+  const configuredConcurrency = Number(process.env.REMOTION_LAMBDA_CONCURRENCY) || 1;
+  const maxAccountConcurrency = Math.max(1, Math.min(2, configuredConcurrency));
+  const safeConcurrency = Math.min(maxAccountConcurrency, frameCount > 3600 ? 1 : 2);
 
   const attempts: LambdaRenderRequest[] = [
-    // Attempt 1: Optimal safe concurrency (2 to 4 workers max)
-    { ...cleanRequest, concurrency: safeConcurrency, maxRetries: 3 },
-    // Attempt 2: Conservative fallback (2 workers)
-    { ...cleanRequest, concurrency: Math.max(2, Math.floor(safeConcurrency / 2)), maxRetries: 3 },
-    // Attempt 3: Minimum parallel fail-safe (2 workers)
-    { ...cleanRequest, concurrency: 2, maxRetries: 3 },
-    // Attempt 4: Single-worker fail-safe when AWS account is heavily throttled
-    { ...cleanRequest, concurrency: 1, maxRetries: 3 },
+    // Attempt 1: Safe concurrency (1 worker for long-form, up to 2 for short-form)
+    { ...cleanRequest, concurrency: safeConcurrency, maxRetries: 6 },
+    ...(safeConcurrency > 1 ? [{ ...cleanRequest, concurrency: 1, maxRetries: 6 }] : []),
+    // Final retry after cooldown if AWS account concurrency was temporarily saturated
+    { ...cleanRequest, concurrency: 1, maxRetries: 6 },
   ];
 
   let lastError: unknown;
@@ -469,7 +467,26 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
         composition: attempts[index].composition,
         frameCount,
       });
-      return await renderMediaOnLambda(attempts[index]);
+      const result = await renderMediaOnLambda(attempts[index]);
+      // Verify the orchestrator did not immediately hit an async Rate Exceeded when spawning workers
+      await sleep(3000);
+      try {
+        const check = await getRenderProgress({
+          renderId: result.renderId,
+          bucketName: result.bucketName,
+          functionName: attempts[index].functionName,
+          region: attempts[index].region,
+        });
+        const firstErrMsg = check.errors?.[0]?.message || '';
+        if (check.fatalErrorEncountered && isTemporaryRenderCapacityError(firstErrMsg)) {
+          throw new Error(firstErrMsg);
+        }
+      } catch (verifyErr) {
+        if (isTemporaryRenderCapacityError(verifyErr)) {
+          throw verifyErr;
+        }
+      }
+      return result;
     } catch (error) {
       lastError = error;
       console.warn(`[RENDER_INVOKE_ERROR] Attempt ${index + 1} failed:`, error instanceof Error ? error.message : error);
