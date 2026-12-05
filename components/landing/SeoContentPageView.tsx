@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, CheckCircle2, HelpCircle, Layers3, Link2, Sparkles } from "lucide-react";
 import type { SeoContentPage } from "@/lib/seoContent";
-import PublicInteractivePlayground from "@/components/ui/PublicInteractivePlayground";
+import PublicInteractivePlayground from "@/components/landing/PublicInteractivePlayground";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.itnavideo.com").replace(/\/$/, "");
 

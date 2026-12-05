@@ -86,8 +86,8 @@ function renderParticles(
   const color = config.color || '#FFE500';
   const maxRadius = config.maxRadius || 4;
   const spread = config.spread || 1;
-  const cx = config.x ?? 540;
-  const cy = config.y ?? 960;
+  const cx = config.x ?? ctx.canvas.width / 2;
+  const cy = config.y ?? ctx.canvas.height / 2;
 
   for (let i = 0; i < count; i++) {
     const seed = i * 7.31;
@@ -100,11 +100,8 @@ function renderParticles(
 
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = color.replace(')', `,${alpha})`).replace('rgb', 'rgba');
-    if (!color.includes('rgba')) {
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
-    }
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
     ctx.fill();
     ctx.globalAlpha = 1;
   }

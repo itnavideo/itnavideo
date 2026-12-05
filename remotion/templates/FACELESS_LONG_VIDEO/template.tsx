@@ -38,7 +38,7 @@ import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMu
 import { VirtualCameraLayer, type VirtualCameraConfig } from '../../creative-assets/shared/overlays/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
 import { CanvasGraphicsLayer } from '../../creative-assets/shared/layers/CanvasGraphicsLayer';
-import { CreativeSceneRenderer } from '../../creative-assets';
+import { CreativeSceneRenderer, canRenderCreativePlan } from '../../creative-assets';
 import type { CreativeAssetsVideoPlan } from '../../../services/ai/creativeAssetsBridge';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
@@ -1794,17 +1794,19 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           const activeSticker = stickerId ? stickerMap[stickerId] : undefined;
 
           const activeCreativePlan = creativeAssetsPlan?.scenes?.[currentSceneIdx]?.plan;
+          const useCreativeRenderer = Boolean(activeCreativePlan && canRenderCreativePlan(activeCreativePlan));
           const sceneNode = (
             <>
-              {activeCreativePlan ? (
+              {useCreativeRenderer && activeCreativePlan ? (
                 <CreativeSceneRenderer
                   plan={activeCreativePlan}
                   sceneFrame={framesSinceSceneStart}
+                  sceneDurationFrames={sceneTotalFrames}
                 />
               ) : (
                 currentScene && renderModularScene(currentScene)
               )}
-              {!activeCreativePlan && hasArrow && (
+              {!useCreativeRenderer && hasArrow && (
                 <svg
                   width="110"
                   height="90"
@@ -1836,7 +1838,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                   />
                 </svg>
               )}
-              {!activeCreativePlan && activeSticker && (
+              {!useCreativeRenderer && activeSticker && (
                 <div
                   style={{
                     position: 'absolute',

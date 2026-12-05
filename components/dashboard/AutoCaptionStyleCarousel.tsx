@@ -23,7 +23,7 @@ import {
   SHORTS_PRESET_ORDER,
   LONG_FORM_PRESET_ORDER,
   PREVIEW_CONFIG,
-} from "@/components/ui/SubtitleStylePicker";
+} from "@/components/creative-assets/SubtitleStylePicker";
 import previewTranscripts from "@/lib/cloudinary/autocaption-transcripts.json";
 import { getCaptionStyleCatalogItem } from "@/lib/cloudinary/captionCatalog";
 

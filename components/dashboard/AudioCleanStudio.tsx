@@ -42,7 +42,7 @@ import type {
   DetectedPause,
 } from "@/services/ai/audioCleanService";
 import { blocksToMarkdown } from "@/services/ai/structuredScriptService";
-import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioStepperRow } from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 
 export type AudioCleanStudioOptions = AudioCleanOptions & {

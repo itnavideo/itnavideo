@@ -19,7 +19,7 @@ import {
   StudioStepperRow,
   StudioBottomBar,
   type StepDefinition as StudioStepConfig,
-} from "@/components/creative-dashboard";
+} from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import type { ScreenRecordingCategory } from "@/services/ai/screenRecordingCleaner";
 

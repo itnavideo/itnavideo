@@ -34,7 +34,7 @@ import {
   Zap,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioStepperRow } from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
 import { AudioDucking } from "@/components/creative-assets/AudioDucking";
@@ -45,7 +45,7 @@ import {
   renderPreviewCaptionWords,
   type LibraryBgmTrack,
 } from "@/components/dashboard/ImageToVideoStudio";
-import { UniversalCaptionLiveRenderer } from "@/components/captions/UniversalCaptionLiveRenderer";
+import { UniversalCaptionLiveRenderer } from "@/components/creative-assets/UniversalCaptionLiveRenderer";
 
 export const YOUTUBE_SUBTITLES_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },

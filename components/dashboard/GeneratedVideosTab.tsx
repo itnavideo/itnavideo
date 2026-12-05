@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import PhoneQrDownloadModal from "@/components/media/PhoneQrDownloadModal";
+import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthContext";
 import { PLATFORM_MODE_CONFIG } from "@/lib/config/platformMode";

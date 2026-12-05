@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AutoCaptionsDetail from '@/components/captions/AutoCaptionsDetail';
+import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
   title: 'Auto Caption Generator — Free Word-Synced Subtitles | Itnavideo',
@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 };
 
 export default function AutoCaptionDedicatedPage() {
-  return <AutoCaptionsDetail />;
+  redirect('/dashboard/auto-caption');
 }

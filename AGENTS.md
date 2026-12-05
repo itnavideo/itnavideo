@@ -122,9 +122,8 @@ itnavideo-project/
 │   └── globals.css                     # Tailwind CSS v4 design tokens and theme rules
 ├── components/                         # Modular React Components
 │   ├── creative-assets/                # Shared UI pickers for Creative Assets (BGM, SFX, Ducking, Captions, Fonts, Colors)
-│   ├── creative-dashboard/             # Centralized Studio UI & Workflow System (all 16 studios wired)
+│   ├── dashboard/                      # 16 Studio components, centralized Studio UI & Workflow System, paywalls, and shared wrappers
 │   │   └── design/                     # StudioTheme tokens & layout blueprints (HeroIntroCard, SplitWorkspaceLayout, etc.)
-│   ├── dashboard/                      # 16 Studio components, paywalls, and shared wrappers
 │   ├── landing/                        # Landing page hero, interactive studios, pricing cards
 │   ├── layout/                         # Global Navbar, Mobile Navigation Drawer, Footer
 │   └── ui/                             # Buttons, inputs, modals, toasts, progress bars

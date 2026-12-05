@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ImageToVideoAiView from "@/components/tools/ImageToVideoAiView";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Image to Video AI – Turn Voiceover & Photos into 16:9 Cinematic Videos | Itnavideo",
@@ -13,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function ImageToVideoAiPage() {
-  return <ImageToVideoAiView />;
+  redirect("/dashboard/image-to-video");
 }

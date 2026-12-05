@@ -49,7 +49,7 @@ import {
   isKineticCaptionStyle,
   type KineticStyleDefinition,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/captions/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
 import { AutoCaptionTimeline, CaptionWordItem } from "@/components/dashboard/AutoCaptionTimeline";
 import {
   AWS_BGM_TRACKS,

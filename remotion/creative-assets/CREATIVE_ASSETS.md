@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Auto-Generated Single Source of Truth**: This file is automatically maintained by `scripts/generate-creative-assets-inventory.mjs`.
 > Run `npm run creative-assets:sync` after adding, modifying, or removing any asset (also runs automatically on build and git commit).
-> **Last Synced:** 2026-12-02
+> **Last Synced:** 2026-12-05
 
 ---
 

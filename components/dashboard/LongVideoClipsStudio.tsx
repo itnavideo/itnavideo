@@ -43,7 +43,7 @@ import {
   Clock,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioStepperRow } from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   AWS_BGM_TRACKS,

@@ -1,7 +1,7 @@
 'use client';
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepsBar } from "@/components/creative-dashboard";
+import { StudioStepsBar } from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
@@ -54,7 +54,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { BorderBeam } from "@/components/magicui/BorderBeam";
+import { BorderBeam } from "@/components/dashboard/BorderBeam";
 
 export type ImageToVideoAssetMode = "default_stock" | "custom_upload" | "library" | "upload" | "mix" | "ai-generate";
 

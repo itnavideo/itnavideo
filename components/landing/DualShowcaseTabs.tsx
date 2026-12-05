@@ -7,7 +7,7 @@ import { SUBTITLE_PRESETS } from '@/remotion/types/subtitles';
 import {
   CaptionPreviewText,
   PREVIEW_CONFIG,
-} from '@/components/ui/SubtitleStylePicker';
+} from '@/components/creative-assets/SubtitleStylePicker';
 import previewTranscripts from '@/lib/cloudinary/autocaption-transcripts.json';
 import {
   getPreviewCaptionAtTime,

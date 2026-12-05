@@ -10,7 +10,7 @@ import DemoPreviewModal from "@/components/dashboard/DemoPreviewModal";
 import WelcomeModal from "@/components/auth/WelcomeModal";
 import type { DashboardTab } from "@/components/dashboard/DashboardSidebar";
 import GeneratedVideosTab from "@/components/dashboard/GeneratedVideosTab";
-import PhoneQrDownloadModal from "@/components/media/PhoneQrDownloadModal";
+import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
 import AnnouncementsTab from "@/components/dashboard/AnnouncementsTab";
 import FormatSelectorModal, {
   type UnifiedToolModalData,
@@ -62,7 +62,7 @@ import {
   ThreeDCameraIcon,
   ThreeDClapperboardIcon,
   ThreeDCoinIcon,
-} from "@/components/ui/ThreeDimensionalIcons";
+} from "@/components/creative-assets/ThreeDimensionalIcons";
 
 /** Dynamic Cloudinary compression & WebP/AVIF sizing for instant page loading */
 function optimizeCloudinary(url: string, width = 600): string {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import SeoContentPageView from "@/components/ui/SeoContentPageView";
+import SeoContentPageView from "@/components/landing/SeoContentPageView";
 import { getSeoContentPage, getSeoPagesByKind } from "@/lib/seoContent";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.itnavideo.com").replace(/\/$/, "");

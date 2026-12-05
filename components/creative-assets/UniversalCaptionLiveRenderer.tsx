@@ -5,7 +5,7 @@ import {
   isKineticCaptionStyle,
   type KineticCaptionWord,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/captions/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
 
 export interface UniversalCaptionWord {
   word?: string;

@@ -39,7 +39,7 @@ import {
   Search,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioStepperRow } from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
 import { AudioDucking } from "@/components/creative-assets/AudioDucking";

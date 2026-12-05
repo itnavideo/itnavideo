@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AutoCaptionsDetail from '@/components/captions/AutoCaptionsDetail';
+import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
   title: 'AI Auto Caption Generator — Add Animated Subtitles for Reels & Shorts | Itnavideo',
@@ -43,5 +43,5 @@ export const metadata: Metadata = {
 };
 
 export default function AutoCaptionGeneratorPage() {
-  return <AutoCaptionsDetail />;
+  redirect('/dashboard/auto-caption');
 }

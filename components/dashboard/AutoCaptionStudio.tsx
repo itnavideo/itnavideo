@@ -29,10 +29,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { BorderBeam } from "@/components/magicui/BorderBeam";
+import { BorderBeam } from "@/components/dashboard/BorderBeam";
 import { StudioWorkflowRoadmap } from "@/components/dashboard/StudioWorkflowRoadmap";
-import { CreditsAndQuotaBadge } from "@/components/creative-dashboard";
-import { NumberTicker } from "@/components/magicui/NumberTicker";
+import { CreditsAndQuotaBadge } from "@/components/dashboard";
+import { NumberTicker } from "@/components/dashboard/NumberTicker";
 import { AudioSpectrumVisualizer } from "@/components/dashboard/AudioSpectrumVisualizer";
 import { AutoCaptionWordReplacer } from "@/components/dashboard/AutoCaptionWordReplacer";
 import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
@@ -151,7 +151,7 @@ import {
   isKineticCaptionStyle,
   KINETIC_DEMO_WORDS,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/captions/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
 
 export interface StyleTemplateItem {
   id: string;

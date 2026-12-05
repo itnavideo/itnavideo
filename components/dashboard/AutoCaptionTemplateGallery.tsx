@@ -18,7 +18,7 @@ import {
 import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
 import {
   SHORTS_PRESET_ORDER,
-} from "@/components/ui/SubtitleStylePicker";
+} from "@/components/creative-assets/SubtitleStylePicker";
 import {
   ALL_STYLES_MASTER,
   CATEGORY_TABS,

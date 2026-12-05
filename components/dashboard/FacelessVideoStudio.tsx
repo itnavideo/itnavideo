@@ -64,7 +64,7 @@ import {
   Palette,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepsBar as StudioStepper, StudioStepperRow } from "@/components/creative-dashboard";
+import { StudioStepsBar as StudioStepper, StudioStepperRow } from "@/components/dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@remotion/player";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
@@ -72,7 +72,7 @@ import { splitCaptionChunksToShortPills } from "@/remotion/creative-assets/capti
 import { THIRTY_TWO_CAPTION_STYLES } from "@/remotion/creative-assets/captions/captionStyles";
 import {
   ThreeDClapperboardIcon,
-} from "@/components/ui/ThreeDimensionalIcons";
+} from "@/components/creative-assets/ThreeDimensionalIcons";
 import {
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,

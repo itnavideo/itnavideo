@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import PhoneQrDownloadModal from '@/components/media/PhoneQrDownloadModal';
+import PhoneQrDownloadModal from '@/components/dashboard/PhoneQRScanVideo';
 import {
   AlertCircle,
   RotateCcw,

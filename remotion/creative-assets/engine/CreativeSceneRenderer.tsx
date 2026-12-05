@@ -16,6 +16,18 @@ const REGION_OFFSET_HINTS: Partial<Record<CanvasRegionId, { x: number; y: number
 export interface CreativeSceneRendererProps {
   plan: SceneCompositionPlan;
   sceneFrame?: number;
+  sceneDurationFrames?: number;
+}
+
+/**
+ * Returns true if the plan has at least one foreground slot whose asset manifest
+ * is registered in the current runtime bundle.
+ */
+export function canRenderCreativePlan(plan?: SceneCompositionPlan | null): boolean {
+  if (!plan || !Array.isArray(plan.slots) || plan.slots.length === 0) return false;
+  return plan.slots.some(
+    (slot) => slot.category !== 'layer' && Boolean(getCreativeAssetById(slot.assetId, plan.aspectRatio))
+  );
 }
 
 /**
@@ -25,6 +37,7 @@ export interface CreativeSceneRendererProps {
 export function CreativeSceneRenderer({
   plan,
   sceneFrame,
+  sceneDurationFrames,
 }: CreativeSceneRendererProps) {
   const globalFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -39,8 +52,11 @@ export function CreativeSceneRenderer({
         if (!manifest) return null;
 
         const startFrame = Math.round((slot.timing.startMs / 1000) * fps);
-        const exitFrame = Math.round((slot.timing.exitMs / 1000) * fps);
+        const rawExitFrame = Math.round((slot.timing.exitMs / 1000) * fps);
         const exitWindowFrames = Math.max(6, Math.round(0.32 * fps));
+        const exitFrame = sceneDurationFrames
+          ? Math.max(rawExitFrame, sceneDurationFrames - exitWindowFrames)
+          : rawExitFrame;
         if (frame < startFrame && slot.category !== 'layer') {
           return null;
         }
