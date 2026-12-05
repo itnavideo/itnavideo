@@ -1,7 +1,7 @@
 "use client";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
+import { EditorialTranscriptPanel } from "@/components/dashboard";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {

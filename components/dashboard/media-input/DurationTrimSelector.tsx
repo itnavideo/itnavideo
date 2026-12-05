@@ -7,7 +7,7 @@ import {
   STUDIO_SECTION_TITLE,
   STUDIO_SECTION_SUBTITLE,
 } from "@/components/dashboard/shared/studioDesignSystem";
-import { MAX_LONG_UPLOAD_SECONDS, clampSelectedDurationWindow } from "@/lib/media/durationPolicy";
+import { MAX_LONG_UPLOAD_SECONDS, clampSelectedDurationWindow } from "@/lib/media/uploadLimit";
 
 export interface DurationTrimSelectorProps {
   totalDurationSeconds: number;

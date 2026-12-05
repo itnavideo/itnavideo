@@ -16,7 +16,7 @@ const TenStudiosHubArchitecture = nextDynamic(() => import('@/components/landing
 const TestimonialSection = nextDynamic(() => import('@/components/landing/TestimonialSection'), { ssr: true });
 const HomepageFeedbackBanner = nextDynamic(() => import('@/components/feedback/HomepageFeedbackBanner'), { ssr: true });
 const HomepagePricing = nextDynamic(() => import('@/components/landing/PricingSection'), { ssr: true });
-const FAQSection = nextDynamic(() => import('@/components/FAQSection'), { ssr: true });
+const FAQSection = nextDynamic(() => import('@/components/landing/FAQSection'), { ssr: true });
 
 export const metadata: Metadata = {
   title: 'Free AI Video Generator & Maker | 15 AI Studios',

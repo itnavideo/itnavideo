@@ -1,9 +1,9 @@
 // Dashboard UI Layout & Theme Blueprints
-export * from "./StudioTheme";
-export { HeroIntroCard, type HeroIntroCardProps } from "./HeroIntroCard";
-export { SplitWorkspaceLayout, type SplitWorkspaceLayoutProps } from "./SplitWorkspaceLayout";
-export { OptionCardGrid, type OptionCardGridProps, type OptionCardItem } from "./OptionCardGrid";
-export { CenteredStepContainer, type CenteredStepContainerProps } from "./CenteredStepContainer";
+export * from "./design/StudioTheme";
+export { HeroIntroCard, type HeroIntroCardProps } from "./design/HeroIntroCard";
+export { SplitWorkspaceLayout, type SplitWorkspaceLayoutProps } from "./design/SplitWorkspaceLayout";
+export { OptionCardGrid, type OptionCardGridProps, type OptionCardItem } from "./design/OptionCardGrid";
+export { CenteredStepContainer, type CenteredStepContainerProps } from "./design/CenteredStepContainer";
 
 // Layout & Navigation
 export { StudioPageLayout, type StudioPageLayoutProps } from "./StudioPageLayout";
@@ -88,4 +88,4 @@ export {
   MAX_LANDSCAPE_WINDOW_SECONDS,
   getMaxWindowSecondsForAspectRatio,
   clampSelectedDurationWindow,
-} from "@/lib/media/durationPolicy";
+} from "@/lib/media/uploadLimit";

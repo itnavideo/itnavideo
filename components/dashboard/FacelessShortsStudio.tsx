@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
+import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import type { PlayerRef } from "@remotion/player";
 import type { SafeZonePlatform } from "@/components/dashboard/PlatformSafeZoneOverlay";

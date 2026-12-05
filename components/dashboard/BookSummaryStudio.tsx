@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { EditorialTranscriptPanel } from '@/components/creative-dashboard';
+import { EditorialTranscriptPanel } from '@/components/dashboard';
 import {
   Mic,
   BookOpen,

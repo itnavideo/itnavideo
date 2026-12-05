@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
+import { EditorialTranscriptPanel } from "@/components/dashboard";
 import {
   AlertCircle,
   ArrowRight,

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 
 const WidescreenQualityPreviewClient = dynamic(
-  () => import("@/components/preview/WidescreenQualityPreviewClient"),
+  () => import("@/components/dashboard/WidescreenQualityPreviewClient"),
   {
     ssr: false,
     loading: () => (

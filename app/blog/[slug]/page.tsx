@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import React, { ReactNode } from 'react';
 import { blogPosts, getDbBlogPost } from '@/lib/blogPosts';
-import { getPublicTopicLink, BlogInternalLinks } from '@/components/blog/BlogInternalLinks';
-import { ReadingProgressBar } from '@/components/blog/ReadingProgressBar';
-import { BlogKeyTakeaways } from '@/components/blog/BlogKeyTakeaways';
+import { getPublicTopicLink, BlogInternalLinks } from '@/components/landing/BlogInternalLinks';
+import { ReadingProgressBar } from '@/components/landing/ReadingProgressBar';
+import { BlogKeyTakeaways } from '@/components/landing/BlogKeyTakeaways';
 import { sanitizeCmsHtml } from '@/lib/security/sanitizeCmsHtml';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.itnavideo.com').replace(/\/$/, '');

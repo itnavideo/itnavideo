@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import StudioDropzone from "@/components/dashboard/shared/StudioDropzone";
 import { STUDIO_CARD_CLASS, STUDIO_SECTION_TITLE, STUDIO_SECTION_SUBTITLE } from "@/components/dashboard/shared/studioDesignSystem";
-import { MAX_LONG_UPLOAD_SECONDS } from "@/lib/media/durationPolicy";
+import { MAX_LONG_UPLOAD_SECONDS } from "@/lib/media/uploadLimit";
 
 export interface VideoFileUploadProps {
   selectedFile: File | null;

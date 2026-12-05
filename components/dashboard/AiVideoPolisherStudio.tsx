@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
+import { EditorialTranscriptPanel } from "@/components/dashboard";
 import {
   Sparkles,
   Upload,
