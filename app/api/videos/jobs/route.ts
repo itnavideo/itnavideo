@@ -63,8 +63,108 @@ import { planCreativeAssetsForScenes } from '@/services/ai/creativeAssetsBridge'
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-import {  } from '@/lib/videos/jobs/constants';
-import {  } from '@/lib/videos/jobs/helpers';
+import {
+  type LambdaRenderRequest,
+  type ReelMode,
+  MODE_TO_TEMPLATE,
+  MAX_RENDER_WINDOW_SECONDS,
+  getMaxRenderWindowSecondsForTemplate,
+  COMPARE_THEMES,
+  COMPARE_TONES,
+  COMPARE_WINNERS,
+  resolveCompareTheme,
+  resolveCompareTone,
+  resolveCompareWinner,
+  WHITEBOARD_BOARDS,
+  resolveWhiteboardBoard,
+} from '@/lib/videos/jobs/constants';
+import {
+  repairRenderImageSources,
+  uploadLocalAssetToS3,
+  collectRenderImageReferences,
+  validateRenderableImageSource,
+  getRenderImageFallback,
+  extractS3KeyFromUrl,
+  redactSignedUrl,
+  readLambdaConfig,
+  normalizeServeUrl,
+  startRenderWithCapacityRetry,
+  isTemporaryRenderCapacityError,
+  prepareAudioForTranscription,
+  preparePlanningMediaForRender,
+  readPlanningMediaMaxSeconds,
+  transcribeForPlanning,
+  repairTranscriptionEnglishIfNeeded,
+  repairTranscriptionToLanguage,
+  parseTranslationResponse,
+  mergeRepairedSegments,
+  stabilizeCompareOverlayTimeline,
+  pickComparePoseForStableBeat,
+  applyStickerPlanToOverlays,
+  buildCompareCaptionsFromGroq,
+  buildCaptionsFromWords,
+  selectBackgroundMusic,
+  planMultiImageTimings,
+  selectRenderWindow,
+  findFirstSpeechActivity,
+  getTranscriptionWords,
+  getTranscriptionSegments,
+  shiftWordsToWindow,
+  shiftSegmentsToWindow,
+  buildWindowTranscript,
+  validateBeforeRender,
+  humanTemplateName,
+  isAllowedRenderMode,
+  resolveTemplateNameFromRequest,
+  toMode,
+  getUploadedMediaType,
+  toMediaType,
+  toLanguageHint,
+  normalizeSubtitleLanguage,
+  titleFromFile,
+  titleFromTranscript,
+  readString,
+  cleanTextForRender,
+  readFiniteNumber,
+  sceneIntentToType,
+  extractKeyword,
+  readPositiveNumber,
+  canSerializeRenderProps,
+  hasImageSource,
+  hasVisibleTextIssue,
+  shouldSkipVisibleTextKey,
+  hasForbiddenScriptText,
+  isForbiddenPlaceholderText,
+  isRecord,
+  clean,
+  readAwsRegion,
+  sanitizeUserFacingStatus,
+  sanitizeSegment,
+  uniqueStrings,
+  slugify,
+  roundSeconds,
+  isSpeechLikeText,
+  toDesign,
+  isFounderEmail,
+  isFounderUser,
+  type PlanningTranscription,
+  type GroqLikeTranscription,
+  type RenderPreflightFailure,
+} from '@/lib/videos/jobs/helpers';
+
+const MAX_YOUTUBE_SUBTITLE_SECONDS = 5 * 60;
+const MAX_AUTO_CAPTION_SECONDS = 90;
+const MAX_IMAGE_TO_VIDEO_SECONDS = 5 * 60;
+const MAX_BOOK_SUMMARY_SECONDS = 5 * 60;
+
+async function readJson(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const parsed = await request.json();
+    return isRecord(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 
 function matchWordAnchorsToWhisper(
@@ -2376,7 +2476,7 @@ export async function POST(request: Request) {
           const wbAspectRatio = '9:16' as const;
 
           // Pass word-level timestamps so planner can compute real timing.
-          const wbPlan = body.plan ? body.plan : await planWhiteboardVideo({
+          const wbPlan: Record<string, any> = (isRecord(body.plan) ? body.plan : null) || await planWhiteboardVideo({
             transcript: activeTranscript,
             segments: wbSegments.map((s) => ({ start: s.start, end: s.end, text: s.text })),
             words: wbWords,
