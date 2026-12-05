@@ -32,6 +32,13 @@ function loadCheckout() {
 
 function getPlanPricing(planId: string, currency: 'USD' | 'INR', isAnnual: boolean) {
   if (currency === 'USD') {
+    if (planId === 'mini') {
+      return {
+        displayPrice: isAnnual ? '$4.17' : '$5',
+        savingsLine: isAnnual ? 'Save $10/year vs monthly' : 'Save $10/year with annual billing',
+        annualBilled: '$50/year',
+      };
+    }
     if (planId === 'starter') {
       return {
         displayPrice: isAnnual ? '$16.67' : '$20',
@@ -54,6 +61,13 @@ function getPlanPricing(planId: string, currency: 'USD' | 'INR', isAnnual: boole
       };
     }
   } else {
+    if (planId === 'mini') {
+      return {
+        displayPrice: isAnnual ? '₹416' : '₹499',
+        savingsLine: isAnnual ? 'Save ₹998/year vs monthly' : 'Save ₹998/year with annual billing',
+        annualBilled: '₹4,990/year',
+      };
+    }
     if (planId === 'starter') {
       return {
         displayPrice: isAnnual ? '₹1,667' : '₹2,000',
@@ -285,8 +299,8 @@ export function SubscriptionPricingCards({
           </p>
         )}
 
-        {/* 3-Column Grid for Paid Plans (Starter, Growth, Pro) */}
-        <div className="mt-12 grid gap-6 md:grid-cols-3 max-w-6xl mx-auto items-stretch">
+        {/* 4-Column Grid for Paid Plans (Mini, Starter, Growth, Pro) */}
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto items-stretch">
           {pricingPlans.filter((plan) => plan.id !== "free").map((plan) => {
             const isPopular = plan.popular;
             const pricing = getPlanPricing(plan.id, currency, billingCycle === 'annual');
