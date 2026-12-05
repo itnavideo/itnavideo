@@ -56,12 +56,13 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
     setStatusMessage(`Uploading ${file.name}…`);
     setError(null);
 
-    const presignRes = await fetch("/api/media/upload", {
+    const presignRes = await fetch("/api/media/presign", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        filename: file.name,
+        fileName: file.name,
         contentType: file.type || "application/octet-stream",
+        fileSize: file.size,
         folder,
       }),
     });
@@ -71,7 +72,7 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
       throw new Error(errData?.error || `Failed to get upload URL (${presignRes.status})`);
     }
 
-    const { uploadUrl, publicUrl, key } = await presignRes.json();
+    const { uploadUrl, readUrl, publicUrl, key } = await presignRes.json();
     const putRes = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": file.type || "application/octet-stream" },
@@ -82,14 +83,14 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
       throw new Error(`Upload to storage failed (${putRes.status})`);
     }
 
-    return publicUrl || key;
+    return readUrl || publicUrl || key;
   }, []);
 
   const pollJobStatus = useCallback(
     async (targetJobId: string) => {
       if (!isMountedRef.current) return;
       try {
-        const res = await fetch(`/api/reels/jobs/status?jobId=${encodeURIComponent(targetJobId)}`);
+        const res = await fetch(`/api/videos/jobs/status?jobId=${encodeURIComponent(targetJobId)}`);
         if (!res.ok) {
           throw new Error(`Status check failed (${res.status})`);
         }
@@ -145,7 +146,7 @@ export function useVideoRenderJob(options: UseVideoRenderJobOptions = {}) {
       }, 1000);
 
       try {
-        const res = await fetch("/api/reels/jobs", {
+        const res = await fetch("/api/videos/jobs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),

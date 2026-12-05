@@ -151,7 +151,7 @@ export default function AiVideoGeneratorPageClient() {
         progress: 0.1,
       });
 
-      const res = await fetch('/api/reels/jobs', {
+      const res = await fetch('/api/videos/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: abortControllerRef.current?.signal,
@@ -203,7 +203,7 @@ export default function AiVideoGeneratorPageClient() {
 
       try {
         const res = await fetch(
-          `/api/reels/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}`
+          `/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}`
         );
         const data = await res.json();
 

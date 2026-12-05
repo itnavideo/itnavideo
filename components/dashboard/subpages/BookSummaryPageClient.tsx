@@ -93,7 +93,7 @@ export default function BookSummaryPageClient() {
     }
     if (jobStatus.renderId) {
       try {
-        await fetch("/api/reels/jobs/cancel", {
+        await fetch("/api/videos/jobs/cancel", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ renderId: jobStatus.renderId, userId: user?.id }),
@@ -148,7 +148,7 @@ export default function BookSummaryPageClient() {
         progress: 0.1,
       });
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: currentSignal,
@@ -223,7 +223,7 @@ export default function BookSummaryPageClient() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?jobId=${encodeURIComponent(jobId || "")}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(bookTitle)}&mode=bookSummary`
+            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId || "")}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(bookTitle)}&mode=bookSummary`
           );
           const statusPayload = await statusRes.json().catch(() => ({}));
 
@@ -251,7 +251,7 @@ export default function BookSummaryPageClient() {
               });
 
               // Save to history
-              fetch("/api/reels/history", {
+              fetch("/api/videos/history", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

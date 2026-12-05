@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import Image from "next/image";
 import {
   Sparkles,
@@ -467,6 +468,14 @@ export function SplitScreenExplainerStudio({
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none"
                 />
               </div>
+
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={editorialTranscript}
+                onTranscriptChange={(next) => onEditorialTranscriptChange(next)}
+                title="Spoken Explainer Transcript"
+                subtitle="Read paragraph by paragraph and edit any words before rendering"
+              />
 
               {/* Navigation */}
               <div className="flex items-center justify-end">

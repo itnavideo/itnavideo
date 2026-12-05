@@ -134,7 +134,7 @@ export default function SplitScreenExplainerPageClient() {
     if (jobStatus.state === "rendering" && jobStatus.renderId) {
       interval = setInterval(async () => {
         try {
-          const res = await fetch(`/api/reels/jobs/status?renderId=${jobStatus.renderId}`);
+          const res = await fetch(`/api/videos/jobs/status?renderId=${jobStatus.renderId}`);
           if (!res.ok) return;
           const data = await res.json();
           if (data.status === "completed" || data.status === "ready") {
@@ -263,8 +263,8 @@ export default function SplitScreenExplainerPageClient() {
         startedAt: Date.now(),
       });
 
-      // 4. Submit Job to /api/reels/jobs
-      const response = await fetch("/api/reels/jobs", {
+      // 4. Submit Job to /api/videos/jobs
+      const response = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -319,7 +319,7 @@ export default function SplitScreenExplainerPageClient() {
     setIsCancelling(true);
     try {
       if (jobStatus.renderId) {
-        await fetch(`/api/reels/jobs/cancel?renderId=${jobStatus.renderId}`, {
+        await fetch(`/api/videos/jobs/cancel?renderId=${jobStatus.renderId}`, {
           method: "POST",
         });
       }

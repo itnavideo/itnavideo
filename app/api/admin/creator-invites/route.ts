@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequestAuthorized } from "@/lib/admin/auth";
 import {
   createCreatorInvite,
   isCreatorInviteGrantActive,
@@ -12,17 +12,8 @@ import { getBillingUsageForUser } from "@/services/billing/renderAccess";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function isAuthorized(request: NextRequest) {
-  const cookieStore = await cookies();
-  if (cookieStore.get("admin_session")?.value === "authenticated") return true;
-
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
-  const adminSecret = process.env.ADMIN_API_KEY;
-  return Boolean(token && adminSecret && token === adminSecret);
-}
-
 export async function GET(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  if (!(await isAdminRequestAuthorized(request))) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -65,7 +56,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  if (!(await isAdminRequestAuthorized(request))) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -97,7 +88,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  if (!(await isAdminRequestAuthorized(request))) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 

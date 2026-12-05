@@ -1,6 +1,7 @@
 "use client";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
@@ -1006,6 +1007,17 @@ export function AutoCaptionDualTabStudio({
                         </span>
                       </div>
                     </div>
+                  )}
+
+                  {/* Editorial Paragraph Transcript Reader & Editor */}
+                  {(editedTranscript || previewCaptions.length > 0) && (
+                    <EditorialTranscriptPanel
+                      transcript={editedTranscript}
+                      onTranscriptChange={(next) => onEditedTranscriptChange?.(next)}
+                      segments={previewCaptions}
+                      title="Spoken Transcript"
+                      subtitle="Read paragraph by paragraph and fix any words or Hinglish names before rendering"
+                    />
                   )}
                 </div>
               </div>

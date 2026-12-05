@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { isFeatureLockedForUser, type FreeTierEntitlement } from "@/lib/billing/freeTierAccess";
 
 export interface UseUserCreditsOptions {
@@ -19,20 +20,34 @@ export function useUserCredits(options: UseUserCreditsOptions) {
     let active = true;
     async function load() {
       try {
-        const res = await fetch("/api/user/credits");
+        const supabase = createClient();
+        const { data: userData } = await supabase.auth.getUser();
+        const userId = userData?.user?.id || "";
+        const email = userData?.user?.email || "";
+        if (!userId && !email) return;
+
+        const params = new URLSearchParams();
+        if (userId) params.set("userId", userId);
+        if (email) params.set("email", email);
+
+        const res = await fetch(`/api/billing/entitlement?${params.toString()}`);
         if (!res.ok) return;
         const data = await res.json();
         if (!active) return;
 
-        if (typeof data.remainingCredits === "number") {
+        if (typeof data?.usage?.remaining === "number") {
+          setRemainingCredits(data.usage.remaining);
+        } else if (typeof data?.remainingCredits === "number") {
           setRemainingCredits(data.remainingCredits);
         }
+
+        const ent = data?.entitlement || {};
         const planInput: FreeTierEntitlement = {
-          active: Boolean(data.activePaidPlan || data.isFounder),
-          planId: data.plan,
-          status: data.activePaidPlan ? "active" : undefined,
-          email: data.email || null,
-          userId: data.userId || null,
+          active: Boolean(data?.active || ent.active),
+          planId: ent.planId || data?.plan,
+          status: ent.status || (data?.active ? "active" : undefined),
+          email: ent.email || email || null,
+          userId: ent.userId || userId || null,
         };
         setIsLocked(isFeatureLockedForUser(options.mode, planInput));
       } catch {

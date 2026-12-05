@@ -417,7 +417,7 @@ export function AutoCaptionStudio({
         formData.append("spokenLanguage", spokenLanguage);
       }
 
-      const res = await fetch("/api/reels/transcribe", {
+      const res = await fetch("/api/videos/transcribe", {
         method: "POST",
         body: formData,
       });

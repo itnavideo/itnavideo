@@ -237,7 +237,7 @@ export function WhiteboardStudio({
     }
   }, [selectedFile]);
 
-  // Transcribe audio using /api/reels/transcribe
+  // Transcribe audio using /api/videos/transcribe
   const triggerDirectTranscription = async (file: File) => {
     setTranscribeState("transcribing");
     setTranscribeError(null);
@@ -248,7 +248,7 @@ export function WhiteboardStudio({
       formData.append("fileName", file.name);
       formData.append("maxSeconds", "90");
 
-      const res = await fetch("/api/reels/transcribe", {
+      const res = await fetch("/api/videos/transcribe", {
         method: "POST",
         body: formData,
       });
@@ -752,33 +752,18 @@ export function WhiteboardStudio({
                     </div>
                   )}
 
-                  {/* Real-time Editable Transcript Review Card */}
+                  {/* Editorial Paragraph Transcript Reader & Editor */}
                   {selectedFile && (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FileText size={16} className="text-orange-600" />
-                          <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-                            Transcript &amp; Scene Dialogue Review
-                          </h3>
-                        </div>
-                        <span className="text-[11px] font-mono text-slate-500 font-bold">
-                          {editorialTranscript.trim().split(/\s+/).filter(Boolean).length} Words
-                        </span>
-                      </div>
-
-                      <textarea
-                        rows={4}
-                        value={editorialTranscript}
-                        onChange={(e) => onEditorialTranscriptChange(e.target.value, true)}
-                        placeholder="Transcription from your audio appears here. You can edit any sentence to fine-tune your whiteboard scenes..."
-                        className="w-full p-3.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 leading-relaxed font-sans resize-none shadow-2xs"
-                      />
-
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        💡 Each sentence automatically forms an illustrated whiteboard scene with custom drawings and marker underlines.
-                      </p>
-                    </div>
+                    <EditorialTranscriptPanel
+                      transcript={editorialTranscript}
+                      onTranscriptChange={(next) => onEditorialTranscriptChange(next, true)}
+                      isLoading={isTranscribing}
+                      loadingMessage="Transcribing voiceover into clean paragraphs for whiteboard scenes..."
+                      title="Transcript & Scene Dialogue Review"
+                      subtitle="Read paragraph by paragraph and edit any sentence before AI builds your whiteboard scenes"
+                      showWhenEmpty={true}
+                      emptyPlaceholder="Transcription from your audio will appear here in clean paragraphs."
+                    />
                   )}
                 </div>
               </div>

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -116,11 +117,11 @@ export default function CompareExplainerPage() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload your comparison voiceover audio first.");
+      toast.error("Please upload your comparison voiceover audio first.");
       return;
     }
     if (comparisonFiles.length < 2) {
-      alert("Please upload both left and right comparison images.");
+      toast.error("Please upload both left and right comparison images.");
       return;
     }
 
@@ -167,7 +168,7 @@ export default function CompareExplainerPage() {
 
       const plannedTitle = topicTitle.trim() || `${compareLeftTitle || "Left"} vs ${compareRightTitle || "Right"}`;
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -236,7 +237,7 @@ export default function CompareExplainerPage() {
         }
 
         try {
-          const res = await fetch(`/api/reels/jobs/status?renderId=${encodeURIComponent(renderId)}`);
+          const res = await fetch(`/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}`);
           if (!res.ok) return;
           const data = await res.json();
           const isDone = Boolean(data.done || data.state === "ready" || data.state === "completed" || data.outputFile);
@@ -286,7 +287,7 @@ export default function CompareExplainerPage() {
     setIsCancelling(true);
     try {
       if (jobStatus.renderId) {
-        await fetch(`/api/reels/jobs/cancel?renderId=${jobStatus.renderId}`, {
+        await fetch(`/api/videos/jobs/cancel?renderId=${jobStatus.renderId}`, {
           method: "POST",
         });
       }

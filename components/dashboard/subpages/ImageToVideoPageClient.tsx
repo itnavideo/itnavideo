@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import React, { useState, useEffect, useRef } from "react";
@@ -12,6 +13,7 @@ import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import { useAuth } from "@/components/auth/AuthContext";
 import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { evaluateMediaDuration } from "@/lib/media/uploadLimit";
 import {
   ArrowLeft,
   Sparkles,
@@ -134,7 +136,7 @@ export default function ImageToVideoDashboardPage() {
 
     if (jobStatus.renderId) {
       try {
-        await fetch('/api/reels/jobs/cancel', {
+        await fetch('/api/videos/jobs/cancel', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -248,7 +250,7 @@ export default function ImageToVideoDashboardPage() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/reels/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           const itvRenders: RecentRender[] = payload.renders.filter(
@@ -313,7 +315,7 @@ export default function ImageToVideoDashboardPage() {
     setImageFiles((prev) => {
       const combined = [...prev, ...newFiles];
       if (combined.length > 100) {
-        alert("You can upload up to 100 images maximum. Keeping the first 100 images.");
+        toast.error("You can upload up to 100 images maximum. Keeping the first 100 images.");
         return combined.slice(0, 100);
       }
       return combined;
@@ -376,15 +378,16 @@ export default function ImageToVideoDashboardPage() {
       return;
     }
     if (!selectedAudio) {
-      alert("Please upload a voiceover audio file first.");
+      toast.error("Please upload a voiceover audio file first.");
       return;
     }
-    if (estimatedDurationSeconds > 300) {
-      alert("Image to Video AI supports audio up to 5 minutes (300s). Please trim your audio file and try again.");
+    const durationCheck = evaluateMediaDuration(estimatedDurationSeconds, "16:9");
+    if (!durationCheck.allowed) {
+      toast.error(durationCheck.reason || "Audio duration exceeds the 20-minute upload limit.");
       return;
     }
     if ((imageToVideoAssetMode === "upload" || imageToVideoAssetMode === "mix") && imageFiles.length === 0) {
-      alert("Please upload at least one image, or choose Itnavideo Assets.");
+      toast.error("Please upload at least one image, or choose Itnavideo Assets.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -456,7 +459,7 @@ export default function ImageToVideoDashboardPage() {
 
       const plannedTitle = topicTitle.trim() || 'Image to Video AI';
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: currentSignal,
@@ -466,6 +469,7 @@ export default function ImageToVideoDashboardPage() {
           contentType: selectedAudio.type || "audio/mpeg",
           mediaType: "audio",
           mode: "imageToVideoAi",
+          ...(durationCheck.needsWindowTrim ? { trimStart: 0, trimEnd: durationCheck.effectiveWindowEnd } : {}),
           removeAiWatermark: Boolean(removeAiWatermark),
           topicTitle: plannedTitle,
           userId: user.id,
@@ -556,7 +560,7 @@ export default function ImageToVideoDashboardPage() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(plannedTitle)}&mode=imageToVideoAi`
+            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(plannedTitle)}&mode=imageToVideoAi`
           );
           const statusPayload = await statusRes.json().catch(() => ({}));
 
@@ -597,7 +601,7 @@ export default function ImageToVideoDashboardPage() {
               });
 
               // Save to history endpoint
-              fetch("/api/reels/history", {
+              fetch("/api/videos/history", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

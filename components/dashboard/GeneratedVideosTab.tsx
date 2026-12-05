@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { useState } from "react";
 import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
@@ -80,7 +81,7 @@ export default function GeneratedVideosTab({
     }
 
     if (!user) {
-      alert("Please log in to download your video.");
+      toast.error("Please log in to download your video.");
       return;
     }
 

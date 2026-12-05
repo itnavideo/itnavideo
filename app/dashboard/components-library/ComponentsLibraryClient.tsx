@@ -105,15 +105,13 @@ export default function ComponentsLibraryClient() {
         </div>
 
         <div className="flex items-center gap-3">
-          <a
-            href="http://localhost:3333"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/dashboard/faceless-video"
             className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white transition"
           >
-            Open in Remotion Studio (Port 3333)
+            Open in Faceless Studio
             <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          </Link>
         </div>
       </header>
 

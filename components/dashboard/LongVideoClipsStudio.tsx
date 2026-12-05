@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import Image from "next/image";
 import {
   Sparkles,
@@ -507,6 +508,17 @@ export function LongVideoClipsStudio({
                   </div>
                 </div>
               </div>
+
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={localTranscript}
+                onTranscriptChange={(next) => {
+                  setLocalTranscript(next);
+                  onEditorialTranscriptChange?.(next);
+                }}
+                title="Long Video Transcript"
+                subtitle="Read paragraph by paragraph and fix any words before AI extracts viral clips"
+              />
             </div>
           )}
 
@@ -696,6 +708,7 @@ export function LongVideoClipsStudio({
                   </div>
                 </div>
               </div>
+
             </div>
           )}
 

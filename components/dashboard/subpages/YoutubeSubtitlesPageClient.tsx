@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -232,7 +233,7 @@ export default function YoutubeSubtitlesPageClient() {
           body: selectedFile,
         });
 
-        const transcribeRes = await fetch("/api/reels/transcribe", {
+        const transcribeRes = await fetch("/api/videos/transcribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -266,7 +267,7 @@ export default function YoutubeSubtitlesPageClient() {
       return;
     }
     if (!selectedFile && !importedMediaKey) {
-      alert("Please upload a 16:9 video file first.");
+      toast.error("Please upload a 16:9 video file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -283,7 +284,7 @@ export default function YoutubeSubtitlesPageClient() {
       const plannedTitle = topicTitle || selectedFile?.name.replace(/\.[^/.]+$/, "") || "Imported Social Video";
       const isAudio = !selectedFile || selectedFile.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac)$/i.test(selectedFile.name);
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -345,7 +346,7 @@ export default function YoutubeSubtitlesPageClient() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(
+            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(
               renderId
             )}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(
               user.id
@@ -376,7 +377,7 @@ export default function YoutubeSubtitlesPageClient() {
                 title: plannedTitle,
               });
 
-              fetch("/api/reels/history", {
+              fetch("/api/videos/history", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -423,7 +424,7 @@ export default function YoutubeSubtitlesPageClient() {
     if (!jobStatus.renderId) return;
     setIsCancelling(true);
     try {
-      await fetch("/api/reels/jobs/cancel", {
+      await fetch("/api/videos/jobs/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -458,7 +459,7 @@ export default function YoutubeSubtitlesPageClient() {
     <div className="h-dvh bg-white text-slate-900 flex flex-col selection:bg-orange-500/20 selection:text-orange-600 overflow-hidden font-sans">
       {/* Top Navigation Bar (Clean White Surface - Full Bleed, matching Image to Video AI) */}
       <StudioHeader
-        studioName="Auto Caption Generator"
+        studioName="YouTube Subtitles Generator"
         aspectRatioLabel="16:9 Cinema"
         badgeLabel="FREE · 5/Day"
         alternateFormat={{

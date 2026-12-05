@@ -27,6 +27,7 @@ import {
   Save,
   ChevronLeft,
   ChevronRight,
+  Download,
   Type,
   ArrowRight,
   Search,
@@ -418,6 +419,47 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
     return `${m}:${s.toString().padStart(2, "0")}`;
   };
 
+  const formatSubtitleTimestamp = (seconds: number, format: "srt" | "vtt") => {
+    const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+    const hrs = Math.floor(safe / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = Math.floor(safe % 60);
+    const ms = Math.round((safe - Math.floor(safe)) * 1000);
+    const sep = format === "srt" ? "," : ".";
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}${sep}${String(ms).padStart(3, "0")}`;
+  };
+
+  const handleDownloadSubtitleFile = (format: "srt" | "vtt") => {
+    const cues =
+      previewCaptions && previewCaptions.length > 0
+        ? previewCaptions
+        : localTranscript.trim()
+          ? [{ start: 0, end: Math.max(5, videoDuration || 10), text: localTranscript.trim() }]
+          : [];
+    if (cues.length === 0) return;
+
+    const body = cues
+      .map((cue, idx) => {
+        const startStr = formatSubtitleTimestamp(cue.start, format);
+        const endStr = formatSubtitleTimestamp(Math.max(cue.start + 0.5, cue.end), format);
+        const text = (cue.text || "").trim();
+        return format === "srt"
+          ? `${idx + 1}\n${startStr} --> ${endStr}\n${text}\n`
+          : `${startStr} --> ${endStr}\n${text}\n`;
+      })
+      .join("\n");
+
+    const content = format === "vtt" ? `WEBVTT\n\n${body}` : body;
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const baseName = (selectedFile?.name || "youtube-subtitles").replace(/\.[^/.]+$/, "");
+    a.href = url;
+    a.download = `${baseName}.${format}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex-1 w-full flex flex-col overflow-hidden bg-white">
       {/* Hidden BGM Audio for Auditioning */}
@@ -645,74 +687,21 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                 </div>
               </div>
 
-              {/* Transcription Status Banner */}
-              {isTranscribing && (
-                <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 flex items-center gap-3 text-sm font-bold text-slate-800 shadow-xs animate-pulse">
-                  <Sparkles size={18} className="animate-spin text-orange-500" />
-                  <span>Transcribing spoken audio with Groq Whisper & creating word timestamps...</span>
-                </div>
-              )}
-
-              {/* Editable Subtitle Transcript Area */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <FileText size={18} className="text-orange-500" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-                      Spoken Narration Transcript
-                    </h3>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingTranscript(!isEditingTranscript)}
-                      className="text-xs font-bold text-orange-600 hover:text-orange-700 transition cursor-pointer"
-                    >
-                      {isEditingTranscript ? "Done Editing" : "Edit Words"}
-                    </button>
-
-                    {isEditingTranscript && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onEditedTranscriptChange?.(localTranscript);
-                          setTranscriptSavedFeedback(true);
-                          setTimeout(() => setTranscriptSavedFeedback(false), 2000);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
-                      >
-                        {transcriptSavedFeedback ? (
-                          <>
-                            <CheckCheck size={13} />
-                            <span>Saved!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save size={13} />
-                            <span>Save Transcript</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {isEditingTranscript ? (
-                  <textarea
-                    value={localTranscript}
-                    onChange={(e) => setLocalTranscript(e.target.value)}
-                    rows={4}
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono font-medium text-slate-800 focus:bg-white focus:border-orange-500 focus:outline-none transition leading-relaxed"
-                  />
-                ) : (
-                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 max-h-32 overflow-y-auto">
-                    <p className="text-xs text-slate-600 leading-relaxed font-sans">
-                      {localTranscript || "Spoken transcript will appear here automatically upon video upload..."}
-                    </p>
-                  </div>
-                )}
-              </div>
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={localTranscript}
+                onTranscriptChange={(next) => {
+                  setLocalTranscript(next);
+                  onEditedTranscriptChange?.(next);
+                }}
+                segments={previewCaptions}
+                isLoading={isTranscribing}
+                loadingMessage="Transcribing spoken audio with Groq Whisper & creating word timestamps..."
+                title="Spoken Narration Transcript"
+                subtitle="Read paragraph by paragraph and fix any words or names before rendering subtitles"
+                showWhenEmpty={true}
+                emptyPlaceholder="Spoken transcript will appear here automatically in clean paragraphs upon video upload..."
+              />
             </div>
           )}
 
@@ -1259,6 +1248,40 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                       className="h-full bg-orange-500 rounded-full transition-all"
                       style={{ width: `${videoDuration > 0 ? (playbackTime / videoDuration) * 100 : 0}%` }}
                     />
+                  </div>
+                </div>
+              </div>
+
+              {/* Output Deliverables & Instant SRT / VTT Downloads */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">Output Deliverables Included</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {selectedFile?.type?.startsWith("audio/")
+                        ? "Audio-only upload detected — renders a 1080p MP4 audio-waveform video with burned-in subtitles, plus .SRT & .VTT files."
+                        : "Renders a 1080p MP4 video with burned-in subtitles, plus standalone .SRT & .VTT caption files for YouTube Studio."}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!localTranscript.trim() && previewCaptions.length === 0}
+                      onClick={() => handleDownloadSubtitleFile("srt")}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 px-3.5 py-2 text-xs font-bold text-slate-800 transition cursor-pointer"
+                    >
+                      <Download size={13} className="text-orange-600" />
+                      <span>Download .SRT</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!localTranscript.trim() && previewCaptions.length === 0}
+                      onClick={() => handleDownloadSubtitleFile("vtt")}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 px-3.5 py-2 text-xs font-bold text-slate-800 transition cursor-pointer"
+                    >
+                      <Download size={13} className="text-sky-600" />
+                      <span>Download .VTT</span>
+                    </button>
                   </div>
                 </div>
               </div>

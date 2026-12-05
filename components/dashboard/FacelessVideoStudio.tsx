@@ -775,7 +775,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
     setReplanningSceneIndex(sceneIdx);
     try {
-      const res = await fetch("/api/reels/plan-faceless-video", {
+      const res = await fetch("/api/videos/plan-faceless-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1186,7 +1186,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
     setIsReplanningFromTranscript(true);
     try {
-      const res = await fetch("/api/reels/plan-faceless-video", {
+      const res = await fetch("/api/videos/plan-faceless-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

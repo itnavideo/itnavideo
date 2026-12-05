@@ -52,9 +52,6 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
 #### P1 — High-Value Enhancements
 - [ ] **Audio Quality Pre-Flight Diagnostic**:
   - Detect low volume, clipping, or excessive background hum before sending to Groq.
-- [ ] **Multilingual & Hinglish Controls**:
-  - Language selector (`Auto`, `English`, `Hindi`, `Hinglish`).
-  - Search-and-replace for Hinglish slang and proper nouns.
 
 ---
 
@@ -69,14 +66,14 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
   - Vocal character presets: Natural Voice (-16 LUFS), Studio Clarity (+2dB Highs), Podcast Warmth (Pro Rich).
 - [x] **Non-Destructive `AudioCleanEditPlan` Architecture**:
   - Structured segment model with explicit userAction (`KEEP`, `REMOVE`, `SHORTEN_PAUSE`).
-- [ ] **Reviewable Retake Detection (Assistive, Not Autonomous)**:
-  - Detect repeated sentences, hesitation markers ("um", "uh"), and false starts with 1-click restore.
-- [ ] **Content-Sync A/B Comparison Player**:
+- [x] **Reviewable Retake Detection (Assistive, Not Autonomous)**:
+  - Detect repeated sentences, hesitation markers ("um", "uh"), and false starts with 1-click listen, Keep, or Remove.
+- [x] **Content-Sync A/B Comparison Player**:
   - Sync playback by spoken word offset rather than proportional time.
 
 #### P1 — High-Value Enhancements
-- [ ] **Dual Synchronized Waveform Lanes**: Top lane: Original (slate gray); Bottom lane: Cleaned (emerald green); Removed regions: diagonal hatch with reason tags (`Pause`, `Retake`).
-- [ ] **Keyboard Shortcuts**: `Space` (play/pause), `J/K/L` (rewind/stop/fast-forward), `B` (toggle A/B mode).
+- [x] **Dual Synchronized Waveform Lanes**: Top lane: Original (slate gray); Bottom lane: Cleaned (emerald green); Removed regions: diagonal hatch with reason tags (`Pause`, `Retake`).
+- [x] **Keyboard Shortcuts**: `Space` (play/pause), `J/K/L` (rewind/stop/fast-forward), `B` (toggle A/B mode).
 
 ---
 
@@ -94,7 +91,7 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
 - [x] **Mandatory Storyboard Review & Edit Stage**:
   - Expanded workflow to guided steps with scene cards and visual type tags.
   - Studio-Grade 1080p Cinema Output Guarantee: 1080p Full HD @ 30 FPS, Pure White Canvas, -16 LUFS audio mastering.
-- [ ] **Deterministic AI Planning Contract (Zod Schema)**:
+- [x] **Deterministic AI Planning Contract (Zod Schema)**:
   - Gemini prompt must output structured JSON validated against a versioned Zod schema.
   - Time continuity validation: zero time gaps or overlaps between scenes.
 - [x] **Procedural SVG Data Grounding**:
@@ -117,7 +114,7 @@ Across all 4 audited video and audio engines, the audits converged on **5 fundam
   - Persist draft immediately upon media upload.
   - Allow creators to leave `/dashboard/youtube-subtitles` and resume incomplete projects.
   - Show draft status: *"Draft saved 2 minutes ago"*.
-- [ ] **Clear Output Deliverables Specification**:
+- [x] **Clear Output Deliverables Specification**:
   - Clarify in UI that output is a **1080p MP4 with burned-in subtitles**, PLUS standalone `.SRT` and `.VTT` subtitle file downloads.
   - Option for audio-only uploads to render as audio-waveform video.
 - [ ] **Calibrated Scrubber Safe Zones**:

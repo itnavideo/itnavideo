@@ -521,6 +521,14 @@ export function AiShortsPolisherStudio({
                 )}
               </div>
 
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={editorialTranscript}
+                onTranscriptChange={(next) => onEditorialTranscriptChange(next)}
+                title="Talking Head Shorts Transcript"
+                subtitle="Read paragraph by paragraph and edit any words before polishing"
+              />
+
               {/* Floating PIP / Overlay Layers */}
               <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">

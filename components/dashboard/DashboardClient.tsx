@@ -435,7 +435,7 @@ export default function DashboardClient() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/reels/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           setRecentRenders(payload.renders.slice(0, 8));
@@ -471,9 +471,9 @@ export default function DashboardClient() {
     );
   }, [searchQuery]);
 
-  const showUnifiedSection = activeCategory === "all" && filteredUnified.length > 0;
-  const show916Section = activeCategory === "social" && filtered916.length > 0;
-  const show169Section = activeCategory === "long" && filtered169.length > 0;
+  const showUnifiedSection = false;
+  const show916Section = (activeCategory === "all" || activeCategory === "social") && filtered916.length > 0;
+  const show169Section = (activeCategory === "all" || activeCategory === "long") && filtered169.length > 0;
   const showUtilitySection = (activeCategory === "all" || activeCategory === "utility") && filteredUtility.length > 0;
 
   const isFounder = Boolean(
@@ -924,120 +924,6 @@ export default function DashboardClient() {
                 </div>
               )}
 
-              {show169Section && (
-                <div className="rounded-[24px] sm:rounded-[32px] border border-white/10 bg-[#101014] p-4 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden space-y-6">
-                  
-                  {/* Clean Spacious Header Banner */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-5">
-                    <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">
-                        <Sparkles size={13} className="text-orange-400" />
-                        <span>16:9 Widescreen Cinema Studios</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
-                        YouTube &amp; Long-Form Video Studios
-                      </h2>
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                        Full HD 1080p horizontal videos for YouTube channels, documentary explainers, presentations, and chapter book summaries.
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center text-xs font-mono font-bold">
-                      <Link
-                        href="/video-types"
-                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors mr-1"
-                      >
-                        <BookOpen size={13} />
-                        <span>Specs &amp; Guides</span>
-                        <ChevronRight size={13} />
-                      </Link>
-                      <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300">
-                        1920×1080 Full HD
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-400">
-                        {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Min • Max 5 min"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 16:9 Cards Gallery Grid: Responsive 4-Columns */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                    {filtered169.map((item, idx) => {
-                      const Icon = item.icon;
-                      const numLabel = String(idx + 1).padStart(2, "0");
-                      return (
-                        <Link
-                          key={item.id}
-                          href={item.slug}
-                          className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
-                        >
-                          {/* Featured Widescreen Image Stage */}
-                          <div className="relative aspect-[16/9] w-full rounded-2xl bg-[#0B0B0E] mb-4 border border-white/10 overflow-hidden shadow-inner flex items-center justify-center group-hover:border-orange-500/40 transition-colors">
-                            <img
-                              src={optimizeCloudinary(item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945592/file_000000004290821180a71f25ad75480e_nztpwe.png", 600)}
-                              alt={item.title}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-
-                            {/* Stylish Number Badge (Top Left) */}
-                            <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
-                              <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-                                {numLabel}
-                              </span>
-                              <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M5 12h14" />
-                                <path d="m13 6 6 6-6 6" />
-                              </svg>
-                            </div>
-
-                            {/* Center Play Button on Hover */}
-                            <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/45">
-                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xl shadow-orange-500/40 scale-90 group-hover:scale-100 transition-transform">
-                                <Play size={18} className="fill-current text-white ml-0.5" />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Card Content Info */}
-                          <div className="flex flex-col flex-1 justify-between">
-                            <div>
-                              <div className="flex items-center gap-2.5 mb-1.5">
-                                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBgClass} ${item.iconColorClass}`}>
-                                  <Icon size={15} />
-                                </div>
-                                <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-2">
-                                  <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
-                                  {item.title}
-                                </h3>
-                              </div>
-
-                              <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed mb-4">
-                                {item.description}
-                              </p>
-                            </div>
-
-                            {/* Clean Card Footer CTA */}
-                            <div className="pt-3 border-t border-white/10 flex items-center justify-end text-xs">
-                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
-                                <span>Create</span>
-                                <ChevronRight size={13} />
-                              </span>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-
-                </div>
-              )}
-
-              {/*  */}
-              {/* SECTION 3: 9:16 ALL VIDEO CLIPS / SHORTS */}
-              {/*  */}
               {show916Section && (
                 <div className="rounded-[24px] sm:rounded-[32px] border border-white/10 bg-[#101014] p-4 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden space-y-6">
                   
@@ -1158,7 +1044,121 @@ export default function DashboardClient() {
                 </div>
               )}
 
-              {/* Empty Search Result */}
+              {show169Section && (
+                <div className="rounded-[24px] sm:rounded-[32px] border border-white/10 bg-[#101014] p-4 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden space-y-6">
+                  
+                  {/* Clean Spacious Header Banner */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-5">
+                    <div>
+                      <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">
+                        <Sparkles size={13} className="text-orange-400" />
+                        <span>16:9 Widescreen Cinema Studios</span>
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
+                        YouTube &amp; Long-Form Video Studios
+                      </h2>
+                      <p className="mt-1 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+                        Full HD 1080p horizontal videos for YouTube channels, documentary explainers, presentations, and chapter book summaries.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center text-xs font-mono font-bold">
+                      <Link
+                        href="/video-types"
+                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors mr-1"
+                      >
+                        <BookOpen size={13} />
+                        <span>Specs &amp; Guides</span>
+                        <ChevronRight size={13} />
+                      </Link>
+                      <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300">
+                        1920×1080 Full HD
+                      </span>
+                      <span className="px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-400">
+                        {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Min • Max 5 min"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 16:9 Cards Gallery Grid: Responsive 4-Columns */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+                    {filtered169.map((item, idx) => {
+                      const Icon = item.icon;
+                      const numLabel = String(idx + 1).padStart(2, "0");
+                      return (
+                        <Link
+                          key={item.id}
+                          href={item.slug}
+                          className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
+                        >
+                          {/* Featured Widescreen Image Stage */}
+                          <div className="relative aspect-[16/9] w-full rounded-2xl bg-[#0B0B0E] mb-4 border border-white/10 overflow-hidden shadow-inner flex items-center justify-center group-hover:border-orange-500/40 transition-colors">
+                            <img
+                              src={optimizeCloudinary(item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945592/file_000000004290821180a71f25ad75480e_nztpwe.png", 600)}
+                              alt={item.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
+
+                            {/* Stylish Number Badge (Top Left) */}
+                            <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
+                              <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
+                                {numLabel}
+                              </span>
+                              <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M5 12h14" />
+                                <path d="m13 6 6 6-6 6" />
+                              </svg>
+                            </div>
+
+                            {/* Center Play Button on Hover */}
+                            <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/45">
+                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xl shadow-orange-500/40 scale-90 group-hover:scale-100 transition-transform">
+                                <Play size={18} className="fill-current text-white ml-0.5" />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Card Content Info */}
+                          <div className="flex flex-col flex-1 justify-between">
+                            <div>
+                              <div className="flex items-center gap-2.5 mb-1.5">
+                                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBgClass} ${item.iconColorClass}`}>
+                                  <Icon size={15} />
+                                </div>
+                                <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-2">
+                                  <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
+                                  {item.title}
+                                </h3>
+                              </div>
+
+                              <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed mb-4">
+                                {item.description}
+                              </p>
+                            </div>
+
+                            {/* Clean Card Footer CTA */}
+                            <div className="pt-3 border-t border-white/10 flex items-center justify-end text-xs">
+                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
+                                <span>Create</span>
+                                <ChevronRight size={13} />
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+
+                </div>
+              )}
+
+              {/*  */}
+              {/* SECTION 3: 9:16 ALL VIDEO CLIPS / SHORTS */}
+              {/*  */}
+                            {/* Empty Search Result */}
               {!showUnifiedSection && !show916Section && !show169Section && (
                 <div className="text-center py-16 border border-dashed border-white/15 rounded-[32px] bg-[#0E1526]/80">
                   <Search className="w-10 h-10 text-zinc-500 mx-auto mb-3" />

@@ -184,6 +184,6 @@ function resolvePresignVideoTypeMode(value: string): string {
 
 function isRecognizedWorkflowMode(value: string) {
   // Allow ALL modes — new video types should never be blocked at upload step.
-  // If mode is provided and non-empty, accept it. Validation happens in /api/reels/jobs.
+  // If mode is provided and non-empty, accept it. Validation happens in /api/videos/jobs.
   return Boolean(value && value.trim().length > 0);
 }

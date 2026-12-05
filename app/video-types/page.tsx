@@ -689,7 +689,7 @@ export default function VideoTypesPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-500/10 text-[#FF5722] mb-4">
                   <Icon size={18} />
                 </div>
-                <h3 className="text-sm font-black text-slate-900" dangerouslySetInnerHTML={{ __html: title }} />
+                <h3 className="text-sm font-black text-slate-900">{title}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">{desc}</p>
               </div>
             ))}

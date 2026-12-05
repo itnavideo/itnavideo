@@ -1,4 +1,5 @@
 'use client';
+import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepsBar } from "@/components/dashboard";
@@ -469,7 +470,7 @@ export function ImageToVideoStudio({
 
     // Minimum split chunk is 0.8s
     if (splitPoint < 0.8 || (range.duration - splitPoint) < 0.8) {
-      alert("Split point must be at least 0.8s from the start and end of the scene.");
+      toast.error("Split point must be at least 0.8s from the start and end of the scene.");
       return;
     }
 
@@ -524,7 +525,7 @@ export function ImageToVideoStudio({
   const handleDeleteScene = (index: number) => {
     const totalScenes = activeDisplaySceneUrls.length;
     if (totalScenes <= 1) {
-      alert("At least 1 scene is required for your video.");
+      toast.error("At least 1 scene is required for your video.");
       return;
     }
 
@@ -714,7 +715,7 @@ export function ImageToVideoStudio({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Trigger speech transcription via /api/reels/transcribe
+  // Trigger speech transcription via /api/videos/transcribe
   const triggerDirectTranscription = async (file: File) => {
     setTranscribeState('transcribing');
     setTranscribeError(null);
@@ -724,7 +725,7 @@ export function ImageToVideoStudio({
       formData.append('file', file);
       formData.append('fileName', file.name);
 
-      const res = await fetch('/api/reels/transcribe', {
+      const res = await fetch('/api/videos/transcribe', {
         method: 'POST',
         body: formData,
       });
@@ -1578,6 +1579,20 @@ export function ImageToVideoStudio({
                     </div>
                   )}
                 </div>
+                {/* Editorial Paragraph Transcript Reader & Editor (Below Audio Upload) */}
+                {selectedAudio && (
+                  <EditorialTranscriptPanel
+                    transcript={editableTranscript}
+                    onTranscriptChange={(next) => setEditableTranscript(next)}
+                    isLoading={transcribeState === 'transcribing'}
+                    loadingMessage="Transcribing your narration into clean paragraphs..."
+                    error={transcribeState === 'error' ? (transcribeError || 'Speech transcription could not be completed.') : null}
+                    onRetry={() => selectedAudio && triggerDirectTranscription(selectedAudio)}
+                    title="Spoken Narration Transcript"
+                    subtitle="Read paragraph by paragraph and edit any words before AI matches scenes"
+                  />
+                )}
+
                 {/* Smart Pacing Recommendation Card */}
                 {selectedAudio && (
                   <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs text-slate-600 space-y-1.5 shadow-2xs">

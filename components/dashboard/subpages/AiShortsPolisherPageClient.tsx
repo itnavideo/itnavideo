@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -163,7 +164,7 @@ export default function AiShortsPolisherPageClient() {
       return;
     }
     if (primaryMediaList.length === 0) {
-      alert("Please upload at least one 9:16 vertical video clip first.");
+      toast.error("Please upload at least one 9:16 vertical video clip first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -224,7 +225,7 @@ export default function AiShortsPolisherPageClient() {
       const plannedTitle = videoTitle.trim() || firstMedia.name.replace(/\.[^/.]+$/, "");
       const detectedDuration = Math.min(90, Math.max(5, firstMedia.durationSeconds || 60));
 
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -293,7 +294,7 @@ export default function AiShortsPolisherPageClient() {
 
         try {
           const statusRes = await fetch(
-            `/api/reels/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadShorts&title=${encodeURIComponent(plannedTitle)}`
+            `/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadShorts&title=${encodeURIComponent(plannedTitle)}`
           );
           const statusPayload = await statusRes.json().catch(() => ({}));
 

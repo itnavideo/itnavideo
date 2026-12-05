@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -166,7 +167,7 @@ export default function FacelessShortsPageClient() {
     if (jobStatus.state === "rendering" && jobStatus.renderId) {
       pollIntervalRef.current = setInterval(async () => {
         try {
-          const res = await fetch(`/api/reels/jobs/status?renderId=${jobStatus.renderId}`);
+          const res = await fetch(`/api/videos/jobs/status?renderId=${jobStatus.renderId}`);
           if (!res.ok) return;
           const data = await res.json();
           if (data.status === "completed" || data.status === "ready") {
@@ -222,7 +223,7 @@ export default function FacelessShortsPageClient() {
       return;
     }
     if (!selectedFile) {
-      alert("Please upload a voiceover audio file first.");
+      toast.error("Please upload a voiceover audio file first.");
       return;
     }
     if (renderRequestInFlightRef.current) return;
@@ -292,7 +293,7 @@ export default function FacelessShortsPageClient() {
       });
 
       // 4. Submit Render Job
-      const jobResponse = await fetch("/api/reels/jobs", {
+      const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -365,7 +366,7 @@ export default function FacelessShortsPageClient() {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       renderRequestInFlightRef.current = false;
       if (jobStatus.renderId) {
-        await fetch("/api/reels/jobs/cancel", {
+        await fetch("/api/videos/jobs/cancel", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

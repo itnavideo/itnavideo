@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { EditorialTranscriptPanel } from "@/components/creative-dashboard";
 import Image from "next/image";
 import {
   Sparkles,
@@ -788,66 +789,18 @@ export function CompareExplainerStudio({
                 </div>
               </div>
 
-              {/* Editable Spoken Narration Transcript */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <FileText size={18} className="text-orange-500" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
-                      Spoken Comparison Script
-                    </h3>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingTranscript(!isEditingTranscript)}
-                      className="text-xs font-bold text-orange-600 hover:text-orange-700 transition cursor-pointer"
-                    >
-                      {isEditingTranscript ? "Done Editing" : "Edit Transcript"}
-                    </button>
-
-                    {isEditingTranscript && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onEditorialTranscriptChange?.(localTranscript);
-                          setTranscriptSavedFeedback(true);
-                          setTimeout(() => setTranscriptSavedFeedback(false), 2000);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
-                      >
-                        {transcriptSavedFeedback ? (
-                          <>
-                            <CheckCheck size={13} />
-                            <span>Saved!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save size={13} />
-                            <span>Save Script</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {isEditingTranscript ? (
-                  <textarea
-                    value={localTranscript}
-                    onChange={(e) => setLocalTranscript(e.target.value)}
-                    rows={4}
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono font-medium text-slate-800 focus:bg-white focus:border-orange-500 focus:outline-none transition leading-relaxed"
-                  />
-                ) : (
-                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 max-h-32 overflow-y-auto">
-                    <p className="text-xs text-slate-600 leading-relaxed font-sans">
-                      {localTranscript}
-                    </p>
-                  </div>
-                )}
-              </div>
+              {/* Editorial Paragraph Transcript Reader & Editor */}
+              <EditorialTranscriptPanel
+                transcript={localTranscript}
+                onTranscriptChange={(next) => {
+                  setLocalTranscript(next);
+                  onEditorialTranscriptChange?.(next);
+                }}
+                title="Spoken Comparison Script"
+                subtitle="Read paragraph by paragraph and fix any words or names before rendering"
+                showWhenEmpty={true}
+                emptyPlaceholder="Upload narration audio above — your clean paragraph-wise comparison script will appear here."
+              />
             </div>
           )}
 

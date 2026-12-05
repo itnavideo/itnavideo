@@ -1,4 +1,5 @@
 'use client';
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -119,7 +120,7 @@ export default function AdminFeedbackPage() {
         setActiveItem((prev) => (prev ? { ...prev, status: newStatus } : null));
       }
     } catch (err: any) {
-      alert(`Could not update status: ${err.message}`);
+      toast.error(`Could not update status: ${err.message}`);
     } finally {
       setUpdatingId(null);
     }
