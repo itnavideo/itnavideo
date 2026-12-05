@@ -2729,7 +2729,7 @@ export async function POST(request: Request) {
                       sc.statValue !== undefined && sc.statValue !== null && sc.statValue !== ''
                         ? {
                             value: Number(String(sc.statValue).replace(/[^0-9.-]/g, '')) || 0,
-                            prefix: /^[$- -- ]/.test(String(sc.statValue)) ? String(sc.statValue)[0] : undefined,
+                            prefix: /^[$€£₹]/.test(String(sc.statValue)) ? String(sc.statValue)[0] : undefined,
                             suffix: /%$/.test(String(sc.statValue)) ? '%' : /x$/i.test(String(sc.statValue)) ? 'x' : undefined,
                             label: sc.statLabel || sc.heading || '',
                           }
