@@ -53,6 +53,31 @@ export const pricingPlans: PricingPlan[] = [
     },
   },
   {
+    id: "mini",
+    name: "Creator Mini",
+    credits: 25,
+    monthlyVideoLimit: 25,
+    validDays: 30,
+    billingCycle: "monthly",
+    description: "25 Credits per month. Ideal entry pack for 25 Shorts or five 5-minute 16:9 videos.",
+    features: [
+      "25 Credits / month (1 Cr = 1 Short / 1 Min Long)",
+      "25 × 9:16 Shorts OR 5 × 5-Min Long Videos",
+      "All 15 studios unlocked — zero watermark",
+      "1080p Full HD cloud export",
+      "30-day validity, top up anytime",
+    ],
+    button: "Buy Mini",
+    href: "/pricing",
+    popular: false,
+    billingPeriodLabel: "30-day pack",
+    razorpayPlanEnv: "RAZORPAY_PLAN_MINI",
+    quotes: {
+      USD: { currency: "USD", amount: 500, displayPrice: "$5", priceVersion: PRICE_VERSION },
+      INR: { currency: "INR", amount: 49900, displayPrice: "₹499", priceVersion: PRICE_VERSION },
+    },
+  },
+  {
     id: "starter",
     name: "Starter (Shorts & Long)",
     credits: 100,
@@ -137,14 +162,17 @@ export function getPricingPlan(planId: string) {
   if (clean === "free" || clean === "trial") {
     return pricingPlans.find((p) => p.id === "free") || pricingPlans[0];
   }
-  if (clean === "starter" || clean === "basic" || clean === "starter_pack" || clean === "starter-pack" || clean === "basic-499") {
-    return pricingPlans.find((p) => p.id === "starter") || pricingPlans[1];
+  if (clean === "mini" || clean === "basic-499" || clean === "499") {
+    return pricingPlans.find((p) => p.id === "mini") || pricingPlans[1];
+  }
+  if (clean === "starter" || clean === "basic" || clean === "starter_pack" || clean === "starter-pack") {
+    return pricingPlans.find((p) => p.id === "starter") || pricingPlans[2];
   }
   if (clean === "growth" || clean === "growth_pack" || clean === "growth-999" || clean === "creator") {
-    return pricingPlans.find((p) => p.id === "growth") || pricingPlans[2];
+    return pricingPlans.find((p) => p.id === "growth") || pricingPlans[3];
   }
   if (clean === "pro" || clean === "agency" || clean === "channel" || clean === "studio" || clean === "pro-1999") {
-    return pricingPlans.find((p) => p.id === "pro") || pricingPlans[3];
+    return pricingPlans.find((p) => p.id === "pro") || pricingPlans[4];
   }
   return pricingPlans.find((plan) => plan.id === clean) || null;
 }

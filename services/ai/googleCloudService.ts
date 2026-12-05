@@ -24,8 +24,11 @@ export async function getGcpAccessToken(): Promise<string | null> {
 
   let credPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   if (!credPath || !existsSync(credPath)) {
+    const privateFallback = typeof process !== 'undefined' && process.cwd ? `${process.cwd()}/local-private/gcp-credentials.json` : 'local-private/gcp-credentials.json';
     const localFallback = typeof process !== 'undefined' && process.cwd ? `${process.cwd()}/gcp-credentials.json` : 'gcp-credentials.json';
-    if (existsSync(localFallback)) {
+    if (existsSync(privateFallback)) {
+      credPath = privateFallback;
+    } else if (existsSync(localFallback)) {
       credPath = localFallback;
     } else {
       console.warn('[GCP_AUTH] GOOGLE_APPLICATION_CREDENTIALS path not found or missing:', credPath);

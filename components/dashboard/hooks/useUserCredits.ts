@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { isFeatureLockedForUser, type FreeTierEntitlement } from "@/lib/billing/freeTierAccess";
 
 export interface UseUserCreditsOptions {
@@ -20,7 +20,6 @@ export function useUserCredits(options: UseUserCreditsOptions) {
     let active = true;
     async function load() {
       try {
-        const supabase = createClient();
         const { data: userData } = await supabase.auth.getUser();
         const userId = userData?.user?.id || "";
         const email = userData?.user?.email || "";
