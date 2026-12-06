@@ -26,7 +26,7 @@ import { detectScenes } from '@/services/ai/sceneDetector';
 import { planWhiteboardVideo, buildWhiteboardSegments } from '@/services/ai/whiteboardPlanner';
 import { selectBestClips } from '@/services/ai/clipSelector';
 import { resolveBlueprintAssets } from '@/services/ai/assetResolver';
-import { toAbsoluteS3AssetUrl, ITNAVIDEO_STOCK_ASSETS } from '@/constants/itnavideoStockAssets';
+import { toAbsoluteS3AssetUrl, toAbsoluteCloudAssetUrl, ITNAVIDEO_STOCK_ASSETS } from '@/constants/itnavideoStockAssets';
 import { cleanFaceCamSilenceAndFillers } from '@/services/ai/faceCamSilenceCleaner';
 import { extractFaceKeyframes } from '@/services/vision/faceTracker';
 import { generateStructuredSceneBlueprint, generateFacelessStickerEvents } from '@/services/ai/aiScenePlanner';
@@ -58,7 +58,7 @@ import {
   type RecordingSourceDevice,
   type ScreenRecordingCategory,
 } from '@/services/ai/screenRecordingCleaner';
-import { planCreativeAssetsForScenes } from '@/services/ai/creativeAssetsBridge';
+import { planCreativeAssetsForScenes, buildFacelessCreativeAssetsPlan } from '@/services/ai/creativeAssetsBridge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -876,7 +876,8 @@ export async function POST(request: Request) {
       const canvasBackgroundColor = readString(body.canvasBackgroundColor) || '#070B14';
 
       const finalDuration = Math.max(3, Math.min(maxAllowedSeconds, detectedDuration));
-      const inputProps: Record<string, unknown> = {
+      let facelessQualityGateViolations: string[] | null = null;
+    const inputProps: Record<string, unknown> = {
         mediaSrc: mediaUrl,
         mediaType,
         durationSeconds: finalDuration,
@@ -1399,7 +1400,8 @@ export async function POST(request: Request) {
 
       const finalBgmUrl = customBgmUrl || '';
 
-      const inputProps: Record<string, unknown> = {
+      let facelessQualityGateViolations: string[] | null = null;
+    const inputProps: Record<string, unknown> = {
         mediaSrc: audioPrep.audioUrl || mediaUrl,
         audioUrl: audioPrep.audioUrl || mediaUrl,
         bgmUrl: finalBgmUrl,
@@ -1498,7 +1500,8 @@ export async function POST(request: Request) {
       const finalBgmUrl = customBgmUrl || readString(body.bgmUrl) || '';
       const finalBgmVolume = typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.12;
 
-      const inputProps: Record<string, unknown> = {
+      let facelessQualityGateViolations: string[] | null = null;
+    const inputProps: Record<string, unknown> = {
         creatorVideoUrl: mediaUrl || audioPrep.audioUrl,
         mediaSrc: mediaUrl || audioPrep.audioUrl,
         audioUrl: audioPrep.audioUrl || mediaUrl,
@@ -1602,7 +1605,8 @@ export async function POST(request: Request) {
           text: s.narration || s.title || '',
         }));
 
-      const inputProps: Record<string, unknown> = {
+      let facelessQualityGateViolations: string[] | null = null;
+    const inputProps: Record<string, unknown> = {
         scenes,
         captions,
         subtitleChunks: captions,
@@ -1731,7 +1735,8 @@ export async function POST(request: Request) {
       // Strictly 16:9 Landscape Widescreen for Book Summary
       const bsAspectRatio: '16:9' = '16:9';
 
-      const inputProps: Record<string, unknown> = {
+      let facelessQualityGateViolations: string[] | null = null;
+    const inputProps: Record<string, unknown> = {
         mediaSrc: mediaUrl,
         audioUrl: mediaUrl,
         audioSrc: mediaUrl,
@@ -2307,6 +2312,7 @@ export async function POST(request: Request) {
       templateName,
       mode,
     });
+    let facelessQualityGateViolations: string[] | null = null;
     const inputProps: Record<string, unknown> = {
       ...((mode as string) === 'autoCaption'
         ? {
@@ -2559,6 +2565,8 @@ export async function POST(request: Request) {
           const headingFont = primaryFont;
           const subheadingFont = primaryFont;
           const bodyFont = primaryFont;
+          const accentFont = readString(body.accentFont) || 'Caveat';
+          const creatorStyle = readString(body.creatorStyle) || undefined;
           const backgroundTheme = readString(body.backgroundTheme) || readString(body.selectedBackgroundTheme) || 'solid-white';
           const subtitleStyle = readString(body.subtitleStyle) || 'classic-clean';
           const captionAnimationStyle = readString(body.captionAnimationStyle) || 'bouncy';
@@ -2592,7 +2600,7 @@ export async function POST(request: Request) {
             }
             : await generateStructuredSceneBlueprint(
               transcriptChunks.length ? transcriptChunks : [{ text: renderWindow.transcript, start: 0, end: renderWindow.durationSeconds, words: allWords.length > 0 ? allWords : undefined }],
-              { title: videoTitle, headingFont, bodyFont, backgroundTheme, aspectRatio: targetAspectRatio, videoType: targetVideoType }
+              { title: videoTitle, headingFont, bodyFont, accentFont, creatorStyle, backgroundTheme, aspectRatio: targetAspectRatio, videoType: targetVideoType }
             );
           const graphicScenes = planFacelessGraphics(blueprint.scenes);
           blueprint.scenes = graphicScenes;
@@ -2658,16 +2666,26 @@ export async function POST(request: Request) {
           }
 
           if (Object.keys(userProvidedBroll).length > 0) {
-            // If user provided brollUrls in studio, strictly enforce the 10% maximum budget
-            let currentImageDuration = 0;
-            for (const [sNumStr, url] of Object.entries(userProvidedBroll)) {
-              if (!url) continue;
-              const sNum = Number(sNumStr);
-              const sceneItem = blueprint.scenes.find((s: any) => s.sceneNumber === sNum);
-              const sceneDur = sceneItem?.duration || 5;
-              if (currentImageDuration + sceneDur <= maxImageDurationAllowed && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
-                mappedBrollUrls[sNum] = String(url);
-                currentImageDuration += sceneDur;
+            if (userProvidedScenes && targetVideoType === 'facelessVideo') {
+              // Preserve Studio-approved storyboard & custom scene images without silently dropping them
+              for (const [sNumStr, url] of Object.entries(userProvidedBroll)) {
+                const cleanUrl = String(url || '').trim();
+                if (!cleanUrl || cleanUrl.startsWith('blob:')) continue;
+                mappedBrollUrls[Number(sNumStr)] = cleanUrl;
+              }
+            } else {
+              // Enforce automatic asset budget when building unreviewed auto-planned timelines
+              let currentImageDuration = 0;
+              for (const [sNumStr, url] of Object.entries(userProvidedBroll)) {
+                const cleanUrl = String(url || '').trim();
+                if (!cleanUrl || cleanUrl.startsWith('blob:')) continue;
+                const sNum = Number(sNumStr);
+                const sceneItem = blueprint.scenes.find((s: any) => s.sceneNumber === sNum);
+                const sceneDur = sceneItem?.duration || 5;
+                if (currentImageDuration + sceneDur <= maxImageDurationAllowed && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
+                  mappedBrollUrls[sNum] = cleanUrl;
+                  currentImageDuration += sceneDur;
+                }
               }
             }
           }
@@ -2711,7 +2729,6 @@ export async function POST(request: Request) {
             mappedBrollCount: Object.keys(mappedBrollUrls).length,
           });
           const isSfxExplicitlyDisabled = body.facelessEnableSfx === false || body.enableSfx === false;
-          const sfxEvents = isSfxExplicitlyDisabled ? [] : generateSFXEvents(blueprint.scenes as any, 30, renderWindow.durationSeconds);
           const chapterEvents = detectChaptersFromTranscript(transcriptChunks, 30);
           const stickerEvents = Array.isArray(body.stickerEvents) && body.stickerEvents.length > 0
             ? body.stickerEvents
@@ -2721,7 +2738,6 @@ export async function POST(request: Request) {
           const {
             healedScenes,
             healedBrollUrls,
-            healedSfxEvents,
             auditReport,
           } = auditAndSelfHealVideoBlueprint({
             scenes: blueprint.scenes,
@@ -2730,8 +2746,12 @@ export async function POST(request: Request) {
             aspectRatio: targetAspectRatio,
             videoType: targetVideoType,
             brollUrls: mappedBrollUrls,
-            sfxEvents: isSfxExplicitlyDisabled ? [] : sfxEvents,
+            sfxEvents: [],
           });
+
+          const healedSfxEvents = isSfxExplicitlyDisabled
+            ? []
+            : generateSFXEvents(healedScenes as any, 30, renderWindow.durationSeconds, targetAspectRatio);
 
           console.log('[FACELESS_VIDEO_PRE_RENDER_AUDIT]', {
             totalScenes: healedScenes.length,
@@ -2755,97 +2775,24 @@ export async function POST(request: Request) {
               fps: 30,
             });
             if (!qualityGate.passed) {
-              throw new Error(`QUALITY_GATE_FAILED: ${qualityGate.violations.join('; ')}`);
+              facelessQualityGateViolations = qualityGate.violations;
             }
           }
 
           const creativeAssetsPlan =
             targetVideoType === 'facelessVideo'
-              ? planCreativeAssetsForScenes(
-                  healedScenes.map((sc: any, idx: number) => ({
-                    headingText: sc.heading || videoTitle,
-                    subheadingText: sc.supportingText || undefined,
-                    bodyText:
-                      typeof sc.bodyText === 'string' && sc.bodyText.trim()
-                        ? sc.bodyText
-                        : undefined,
-                    // %% Correct field name mapping from SceneBlueprintItem %%
-                    bulletItems:
-                      Array.isArray(sc.listItems) && sc.listItems.length > 0
-                        ? sc.listItems
-                        : Array.isArray(sc.checklistItems) && sc.checklistItems.length > 0
-                          ? sc.checklistItems
-                          : undefined,
-                    steps:
-                      Array.isArray(sc.timelineSteps) && sc.timelineSteps.length > 0
-                        ? sc.timelineSteps.map((s: string, i: number) => ({ title: s, label: `Step ${i + 1}` }))
-                        : undefined,
-                    chartData:
-                      Array.isArray(sc.chartItems) && sc.chartItems.length > 0
-                        ? sc.chartItems
-                        : undefined,
-                    comparison:
-                      sc.comparisonItems?.left && sc.comparisonItems?.right
-                        ? {
-                            leftLabel: sc.comparisonItems.left,
-                            rightLabel: sc.comparisonItems.right,
-                            leftPoints: Array.isArray(sc.comparisonItems.leftPoints) ? sc.comparisonItems.leftPoints : undefined,
-                            rightPoints: Array.isArray(sc.comparisonItems.rightPoints) ? sc.comparisonItems.rightPoints : undefined,
-                          }
-                        : undefined,
-                    pros: undefined,
-                    cons: undefined,
-                    intent:
-                      idx === 0 || sc.sceneType === 'hook'
-                        ? 'hook'
-                        : sc.sceneType === 'example_stat' || sc.statValue !== undefined
-                          ? 'stat'
-                          : sc.sceneType === 'transition' || sc.layoutType === 'chapter_title'
-                            ? 'chapter'
-                          : sc.comparisonItems?.left || sc.layoutType === 'comparison' || sc.layoutType === 'vs_battle' || sc.layoutType === 'before_after_transformation'
-                            ? 'comparison'
-                          : sc.layoutType === 'horizontal_process' || sc.layoutType === 'workflow' || sc.layoutType === 'checklist' || sc.layoutType === 'roadmap'
-                            ? 'process'
-                          : sc.sceneType === 'cta' || sc.layoutType === 'creator_celebration' || sc.layoutType === 'fullscreen_statement'
-                            ? 'cta'
-                          : sc.layoutType === 'quote'
-                            ? 'quote'
-                          : sc.layoutType === 'image_text' || sc.layoutType === 'full_bleed_visual'
-                            ? 'story'
-                            : 'concept',
-                    durationSec: Number(sc.duration) || 5,
-                    highlightWords: Array.isArray(sc.highlightedWords)
-                      ? sc.highlightedWords
-                      : undefined,
-                    imageUrl: healedBrollUrls[Number(sc.sceneNumber)]
-                      ? toAbsoluteS3AssetUrl(healedBrollUrls[Number(sc.sceneNumber)])
-                      : (sc.assetUrl ? toAbsoluteS3AssetUrl(sc.assetUrl) : undefined),
-                    imageRegion:
-                      sc.imagePlacement === 'left-half' || sc.imagePlacement === 'right-half' || sc.imagePlacement === 'full' || sc.imagePlacement === 'top-half'
-                        ? sc.imagePlacement
-                        : undefined,
-                    imageEffect: sc.imageEffect || undefined,
-                    numberStat:
-                      sc.statValue !== undefined && sc.statValue !== null && sc.statValue !== ''
-                        ? {
-                            value: Number(String(sc.statValue).replace(/[^0-9.-]/g, '')) || 0,
-                            prefix: /^[$€£₹]/.test(String(sc.statValue)) ? String(sc.statValue)[0] : undefined,
-                            suffix: /%$/.test(String(sc.statValue)) ? '%' : /x$/i.test(String(sc.statValue)) ? 'x' : undefined,
-                            label: sc.statLabel || sc.heading || '',
-                          }
-                        : undefined,
-                  })),
-                  {
-                    aspectRatio: targetAspectRatio,
-                    captionsEnabled:
-                      body.showCaptions !== false && body.enableCaptions !== false,
-                    headingFont,
-                    bodyFont,
-                    visualTheme,
-                    bgmMood: readString(body.facelessBgmMood) || readString(body.bgmMood) || undefined,
-                    autoAttachS3Images: true,
-                  }
-                )
+              ? buildFacelessCreativeAssetsPlan(healedScenes, healedBrollUrls, {
+                  aspectRatio: targetAspectRatio,
+                  videoTitle,
+                  captionsEnabled:
+                    body.showCaptions !== false && body.enableCaptions !== false,
+                  headingFont,
+                  bodyFont,
+                  backgroundTheme,
+                  visualTheme,
+                  bgmMood: readString(body.facelessBgmMood) || readString(body.bgmMood) || undefined,
+                  autoAttachS3Images: true,
+                })
               : undefined;
 
           const isBgmDisabled =
@@ -2853,13 +2800,32 @@ export async function POST(request: Request) {
             body.musicEnabled === false ||
             readString(body.facelessBgmMood) === 'none' ||
             readString(body.bgmTrackId) === 'none';
-          const resolvedBgmUrl = isBgmDisabled
+          const rawResolvedBgmUrl = isBgmDisabled
             ? 'none'
             : (customBgmUrl ||
                 readString(body.bgmUrl) ||
                 readString(body.musicUrl) ||
                 creativeAssetsPlan?.bgmUrl ||
                 'assets/reusable/music/parasail-silent-partner.mp3');
+          const resolvedBgmUrl =
+            rawResolvedBgmUrl === 'none'
+              ? 'none'
+              : toAbsoluteCloudAssetUrl(rawResolvedBgmUrl, targetAspectRatio);
+
+          const rawCustomBgUrl = readString(body.customBgUrl);
+          const resolvedCustomBgUrl = rawCustomBgUrl && !rawCustomBgUrl.startsWith('blob:')
+            ? toAbsoluteCloudAssetUrl(rawCustomBgUrl, targetAspectRatio)
+            : '';
+
+          const normalizedHealedScenes = healedScenes.map((sc: any) => ({
+            ...sc,
+            assetUrl: sc.assetUrl && !String(sc.assetUrl).startsWith('blob:')
+              ? toAbsoluteCloudAssetUrl(String(sc.assetUrl), targetAspectRatio)
+              : undefined,
+            brollUrl: sc.brollUrl && !String(sc.brollUrl).startsWith('blob:')
+              ? toAbsoluteCloudAssetUrl(String(sc.brollUrl), targetAspectRatio)
+              : undefined,
+          }));
 
           return {
             title: videoTitle,
@@ -2868,10 +2834,10 @@ export async function POST(request: Request) {
             headingFont,
             subheadingFont,
             typographyFont: bodyFont,
-            accentFont: readString(body.accentFont) || 'Lora',
+            accentFont,
             backgroundTheme,
             canvasTexture: readString(body.canvasTexture) || 'solid',
-            customBgUrl: readString(body.customBgUrl) || '',
+            customBgUrl: resolvedCustomBgUrl,
             subtitleStyle,
             captionThemeId: subtitleStyle || 'classic-clean',
             captionAnimationStyle,
@@ -2886,12 +2852,17 @@ export async function POST(request: Request) {
             musicVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
             bgmUrl: resolvedBgmUrl,
             bgmVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
-            sceneBlueprint: healedScenes,
+            sceneBlueprint: normalizedHealedScenes,
             creativeAssetsPlan,
             brollUrls: Object.fromEntries(
-              Object.entries(healedBrollUrls).map(([k, v]) => [k, toAbsoluteS3AssetUrl(v)])
+              Object.entries(healedBrollUrls).map(([k, v]) => [
+                k,
+                toAbsoluteCloudAssetUrl(v, targetAspectRatio),
+              ])
             ),
             sfxEvents: healedSfxEvents,
+            enableSfx: !isSfxExplicitlyDisabled,
+            facelessEnableSfx: !isSfxExplicitlyDisabled,
             chapterEvents,
             stickerEvents,
             templateConfig: {
@@ -2925,7 +2896,9 @@ export async function POST(request: Request) {
       mediaFit: templateConfig.mediaFit,
       captionStyle: captionStyleValue,
       captionPosition: readString(body.captionPosition) || 'bottom',
-      fontFamily: readString(body.captionFontFamily || body.fontFamily) || (subtitleLang ? getFontForLanguage(subtitleLang) : captionPreset?.fontFamily) || undefined,
+      fontFamily: (mode === 'facelessVideo' || mode === 'facelessShorts' || (mode as string) === 'aiVideoGenerator')
+        ? (readString(body.fontFamily) || readString(body.headingFont) || readString(body.bodyFont) || readString(body.typographyFont) || 'Montserrat')
+        : (readString(body.captionFontFamily || body.fontFamily) || (subtitleLang ? getFontForLanguage(subtitleLang) : captionPreset?.fontFamily) || undefined),
       fontSize: readString(body.captionFontSize || body.fontSize) || captionPreset?.fontSize || 'large',
       subtitleOutputLanguage: subtitleLang || '',
       textColor: readString(body.captionTextColor) || captionPreset?.textColor || '#ffffff',
@@ -2940,8 +2913,12 @@ export async function POST(request: Request) {
       wordClickSound: (mode as string) === 'autoCaption' ? false : body.wordClickSound !== false,
       mediaTrimStartSeconds: renderWindow.trimStartSeconds,
       sourceDurationSeconds: Math.min(maxRenderSeconds, requestedDurationSeconds || transcription.durationSeconds || renderWindow.durationSeconds || maxRenderSeconds),
-      durationSeconds: Math.min(maxRenderSeconds, requestedDurationSeconds || renderWindow.durationSeconds || transcription.durationSeconds || maxRenderSeconds),
-      renderWindowSeconds: Math.min(maxRenderSeconds, requestedDurationSeconds || renderWindow.durationSeconds || transcription.durationSeconds || maxRenderSeconds),
+      durationSeconds: (mode === 'facelessVideo' || mode === 'facelessShorts' || (mode as string) === 'aiVideoGenerator')
+        ? renderWindow.durationSeconds
+        : Math.min(maxRenderSeconds, requestedDurationSeconds || renderWindow.durationSeconds || transcription.durationSeconds || maxRenderSeconds),
+      renderWindowSeconds: (mode === 'facelessVideo' || mode === 'facelessShorts' || (mode as string) === 'aiVideoGenerator')
+        ? renderWindow.durationSeconds
+        : Math.min(maxRenderSeconds, requestedDurationSeconds || renderWindow.durationSeconds || transcription.durationSeconds || maxRenderSeconds),
       renderWindowSource: renderWindow.source,
       planningMediaSource: planningMedia.clipped ? 'first-60s-clip' : 'original-upload',
       topicTitle: plan.renderProps?.topicTitle || topicTitle || titleFromTranscript(transcription.transcript) || titleFromFile(fileName),
@@ -3206,6 +3183,18 @@ export async function POST(request: Request) {
         })()
         : {}),
     };
+    if (facelessQualityGateViolations && facelessQualityGateViolations.length > 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          status: 'failed',
+          reasonCode: 'QUALITY_GATE_FAILED',
+          violations: facelessQualityGateViolations,
+          error: `Scene quality validation failed: ${facelessQualityGateViolations.slice(0, 3).join('; ')}`,
+        },
+        { status: 422 },
+      );
+    }
     if ((mode as string) !== 'autoCaption' && (mode as string) !== 'compare' && (!Array.isArray(inputProps.soundCues) || !inputProps.soundCues.length)) {
       inputProps.soundCues = createPremiumSoundCues({
         styleLock,

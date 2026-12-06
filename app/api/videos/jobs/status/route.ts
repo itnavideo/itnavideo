@@ -60,6 +60,26 @@ export async function GET(request: Request) {
           logLevel: 'info',
           skipLambdaInvocation: true,
         });
+
+    if ((progress as { cancelled?: boolean }).cancelled) {
+      return NextResponse.json({
+        ok: true,
+        state: 'cancelled',
+        renderId,
+        bucketName,
+        done: true,
+        progress: 0,
+        outputFile: null,
+        message: 'Render job was cancelled by user.',
+        errors: [],
+      }, {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        },
+      });
+    }
     const renderErrors = progress.errors || [];
     const hasOutput = Boolean(progress.outputFile);
     const missingOutput = Boolean(progress.done && !hasOutput && renderErrors.length === 0);

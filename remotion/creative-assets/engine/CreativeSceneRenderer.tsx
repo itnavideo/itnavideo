@@ -47,7 +47,7 @@ export function CreativeSceneRenderer({
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
-      {sortedSlots.map((slot) => {
+      {sortedSlots.map((slot, slotIndex) => {
         const manifest = getCreativeAssetById(slot.assetId, plan.aspectRatio);
         if (!manifest) return null;
 
@@ -80,6 +80,44 @@ export function CreativeSceneRenderer({
 
         const Component = manifest.component;
         const localSlotFrame = Math.max(0, frame - startFrame);
+        const isForegroundSlot = slot.category !== 'layer' && slot.category !== 'caption';
+        const isVisualFloatSlot =
+          slot.category === 'diagram' ||
+          slot.category === 'chart' ||
+          slot.category === 'card' ||
+          slot.category === 'ui-mockup' ||
+          slot.category === 'number' ||
+          slot.category === 'graphic' ||
+          slot.category === 'svg' ||
+          slot.category === 'callout';
+
+        const slotEnterSpring = isForegroundSlot
+          ? spring({
+              frame: localSlotFrame,
+              fps,
+              config: { damping: 16, stiffness: 145, mass: 0.8 },
+            })
+          : 1;
+        const enterOpacity = isForegroundSlot
+          ? interpolate(slotEnterSpring, [0, 1], [0.2, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+          : 1;
+        const enterTranslateY = isForegroundSlot
+          ? interpolate(slotEnterSpring, [0, 1], [14, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+          : 0;
+        const enterScale = isForegroundSlot
+          ? interpolate(slotEnterSpring, [0, 1], [0.96, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+          : 1;
+
+        const tSec = localSlotFrame / Math.max(1, fps);
+        const ambientFloatY = isVisualFloatSlot
+          ? Math.sin(tSec * 1.45 + slotIndex * 1.2) * 4.5
+          : 0;
+        const ambientScale = isVisualFloatSlot
+          ? 1 + Math.sin(tSec * 0.9 + slotIndex * 0.8) * 0.008
+          : isForegroundSlot
+            ? 1 + Math.sin(tSec * 0.7) * 0.004
+            : 1;
+
         const isLibraryVisualSlot =
           slot.category === 'diagram' ||
           slot.category === 'chart' ||
@@ -121,6 +159,9 @@ export function CreativeSceneRenderer({
           continuityTransform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${morphScale.toFixed(3)})`;
         }
 
+        const totalTranslateY = enterTranslateY + ambientFloatY + exitTranslateY;
+        const combinedScale = enterScale * ambientScale;
+
         return (
           <div
             key={slot.slotId}
@@ -135,11 +176,12 @@ export function CreativeSceneRenderer({
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: exitProgress,
+              opacity: enterOpacity * exitProgress,
               transform:
                 [
                   continuityTransform,
-                  exitTranslateY !== 0 ? `translateY(${exitTranslateY.toFixed(1)}px)` : '',
+                  Math.abs(totalTranslateY) > 0.05 ? `translateY(${totalTranslateY.toFixed(1)}px)` : '',
+                  Math.abs(combinedScale - 1) > 0.001 ? `scale(${combinedScale.toFixed(4)})` : '',
                 ]
                   .filter(Boolean)
                   .join(' ') || undefined,

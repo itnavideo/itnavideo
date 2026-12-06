@@ -86,7 +86,7 @@ import { MapFlyoverScene } from './scenes/MapFlyoverScene';
 import { KineticKitScene } from './scenes/KineticKitScene';
 import { FACELESS_DESIGN_TOKENS } from './facelessTokens';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { loadGoogleFontStylesheet } from '../../creative-assets/fonts/fontCatalog';
+import { loadGoogleFontStylesheet, resolveCreativeFontStack } from '../../creative-assets/fonts/fontCatalog';
 import { DynamicLibraryHost } from '../../components/DynamicLibraryHost';
 import {
   GithubRemotionCaption,
@@ -140,6 +140,8 @@ export interface FacelessLongVideoProps {
     volume: number;
     sfxUrl: string;
   }>;
+  enableSfx?: boolean;
+  facelessEnableSfx?: boolean;
   mediaType?: 'audio' | 'video';
   audioUrl?: string;
   bgmUrl?: string;
@@ -175,7 +177,18 @@ export interface FacelessLongVideoProps {
   accentFont?: string;
   canvasTexture?: 'solid' | 'dot-grid' | 'square-grid' | 'vignette' | 'paper' | (string & {});
   duckingDb?: number;
-  sceneTransitionStyle?: 'crossfade' | 'slide-push' | 'zoom-whip' | 'hard-cut' | (string & {});
+  sceneTransitionStyle?:
+    | 'crossfade'
+    | 'slide-push'
+    | 'zoom-whip'
+    | 'hard-cut'
+    | 'whip-pan'
+    | 'zoom-through'
+    | 'flash-cut'
+    | 'glitch-cut'
+    | 'blur-dissolve'
+    | 'iris-circle'
+    | (string & {});
   subtitleStyle?: string;
   autoDucking?: boolean;
   pacingStyle?: 'clean' | 'cinematic' | 'documentary' | 'dynamic';
@@ -205,6 +218,22 @@ const isAudioFile = (src?: string) => {
   return /\.(mp3|wav|m4a|aac|ogg|flac)(\?.*)?$/i.test(src) || src.includes('/audio/');
 };
 
+const MODULAR_EXPLICIT_LAYOUTS = new Set([
+  'rough_notation',
+  'lottie_motion',
+  'code_diff',
+  'three_globe',
+  'map_flyover',
+  'kinetic_kit',
+  'curved_roadmap',
+  'scorecard_dashboard',
+  'table_of_contents',
+  'mission_vision',
+  'circular_org_chart',
+  'horizontal_shelves',
+  'medical_infographic',
+]);
+
 export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const {
     mediaSrc = '',
@@ -226,6 +255,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     backgroundTheme = 'solid-white',
     customBgUrl = '',
     sfxEvents = [],
+    enableSfx = true,
+    facelessEnableSfx = true,
     chapterEvents = [],
     stickerEvents = [],
     enableKineticEmojis = false,
@@ -268,23 +299,27 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     showCaptions = true,
   } = props;
 
-  const headingFont = fontFamily || rawHeadingFont;
-  const subheadingFont = fontFamily || rawSubheadingFont;
-  const typographyFont = fontFamily || rawTypographyFont;
+  const headingFont = resolveCreativeFontStack(fontFamily || rawHeadingFont, 'display');
+  const subheadingFont = resolveCreativeFontStack(fontFamily || rawSubheadingFont, 'display');
+  const typographyFont = resolveCreativeFontStack(fontFamily || rawTypographyFont, 'body');
+  const resolvedAccentFont = resolveCreativeFontStack(accentFont, 'accent');
 
   const [fontRenderHandle] = React.useState(() =>
     typeof window === 'undefined' ? null : delayRender('Loading selected Faceless fonts')
   );
 
   React.useEffect(() => {
-    if (fontRenderHandle === null) return;
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
-      continueRender(fontRenderHandle);
+      if (fontRenderHandle !== null) {
+        try {
+          continueRender(fontRenderHandle);
+        } catch { }
+      }
     };
-    const fontFamilies = [...new Set([headingFont, subheadingFont, typographyFont, accentFont]
+    const fontFamilies = [...new Set([headingFont, subheadingFont, typographyFont, resolvedAccentFont]
       .map((value) => String(value || '').split(',')[0].trim().replace(/^['"]|['"]$/g, ''))
       .filter(Boolean))];
 
@@ -309,7 +344,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       });
 
     return finish;
-  }, [fontRenderHandle]);
+  }, [fontRenderHandle, headingFont, subheadingFont, typographyFont, resolvedAccentFont]);
   const { fps, durationInFrames, width, height } = useVideoConfig();
   const isVertical = height > width;
   const frame = useCurrentFrame();
@@ -348,7 +383,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const musicTrackUrl = isMusicEnabled ? rawMusicUrl : 'none';
   const resolvedMusicSrc = !isMusicEnabled || musicTrackUrl === 'none' || !musicTrackUrl
     ? ''
-    : safeResolveMediaSrc(musicTrackUrl);
+    : safeResolveMediaSrc(musicTrackUrl, isVertical ? '9:16' : '16:9');
 
   const dynamicMusicVolume = React.useMemo(() => {
     // User configured volume level (e.g. 0.12 for 12%, 0.20 for 20%, 0.35 for 35%)
@@ -427,20 +462,37 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     return list;
   }, [activeCaptions, sceneBlueprint]);
 
+  const getSceneTiming = (sc: SceneBlueprintItem | undefined, idx: number) => {
+    const startSec = Number(sc?.narrationSegment?.startSeconds ?? (sc?.narrationSegment as any)?.start ?? idx * 5);
+    const fallbackEnd = startSec + Math.max(1, Number(sc?.duration || 5));
+    const endSec = Number(sc?.narrationSegment?.endSeconds ?? (sc?.narrationSegment as any)?.end ?? fallbackEnd);
+    const startFrame = Math.round(startSec * fps);
+    const endFrame = Math.round(endSec * fps);
+    return {
+      startSec,
+      endSec,
+      startFrame,
+      endFrame,
+      totalFrames: Math.max(24, endFrame - startFrame),
+    };
+  };
+
   // Active Scene Selection based on narration timestamps or proportional fallback
-  const currentScene =
-    sceneBlueprint.find((scene) => {
-      const start = Number(scene.narrationSegment?.startSeconds ?? (scene.narrationSegment as any)?.start ?? 0);
-      const end = Number(scene.narrationSegment?.endSeconds ?? (scene.narrationSegment as any)?.end ?? 0);
-      return currentTimeSec >= start && currentTimeSec < end;
-    }) ||
-    sceneBlueprint[
-    Math.min(
-      Math.floor((currentTimeSec / Math.max(1, durationSeconds)) * sceneBlueprint.length),
-      sceneBlueprint.length - 1
-    )
-    ] ||
-    sceneBlueprint[0];
+  const foundSceneIdx = sceneBlueprint.findIndex((scene) => {
+    const start = Number(scene.narrationSegment?.startSeconds ?? (scene.narrationSegment as any)?.start ?? 0);
+    const end = Number(scene.narrationSegment?.endSeconds ?? (scene.narrationSegment as any)?.end ?? 0);
+    return currentTimeSec >= start && currentTimeSec < end;
+  });
+  const activeSceneIdx =
+    foundSceneIdx >= 0
+      ? foundSceneIdx
+      : Math.min(
+          Math.floor((currentTimeSec / Math.max(1, durationSeconds)) * Math.max(1, sceneBlueprint.length)),
+          Math.max(0, sceneBlueprint.length - 1)
+        );
+  const currentScene = sceneBlueprint[activeSceneIdx] || sceneBlueprint[0];
+  const prevSceneIdx = activeSceneIdx > 0 ? activeSceneIdx - 1 : -1;
+  const previousScene = prevSceneIdx >= 0 ? sceneBlueprint[prevSceneIdx] : undefined;
 
   // Resolve legacy asset props only when the temporary image pause is lifted.
   const allBrollList = React.useMemo(() => {
@@ -494,138 +546,260 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }));
   }, [activeCaptions, sceneBlueprint]);
   // Image visuals are always enabled for faceless videos.
-  const currentSceneIdx = Math.max(0, (currentScene?.sceneNumber || 1) - 1);
+  const currentSceneIdx = activeSceneIdx;
 
-  // Resolve brollUrl for the current scene from the brollUrls map or scene fields
-  const matchedBrollUrl = FACELESS_IMAGE_VISUALS_ENABLED ? (
-    (brollUrls && typeof brollUrls === 'object' && !Array.isArray(brollUrls)
-      ? (currentScene?.sceneNumber
-          ? ((brollUrls as Record<number, string>)[currentScene.sceneNumber] ||
-              (brollUrls as Record<string, string>)[String(currentScene.sceneNumber)] ||
-              '')
-          : '')
-      : Array.isArray(brollUrls) && brollUrls.length > 0 && currentSceneIdx === 0
-        ? brollUrls[0]
-        : '') ||
-    currentScene?.assetUrl ||
-    currentScene?.brollUrl ||
-    '') : '';
+  // Resolve brollUrl for any scene from the brollUrls map or scene fields
+  const getSceneBrollUrl = (scene: SceneBlueprintItem | undefined, sceneIdx: number) => {
+    if (!FACELESS_IMAGE_VISUALS_ENABLED) return '';
+    return (
+      (brollUrls && typeof brollUrls === 'object' && !Array.isArray(brollUrls)
+        ? (scene?.sceneNumber
+            ? ((brollUrls as Record<number, string>)[scene.sceneNumber] ||
+                (brollUrls as Record<string, string>)[String(scene.sceneNumber)] ||
+                '')
+            : '')
+        : Array.isArray(brollUrls) && brollUrls.length > 0 && sceneIdx === 0
+          ? brollUrls[0]
+          : '') ||
+      scene?.assetUrl ||
+      scene?.brollUrl ||
+      ''
+    );
+  };
+  const matchedBrollUrl = getSceneBrollUrl(currentScene, currentSceneIdx);
 
   // Faceless Video Master Canvas: Permanently Pure White (#FFFFFF)
   const activeBackgroundTheme: string = backgroundTheme || 'solid-white';
   const palette = React.useMemo(() => getBackgroundPalette(activeBackgroundTheme), [activeBackgroundTheme]);
   const isLightBackground = !palette.isDark;
 
-  // ── Dynamic Scene Transition Engine ──
-  // 1. Cut: Direct cut, instantaneous (no fade)
-  // 2. Crossfade / Dissolve: Smooth opacity blend over 10 frames
-  // 3. Slide / Wipe: Enters with subtle horizontal push (50px -> 0) and smooth opacity
-  // 4. Zoom: Camera-like smooth scale (1.08 -> 1.0) and opacity
-  // 5. Fade to Black: Dips through black overlay at scene transition
-  const sceneStartFrame = Math.round(
-    Number(currentScene?.narrationSegment?.startSeconds ?? (currentScene?.narrationSegment as any)?.start ?? 0) * fps
-  );
-  const sceneEndFrame = Math.round(
-    Number(currentScene?.narrationSegment?.endSeconds ?? (currentScene?.narrationSegment as any)?.end ?? (sceneStartFrame / fps + (currentScene?.duration || 5))) * fps
-  );
-  const sceneTotalFrames = Math.max(24, sceneEndFrame - sceneStartFrame);
-  const framesSinceSceneStart = Math.max(0, frame - sceneStartFrame);
+  // ── Dynamic Scene Transition Engine (Supports all 10 studio transition styles + Dual-Scene Overlap) ──
+  const activeTiming = getSceneTiming(currentScene, currentSceneIdx);
+  const sceneStartFrame = activeTiming.startFrame;
+  const sceneEndFrame = activeTiming.endFrame;
+  const sceneTotalFrames = activeTiming.totalFrames;
+  const currentFramesSinceSceneStart = Math.max(0, frame - sceneStartFrame);
   const framesUntilSceneEnd = Math.max(0, sceneEndFrame - frame);
 
-  // Rotate dynamic transitions across scenes unless user explicitly picked hard-cut / specific override
-  const TRANSITION_CYCLE = ['slide', 'zoom', 'dissolve', 'whip'] as const;
+  const normalizeTransitionKey = (raw?: string): string => {
+    const norm = String(raw || '').toLowerCase().trim();
+    if (!norm) return '';
+    if (norm === 'hard-cut' || norm === 'cut') return 'cut';
+    if (norm === 'slide-push' || norm === 'slide' || norm === 'wipe') return 'slide-push';
+    if (norm === 'zoom-whip' || norm === 'zoom' || norm === 'zoom_blur') return 'zoom-whip';
+    if (norm === 'whip-pan' || norm === 'whip' || norm === 'whip_pan') return 'whip-pan';
+    if (norm === 'zoom-through') return 'zoom-through';
+    if (norm === 'blur-dissolve') return 'blur-dissolve';
+    if (norm === 'glitch-cut') return 'glitch-cut';
+    if (norm === 'flash-cut') return 'flash-cut';
+    if (norm === 'iris-circle') return 'iris-circle';
+    if (norm === 'fade_to_black' || norm === 'dip_to_black') return 'fade_to_black';
+    if (norm === 'crossfade' || norm === 'dissolve') return 'crossfade';
+    return norm;
+  };
+
+  const TRANSITION_CYCLE = ['crossfade', 'slide-push', 'zoom-whip', 'blur-dissolve'] as const;
   const cycleTransition = TRANSITION_CYCLE[currentSceneIdx % TRANSITION_CYCLE.length];
-  const explicitOverride =
-    sceneTransitionStyle === 'hard-cut'
-      ? 'cut'
-      : sceneTransitionStyle === 'slide-push'
-        ? 'slide'
-        : sceneTransitionStyle === 'zoom-whip'
-          ? 'zoom'
-          : undefined;
-  const transitionType = (
+  const normalizedStudioStyle = normalizeTransitionKey(sceneTransitionStyle);
+  const transitionType =
     currentSceneIdx === 0
-      ? 'zoom'
-      : explicitOverride || currentScene?.transition || cycleTransition
-  ).toLowerCase();
+      ? 'intro-zoom'
+      : normalizedStudioStyle || normalizeTransitionKey(currentScene?.transition) || cycleTransition;
 
   const pacingMult =
     pacingStyle === 'dynamic'
       ? 0.75
       : pacingStyle === 'clean'
-        ? 1.15
+        ? 1.1
         : pacingStyle === 'documentary'
-          ? 1.1
+          ? 1.05
           : 1.0;
 
-  const transitionStyles = React.useMemo(() => {
+  const rawOverlapDuration =
+    transitionType === 'cut'
+      ? 0
+      : transitionType === 'glitch-cut' || transitionType === 'flash-cut'
+        ? Math.max(6, Math.round(9 * pacingMult))
+        : Math.max(8, Math.round(14 * pacingMult));
+  const transitionOverlapFrames =
+    currentSceneIdx > 0 && previousScene && transitionType !== 'cut'
+      ? Math.min(rawOverlapDuration, Math.max(4, Math.floor(sceneTotalFrames * 0.4)))
+      : 0;
+  const showOutgoingTransition =
+    transitionOverlapFrames > 0 && currentFramesSinceSceneStart < transitionOverlapFrames;
+
+  const transitionPair = React.useMemo(() => {
     const f = (baseFrames: number) => Math.max(4, Math.round(baseFrames * pacingMult));
     const isLastScene = currentSceneIdx >= sceneBlueprint.length - 1;
-    const exitFade = isLastScene
-      ? framesUntilSceneEnd < 10
+    const outroFade =
+      isLastScene && framesUntilSceneEnd < 10
         ? interpolate(framesUntilSceneEnd, [0, 10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-        : 1
-      : framesUntilSceneEnd < 6
-        ? interpolate(framesUntilSceneEnd, [0, 6], [0.25, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
         : 1;
 
+    const dur = Math.max(1, transitionOverlapFrames || f(12));
+    const tIn = Math.min(1, currentFramesSinceSceneStart / dur);
+    const outOpacityHold = interpolate(tIn, [0, 0.35, 1], [1, 0.85, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+
+    if (transitionType === 'intro-zoom') {
+      const scaleVal = interpolate(currentFramesSinceSceneStart, [0, f(12)], [1.08, 1.0], { extrapolateRight: 'clamp' });
+      const op = interpolate(currentFramesSinceSceneStart, [0, f(8)], [0, 1], { extrapolateRight: 'clamp' });
+      return {
+        incoming: { opacity: op * outroFade, transform: `scale(${scaleVal})`, filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: 0 } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
     if (transitionType === 'cut') {
-      return { opacity: 1, transform: 'none', filter: 'none', isFadeToBlack: false, blackOverlayOpacity: 0 };
-    }
-    if (transitionType === 'slide' || transitionType === 'wipe') {
-      const slideX = interpolate(framesSinceSceneStart, [0, f(13)], [140, 0], { extrapolateRight: 'clamp' });
-      const sc = interpolate(framesSinceSceneStart, [0, f(13)], [0.96, 1], { extrapolateRight: 'clamp' });
-      const op = interpolate(framesSinceSceneStart, [0, f(10)], [0, 1], { extrapolateRight: 'clamp' });
       return {
-        opacity: op * exitFade,
-        transform: `translateX(${slideX}px) scale(${sc})`,
-        filter: 'none',
+        incoming: { opacity: outroFade, transform: 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: 0 } as React.CSSProperties,
         isFadeToBlack: false,
         blackOverlayOpacity: 0,
       };
     }
-    if (transitionType === 'whip' || transitionType === 'whip_pan') {
-      const whipX = interpolate(framesSinceSceneStart, [0, f(11)], [220, 0], { extrapolateRight: 'clamp' });
-      const op = interpolate(framesSinceSceneStart, [0, f(8)], [0, 1], { extrapolateRight: 'clamp' });
-      const blurVal = interpolate(framesSinceSceneStart, [0, f(5), f(10)], [10, 4, 0], { extrapolateRight: 'clamp' });
+
+    if (transitionType === 'slide-push') {
+      const slideInX = interpolate(tIn, [0, 1], [34, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const slideOutX = interpolate(tIn, [0, 1], [0, -34], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inScale = interpolate(tIn, [0, 1], [0.96, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const outScale = interpolate(tIn, [0, 1], [1, 0.94], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inOp = interpolate(tIn, [0, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
       return {
-        opacity: op * exitFade,
-        transform: `translateX(${whipX}px)`,
-        filter: blurVal > 0 ? `blur(${blurVal}px)` : 'none',
+        incoming: { opacity: inOp * outroFade, transform: `translateX(${slideInX}%) scale(${inScale})`, filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `translateX(${slideOutX}%) scale(${outScale})`, filter: 'none' } as React.CSSProperties,
         isFadeToBlack: false,
         blackOverlayOpacity: 0,
       };
     }
-    if (transitionType === 'zoom' || transitionType === 'zoom_blur') {
-      const scaleVal = interpolate(framesSinceSceneStart, [0, f(14)], [1.14, 1.0], { extrapolateRight: 'clamp' });
-      const op = interpolate(framesSinceSceneStart, [0, f(9)], [0, 1], { extrapolateRight: 'clamp' });
+
+    if (transitionType === 'whip-pan') {
+      const whipInX = interpolate(tIn, [0, 1], [65, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const whipOutX = interpolate(tIn, [0, 1], [0, -65], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inBlur = interpolate(tIn, [0, 0.5, 1], [14, 5, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const outBlur = interpolate(tIn, [0, 0.6, 1], [0, 10, 16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inOp = interpolate(tIn, [0, 0.6], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
       return {
-        opacity: op * exitFade,
-        transform: `scale(${scaleVal})`,
-        filter: 'none',
+        incoming: { opacity: inOp * outroFade, transform: `translateX(${whipInX}%)`, filter: inBlur > 0.2 ? `blur(${inBlur}px)` : 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `translateX(${whipOutX}%)`, filter: outBlur > 0.2 ? `blur(${outBlur}px)` : 'none' } as React.CSSProperties,
         isFadeToBlack: false,
         blackOverlayOpacity: 0,
       };
     }
-    if (transitionType === 'fade_to_black' || transitionType === 'dip_to_black') {
-      const blackOpacity = interpolate(framesSinceSceneStart, [0, f(6), f(12)], [0.9, 0.55, 0], { extrapolateRight: 'clamp' });
-      const op = interpolate(framesSinceSceneStart, [Math.max(1, f(3)), f(11)], [0, 1], { extrapolateRight: 'clamp' });
-      return { opacity: op * exitFade, transform: 'none', filter: 'none', isFadeToBlack: true, blackOverlayOpacity: blackOpacity };
+
+    if (transitionType === 'zoom-whip' || transitionType === 'zoom-through') {
+      const isThrough = transitionType === 'zoom-through';
+      const inScale = interpolate(tIn, [0, 1], [isThrough ? 0.80 : 1.18, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const outScale = interpolate(tIn, [0, 1], [1.0, isThrough ? 1.24 : 0.88], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inBlur = interpolate(tIn, [0, 0.65, 1], [10, 3, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const outBlur = interpolate(tIn, [0, 1], [0, 10], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inOp = interpolate(tIn, [0, 0.65], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      return {
+        incoming: { opacity: inOp * outroFade, transform: `scale(${inScale})`, filter: inBlur > 0.2 ? `blur(${inBlur}px)` : 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `scale(${outScale})`, filter: outBlur > 0.2 ? `blur(${outBlur}px)` : 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
     }
-    // Crossfade / dissolve with subtle scale drift
-    const dissolveOp = interpolate(framesSinceSceneStart, [0, f(13)], [0, 1], { extrapolateRight: 'clamp' });
-    const dissolveScale = interpolate(framesSinceSceneStart, [0, f(13)], [1.04, 1.0], { extrapolateRight: 'clamp' });
+
+    if (transitionType === 'blur-dissolve') {
+      const inBlur = interpolate(tIn, [0, 1], [16, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const outBlur = interpolate(tIn, [0, 1], [0, 16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inOp = interpolate(tIn, [0, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      return {
+        incoming: { opacity: inOp * outroFade, transform: 'none', filter: inBlur > 0.2 ? `blur(${inBlur}px)` : 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: 'none', filter: outBlur > 0.2 ? `blur(${outBlur}px)` : 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    if (transitionType === 'glitch-cut') {
+      const sliceOffset = currentFramesSinceSceneStart < 4 ? (currentFramesSinceSceneStart % 2 === 0 ? 18 : -18) : 0;
+      return {
+        incoming: { opacity: (currentFramesSinceSceneStart < 2 ? 0 : 1) * outroFade, transform: sliceOffset ? `translateX(${sliceOffset}px)` : 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: currentFramesSinceSceneStart < 4 ? 1 - tIn : 0, transform: sliceOffset ? `translateX(${-sliceOffset}px)` : 'none', filter: 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    if (transitionType === 'flash-cut') {
+      return {
+        incoming: { opacity: interpolate(tIn, [0.25, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) * outroFade, transform: 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: interpolate(tIn, [0, 0.45], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), transform: 'none', filter: 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    if (transitionType === 'iris-circle') {
+      const radiusPct = interpolate(tIn, [0, 1], [0, 150], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      return {
+        incoming: { opacity: outroFade, clipPath: `circle(${radiusPct}% at 50% 50%)`, transform: 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: 1 - tIn * 0.25, transform: 'none', filter: 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    if (transitionType === 'fade_to_black') {
+      const blackOpacity = interpolate(tIn, [0, 0.45, 1], [0.85, 0.95, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const op = interpolate(tIn, [0.35, 0.95], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      return {
+        incoming: { opacity: op * outroFade, transform: 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: interpolate(tIn, [0, 0.45], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), transform: 'none', filter: 'none' } as React.CSSProperties,
+        isFadeToBlack: true,
+        blackOverlayOpacity: blackOpacity,
+      };
+    }
+
+    // Default: Smooth Crossfade with subtle cinema depth
+    const dissolveOp = interpolate(tIn, [0, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+    const dissolveInScale = interpolate(tIn, [0, 1], [1.03, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+    const dissolveOutScale = interpolate(tIn, [0, 1], [1.0, 0.985], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
     return {
-      opacity: dissolveOp * exitFade,
-      transform: `scale(${dissolveScale})`,
-      filter: 'none',
+      incoming: { opacity: dissolveOp * outroFade, transform: `scale(${dissolveInScale})`, filter: 'none' } as React.CSSProperties,
+      outgoing: { opacity: outOpacityHold, transform: `scale(${dissolveOutScale})`, filter: 'none' } as React.CSSProperties,
       isFadeToBlack: false,
       blackOverlayOpacity: 0,
     };
-  }, [transitionType, framesSinceSceneStart, framesUntilSceneEnd, currentSceneIdx, sceneBlueprint.length, pacingMult]);
+  }, [transitionType, currentFramesSinceSceneStart, framesUntilSceneEnd, currentSceneIdx, sceneBlueprint.length, pacingMult, transitionOverlapFrames]);
+
+  const resolvedTransitionEvents = React.useMemo<DynamicTransitionEvent[]>(() => {
+    if (transitionEvents && transitionEvents.length > 0) return transitionEvents;
+    if (transitionType === 'cut' || sceneBlueprint.length <= 1) return [];
+    const overlayKind: DynamicTransitionEvent['type'] | null =
+      transitionType === 'whip-pan'
+        ? 'whip-pan-left'
+        : transitionType === 'zoom-whip' || transitionType === 'zoom-through'
+          ? 'zoom-snap'
+          : transitionType === 'glitch-cut'
+            ? 'glitch-cut'
+            : transitionType === 'flash-cut'
+              ? 'white-flash'
+              : null;
+    if (!overlayKind) return [];
+    return sceneBlueprint.slice(1).map((sc, idx) => {
+      const timing = getSceneTiming(sc, idx + 1);
+      const alternatedType: DynamicTransitionEvent['type'] =
+        overlayKind === 'whip-pan-left' && idx % 2 === 1 ? 'whip-pan-right' : overlayKind;
+      return {
+        id: `auto-tr-${idx + 1}`,
+        type: alternatedType,
+        triggerSeconds: timing.startSec,
+        durationSeconds: 0.34,
+      };
+    });
+  }, [transitionEvents, transitionType, sceneBlueprint, fps]);
 
   // Render Vox/Johnny Harris Style Modular Scene Layout
-  const renderModularScene = (scene: SceneBlueprintItem) => {
+  const renderModularScene = (
+    scene: SceneBlueprintItem,
+    framesSinceSceneStart = currentFramesSinceSceneStart,
+    sceneBrollUrl = matchedBrollUrl
+  ) => {
     const rawLayout: string = typeof scene.layoutType === 'string' && scene.layoutType ? scene.layoutType : 'card_concept';
     const norm = rawLayout.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -661,7 +835,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     else if (norm.includes('creatorcelebration') || norm === 'outro') layout = 'creator_celebration';
 
     const stype = scene.sceneType || 'main_point';
-    const resolvedAssetUrl = matchedBrollUrl ? safeResolveMediaSrc(matchedBrollUrl) : undefined;
+    const aspectKey = isVertical ? '9:16' : '16:9';
+    const resolvedAssetUrl = sceneBrollUrl ? safeResolveMediaSrc(sceneBrollUrl, aspectKey) : undefined;
     const sceneKey = `scene-${scene.sceneNumber || 0}`;
 
     // ── Autonomous Motion Graphic Library Component Overlay (1,282 Components) ──
@@ -1260,7 +1435,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         />
       );
     }
-    if (layout === 'image_text') {
+    if (layout === 'image_text' || (layout === 'full_bleed_visual' && Boolean(resolvedAssetUrl))) {
       return (
         <FullBleedVisualScene
           scene={scene}
@@ -1504,10 +1679,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const isModularCardScene =
     currentScene?.layoutType === 'split_screen';
 
-  const resolvedSceneBroll = (matchedBrollUrl && isValidMediaUrl(matchedBrollUrl)) ? safeResolveMediaSrc(matchedBrollUrl) : '';
+  const resolvedSceneBroll = (matchedBrollUrl && isValidMediaUrl(matchedBrollUrl)) ? safeResolveMediaSrc(matchedBrollUrl, isVertical ? '9:16' : '16:9') : '';
 
   // ── Auto-generate Rich Beat-Matched Sound Effects with Anti-Repetition Rotation ──
   const resolvedSfxEvents = React.useMemo(() => {
+    if (enableSfx === false || facelessEnableSfx === false) return [];
     if (sfxEvents && sfxEvents.length > 0) return sfxEvents;
 
     const HOOK_SFX = [
@@ -1592,14 +1768,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         id: `sfx-scene-${i}`,
         startFrame,
         sfxUrl: sfxPath,
-        volume: 0.32,
+        volume: 0.42,
       });
 
       lastSfxFrame = startFrame;
     });
 
     return EVENTS;
-  }, [sfxEvents, sceneBlueprint, fps]);
+  }, [sfxEvents, sceneBlueprint, fps, enableSfx, facelessEnableSfx]);
 
   // ── Faceless Video Stickers: Strictly clean creator graphics (NO cheesy cartoon avatar man) ──
   const resolvedStickerEvents = React.useMemo(() => {
@@ -1768,8 +1944,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
               startFrame: 0,
               endFrame: durationInFrames,
               config: {
-                count: palette.isDark ? 28 : 0,
-                color: palette.isDark ? 'rgba(255, 160, 0, 0.40)' : 'transparent',
+                count: palette.isDark ? 28 : 16,
+                color: palette.isDark ? 'rgba(255, 160, 0, 0.40)' : 'rgba(234, 88, 12, 0.16)',
                 speed: 0.35,
                 maxRadius: 2.5,
               },
@@ -1780,10 +1956,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         {/* ── LAYER 3 (MIDDLE): Independent Scene Pipeline with Dynamic Caption Safe Zone & Keynote Callouts ── */}
         {(() => {
           const sceneAccent = (currentScene as any)?.accentColor || palette.accent || '#EA580C';
-          const stickerId = (currentScene as any)?.conceptSticker as string | undefined;
-          const hasArrow = Boolean((currentScene as any)?.highlightArrow);
-          const arrowDrawProgress = interpolate(framesSinceSceneStart, [4, 22], [120, 0], { extrapolateRight: 'clamp' });
-          const stickerScale = spring({ frame: Math.max(0, framesSinceSceneStart - 4), fps, config: { damping: 14, stiffness: 180 } });
+          const arrowDrawProgress = interpolate(currentFramesSinceSceneStart, [4, 22], [120, 0], { extrapolateRight: 'clamp' });
+          const stickerScale = spring({ frame: Math.max(0, currentFramesSinceSceneStart - 4), fps, config: { damping: 14, stiffness: 180 } });
           const stickerMap: Record<string, { emoji: string; label: string }> = {
             lightbulb: { emoji: '💡', label: 'Key Insight' },
             rocket: { emoji: '🚀', label: 'Fast Growth' },
@@ -1791,123 +1965,173 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             trending: { emoji: '📈', label: 'Trending Up' },
             warning: { emoji: '⚠️', label: 'Watch Out' },
           };
-          const activeSticker = stickerId ? stickerMap[stickerId] : undefined;
 
-          const activeCreativePlan = creativeAssetsPlan?.scenes?.[currentSceneIdx]?.plan;
-          const useCreativeRenderer = Boolean(activeCreativePlan && canRenderCreativePlan(activeCreativePlan));
-          const sceneNode = (
-            <>
-              {useCreativeRenderer && activeCreativePlan ? (
-                <CreativeSceneRenderer
-                  plan={activeCreativePlan}
-                  sceneFrame={framesSinceSceneStart}
-                  sceneDurationFrames={sceneTotalFrames}
-                />
-              ) : (
-                currentScene && renderModularScene(currentScene)
-              )}
-              {!useCreativeRenderer && hasArrow && (
-                <svg
-                  width="110"
-                  height="90"
-                  viewBox="0 0 110 90"
-                  fill="none"
-                  style={{
-                    position: 'absolute',
-                    top: '14%',
-                    right: '8%',
-                    zIndex: 24,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <path
-                    d="M12 14 C 48 12, 76 34, 84 72"
-                    stroke={sceneAccent}
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                    strokeDasharray="120"
-                    strokeDashoffset={arrowDrawProgress}
+          const buildSceneNode = (
+            targetScene: SceneBlueprintItem | undefined,
+            targetIdx: number,
+            localFrame: number,
+            targetDurationFrames: number,
+            showAnnotations: boolean,
+            isIncomingTransition = false
+          ) => {
+            if (!targetScene) return null;
+            const planForScene = creativeAssetsPlan?.scenes?.[targetIdx]?.plan;
+            const rawExplicitLayout = String(targetScene.layoutType || '').toLowerCase().trim();
+            const preferModularLayout = MODULAR_EXPLICIT_LAYOUTS.has(rawExplicitLayout);
+            const usesCreative = !preferModularLayout && Boolean(planForScene && canRenderCreativePlan(planForScene));
+            const targetStickerId = (targetScene as any)?.conceptSticker as string | undefined;
+            const targetHasArrow = Boolean((targetScene as any)?.highlightArrow);
+            const targetSticker = targetStickerId ? stickerMap[targetStickerId] : undefined;
+            const targetBroll = getSceneBrollUrl(targetScene, targetIdx);
+            const creativeSceneFrame =
+              isIncomingTransition && transitionType !== 'cut' && localFrame < 9
+                ? Math.max(localFrame, Math.round(5 + localFrame * 0.45))
+                : localFrame;
+
+            return (
+              <>
+                {usesCreative && planForScene ? (
+                  <CreativeSceneRenderer
+                    plan={planForScene}
+                    sceneFrame={creativeSceneFrame}
+                    sceneDurationFrames={targetDurationFrames}
                   />
-                  <path
-                    d="M68 62 L84 74 L94 56"
-                    stroke={sceneAccent}
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity={framesSinceSceneStart > 16 ? 1 : 0}
-                  />
-                </svg>
-              )}
-              {!useCreativeRenderer && activeSticker && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '9%',
-                    left: '5%',
-                    zIndex: 24,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '10px 18px',
-                    borderRadius: '9999px',
-                    backgroundColor: palette.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.05)',
-                    border: `2px solid ${sceneAccent}`,
-                    transform: `scale(${stickerScale}) rotate(-3deg)`,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <span style={{ fontSize: '24px' }}>{activeSticker.emoji}</span>
-                  <span
+                ) : (
+                  renderModularScene(targetScene, localFrame, targetBroll)
+                )}
+                {showAnnotations && !usesCreative && targetHasArrow && (
+                  <svg
+                    width="110"
+                    height="90"
+                    viewBox="0 0 110 90"
+                    fill="none"
                     style={{
-                      fontFamily: accentFont,
-                      fontSize: '26px',
-                      fontWeight: 700,
-                      color: sceneAccent,
-                      lineHeight: 1,
+                      position: 'absolute',
+                      top: '14%',
+                      right: '8%',
+                      zIndex: 24,
+                      pointerEvents: 'none',
                     }}
                   >
-                    {activeSticker.label}
-                  </span>
-                </div>
+                    <path
+                      d="M12 14 C 48 12, 76 34, 84 72"
+                      stroke={sceneAccent}
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeDasharray="120"
+                      strokeDashoffset={arrowDrawProgress}
+                    />
+                    <path
+                      d="M68 62 L84 74 L94 56"
+                      stroke={sceneAccent}
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      opacity={currentFramesSinceSceneStart > 16 ? 1 : 0}
+                    />
+                  </svg>
+                )}
+                {showAnnotations && !usesCreative && targetSticker && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '9%',
+                      left: '5%',
+                      zIndex: 24,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '10px 18px',
+                      borderRadius: '9999px',
+                      backgroundColor: palette.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.05)',
+                      border: `2px solid ${sceneAccent}`,
+                      transform: `scale(${stickerScale}) rotate(-3deg)`,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <span style={{ fontSize: '24px' }}>{targetSticker.emoji}</span>
+                    <span
+                      style={{
+                        fontFamily: accentFont,
+                        fontSize: '26px',
+                        fontWeight: 700,
+                        color: sceneAccent,
+                        lineHeight: 1,
+                      }}
+                    >
+                      {targetSticker.label}
+                    </span>
+                  </div>
+                )}
+              </>
+            );
+          };
+
+          const incomingNode = buildSceneNode(
+            currentScene,
+            currentSceneIdx,
+            currentFramesSinceSceneStart,
+            sceneTotalFrames,
+            true,
+            currentSceneIdx > 0
+          );
+
+          const prevTiming = previousScene && prevSceneIdx >= 0 ? getSceneTiming(previousScene, prevSceneIdx) : null;
+          const outgoingLocalFrame = prevTiming ? Math.max(0, frame - prevTiming.startFrame) : 0;
+          const outgoingNode =
+            showOutgoingTransition && previousScene && prevTiming
+              ? buildSceneNode(previousScene, prevSceneIdx, outgoingLocalFrame, prevTiming.totalFrames, false)
+              : null;
+
+          const sceneStage = (
+            <>
+              {outgoingNode && prevTiming && (
+                <Sequence
+                  key={`seq-out-${previousScene?.sceneNumber || prevSceneIdx}`}
+                  from={prevTiming.startFrame}
+                  durationInFrames={Math.max(1, (activeTiming.startFrame + transitionOverlapFrames) - prevTiming.startFrame)}
+                  layout="none"
+                >
+                  <div
+                    key={`scene-outgoing-${previousScene?.sceneNumber || prevSceneIdx}`}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 14,
+                      pointerEvents: 'none',
+                      boxSizing: 'border-box',
+                      ...captionSafeZoneStyle,
+                      ...transitionPair.outgoing,
+                    }}
+                  >
+                    {outgoingNode}
+                  </div>
+                </Sequence>
               )}
+              <Sequence
+                key={`seq-in-${currentScene?.sceneNumber || currentSceneIdx}`}
+                from={activeTiming.startFrame}
+                durationInFrames={Math.max(sceneTotalFrames, currentFramesSinceSceneStart + 1)}
+                layout="none"
+              >
+                <div
+                  key={`scene-wrap-${currentScene?.sceneNumber || currentSceneIdx}`}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 15,
+                    boxSizing: 'border-box',
+                    ...captionSafeZoneStyle,
+                    ...transitionPair.incoming,
+                  }}
+                >
+                  {incomingNode}
+                </div>
+              </Sequence>
             </>
           );
 
-          return cameraConfig ? (
-            <VirtualCameraLayer config={cameraConfig}>
-              <div
-                key={`scene-wrap-${currentScene?.sceneNumber || currentSceneIdx}`}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  zIndex: 15,
-                  opacity: transitionStyles.opacity,
-                  transform: transitionStyles.transform,
-                  filter: transitionStyles.filter !== 'none' ? transitionStyles.filter : undefined,
-                  boxSizing: 'border-box',
-                  ...captionSafeZoneStyle,
-                }}
-              >
-                {sceneNode}
-              </div>
-            </VirtualCameraLayer>
-          ) : (
-            <div
-              key={`scene-wrap-${currentScene?.sceneNumber || currentSceneIdx}`}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                zIndex: 15,
-                opacity: transitionStyles.opacity,
-                transform: transitionStyles.transform,
-                filter: transitionStyles.filter !== 'none' ? transitionStyles.filter : undefined,
-                boxSizing: 'border-box',
-                ...captionSafeZoneStyle,
-              }}
-            >
-              {sceneNode}
-            </div>
-          );
+          return cameraConfig ? <VirtualCameraLayer config={cameraConfig}>{sceneStage}</VirtualCameraLayer> : sceneStage;
         })()}
 
         {/* ── LAYER 3.0: Reusable Dynamic Pattern & Texture Engine (Halftone, Noise, Hatch, Waves, Mesh) ── */}
@@ -1955,20 +2179,20 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           <MultiLayerEffectsOverlay effects={effectsLayers} />
         ) : null}
 
-        {/* ── LAYER 3.7: Reusable Dynamic Transitions Engine (Whips, Snaps, Glitches) ── */}
-        {transitionEvents && transitionEvents.length > 0 ? (
-          <MultiLayerTransitionOverlay transitions={transitionEvents} />
+        {/* ── LAYER 3.7: Reusable Dynamic Transitions Engine (Whips, Snaps, Glitches, Flashes) ── */}
+        {resolvedTransitionEvents.length > 0 ? (
+          <MultiLayerTransitionOverlay transitions={resolvedTransitionEvents} />
         ) : null}
 
         {/* Fade to Black Transition Overlay */}
-        {transitionStyles.isFadeToBlack && (transitionStyles.blackOverlayOpacity || 0) > 0 && (
+        {transitionPair.isFadeToBlack && (transitionPair.blackOverlayOpacity || 0) > 0 && (
           <div
             style={{
               position: 'absolute',
               inset: 0,
               zIndex: 25,
               backgroundColor: '#000000',
-              opacity: transitionStyles.blackOverlayOpacity,
+              opacity: transitionPair.blackOverlayOpacity,
               pointerEvents: 'none',
             }}
           />
@@ -1998,6 +2222,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
               <Audio
                 src={resolvedMusicSrc}
                 volume={dynamicMusicVolume}
+                loop
               />
             )}
           </>
@@ -2021,7 +2246,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
               from={sfx.startFrame}
               durationInFrames={Math.min(Math.round(2.5 * fps), Math.max(1, durationInFrames - sfx.startFrame))}
             >
-              <Audio src={safeResolveMediaSrc(sfx.sfxUrl)} volume={sfx.volume} />
+              <Audio src={safeResolveMediaSrc(sfx.sfxUrl, isVertical ? '9:16' : '16:9')} volume={sfx.volume} />
             </Sequence>
           ))}
 

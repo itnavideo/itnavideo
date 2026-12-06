@@ -53,7 +53,7 @@ export function HookScene({
 
   const visualKeyword =
     scene.vectorDrawingId || `${headline} ${supportingText} ${scene.narrationSegment?.text || ''}`;
-  const resolvedMediaUrl = safeResolveMediaSrc(mediaUrl);
+  const resolvedMediaUrl = safeResolveMediaSrc(mediaUrl, ds.layout.isVertical ? '9:16' : '16:9');
 
   return (
     <SceneCanvas

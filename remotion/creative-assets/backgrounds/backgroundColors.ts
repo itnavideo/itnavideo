@@ -49,7 +49,6 @@ export const CREATIVE_BACKGROUND_COLORS: CreativeBackgroundColor[] = [
     accentColor: '#EA580C',
     previewBg: 'linear-gradient(135deg, #FFFFFF 0%, #F1F3F7 100%)',
     isDark: false,
-    cloudinaryUrl: 'https://storage.googleapis.com/itnavideo-media-assets/warm-off-white-cream-texture-f4f4f9_isou0y.png',
   },
   {
     id: 'warm-cream',

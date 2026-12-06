@@ -40,18 +40,19 @@ export function getS3Images9x16(): S3CreativeImage9x16Item[] {
 }
 
 /**
- * Picks the highest-matching 9:16 AWS S3 image by script keywords & optional alpha preference.
+ * Picks the highest-matching 9:16 AWS S3 image by script keywords & optional alpha preference,
+ * avoiding repeats when `excludeUrl` is supplied and rotating deterministically by `sceneIndex`.
  */
 export function pickS3Image9x16(
   query: string,
-  preferAlpha?: boolean
+  preferAlpha?: boolean,
+  sceneIndex = 0,
+  excludeUrl?: string
 ): S3CreativeImage9x16Item | undefined {
   const pool = getS3Images9x16();
+  if (pool.length === 0) return undefined;
   const qWords = query.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
-  let best = pool[0];
-  let bestScore = -Infinity;
-
-  for (const item of pool) {
+  const scored = pool.map((item, idx) => {
     let score = 0;
     const hay = `${item.title} ${item.tags.join(' ')}`.toLowerCase();
     for (const w of qWords) {
@@ -60,10 +61,16 @@ export function pickS3Image9x16(
     if (preferAlpha !== undefined && item.hasAlpha === preferAlpha) {
       score += 15;
     }
-    if (score > bestScore) {
-      bestScore = score;
-      best = item;
+    if (item.style === 'realistic') {
+      score += 4;
     }
-  }
-  return best;
+    if (excludeUrl && item.url === excludeUrl) {
+      score -= 100;
+    }
+    const rotationBoost = ((idx + sceneIndex * 7) % pool.length) * 0.01;
+    return { item, score: score + rotationBoost };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0]?.item;
 }

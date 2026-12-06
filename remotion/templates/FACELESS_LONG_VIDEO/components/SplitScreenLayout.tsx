@@ -39,7 +39,7 @@ export function SplitScreenLayout({
 
   const { isVertical } = ds.layout;
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
-  const resolvedSrc = safeResolveMediaSrc(activeMediaUrl);
+  const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, isVertical ? '9:16' : '16:9');
   const isVid = isVideoMedia(activeMediaUrl);
 
   const headline = (scene.heading || 'Key Concept Breakdown').trim();

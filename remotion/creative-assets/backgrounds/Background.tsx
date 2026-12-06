@@ -3,6 +3,11 @@
 import React, { useMemo } from 'react';
 import { interpolate, random, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BACKGROUND_CATALOG, CREATOR_CORE_COLORS, getBackgroundPalette } from './BackgroundCatalog';
+import {
+  CANVA_PALETTE_SWATCHES,
+  CREATIVE_BACKGROUND_COLORS,
+  RECOMMENDED_BACKGROUND_PRESETS,
+} from './backgroundColors';
 
 export interface BackgroundProps {
   theme?: string;
@@ -39,7 +44,13 @@ export function Background({
   // fall back to BACKGROUND_CATALOG[0] (midnight-mesh gradient), causing a black preview.
   const isHexTheme = activeId.startsWith('#') || activeId.startsWith('hex-') || /^[0-9a-f]{6}$/i.test(activeId);
   const isCoreColorTheme = !isHexTheme && CREATOR_CORE_COLORS.some((c) => c.id === activeId);
-  const matched = !isHexTheme && !isCoreColorTheme
+  const isSharedColorPreset =
+    !isHexTheme &&
+    !isCoreColorTheme &&
+    (RECOMMENDED_BACKGROUND_PRESETS.some((p) => p.id.toLowerCase() === activeId) ||
+      CANVA_PALETTE_SWATCHES.some((s) => s.id.toLowerCase() === activeId) ||
+      CREATIVE_BACKGROUND_COLORS.some((bg) => bg.id.toLowerCase() === activeId));
+  const matched = !isHexTheme && !isCoreColorTheme && !isSharedColorPreset
     ? (BACKGROUND_CATALOG.find((b) => b.id === activeId) || BACKGROUND_CATALOG[0])
     : { id: activeId, category: 'minimal' as const, name: activeId, tag: '', description: '', isDark: false, accentColor: '' };
   const activePalette = getBackgroundPalette(theme);
@@ -396,16 +407,24 @@ export function Background({
       );
     }
 
-    // 14. Dynamic Custom Hex Code (e.g., #FF0055, hex-ff0055)
-    if (typeof activeId === 'string' && (activeId.startsWith('#') || activeId.startsWith('hex-') || /^[0-9a-f]{6}$/i.test(activeId))) {
-      const hex = activeId.startsWith('#') ? activeId : '#' + activeId.replace(/^hex-/, '');
+    // 14. Dynamic Custom Hex Code or Shared Preset / Swatch ID (deep-dark, warm-editorial, modern-slate, midnight-blue, etc.)
+    if (
+      isSharedColorPreset ||
+      (typeof activeId === 'string' && (activeId.startsWith('#') || activeId.startsWith('hex-') || /^[0-9a-f]{6}$/i.test(activeId)))
+    ) {
+      const hex = isSharedColorPreset
+        ? activePalette.bg
+        : (activeId.startsWith('#') ? activeId : '#' + activeId.replace(/^hex-/, ''));
+      const softGlow = activePalette.isDark
+        ? 'rgba(255, 255, 255, 0.06)'
+        : 'rgba(15, 23, 42, 0.03)';
       return (
         <div
           style={{
             position: 'absolute',
             inset: 0,
             backgroundColor: hex,
-            backgroundImage: `radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.06) 0%, transparent 80%)`,
+            backgroundImage: `radial-gradient(circle at 50% 40%, ${softGlow} 0%, transparent 80%)`,
           }}
         />
       );

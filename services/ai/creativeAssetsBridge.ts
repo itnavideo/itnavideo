@@ -10,6 +10,8 @@ import type {
 } from '../../remotion/creative-assets/engine/types';
 import { composeSceneAssets } from '../../remotion/creative-assets/engine/composer';
 import { videoThemeToCreativeTokens } from '../../remotion/creative-assets/engine/themeBridge';
+import { getBackgroundPalette } from '../../remotion/creative-assets/backgrounds/BackgroundCatalog';
+import { resolveCreativeFontStack } from '../../remotion/creative-assets/fonts/fontCatalog';
 import {
   type VideoVisualTheme,
   resolveVisualTheme,
@@ -20,6 +22,7 @@ import {
 } from '../../remotion/creative-assets/audio/s3AudioCatalog';
 import { pickS3Image16x9 } from '../../remotion/creative-assets/16x9/images/s3Images';
 import { pickS3Image9x16 } from '../../remotion/creative-assets/9x16/images/s3Images';
+import { toAbsoluteCloudAssetUrl } from '../../constants/itnavideoStockAssets';
 
 export interface BridgeSceneInput {
   headingText?: string;
@@ -88,6 +91,7 @@ export function planCreativeAssetsForScenes(
     headingFont?: string;
     bodyFont?: string;
     palette?: AssetPaletteInput | null;
+    backgroundTheme?: string;
     visualTheme?: string | Partial<VideoVisualTheme>;
     bgmMood?: string;
     autoAttachS3Images?: boolean;
@@ -96,9 +100,27 @@ export function planCreativeAssetsForScenes(
   const themeTokens = options.visualTheme
     ? videoThemeToCreativeTokens(resolveVisualTheme(options.visualTheme))
     : undefined;
-  const resolvedPalette = options.palette ?? themeTokens?.palette;
-  const resolvedHeadingFont = options.headingFont ?? themeTokens?.headingFont;
-  const resolvedBodyFont = options.bodyFont ?? themeTokens?.bodyFont;
+  const bgPalette = options.backgroundTheme
+    ? getBackgroundPalette(options.backgroundTheme)
+    : undefined;
+  const resolvedPalette: AssetPaletteInput | undefined =
+    options.palette ??
+    (bgPalette
+      ? {
+          isDark: bgPalette.isDark,
+          primary: bgPalette.accent,
+          accent: bgPalette.accent,
+          bg: bgPalette.bg,
+          text: bgPalette.textPrimary,
+          muted: bgPalette.textSecondary,
+        }
+      : themeTokens?.palette);
+  const resolvedHeadingFont = options.headingFont
+    ? resolveCreativeFontStack(options.headingFont, 'display')
+    : themeTokens?.headingFont;
+  const resolvedBodyFont = options.bodyFont
+    ? resolveCreativeFontStack(options.bodyFont, 'body')
+    : themeTokens?.bodyFont;
 
   const recentAssetIds: string[] = [];
   let previousSceneAssets: Partial<Record<CreativeAssetCategory, string>> = {};
@@ -150,14 +172,27 @@ export function planCreativeAssetsForScenes(
         (!hasExplicitNewVisual && carryOverStreak < 2));
 
     let resolvedImage = scene.imageUrl
-      ? { url: scene.imageUrl, hasAlpha: scene.imageHasAlpha }
+      ? {
+          url: toAbsoluteCloudAssetUrl(scene.imageUrl, options.aspectRatio),
+          hasAlpha: scene.imageHasAlpha,
+        }
       : undefined;
 
     if (!resolvedImage && !hasExplicitNewVisual && !shouldCarryOver && options.autoAttachS3Images && scene.headingText) {
       const s3Img =
         options.aspectRatio === '9:16'
-          ? pickS3Image9x16(scene.headingText)
-          : pickS3Image16x9(scene.headingText);
+          ? pickS3Image9x16(
+              `${scene.headingText} ${scene.subheadingText || ''}`,
+              undefined,
+              sceneIndex,
+              previousImageUrl
+            )
+          : pickS3Image16x9(
+              `${scene.headingText} ${scene.subheadingText || ''}`,
+              undefined,
+              sceneIndex,
+              previousImageUrl
+            );
       if (s3Img) {
         resolvedImage = { url: s3Img.url, hasAlpha: s3Img.hasAlpha };
       }
@@ -258,7 +293,7 @@ export function planCreativeAssetsForScenes(
     return {
       sceneIndex,
       plan,
-      sfxUrl: sfx?.url,
+      sfxUrl: sfx?.url ? toAbsoluteCloudAssetUrl(sfx.url, options.aspectRatio) : undefined,
     };
   });
 
@@ -267,7 +302,171 @@ export function planCreativeAssetsForScenes(
   return {
     aspectRatio: options.aspectRatio,
     captionsEnabled: options.captionsEnabled !== false,
-    bgmUrl: bgm?.url,
+    bgmUrl: bgm?.url ? toAbsoluteCloudAssetUrl(bgm.url, options.aspectRatio) : undefined,
     scenes: plannedScenes,
   };
+}
+
+export interface FacelessBridgeSceneSource {
+  sceneNumber?: number;
+  sceneType?: string;
+  layoutType?: string;
+  duration?: number;
+  heading?: string;
+  supportingText?: string;
+  bodyText?: string;
+  listItems?: string[];
+  checklistItems?: string[];
+  timelineSteps?: string[];
+  chartItems?: Array<{ label: string; value: number; formattedValue?: string; color?: string }>;
+  comparisonItems?: {
+    left?: string;
+    right?: string;
+    leftPoints?: string[];
+    rightPoints?: string[];
+  };
+  highlightedWords?: string[];
+  assetUrl?: string;
+  brollUrl?: string;
+  imagePlacement?: string;
+  imageEffect?: BridgeSceneInput['imageEffect'];
+  statValue?: string | number;
+  statLabel?: string;
+}
+
+/**
+ * Shared mapper from Faceless Video `SceneBlueprintItem[]` + `brollUrls` into a
+ * validated `CreativeAssetsVideoPlan` used identically by preview and Cloud Run render.
+ */
+export function buildFacelessCreativeAssetsPlan(
+  scenes: FacelessBridgeSceneSource[],
+  brollUrls: Record<number, string> = {},
+  options: {
+    aspectRatio?: AspectRatio;
+    videoTitle?: string;
+    captionsEnabled?: boolean;
+    headingFont?: string;
+    bodyFont?: string;
+    backgroundTheme?: string;
+    visualTheme?: string | Partial<VideoVisualTheme>;
+    bgmMood?: string;
+    autoAttachS3Images?: boolean;
+  } = {}
+): CreativeAssetsVideoPlan | undefined {
+  if (!Array.isArray(scenes) || scenes.length === 0) return undefined;
+
+  const targetAspectRatio: AspectRatio = options.aspectRatio || '16:9';
+  const fallbackTitle = options.videoTitle || 'Faceless Video';
+
+  const mapped: BridgeSceneInput[] = scenes.map((sc, idx) => {
+    const sceneNum = Number(sc.sceneNumber) || idx + 1;
+    const rawImg = brollUrls[sceneNum] || (brollUrls as Record<string, string>)[String(sceneNum)] || sc.assetUrl || sc.brollUrl;
+    const resolvedImg = rawImg ? toAbsoluteCloudAssetUrl(String(rawImg), targetAspectRatio) : undefined;
+
+    return {
+      headingText: sc.heading || fallbackTitle,
+      subheadingText: sc.supportingText || undefined,
+      bodyText:
+        typeof sc.bodyText === 'string' && sc.bodyText.trim() ? sc.bodyText : undefined,
+      bulletItems:
+        Array.isArray(sc.listItems) && sc.listItems.length > 0
+          ? sc.listItems
+          : Array.isArray(sc.checklistItems) && sc.checklistItems.length > 0
+            ? sc.checklistItems
+            : undefined,
+      steps:
+        Array.isArray(sc.timelineSteps) && sc.timelineSteps.length > 0
+          ? sc.timelineSteps.map((s: string, i: number) => ({ title: s, label: `Step ${i + 1}` }))
+          : (sc.layoutType === 'horizontal_process' || sc.layoutType === 'workflow') &&
+              Array.isArray(sc.listItems) &&
+              sc.listItems.length > 0
+            ? sc.listItems.map((s: string, i: number) => ({ title: s, label: `Step ${i + 1}` }))
+            : undefined,
+      chartData:
+        Array.isArray(sc.chartItems) && sc.chartItems.length > 0 ? sc.chartItems : undefined,
+      comparison:
+        sc.comparisonItems?.left && sc.comparisonItems?.right
+          ? {
+              leftLabel: sc.comparisonItems.left,
+              rightLabel: sc.comparisonItems.right,
+              leftPoints: Array.isArray(sc.comparisonItems.leftPoints)
+                ? sc.comparisonItems.leftPoints
+                : undefined,
+              rightPoints: Array.isArray(sc.comparisonItems.rightPoints)
+                ? sc.comparisonItems.rightPoints
+                : undefined,
+            }
+          : sc.layoutType === 'comparison' || sc.layoutType === 'before_after_transformation'
+            ? {
+                leftLabel: sc.heading || 'Before',
+                rightLabel: 'After',
+                leftPoints: sc.supportingText ? [sc.supportingText] : undefined,
+                rightPoints: sc.listItems?.slice(0, 3),
+              }
+            : undefined,
+      pros: undefined,
+      cons: undefined,
+      intent:
+        sc.layoutType === 'chapter_title' || sc.sceneType === 'transition'
+          ? 'chapter'
+          : sc.layoutType === 'stat_card' || sc.sceneType === 'example_stat' || sc.statValue !== undefined
+            ? 'stat'
+            : sc.comparisonItems?.left ||
+                sc.layoutType === 'comparison' ||
+                sc.layoutType === 'vs_battle' ||
+                sc.layoutType === 'before_after_transformation'
+              ? 'comparison'
+              : sc.layoutType === 'horizontal_process' ||
+                  sc.layoutType === 'workflow' ||
+                  sc.layoutType === 'checklist' ||
+                  sc.layoutType === 'roadmap'
+                ? 'process'
+                : sc.layoutType === 'quote'
+                  ? 'quote'
+                  : idx === 0 || sc.sceneType === 'hook'
+                    ? 'hook'
+                    : sc.sceneType === 'cta' ||
+                        sc.layoutType === 'creator_celebration' ||
+                        sc.layoutType === 'fullscreen_statement'
+                      ? 'cta'
+                      : sc.layoutType === 'image_text' || sc.layoutType === 'full_bleed_visual'
+                        ? 'story'
+                        : 'concept',
+      durationSec: Number(sc.duration) || 5,
+      highlightWords: Array.isArray(sc.highlightedWords) ? sc.highlightedWords : undefined,
+      imageUrl: resolvedImg,
+      imageRegion:
+        sc.imagePlacement === 'left-half' ||
+        sc.imagePlacement === 'right-half' ||
+        sc.imagePlacement === 'full' ||
+        sc.imagePlacement === 'top-half'
+          ? sc.imagePlacement
+          : undefined,
+      imageEffect: sc.imageEffect || undefined,
+      numberStat:
+        sc.statValue !== undefined && sc.statValue !== null && sc.statValue !== ''
+          ? {
+              value: Number(String(sc.statValue).replace(/[^0-9.-]/g, '')) || 0,
+              prefix: /^[$€£₹]/.test(String(sc.statValue)) ? String(sc.statValue)[0] : undefined,
+              suffix: /%$/.test(String(sc.statValue))
+                ? '%'
+                : /x$/i.test(String(sc.statValue))
+                  ? 'x'
+                  : undefined,
+              label: sc.statLabel || sc.heading || '',
+            }
+          : undefined,
+    };
+  });
+
+  return planCreativeAssetsForScenes(mapped, {
+    aspectRatio: targetAspectRatio,
+    captionsEnabled: options.captionsEnabled,
+    headingFont: options.headingFont,
+    bodyFont: options.bodyFont,
+    backgroundTheme: options.backgroundTheme,
+    visualTheme: options.visualTheme,
+    bgmMood: options.bgmMood,
+    autoAttachS3Images: options.autoAttachS3Images ?? true,
+  });
 }

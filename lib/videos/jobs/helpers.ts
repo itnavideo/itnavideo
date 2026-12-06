@@ -11,6 +11,7 @@ import { hasHindiUrduScript, hasRomanHinglish } from '@/services/ai/hinglishTran
 import { createPlanningMediaClip } from '@/services/media/mediaClipper';
 import { getOptimalFramesPerLambda } from '@/lib/media/optimizeUpload';
 import { inspectAndAutoFixComposition } from '@/lib/inspector/bhideCompositionInspector';
+import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 import {
   MAX_RENDER_WINDOW_SECONDS,
   MODE_TO_TEMPLATE,
@@ -94,8 +95,19 @@ async function repairRenderImageSources(
       continue;
     }
 
-    // If local asset path, upload to S3 so AWS Lambda can fetch it
-    if (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://') && !rawUrl.startsWith('data:')) {
+    // If relative reusable cloud asset path (assets/reusable/...), resolve directly to CDN URL
+    const cleanRel = rawUrl.replace(/^\/+/, '');
+    if (cleanRel.startsWith('assets/reusable/')) {
+      const targetAspect = inputProps.aspectRatio === '16:9' ? '16:9' : '9:16';
+      const cloudUrl = toAbsoluteCloudAssetUrl(rawUrl, targetAspect);
+      if (cloudUrl) {
+        ref.set(cloudUrl);
+        ref.url = cloudUrl;
+      }
+    }
+
+    // If local asset path (non-cloud), upload to S3 so cloud renderer can fetch it
+    if (!ref.url.startsWith('http://') && !ref.url.startsWith('https://') && !ref.url.startsWith('data:')) {
       if (localS3UploadCache.has(rawUrl)) {
         ref.set(localS3UploadCache.get(rawUrl)!);
         continue;
@@ -266,9 +278,11 @@ function collectRenderImageReferences(inputProps: Record<string, unknown>): Rend
     });
   });
 
-  ['leftImageUrl', 'rightImageUrl', 'thumbnailUrl', 'thumbnailSrc', 'backgroundImageUrl', 'customImageUrl', 'characterImageUrl'].forEach((propKey) => {
+  const isVideoAssetUrl = (val: string) => /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(val);
+
+  ['leftImageUrl', 'rightImageUrl', 'thumbnailUrl', 'thumbnailSrc', 'backgroundImageUrl', 'customImageUrl', 'characterImageUrl', 'customBgUrl'].forEach((propKey) => {
     const rawVal = readString(inputProps[propKey]);
-    if (rawVal) {
+    if (rawVal && !isVideoAssetUrl(rawVal)) {
       refs.push({
         path: propKey,
         url: rawVal,
@@ -276,6 +290,71 @@ function collectRenderImageReferences(inputProps: Record<string, unknown>): Rend
       });
     }
   });
+
+  if (Array.isArray(inputProps.brollUrls)) {
+    inputProps.brollUrls.forEach((rawVal, index) => {
+      const url = readString(rawVal);
+      if (!url || isVideoAssetUrl(url)) return;
+      refs.push({
+        path: `brollUrls[${index}]`,
+        url,
+        set: (value) => { (inputProps.brollUrls as string[])[index] = value; },
+      });
+    });
+  } else if (isRecord(inputProps.brollUrls)) {
+    const brollRecord = inputProps.brollUrls as Record<string, unknown>;
+    Object.keys(brollRecord).forEach((key) => {
+      const url = readString(brollRecord[key]);
+      if (!url || isVideoAssetUrl(url)) return;
+      refs.push({
+        path: `brollUrls[${key}]`,
+        sceneId: key,
+        url,
+        set: (value) => { brollRecord[key] = value; },
+      });
+    });
+  }
+
+  const sceneBlueprint = Array.isArray(inputProps.sceneBlueprint) ? inputProps.sceneBlueprint : [];
+  sceneBlueprint.forEach((item, index) => {
+    if (!isRecord(item)) return;
+    const assetUrl = readString(item.assetUrl);
+    if (assetUrl && !isVideoAssetUrl(assetUrl)) {
+      refs.push({
+        path: `sceneBlueprint[${index}].assetUrl`,
+        sceneId: readString(item.sceneNumber || item.id),
+        url: assetUrl,
+        set: (value) => { item.assetUrl = value; },
+      });
+    }
+    const brollUrl = readString(item.brollUrl);
+    if (brollUrl && !isVideoAssetUrl(brollUrl)) {
+      refs.push({
+        path: `sceneBlueprint[${index}].brollUrl`,
+        sceneId: readString(item.sceneNumber || item.id),
+        url: brollUrl,
+        set: (value) => { item.brollUrl = value; },
+      });
+    }
+  });
+
+  if (isRecord(inputProps.creativeAssetsPlan) && Array.isArray(inputProps.creativeAssetsPlan.scenes)) {
+    (inputProps.creativeAssetsPlan.scenes as unknown[]).forEach((plannedScene, sceneIdx) => {
+      if (!isRecord(plannedScene) || !isRecord(plannedScene.plan) || !Array.isArray(plannedScene.plan.slots)) return;
+      (plannedScene.plan.slots as unknown[]).forEach((slot, slotIdx) => {
+        if (!isRecord(slot) || readString(slot.category) !== 'image' || !isRecord(slot.adaptedProps)) return;
+        const srcVal = readString(slot.adaptedProps.src);
+        if (!srcVal || isVideoAssetUrl(srcVal)) return;
+        const adaptedProps = slot.adaptedProps;
+        refs.push({
+          path: `creativeAssetsPlan.scenes[${sceneIdx}].plan.slots[${slotIdx}].adaptedProps.src`,
+          sceneId: readString(plannedScene.sceneNumber),
+          url: srcVal,
+          set: (value) => { adaptedProps.src = value; },
+        });
+      });
+    });
+  }
 
   return refs;
 }

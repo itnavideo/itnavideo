@@ -115,6 +115,8 @@ export interface FacelessShortsProps {
   backgroundTheme?: string;
   customBgUrl?: string;
   aspectRatio?: '9:16' | '16:9';
+  enableSfx?: boolean;
+  facelessEnableSfx?: boolean;
   sfxEvents?: Array<{
     id: string;
     sfxType: string;
@@ -197,6 +199,8 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
     watermark = false,
     backgroundTheme = 'solid-white',
     customBgUrl = '',
+    enableSfx = true,
+    facelessEnableSfx = true,
     sfxEvents = [],
     chapterEvents = [],
     stickerEvents = [],
@@ -1241,6 +1245,7 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
 
   // ── Auto-generate Rich Beat-Matched Sound Effects with Anti-Repetition Rotation ──
   const resolvedSfxEvents = React.useMemo(() => {
+    if (enableSfx === false || facelessEnableSfx === false) return [];
     if (sfxEvents && sfxEvents.length > 0) return sfxEvents;
 
     const HOOK_SFX = [
@@ -1325,14 +1330,14 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
         id: `sfx-scene-${i}`,
         startFrame,
         sfxUrl: sfxPath,
-        volume: 0.28,
+        volume: 0.42,
       });
 
       lastSfxFrame = startFrame;
     });
 
     return EVENTS;
-  }, [sfxEvents, sceneBlueprint, fps]);
+  }, [enableSfx, facelessEnableSfx, sfxEvents, sceneBlueprint, fps]);
 
   // ── Faceless Video Stickers: Strictly clean creator graphics (NO cheesy cartoon avatar man) ──
   const resolvedStickerEvents = React.useMemo(() => {
@@ -1564,14 +1569,7 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
             <Audio
               src={resolvedMusicSrc}
               volume={dynamicMusicVolume}
-            />
-          )}
-          {resolvedAudioSrc && (
-            <Audio
-              src={resolvedAudioSrc}
-              startFrom={Math.round(mediaTrimStartSeconds * fps)}
-              volume={sourceAudioVolume}
-              playbackRate={playbackRate}
+              loop
             />
           )}
           {resolvedSfxEvents

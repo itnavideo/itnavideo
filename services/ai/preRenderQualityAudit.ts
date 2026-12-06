@@ -11,7 +11,7 @@ import {
   extractStructuredStepsFromText,
 } from './aiScenePlanner';
 import { deriveSceneComposition } from './compositionDeriver';
-import { toAbsoluteS3AssetUrl } from '@/constants/itnavideoStockAssets';
+import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export interface PreRenderAuditOptions {
   scenes: SceneBlueprintItem[];
@@ -95,11 +95,16 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     };
   }
 
-  // Pre-fetch fallback S3 assets pool if not provided
+  // Pre-fetch fallback cloud assets pool if not provided (GCS for 16:9, S3 for 9:16)
   const fullTranscript = scenes.map((s) => s.narrationSegment?.text || s.heading || '').join(' ');
   const fallbackAssets = (availableAssetsPool && availableAssetsPool.length > 0)
     ? availableAssetsPool
-    : searchS3AssetCatalog(fullTranscript, { maxResults: isShorts ? 20 : 36 });
+    : searchS3AssetCatalog(fullTranscript, {
+        maxResults: isShorts ? 20 : 36,
+        aspectRatio,
+        preferRaster: !isShorts,
+        allowFallback: !isShorts,
+      });
   const usedAssetIds = new Set<string>();
 
   // Track layout history to break repetition
@@ -186,7 +191,11 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     }
 
     // ── CHECK 6: VISUAL ASSET ZERO-BLACK-BOX GUARANTEE ──
-    let assetUrl = healedBrollUrls[sceneNum] || scene.assetUrl || scene.brollUrl;
+    const rawExistingAsset = healedBrollUrls[sceneNum] || scene.assetUrl || scene.brollUrl;
+    let assetUrl = rawExistingAsset ? toAbsoluteCloudAssetUrl(rawExistingAsset, aspectRatio) : undefined;
+    if (assetUrl && healedBrollUrls[sceneNum]) {
+      healedBrollUrls[sceneNum] = assetUrl;
+    }
     let assignedAssetId = scene.assignedAssetId;
 
     // If layout supports photographic/illustrative media and none is present:
@@ -200,7 +209,7 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     ) {
       const match = fallbackAssets.find((a) => !usedAssetIds.has(a.id));
       if (match) {
-        assetUrl = toAbsoluteS3AssetUrl(match.url || match.absoluteUrl);
+        assetUrl = toAbsoluteCloudAssetUrl(match.url || match.absoluteUrl, aspectRatio);
         assignedAssetId = match.id;
         usedAssetIds.add(match.id);
         healedBrollUrls[sceneNum] = assetUrl;

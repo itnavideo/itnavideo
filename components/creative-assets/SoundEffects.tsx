@@ -3,11 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Headphones, Play, Volume2, Zap } from "lucide-react";
 import { getS3SoundEffects, type S3AudioAsset } from "@/remotion/creative-assets/audio/s3AudioCatalog";
+import { toAbsoluteCloudAssetUrl } from "@/constants/itnavideoStockAssets";
 
 export interface SoundEffectsProps {
   enabled: boolean;
   onToggle: (enabled: boolean) => void;
   sampleUrl?: string;
+  aspectRatio?: "16:9" | "9:16";
 }
 
 /**
@@ -19,6 +21,7 @@ export function SoundEffects({
   enabled,
   onToggle,
   sampleUrl,
+  aspectRatio = "9:16",
 }: SoundEffectsProps) {
   const sfxCatalog = useMemo(() => getS3SoundEffects(), []);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -34,24 +37,45 @@ export function SoundEffects({
   }, []);
 
   const playSfxTrack = (track?: S3AudioAsset) => {
-    const url = track?.url || sampleUrl || sfxCatalog[0]?.url;
+    const rawUrl = track?.url || sampleUrl || sfxCatalog[0]?.url;
     const trackId = track?.id || "sample";
-    if (!url) return;
+    if (!rawUrl) return;
 
-    try {
-      if (sfxAudioRef.current) {
-        sfxAudioRef.current.pause();
-        sfxAudioRef.current.currentTime = 0;
+    const primaryUrl = rawUrl.startsWith("http") || rawUrl.startsWith("data:") || rawUrl.startsWith("blob:")
+      ? rawUrl
+      : toAbsoluteCloudAssetUrl(rawUrl, aspectRatio);
+
+    const startPlayback = (playUrl: string, fallbackUrl?: string) => {
+      try {
+        if (sfxAudioRef.current) {
+          sfxAudioRef.current.pause();
+          sfxAudioRef.current.currentTime = 0;
+        }
+        const audio = new Audio(playUrl);
+        audio.volume = 0.5;
+        sfxAudioRef.current = audio;
+        setPlayingId(trackId);
+        audio.onended = () => setPlayingId((cur) => (cur === trackId ? null : cur));
+        audio.onerror = () => {
+          if (fallbackUrl && fallbackUrl !== playUrl) {
+            startPlayback(fallbackUrl);
+          } else {
+            setPlayingId((cur) => (cur === trackId ? null : cur));
+          }
+        };
+        audio.play().catch(() => {
+          if (fallbackUrl && fallbackUrl !== playUrl) {
+            startPlayback(fallbackUrl);
+          } else {
+            setPlayingId(null);
+          }
+        });
+      } catch {
+        setPlayingId(null);
       }
-      const audio = new Audio(url);
-      audio.volume = 0.5;
-      sfxAudioRef.current = audio;
-      setPlayingId(trackId);
-      audio.onended = () => setPlayingId((cur) => (cur === trackId ? null : cur));
-      audio.play().catch(() => setPlayingId(null));
-    } catch {
-      setPlayingId(null);
-    }
+    };
+
+    startPlayback(primaryUrl, rawUrl !== primaryUrl ? rawUrl : undefined);
   };
 
   return (

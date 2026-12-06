@@ -15,6 +15,8 @@ import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
+import { buildFacelessCreativeAssetsPlan } from '@/services/ai/creativeAssetsBridge';
+import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -283,20 +285,21 @@ export async function POST(req: Request) {
       }
     });
 
-    // Curate available S3 assets pool for frontend asset selection
+    // Curate available cloud assets pool (GCS for 16:9) for frontend asset selection & fallback
     const availableAssetsPool = searchS3AssetCatalog(transcript, {
       maxResults: 48,
+      aspectRatio: targetAspectRatio,
+      preferRaster: true,
+      allowFallback: true,
     });
 
-    // 4. Sound Effects (SFX)
-    const sfxEvents = generateSFXEvents(sceneBlueprint, 30, durationSeconds);
+    // 4. Sound Effects placeholder (computed after timeline stitching so startFrames align 100%)
     const stickerEvents: any[] = []; // Faceless videos do NOT use 3D cartoon avatar presenters
 
     // 5. Pre-Render Quality Assurance & Autonomous Self-Healing Ecosystem
     const {
       healedScenes,
       healedBrollUrls,
-      healedSfxEvents,
       auditReport,
     } = auditAndSelfHealVideoBlueprint({
       scenes: sceneBlueprint,
@@ -305,9 +308,11 @@ export async function POST(req: Request) {
       aspectRatio: targetAspectRatio,
       videoType: targetVideoType,
       brollUrls,
-      sfxEvents,
+      sfxEvents: [],
       availableAssetsPool,
     });
+
+    const healedSfxEvents = generateSFXEvents(healedScenes, 30, durationSeconds, targetAspectRatio);
 
     const qualityGate = assertPreRenderQualityGate({
       healedScenes,
@@ -344,6 +349,45 @@ export async function POST(req: Request) {
       );
     }
 
+    const cloudBrollUrls = Object.fromEntries(
+      Object.entries(healedBrollUrls || {}).map(([k, v]) => [
+        k,
+        toAbsoluteCloudAssetUrl(String(v), targetAspectRatio),
+      ])
+    ) as Record<number, string>;
+
+    const creativeAssetsPlan = buildFacelessCreativeAssetsPlan(
+      contractResult.scenes,
+      cloudBrollUrls,
+      {
+        aspectRatio: targetAspectRatio,
+        videoTitle,
+        captionsEnabled: body.showCaptions !== false,
+        headingFont: resolvedPrimaryFont,
+        bodyFont: resolvedPrimaryFont,
+        backgroundTheme,
+        visualTheme: String(body.visualTheme || 'modern-saas'),
+        bgmMood: String(body.facelessBgmMood || 'cinematic'),
+        autoAttachS3Images: true,
+      }
+    );
+
+    if (creativeAssetsPlan?.scenes) {
+      creativeAssetsPlan.scenes.forEach((plannedScene, idx) => {
+        const sc = contractResult.scenes[idx];
+        const sceneNum = Number(sc?.sceneNumber) || idx + 1;
+        const imgSlot = plannedScene.plan?.slots?.find(
+          (slot) => slot.category === 'image' && typeof slot.adaptedProps?.src === 'string'
+        );
+        if (imgSlot?.adaptedProps?.src && !cloudBrollUrls[sceneNum]) {
+          cloudBrollUrls[sceneNum] = String(imgSlot.adaptedProps.src);
+          if (sc && !sc.assetUrl) {
+            sc.assetUrl = String(imgSlot.adaptedProps.src);
+          }
+        }
+      });
+    }
+
     return NextResponse.json({
       ok: true,
       contractVersion: contractResult.contractVersion,
@@ -353,7 +397,8 @@ export async function POST(req: Request) {
       words,
       durationSeconds,
       sceneBlueprint: contractResult.scenes,
-      brollUrls: healedBrollUrls,
+      brollUrls: cloudBrollUrls,
+      creativeAssetsPlan,
       uploadedAssets: analyzedUploadedAssets,
       availableAssetsPool,
       sfxEvents: healedSfxEvents,

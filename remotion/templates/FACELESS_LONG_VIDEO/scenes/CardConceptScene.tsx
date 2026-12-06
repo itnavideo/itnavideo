@@ -48,7 +48,7 @@ export function CardConceptScene({
   });
 
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
-  const resolvedSrc = safeResolveMediaSrc(activeMediaUrl);
+  const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, ds.layout.isVertical ? '9:16' : '16:9');
   const isVid = isVideoMedia(activeMediaUrl);
 
   const headline = String(scene.heading || 'CORE PRINCIPLE').trim();

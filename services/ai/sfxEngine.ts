@@ -7,6 +7,7 @@
  */
 
 import { DEFAULT_FPS } from '../../remotion/constants';
+import { toAbsoluteCloudAssetUrl } from '../../constants/itnavideoStockAssets';
 import {
   SFX_BY_ROLE,
   DEFAULT_SFX_URLS,
@@ -167,7 +168,8 @@ function getMaxSfxBudget(durationSec: number): number {
 export function generateSFXEvents(
   scenes: SceneSfxContext[],
   fps: number = DEFAULT_FPS,
-  totalVideoDurationSec?: number
+  totalVideoDurationSec?: number,
+  aspectRatio: '16:9' | '9:16' = '9:16'
 ): TimedSfxEvent[] {
   if (!scenes || scenes.length === 0) return [];
 
@@ -189,7 +191,8 @@ export function generateSFXEvents(
   scenes.forEach((scene, idx) => {
     if (events.length >= maxBudget) return;
 
-    const startSeconds = scene.narrationSegment?.startSeconds ?? 0;
+    const segAny = scene.narrationSegment as { startSeconds?: number; start?: number } | undefined;
+    const startSeconds = Number(segAny?.startSeconds ?? segAny?.start ?? 0) || 0;
     const sceneStartFrame = Math.round(startSeconds * fps);
 
     // Enforce cooldown: do not trigger if too close to previous sound
@@ -213,8 +216,8 @@ export function generateSFXEvents(
       id: `sfx-${scene.sceneNumber || idx}-${idx}`,
       sfxType: asset.name,
       startFrame: sceneStartFrame,
-      volume: Math.min(0.42, Math.max(0.24, asset.defaultVolume || 0.30)),
-      sfxUrl: asset.url,
+      volume: Math.min(0.55, Math.max(0.38, Number(((asset.defaultVolume || 0.32) * 1.35).toFixed(2)))),
+      sfxUrl: toAbsoluteCloudAssetUrl(asset.url, aspectRatio),
     });
 
     lastSfxFrame = sceneStartFrame;

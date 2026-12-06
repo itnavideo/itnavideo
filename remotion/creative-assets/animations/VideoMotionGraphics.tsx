@@ -3,6 +3,7 @@ import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remot
 import type { AssetPaletteInput, CreativeAssetIntent } from '../engine/types';
 import { register16x9Assets, type AssetManifest16x9 } from '../16x9/register16x9';
 import { register9x16Assets, type AssetManifest9x16 } from '../9x16/register9x16';
+import { safeResolveMediaSrc } from '../../utils/safeMedia';
 
 // ── 1. CINEMATIC PHOTO MOTION ──────────────────────────────────────────────
 
@@ -46,6 +47,8 @@ export function CinematicPhotoFrame({
   const totalFrames = Math.max(24, Math.round(durationSec * fps));
   const progress = Math.min(1, Math.max(0, frame / totalFrames));
   const isDark = palette?.isDark !== false;
+  const safeSrc = safeResolveMediaSrc(src);
+  const safePrevSrc = previousSrc ? safeResolveMediaSrc(previousSrc) : '';
 
   const enter = spring({
     frame: Math.max(0, frame - 2),
@@ -127,6 +130,24 @@ export function CinematicPhotoFrame({
   const fgTransform = `translate(${translateX.toFixed(2)}%, ${translateY.toFixed(2)}%) scale(${scale.toFixed(4)})`;
   const bgParallaxTransform = `translate(${(-translateX * 0.55).toFixed(2)}%, ${(-translateY * 0.55).toFixed(2)}%) scale(1.22)`;
 
+  if (!safeSrc) {
+    return (
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          borderRadius: `${borderRadius}px`,
+          border: isDark ? '1.5px solid rgba(255,255,255,0.14)' : '1.5px solid rgba(15,23,42,0.12)',
+          background: isDark
+            ? 'linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))'
+            : 'linear-gradient(135deg, rgba(15,23,42,0.05), rgba(15,23,42,0.02))',
+          opacity: enter,
+        }}
+      />
+    );
+  }
+
   return (
     <div
       style={{
@@ -137,13 +158,13 @@ export function CinematicPhotoFrame({
         overflow: 'hidden',
         border: isDark ? '1.5px solid rgba(255,255,255,0.14)' : '1.5px solid rgba(15,23,42,0.12)',
         boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.45)' : '0 20px 50px rgba(15,23,42,0.14)',
-        opacity: previousSrc ? 1 : enter,
+        opacity: safePrevSrc ? 1 : enter,
         clipPath,
       }}
     >
       {effect === 'parallax' && (
         <Img
-          src={src}
+          src={safeSrc}
           style={{
             position: 'absolute',
             inset: 0,
@@ -157,9 +178,9 @@ export function CinematicPhotoFrame({
         />
       )}
 
-      {previousSrc && transitionProgress < 0.99 && (
+      {safePrevSrc && transitionProgress < 0.99 && (
         <Img
-          src={previousSrc}
+          src={safePrevSrc}
           style={{
             position: 'absolute',
             inset: 0,
@@ -174,13 +195,13 @@ export function CinematicPhotoFrame({
       )}
 
       <Img
-        src={src}
+        src={safeSrc}
         style={{
           position: 'relative',
           width: '100%',
           height: '100%',
           objectFit: 'cover',
-          opacity: previousSrc ? transitionProgress : 1,
+          opacity: safePrevSrc ? transitionProgress : 1,
           transform: fgTransform,
           transformOrigin: origin,
           filter: blurPx > 0.1 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
@@ -270,7 +291,14 @@ export function TransparentCutoutSubject({
   filters.push('drop-shadow(0 18px 28px rgba(0,0,0,0.34))');
   const alphaFilter = filters.join(' ');
 
-  const assemblySlices = parts && parts.length > 1 ? parts : null;
+  const assemblySlices = parts && parts.length > 1
+    ? parts.map((p) => safeResolveMediaSrc(p)).filter(Boolean)
+    : null;
+  const safeCutoutSrc = safeResolveMediaSrc(src);
+
+  if (!safeCutoutSrc && (!assemblySlices || assemblySlices.length === 0)) {
+    return null;
+  }
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -307,7 +335,7 @@ export function TransparentCutoutSubject({
 
       {cutoutEffect === 'assembly' ? (
         <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
-          {assemblySlices ? (
+          {assemblySlices && assemblySlices.length > 0 ? (
             assemblySlices.map((partSrc, idx) => {
               const partSpring = spring({ frame: Math.max(0, frame - idx * 5), fps, config: { damping: 14, stiffness: 150 } });
               const partOffset = (idx % 2 === 0 ? -1 : 1) * interpolate(partSpring, [0, 1], [36, 0]);
@@ -336,7 +364,7 @@ export function TransparentCutoutSubject({
               return (
                 <Img
                   key={band}
-                  src={src}
+                  src={safeCutoutSrc}
                   style={{
                     position: band === 0 ? 'relative' : 'absolute',
                     maxWidth: '100%',
@@ -354,7 +382,7 @@ export function TransparentCutoutSubject({
         </div>
       ) : (
         <Img
-          src={src}
+          src={safeCutoutSrc}
           style={{
             position: 'relative',
             zIndex: 2,

@@ -44,7 +44,7 @@ const cmd = [
   `--memory 8Gi`,
   `--task-timeout 3600s`,
   `--max-retries 0`,
-  `--set-env-vars "${envFlags}"`,
+  `--update-env-vars "${envFlags}"`,
 ].join(' ');
 
 execSync(cmd, { stdio: 'inherit' });

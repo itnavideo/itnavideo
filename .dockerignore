@@ -10,8 +10,10 @@ raw_assets
 .env
 .env.*
 !.env.example
-!.env.production
-!.env.local
+local-private
+gcp-credentials.json
+*.pem
+*.key
 public/uploads
 public/renders
 public/cache

@@ -4,6 +4,7 @@ import {
   Audio,
   Composition,
   OffthreadVideo,
+  Sequence,
   interpolate,
   spring,
   staticFile,
@@ -15,6 +16,7 @@ import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans'
 import { loadFont as loadInter } from '@remotion/google-fonts/Inter';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
+import { safeResolveMediaSrc } from '../../utils/safeMedia';
 import { WHITEBOARD_VECTOR_DRAWINGS, resolveVectorDrawing } from '../../../lib/whiteboard/vectorDrawings';
 import { Whiteboard2DIcon } from '../../creative-assets/shared/graphics/Whiteboard2DIcon';
 import { WhiteboardHand } from '../../creative-assets/shared/graphics/WhiteboardHand';
@@ -544,7 +546,7 @@ function WritingLine({
   fontPersonality?: string;
 }) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
   // Point is hidden until its speech starts
   if (frame < startFrame) {
@@ -949,7 +951,7 @@ function WhiteboardVideoContent({
   watermark = false,
 }: WhiteboardVideoProps) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const resolvedSrc = resolveAsset(mediaSrc);
   const dim = getWhiteboardDimensions();
   const currentTime = frame / fps;
@@ -986,7 +988,23 @@ function WhiteboardVideoContent({
   const boardTransitionStart = firstPointOfCurrentBoard && (firstPointOfCurrentBoard.boardIndex ?? 0) > 0
     ? Math.round(firstPointOfCurrentBoard.startTime * fps) - 8
     : 0;
-  const isTransitioningBoard = (activeBoardIndex > 0) && frame >= boardTransitionStart && frame <= boardTransitionStart + 12;
+
+  // Precompute frame-accurate board transition frames so Remotion renders SFX deterministically
+  const boardTransitionFrames = useMemo(() => {
+    const firstByBoard = new Map<number, number>();
+    for (const p of points) {
+      const idx = p.boardIndex ?? 0;
+      if (idx <= 0) continue;
+      const startFrame = Math.max(0, Math.round(p.startTime * fps) - 8);
+      const prev = firstByBoard.get(idx);
+      if (prev === undefined || startFrame < prev) {
+        firstByBoard.set(idx, startFrame);
+      }
+    }
+    return Array.from(firstByBoard.entries())
+      .map(([boardIdx, startFrame]) => ({ boardIdx, startFrame }))
+      .filter((item) => item.startFrame < durationInFrames);
+  }, [points, fps, durationInFrames]);
 
   const boardOpacity = interpolate(
     frame,
@@ -1034,12 +1052,10 @@ function WhiteboardVideoContent({
 
   // 0. Dynamic Archetype Scene Director (Multi-scene speech-synced storytelling)
   if (scenes && scenes.length > 0) {
-    // Detect scene transition moments for tactile board-wipe sound effects
-    const isTransitioningScene = scenes.some((s, idx) => {
-      if (idx === 0) return false;
-      const diff = Math.abs(currentTime - s.startSeconds);
-      return diff <= 0.28;
-    });
+    const whiteboardSwipeSfxUrl = safeResolveMediaSrc('assets/reusable/sound-effects/swipe-right.wav', '9:16');
+    const sceneTransitionFrames = scenes
+      .map((s, idx) => (idx === 0 ? null : Math.max(0, Math.round(s.startSeconds * fps) - 4)))
+      .filter((startFrame): startFrame is number => startFrame !== null && startFrame < durationInFrames);
 
     return (
       <AbsoluteFill style={{ background: '#FFFFFF' }}>
@@ -1071,13 +1087,19 @@ function WhiteboardVideoContent({
           />
         )}
 
-        {/* ── AUDIO TRACK A2: Tactile Board Eraser & Marker Foley Sound Effects (32% Volume) ── */}
-        {enableSfx && isTransitioningScene && (
-          <Audio
-            src={resolveAsset('assets/reusable/sound-effects/swipe-right.wav')}
-            volume={0.32}
-          />
-        )}
+        {/* ── AUDIO TRACK A2: Tactile Board Eraser & Marker Foley Sound Effects (Sequence-locked) ── */}
+        {enableSfx && sceneTransitionFrames.map((startFrame, idx) => (
+          <Sequence
+            key={`wb-scene-sfx-${idx}-${startFrame}`}
+            from={startFrame}
+            durationInFrames={Math.min(Math.round(fps * 1.5), Math.max(1, durationInFrames - startFrame))}
+          >
+            <Audio
+              src={whiteboardSwipeSfxUrl}
+              volume={0.38}
+            />
+          </Sequence>
+        ))}
 
         {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%) ── */}
         {bgmUrl && bgmUrl !== 'none' && (
@@ -1229,13 +1251,19 @@ function WhiteboardVideoContent({
         )}
       </div>
 
-      {/* 3. Sound Effects (Tactile Writing & Board Swipe) */}
-      {enableSfx && isTransitioningBoard && (
-        <Audio
-          src={resolveAsset('assets/reusable/sound-effects/swipe-right.wav')}
-          volume={0.35}
-        />
-      )}
+      {/* 3. Sound Effects (Tactile Writing & Board Swipe via Sequence) */}
+      {enableSfx && boardTransitionFrames.map(({ boardIdx, startFrame }) => (
+        <Sequence
+          key={`wb-board-sfx-${boardIdx}-${startFrame}`}
+          from={startFrame}
+          durationInFrames={Math.min(Math.round(fps * 1.5), Math.max(1, durationInFrames - startFrame))}
+        >
+          <Audio
+            src={safeResolveMediaSrc('assets/reusable/sound-effects/swipe-right.wav', '9:16')}
+            volume={0.38}
+          />
+        </Sequence>
+      ))}
 
       {/* 4. Narration Audio Track */}
       {resolvedSrc && mediaType === 'audio' && (

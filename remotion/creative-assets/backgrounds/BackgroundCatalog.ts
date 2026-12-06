@@ -1,3 +1,9 @@
+import {
+  CANVA_PALETTE_SWATCHES,
+  CREATIVE_BACKGROUND_COLORS,
+  RECOMMENDED_BACKGROUND_PRESETS,
+} from './backgroundColors';
+
 export type BackgroundCategory =
   | 'all'
   | 'gradient'
@@ -163,6 +169,42 @@ export const BACKGROUND_CATALOG: BackgroundItem[] = [
     description: 'Clean modern paper-white background for bright, high-retention explainers.',
     isDark: false,
     accentColor: '#0F172A',
+  },
+  {
+    id: 'deep-dark',
+    name: 'Deep Dark',
+    category: 'minimal',
+    tag: 'Dark',
+    description: 'Dark luxury YouTube documentary canvas (#09090B).',
+    isDark: true,
+    accentColor: '#FF5722',
+  },
+  {
+    id: 'warm-editorial',
+    name: 'Warm Editorial',
+    category: 'minimal',
+    tag: 'Warm',
+    description: 'Substack & Vox warm paper aesthetic (#FCFBF7).',
+    isDark: false,
+    accentColor: '#EA580C',
+  },
+  {
+    id: 'modern-slate',
+    name: 'Modern Slate',
+    category: 'minimal',
+    tag: 'Dark',
+    description: 'Engineering & tech dark slate backdrop (#0F172A).',
+    isDark: true,
+    accentColor: '#38BDF8',
+  },
+  {
+    id: 'midnight-blue',
+    name: 'Midnight Navy',
+    category: 'minimal',
+    tag: 'Dark',
+    description: 'Deep cinematic midnight navy canvas (#0B0F19).',
+    isDark: true,
+    accentColor: '#38BDF8',
   },
   {
     id: 'solid-orange',
@@ -536,6 +578,62 @@ export const BACKGROUND_PALETTES: Record<string, BackgroundColorPalette> = {
     highlightBg: '#FFE600',
     highlightText: '#0F172A',
     isDark: false,
+  },
+  'warm-editorial': {
+    id: 'warm-editorial',
+    name: 'Warm Editorial',
+    bg: '#FCFBF7',
+    textPrimary: '#1C1917',
+    textSecondary: '#44403C',
+    cardBg: '#FFFFFF',
+    cardBorder: 'rgba(28, 25, 23, 0.10)',
+    accent: '#EA580C',
+    accentSecondary: '#2563EB',
+    highlightBg: '#FDE68A',
+    highlightText: '#1C1917',
+    isDark: false,
+  },
+  'deep-dark': {
+    id: 'deep-dark',
+    name: 'Deep Dark',
+    bg: '#09090B',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#A1A1AA',
+    cardBg: '#18181B',
+    cardBorder: 'rgba(255, 255, 255, 0.12)',
+    accent: '#FF5722',
+    accentSecondary: '#38BDF8',
+    highlightBg: '#FFE600',
+    highlightText: '#09090B',
+    isDark: true,
+  },
+  'modern-slate': {
+    id: 'modern-slate',
+    name: 'Modern Slate',
+    bg: '#0F172A',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#94A3B8',
+    cardBg: '#1E293B',
+    cardBorder: 'rgba(255, 255, 255, 0.12)',
+    accent: '#38BDF8',
+    accentSecondary: '#FF5722',
+    highlightBg: '#38BDF8',
+    highlightText: '#0F172A',
+    isDark: true,
+  },
+  'midnight-blue': {
+    id: 'midnight-blue',
+    name: 'Midnight Navy',
+    bg: '#0B0F19',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#94A3B8',
+    cardBg: '#111827',
+    cardBorder: 'rgba(255, 255, 255, 0.12)',
+    accent: '#38BDF8',
+    accentSecondary: '#FF5722',
+    highlightBg: '#FFE600',
+    highlightText: '#0B0F19',
+    isDark: true,
   },
 
   // 2. Warm Vintage Cream (Light Mode)
@@ -1102,7 +1200,64 @@ export function getBackgroundPalette(themeId?: string): BackgroundColorPalette {
     };
   }
 
-  // 3. Dynamic Hex Color Resolver (like Canva custom color picker)
+  // 3. Check Shared Preset / Swatch / Creative Background Color IDs
+  const presetMatch = RECOMMENDED_BACKGROUND_PRESETS.find((p) => p.id.toLowerCase() === key);
+  if (presetMatch) {
+    const rgbPreset = parseHexToRgb(presetMatch.color);
+    const isLight = rgbPreset ? 0.299 * rgbPreset.r + 0.587 * rgbPreset.g + 0.114 * rgbPreset.b > 160 : false;
+    return {
+      id: presetMatch.id,
+      name: presetMatch.name,
+      bg: presetMatch.color,
+      textPrimary: presetMatch.text,
+      textSecondary: isLight ? '#475569' : '#94A3B8',
+      cardBg: isLight ? '#FFFFFF' : 'rgba(15, 23, 42, 0.88)',
+      cardBorder: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.15)',
+      accent: '#EA580C',
+      accentSecondary: isLight ? '#2563EB' : '#38BDF8',
+      highlightBg: '#FFE600',
+      highlightText: '#0F172A',
+      isDark: !isLight,
+    };
+  }
+
+  const canvaSwatch = CANVA_PALETTE_SWATCHES.find((s) => s.id.toLowerCase() === key);
+  if (canvaSwatch) {
+    return {
+      id: canvaSwatch.id,
+      name: canvaSwatch.name,
+      bg: canvaSwatch.hex,
+      textPrimary: canvaSwatch.isDark ? '#FFFFFF' : '#0F172A',
+      textSecondary: canvaSwatch.isDark ? '#E2E8F0' : '#475569',
+      cardBg: canvaSwatch.isDark ? 'rgba(15, 23, 42, 0.85)' : '#FFFFFF',
+      cardBorder: canvaSwatch.isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.12)',
+      accent: '#FF5722',
+      accentSecondary: canvaSwatch.isDark ? '#38BDF8' : '#2563EB',
+      highlightBg: '#FFE600',
+      highlightText: '#0F172A',
+      isDark: canvaSwatch.isDark,
+    };
+  }
+
+  const creativeBg = CREATIVE_BACKGROUND_COLORS.find((bg) => bg.id.toLowerCase() === key);
+  if (creativeBg) {
+    return {
+      id: creativeBg.id,
+      name: creativeBg.name,
+      bg: creativeBg.hex,
+      textPrimary: creativeBg.contrastColor,
+      textSecondary: creativeBg.mutedTextColor,
+      cardBg: creativeBg.isDark ? 'rgba(15, 23, 42, 0.85)' : '#FFFFFF',
+      cardBorder: creativeBg.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)',
+      accent: creativeBg.accentColor,
+      accentSecondary: creativeBg.isDark ? '#38BDF8' : '#2563EB',
+      highlightBg: '#FFE600',
+      highlightText: '#0F172A',
+      isDark: creativeBg.isDark,
+    };
+  }
+
+  // 4. Dynamic Hex Color Resolver (like Canva custom color picker)
   const rgb = parseHexToRgb(key);
   if (rgb) {
     const luminance = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;

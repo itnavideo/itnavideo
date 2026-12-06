@@ -73,8 +73,8 @@ function MatchCutImage(props: CreativeImageProps) {
   return <CinematicPhotoFrame {...props} effect={props.effect || 'match-cut'} />;
 }
 
-function BrowserFrameImage({ src, caption, palette, sceneFrame }: CreativeImageProps) {
-  const { enter } = useImageMotion(sceneFrame);
+function BrowserFrameImage({ src, caption, palette, sceneFrame, durationSec }: CreativeImageProps) {
+  const { enter, kenBurns } = useImageMotion(sceneFrame, durationSec);
   const isDark = palette?.isDark !== false;
   return (
     <div
@@ -112,14 +112,25 @@ function BrowserFrameImage({ src, caption, palette, sceneFrame }: CreativeImageP
         ) : null}
       </div>
       <div style={{ flex: 1, overflow: 'hidden' }}>
-        {src ? <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+        {src ? (
+          <Img
+            src={src}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${kenBurns.toFixed(4)})`,
+              transformOrigin: 'center center',
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );
 }
 
-function PolaroidTiltImage({ src, caption, palette, sceneFrame }: CreativeImageProps) {
-  const { enter } = useImageMotion(sceneFrame);
+function PolaroidTiltImage({ src, caption, palette, sceneFrame, durationSec }: CreativeImageProps) {
+  const { enter, kenBurns, floatY } = useImageMotion(sceneFrame, durationSec);
   const isDark = palette?.isDark !== false;
   return (
     <div
@@ -132,13 +143,24 @@ function PolaroidTiltImage({ src, caption, palette, sceneFrame }: CreativeImageP
         border: isDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(15,23,42,0.1)',
         boxShadow: '0 24px 55px rgba(0,0,0,0.3)',
         opacity: enter,
-        transform: `rotate(${interpolate(enter, [0, 1], [-5, -1.8])}deg) scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
+        transform: `translateY(${(floatY * 0.45).toFixed(1)}px) rotate(${interpolate(enter, [0, 1], [-5, -1.8])}deg) scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
         display: 'flex',
         flexDirection: 'column',
       }}
     >
       <div style={{ flex: 1, borderRadius: '8px', overflow: 'hidden' }}>
-        {src ? <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+        {src ? (
+          <Img
+            src={src}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${kenBurns.toFixed(4)})`,
+              transformOrigin: 'center center',
+            }}
+          />
+        ) : null}
       </div>
       {caption ? (
         <div

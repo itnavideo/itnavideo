@@ -253,12 +253,21 @@ export function resolveCreativeFontStack(
   fallbackRole: CreativeFontRole = 'display'
 ): string {
   if (!fontOrRole?.trim()) return CREATIVE_FONT_STACKS[fallbackRole];
-  const key = fontOrRole.trim().toLowerCase();
+  const raw = fontOrRole.trim();
+  const key = raw.toLowerCase();
   if (key in CREATIVE_FONT_STACKS) {
     return CREATIVE_FONT_STACKS[key as CreativeFontRole];
   }
   const found = CREATIVE_FONT_CATALOG.find(
     (f) => f.id === key || f.label.toLowerCase() === key
   );
-  return found ? found.stack : fontOrRole;
+  if (found) return found.stack;
+  if (raw.includes(',')) return raw;
+
+  const studioMatch =
+    POPULAR_STUDIO_FONTS.find((f) => f.id.toLowerCase() === key || f.name.toLowerCase() === key) ||
+    POPULAR_ACCENT_FONTS.find((f) => f.id.toLowerCase() === key || f.name.toLowerCase() === key);
+  const role: CreativeFontRole = studioMatch?.role || fallbackRole;
+  const quoted = raw.includes(' ') && !raw.startsWith('"') && !raw.startsWith("'") ? `"${raw}"` : raw;
+  return `${quoted}, ${CREATIVE_FONT_STACKS[role]}`;
 }

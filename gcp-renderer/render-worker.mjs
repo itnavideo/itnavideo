@@ -29,8 +29,10 @@ const s3 = new S3Client({
 });
 
 const statusKey = `renders/gcp-jobs/${renderId}/status.json`;
+let workerStopping = false;
 
-async function writeStatus(payload) {
+async function writeStatus(payload, force = false) {
+  if (workerStopping && !force) return;
   await s3.send(new PutObjectCommand({
     Bucket: bucket,
     Key: statusKey,
@@ -72,8 +74,9 @@ async function readProps() {
 
 async function main() {
   const startedAt = Date.now();
+  let lastProgress = 0.05;
   await writeStatus({
-    overallProgress: 0.05,
+    overallProgress: lastProgress,
     done: false,
     outputFile: null,
     errors: [],
@@ -81,71 +84,103 @@ async function main() {
     lambdasInvoked: 1,
   });
 
-  const inputProps = await readProps();
-  const composition = await selectComposition({
-    serveUrl: BUNDLE_DIR,
-    id: compositionId,
-    inputProps,
-  });
+  const heartbeatTimer = setInterval(() => {
+    writeStatus({
+      overallProgress: lastProgress,
+      done: false,
+      outputFile: null,
+      errors: [],
+      fatalErrorTimestamp: null,
+      lambdasInvoked: 1,
+    }).catch(() => { });
+  }, 15000);
+
+  const onStopSignal = () => {
+    workerStopping = true;
+    clearInterval(heartbeatTimer);
+    console.warn(`[GCP_RENDERER] Received stop signal for ${renderId}; exiting cleanly.`);
+    process.exit(0);
+  };
+  process.once('SIGTERM', onStopSignal);
+  process.once('SIGINT', onStopSignal);
 
   const outPath = path.join('/tmp', `${renderId}.mp4`);
-  let lastProgressPush = 0;
+  try {
+    const inputProps = await readProps();
+    const composition = await selectComposition({
+      serveUrl: BUNDLE_DIR,
+      id: compositionId,
+      inputProps,
+    });
 
-  await renderMedia({
-    composition,
-    serveUrl: BUNDLE_DIR,
-    codec: 'h264',
-    audioCodec: 'aac',
-    outputLocation: outPath,
-    inputProps,
-    ...(frameEnd > frameStart ? { frameRange: [frameStart, frameEnd] } : {}),
-    concurrency: 2,
-    onProgress: async ({ progress }) => {
-      const now = Date.now();
-      if (now - lastProgressPush < 2500 && progress < 0.99) return;
-      lastProgressPush = now;
-      await writeStatus({
-        overallProgress: Math.max(0.08, Math.min(0.95, progress)),
-        done: false,
-        outputFile: null,
-        errors: [],
-        fatalErrorTimestamp: null,
-        lambdasInvoked: 1,
-      }).catch(() => { });
-    },
-  });
+    const configuredConcurrency = Number(process.env.REMOTION_CONCURRENCY || 2);
+    const workerConcurrency = Number.isFinite(configuredConcurrency) && configuredConcurrency >= 1 ? Math.round(configuredConcurrency) : 2;
+    let lastProgressPush = 0;
 
-  await writeStatus({
-    overallProgress: 0.97,
-    done: false,
-    outputFile: null,
-    errors: [],
-    fatalErrorTimestamp: null,
-    lambdasInvoked: 1,
-  });
+    await renderMedia({
+      composition,
+      serveUrl: BUNDLE_DIR,
+      codec: 'h264',
+      audioCodec: 'aac',
+      outputLocation: outPath,
+      inputProps,
+      ...(frameEnd > frameStart ? { frameRange: [frameStart, frameEnd] } : {}),
+      concurrency: workerConcurrency,
+      timeoutInMilliseconds: 90000,
+      onProgress: async ({ progress }) => {
+        const clamped = Math.max(0.08, Math.min(0.95, progress));
+        lastProgress = clamped;
+        const now = Date.now();
+        if (now - lastProgressPush < 2500 && progress < 0.99) return;
+        lastProgressPush = now;
+        await writeStatus({
+          overallProgress: clamped,
+          done: false,
+          outputFile: null,
+          errors: [],
+          fatalErrorTimestamp: null,
+          lambdasInvoked: 1,
+        }).catch(() => { });
+      },
+    });
 
-  const mp4Buffer = fs.readFileSync(outPath);
-  await s3.send(new PutObjectCommand({
-    Bucket: bucket,
-    Key: outName,
-    Body: mp4Buffer,
-    ContentType: 'video/mp4',
-    ContentDisposition: 'attachment; filename="itnavideo-16x9.mp4"',
-  }));
+    lastProgress = 0.97;
+    await writeStatus({
+      overallProgress: 0.97,
+      done: false,
+      outputFile: null,
+      errors: [],
+      fatalErrorTimestamp: null,
+      lambdasInvoked: 1,
+    });
 
-  await writeStatus({
-    overallProgress: 1,
-    done: true,
-    outputFile: outName,
-    outputSizeInBytes: mp4Buffer.length,
-    errors: [],
-    fatalErrorTimestamp: null,
-    lambdasInvoked: 1,
-    durationMs: Date.now() - startedAt,
-  });
+    const mp4Stat = fs.statSync(outPath);
+    const mp4Stream = fs.createReadStream(outPath);
+    await s3.send(new PutObjectCommand({
+      Bucket: bucket,
+      Key: outName,
+      Body: mp4Stream,
+      ContentLength: mp4Stat.size,
+      ContentType: 'video/mp4',
+      ContentDisposition: 'attachment; filename="itnavideo-16x9.mp4"',
+    }));
 
-  fs.rmSync(outPath, { force: true });
-  console.log(`[GCP_RENDERER] Completed ${renderId} in ${Math.round((Date.now() - startedAt) / 1000)}s -> ${outName}`);
+    await writeStatus({
+      overallProgress: 1,
+      done: true,
+      outputFile: outName,
+      outputSizeInBytes: mp4Stat.size,
+      errors: [],
+      fatalErrorTimestamp: null,
+      lambdasInvoked: 1,
+      durationMs: Date.now() - startedAt,
+    });
+
+    console.log(`[GCP_RENDERER] Completed ${renderId} in ${Math.round((Date.now() - startedAt) / 1000)}s (${mp4Stat.size} bytes) -> ${outName}`);
+  } finally {
+    clearInterval(heartbeatTimer);
+    fs.rmSync(outPath, { force: true });
+  }
 }
 
 main().catch(async (err) => {

@@ -60,9 +60,9 @@ export default function FacelessVideoPageClient() {
   const [assetSourceMode, setAssetSourceMode] = useState<"library" | "upload" | "mix">("library");
   const [topicTitle, setTopicTitle] = useState("");
   const [facelessBgmMood, setFacelessBgmMood] = useState<"lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none">("upbeat");
-  const [selectedBgmTrackId, setSelectedBgmTrackId] = useState<string>("not-for-nothing-otis-mcdonald");
+  const [selectedBgmTrackId, setSelectedBgmTrackId] = useState<string>("not-for-nothing");
   const [selectedBgmUrl, setSelectedBgmUrl] = useState<string>(
-    "https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3"
+    "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3"
   );
   const [facelessBgmVolume, setFacelessBgmVolume] = useState(0.12);
   const [facelessPacingStyle, setFacelessPacingStyle] = useState<"clean" | "cinematic" | "documentary" | "dynamic">("cinematic");
@@ -76,7 +76,7 @@ export default function FacelessVideoPageClient() {
   const [customBgUrl, setCustomBgUrl] = useState<string>("");
   const [customBgFile, setCustomBgFile] = useState<File | null>(null);
   const [fontFamily, setFontFamily] = useState<string>("Montserrat");
-  const [accentFont, setAccentFont] = useState<string>("Lora");
+  const [accentFont, setAccentFont] = useState<string>("Caveat");
   const [bgmEnabled, setBgmEnabled] = useState<boolean>(true);
   const [plannedBrollUrls, setPlannedBrollUrls] = useState<Record<number, string>>({});
 
@@ -94,6 +94,7 @@ export default function FacelessVideoPageClient() {
   const [planningMessage, setPlanningMessage] = useState<string>("");
   const [planningError, setPlanningError] = useState<string | null>(null);
   const cachedAudioKeyRef = useRef<string>("");
+  const cachedUploadedImagesRef = useRef<Map<string, { key: string; url: string }>>(new Map());
   const lastStoryboardPayloadRef = useRef<any>(null);
 
   // In-flight guard
@@ -217,14 +218,21 @@ export default function FacelessVideoPageClient() {
       cachedAudioKeyRef.current = mediaKey;
       const audioUrl = await getReadUrlFromKey(mediaKey);
 
-      // 2. Upload any selected user images
+      // 2. Upload any selected user images (cached by file signature so Start Render never double-uploads)
       const uploadedImageUrls: string[] = [];
       if (facelessImageFiles.length > 0 && assetSourceMode !== "library") {
         setPlanningMessage("Uploading custom visual assets...");
         for (const img of facelessImageFiles) {
-          const imgKey = await uploadFileViaPresign(img, "facelessVideo", activeUserId);
-          const imgUrl = await getReadUrlFromKey(imgKey);
-          uploadedImageUrls.push(imgUrl);
+          const sig = `${img.name}:${img.size}:${img.lastModified}`;
+          const cached = cachedUploadedImagesRef.current.get(sig);
+          if (cached) {
+            uploadedImageUrls.push(cached.url);
+          } else {
+            const imgKey = await uploadFileViaPresign(img, "facelessVideo", activeUserId);
+            const imgUrl = await getReadUrlFromKey(imgKey);
+            cachedUploadedImagesRef.current.set(sig, { key: imgKey, url: imgUrl });
+            uploadedImageUrls.push(imgUrl);
+          }
         }
       }
 
@@ -273,6 +281,7 @@ export default function FacelessVideoPageClient() {
         words: planPayload.words,
         sceneBlueprint: planPayload.sceneBlueprint,
         brollUrls: planPayload.brollUrls,
+        sfxEvents: planPayload.sfxEvents || [],
         availableAssetsPool: planPayload.availableAssetsPool || [],
         durationSeconds: planPayload.durationSeconds,
         warnings: planPayload.warnings,
@@ -336,8 +345,16 @@ export default function FacelessVideoPageClient() {
       const uploadedImageKeys: string[] = [];
       if (facelessImageFiles.length > 0 && assetSourceMode !== "library") {
         for (const img of facelessImageFiles) {
-          const key = await uploadFileViaPresign(img, "facelessVideo", user.id);
-          uploadedImageKeys.push(key);
+          const sig = `${img.name}:${img.size}:${img.lastModified}`;
+          const cached = cachedUploadedImagesRef.current.get(sig);
+          if (cached) {
+            uploadedImageKeys.push(cached.key);
+          } else {
+            const key = await uploadFileViaPresign(img, "facelessVideo", user.id);
+            const url = await getReadUrlFromKey(key);
+            cachedUploadedImagesRef.current.set(sig, { key, url });
+            uploadedImageKeys.push(key);
+          }
         }
       }
 
@@ -790,6 +807,7 @@ export default function FacelessVideoPageClient() {
                 setSelectedFile(null);
                 setFacelessImageFiles([]);
                 cachedAudioKeyRef.current = "";
+                cachedUploadedImagesRef.current.clear();
                 lastStoryboardPayloadRef.current = null;
                 setPlanningError(null);
                 setPlanningMessage("");
@@ -836,6 +854,9 @@ export default function FacelessVideoPageClient() {
             onBackgroundThemeChange={setBackgroundTheme}
             fontFamily={fontFamily}
             onFontFamilyChange={setFontFamily}
+            accentFont={accentFont}
+            onAccentFontChange={setAccentFont}
+            remainingCredits={billingEntitlement?.usage?.remaining}
             bgmEnabled={bgmEnabled}
             onBgmEnabledChange={setBgmEnabled}
             customBgUrl={customBgUrl}
@@ -844,7 +865,10 @@ export default function FacelessVideoPageClient() {
             assetSourceMode={assetSourceMode}
             onAssetSourceModeChange={setAssetSourceMode}
             uploadedImageFiles={facelessImageFiles}
-            onUploadedImageFilesChange={setFacelessImageFiles}
+            onUploadedImageFilesChange={(files) => {
+              setFacelessImageFiles(files);
+              if (files.length === 0) cachedUploadedImagesRef.current.clear();
+            }}
             onTranscribeAndPlan={handleTranscribeAndPlan}
             isPlanning={isPlanningAudio}
             planningMessage={planningMessage}

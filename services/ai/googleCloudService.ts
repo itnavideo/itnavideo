@@ -31,7 +31,29 @@ export async function getGcpAccessToken(): Promise<string | null> {
     } else if (existsSync(localFallback)) {
       credPath = localFallback;
     } else {
-      console.warn('[GCP_AUTH] GOOGLE_APPLICATION_CREDENTIALS path not found or missing:', credPath);
+      // Cloud Run / GCE Metadata Server fallback when running inside GCP without a mounted keyfile
+      try {
+        const metaRes = await fetch(
+          'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+          {
+            headers: { 'Metadata-Flavor': 'Google' },
+            signal: AbortSignal.timeout(3000),
+          }
+        );
+        if (metaRes.ok) {
+          const metaData = (await metaRes.json()) as { access_token?: string; expires_in?: number };
+          if (metaData.access_token) {
+            cachedToken = {
+              token: metaData.access_token,
+              expiresAt: now + (metaData.expires_in || 3600),
+            };
+            return cachedToken.token;
+          }
+        }
+      } catch {
+        // Not running on GCP metadata-enabled host
+      }
+      console.warn('[GCP_AUTH] No local credentials file found and metadata server unavailable.');
       return null;
     }
   }

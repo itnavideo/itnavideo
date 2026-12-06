@@ -25,7 +25,7 @@ export function ImageTextScene({
   palette,
 }: ImageTextSceneProps) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
 
   const anim = getSlideAnimation(frame, fps, 'left');
   const kenBurnsScale = interpolate(frame, [0, 150], [1.0, 1.08], { extrapolateRight: 'clamp' });
@@ -98,7 +98,7 @@ export function ImageTextScene({
           }}
         >
           {(() => {
-            const resolvedSrc = safeResolveMediaSrc(brollUrl);
+            const resolvedSrc = safeResolveMediaSrc(brollUrl, height > width ? '9:16' : '16:9');
             const isVid = isVideoMedia(brollUrl);
             if (resolvedSrc) {
               return isVid ? (

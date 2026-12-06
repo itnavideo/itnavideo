@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { BGM_CATALOG } from "@/remotion/creative-assets/audio/s3AudioCatalog";
+import { toAbsoluteCloudAssetUrl } from "@/constants/itnavideoStockAssets";
 
 export interface LibraryBgmTrack {
   id: string;
@@ -35,14 +36,16 @@ export const AWS_BGM_TRACKS: LibraryBgmTrack[] = [
 
 export const ITNAVIDEO_LIBRARY_BGM = AWS_BGM_TRACKS;
 
-// Cloud AWS S3 Media Library Resolver for BGM audio playback (safely accepts string path OR track object)
-export const getBgmTrackAudioUrl = (input?: string | LibraryBgmTrack | { path?: string } | null): string => {
+// Cloud Media Library Resolver for BGM audio playback (16:9 -> GCS, 9:16 -> AWS S3)
+export const getBgmTrackAudioUrl = (
+  input?: string | LibraryBgmTrack | { path?: string } | null,
+  aspectRatio: "16:9" | "9:16" = "9:16"
+): string => {
   if (!input) return '';
   const resolvedPath = typeof input === 'object' && input !== null ? (input as any).path : input;
   if (!resolvedPath || typeof resolvedPath !== 'string' || resolvedPath === 'none') return '';
-  if (resolvedPath.startsWith('http://') || resolvedPath.startsWith('https://') || resolvedPath.startsWith('blob:') || resolvedPath.startsWith('data:')) return resolvedPath;
-  const cleanPath = resolvedPath.replace(/^\/+/, '');
-  return `https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/${cleanPath}`;
+  if (resolvedPath.startsWith('blob:') || resolvedPath.startsWith('data:')) return resolvedPath;
+  return toAbsoluteCloudAssetUrl(resolvedPath, aspectRatio);
 };
 
 export interface BackgroundMusicProps {
@@ -58,6 +61,7 @@ export interface BackgroundMusicProps {
   customName: string;
   onCustomUpload: (file: File) => void;
   onClearCustom: () => void;
+  aspectRatio?: "16:9" | "9:16";
 }
 
 /**
@@ -76,6 +80,7 @@ export function BackgroundMusic({
   customName,
   onCustomUpload,
   onClearCustom,
+  aspectRatio = "9:16",
 }: BackgroundMusicProps) {
   const [playingPreview, setPlayingPreview] = useState<string | null>(null);
   const [moodFilter, setMoodFilter] = useState<string>("all");
@@ -113,7 +118,7 @@ export function BackgroundMusic({
       stopPreview();
       return;
     }
-    const audioUrl = getBgmTrackAudioUrl(track);
+    const audioUrl = getBgmTrackAudioUrl(track, aspectRatio);
     if (playingPreview === track.id) {
       stopPreview();
     } else if (audioRef.current) {
@@ -410,7 +415,7 @@ export function BackgroundMusic({
                       key={track.id}
                       onClick={() => {
                         onSourceModeChange("library");
-                        onSelectTrack(track.id, getBgmTrackAudioUrl(track));
+                        onSelectTrack(track.id, getBgmTrackAudioUrl(track, aspectRatio));
                       }}
                       className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border text-left transition cursor-pointer flex items-center justify-between gap-3 ${
                         isSelected

@@ -42,14 +42,14 @@ export function FullBleedVisualScene({
   renderSeed = 0,
 }: FullBleedVisualSceneProps) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
 
   // Enforce Scene-Local Frame Law: Measure motion from scene's own start frame
   const currentFrame = sceneFrame !== undefined ? sceneFrame : frame;
   const sceneDurationFrames = Math.max(30, Math.round((scene.duration || 5) * fps));
 
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
-  const resolvedSrc = safeResolveMediaSrc(activeMediaUrl);
+  const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, height > width ? '9:16' : '16:9');
   const isVid = isVideoMedia(activeMediaUrl);
 
   // Generative Diversity Engine: Camera motion & framing dynamic salt

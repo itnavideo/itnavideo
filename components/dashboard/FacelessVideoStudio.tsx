@@ -6,7 +6,6 @@ import {
   BackgroundMusic,
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
-  type LibraryBgmTrack,
 } from "@/components/creative-assets/BackgroundMusic";
 import { AudioDucking } from "@/components/creative-assets/AudioDucking";
 import { SoundEffects } from "@/components/creative-assets/SoundEffects";
@@ -15,7 +14,7 @@ import {
   ALL_VIDEO_CAPTION_STYLES,
 } from "@/components/creative-assets/VideoCaptionStylePicker";
 import { VideoFontPicker } from "@/components/creative-assets/VideoFontPicker";
-import { VideoScenes } from "@/components/creative-assets/videoscenes";
+import { VideoScenes, type SceneTransitionStyle } from "@/components/creative-assets/videoscenes";
 import { VideoNarrationInput } from "@/components/creative-assets/VideoNarrationInput";
 import type { CanvasTexture } from "@/remotion/creative-assets/backgrounds/backgroundColors";
 import {
@@ -78,12 +77,7 @@ import {
   renderPreviewCaptionWords,
 } from "@/components/dashboard/ImageToVideoStudio";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
-import {
-  RAW_ITNAVIDEO_STOCK_ASSETS,
-  ITNAVIDEO_STOCK_CATEGORIES,
-  toAbsoluteS3AssetUrl,
-  type ItnaVideoStockAsset,
-} from "@/constants/itnavideoStockAssets";
+import { buildFacelessCreativeAssetsPlan } from "@/services/ai/creativeAssetsBridge";
 
 export const FACELESS_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -176,15 +170,9 @@ export const CREATOR_STYLE_BUNDLES: CreatorStyleBundle[] = [
   },
 ];
 
-// Background palettes, swatches, and luminance helpers centralized in:
+  // Background palettes, swatches, and luminance helpers centralized in:
 // remotion/creative-assets/backgrounds/backgroundColors.ts
 // UI picker component: components/creative-assets/VideoBackgroundColorPicker.tsx
-
-// 32 Sound Wave visualizer bars
-const WAVE_BARS = [
-  25, 45, 65, 30, 85, 95, 40, 70, 55, 80, 100, 60, 45, 90, 75, 35,
-  60, 85, 50, 95, 70, 40, 65, 80, 55, 90, 45, 70, 85, 35, 60, 40
-];
 
 /**
  * Modern tactile on/off switch component (Clean iOS / Linear standard)
@@ -276,6 +264,9 @@ export interface FacelessVideoStudioProps {
 
   fontFamily?: string;
   onFontFamilyChange?: (font: string) => void;
+  accentFont?: string;
+  onAccentFontChange?: (font: string) => void;
+  remainingCredits?: number;
 
   bgmEnabled?: boolean;
   onBgmEnabledChange?: (enabled: boolean) => void;
@@ -302,6 +293,7 @@ export interface FacelessVideoStudioProps {
     words?: Array<{ word: string; start: number; end: number }>;
     sceneBlueprint: any[];
     brollUrls: Record<number, string>;
+    sfxEvents?: any[];
     durationSeconds: number;
     warnings?: string[];
     uploadedAssets?: any[];
@@ -360,6 +352,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   onVisualThemeChange,
   fontFamily,
   onFontFamilyChange,
+  accentFont = "Caveat",
+  onAccentFontChange,
+  remainingCredits,
   bgmEnabled = true,
   onBgmEnabledChange,
   backgroundTheme = "solid-white",
@@ -401,12 +396,30 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [transcriptSavedFeedback, setTranscriptSavedFeedback] = useState(false);
   const [isReplanningFromTranscript, setIsReplanningFromTranscript] = useState(false);
   const [transcriptReplanError, setTranscriptReplanError] = useState<string | null>(null);
-  const [showTranscriptEditor, setShowTranscriptEditor] = useState(false);
   const [transcriptSegments, setTranscriptSegments] = useState<any[]>([]);
   const [audioPlaybackRate, setAudioPlaybackRate] = useState<1 | 1.5>(1);
   const [originalWords, setOriginalWords] = useState<any[]>([]);
   const [sceneBlueprint, setSceneBlueprint] = useState<any[]>(initialSceneBlueprint || []);
   const [brollUrls, setBrollUrls] = useState<Record<number, string>>(initialBrollUrls || {});
+  const [sfxEvents, setSfxEvents] = useState<any[]>([]);
+  const createdBlobUrlsRef = useRef<Set<string>>(new Set());
+
+  const createTrackedBlobUrl = (file: File, previousUrl?: string): string => {
+    if (previousUrl && previousUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previousUrl);
+      createdBlobUrlsRef.current.delete(previousUrl);
+    }
+    const nextUrl = URL.createObjectURL(file);
+    createdBlobUrlsRef.current.add(nextUrl);
+    return nextUrl;
+  };
+
+  useEffect(() => {
+    return () => {
+      createdBlobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      createdBlobUrlsRef.current.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (Array.isArray(initialSceneBlueprint) && initialSceneBlueprint.length > 0 && sceneBlueprint.length === 0) {
@@ -428,19 +441,36 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
+  const normalizeBgmTrackId = (rawId?: string): string => {
+    const clean = String(rawId || "").trim();
+    if (!clean) return AWS_BGM_TRACKS[0]?.id || "not-for-nothing";
+    const exact = AWS_BGM_TRACKS.find((t) => t.id === clean);
+    if (exact) return exact.id;
+    const byPath = AWS_BGM_TRACKS.find((t) => t.path !== "none" && t.path.includes(clean));
+    if (byPath) return byPath.id;
+    return AWS_BGM_TRACKS[0]?.id || "parasail";
+  };
+
   // Background Music State (Default 12%)
   const [activeBgmVolume, setActiveBgmVolume] = useState<number>(Math.round(facelessBgmVolume * 100) || 12);
   const [selectedBgmTrack, setSelectedBgmTrack] = useState<string>(
-    selectedBgmTrackId || AWS_BGM_TRACKS[0]?.id || "not-for-nothing-otis-mcdonald"
+    normalizeBgmTrackId(selectedBgmTrackId)
   );
   const [activeVisualTheme, setActiveVisualTheme] = useState<string>(visualTheme || "modern-saas");
   const [activeFont, setActiveFont] = useState<string>(fontFamily || "Montserrat");
-  const [activeAccentFont, setActiveAccentFont] = useState<string>("Caveat");
+  const [activeAccentFont, setActiveAccentFont] = useState<string>(accentFont || "Caveat");
   const [activeCreatorBundleId, setActiveCreatorBundleId] = useState<string | null>(null);
+  useEffect(() => {
+    if (accentFont) setActiveAccentFont(accentFont);
+  }, [accentFont]);
   const handleSelectPrimaryFont = (fontId: string) => {
     setActiveCreatorBundleId(null);
     setActiveFont(fontId);
     onFontFamilyChange?.(fontId);
+  };
+  const handleSelectAccentFont = (fontId: string) => {
+    setActiveAccentFont(fontId);
+    onAccentFontChange?.(fontId);
   };
   const [isBgmActive, setIsBgmActive] = useState<boolean>(bgmEnabled ?? true);
   const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
@@ -467,7 +497,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [editLayoutInput, setEditLayoutInput] = useState<string>("card_concept");
   const [editHighlightArrowInput, setEditHighlightArrowInput] = useState<boolean>(false);
   const [editConceptStickerInput, setEditConceptStickerInput] = useState<string>("none");
-  const [sceneTransitionStyle, setSceneTransitionStyle] = useState<"crossfade" | "slide-push" | "zoom-whip" | "hard-cut">("crossfade");
+  const [sceneTransitionStyle, setSceneTransitionStyle] = useState<SceneTransitionStyle>("crossfade");
   const [showStep9QuickCustom, setShowStep9QuickCustom] = useState<boolean>(false);
   const applyCreatorBundle = (bundle: CreatorStyleBundle, jumpToFinal = true) => {
     // ── Font ────────────────────────────────────────────────────────────────
@@ -519,21 +549,60 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const activeBgmPreviewUrl = useMemo(() => {
     if (!isBgmActive) return undefined;
     if (bgmSourceMode === "custom" && customBgmUrl) return customBgmUrl;
-    const found = AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack);
-    return found ? getBgmTrackAudioUrl(found) : undefined;
+    if (selectedBgmTrack === "none") return undefined;
+    const found =
+      AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) ||
+      AWS_BGM_TRACKS.find((t) => t.path !== "none" && t.path.includes(selectedBgmTrack)) ||
+      AWS_BGM_TRACKS[0];
+    return found ? getBgmTrackAudioUrl(found, "16:9") : undefined;
   }, [isBgmActive, bgmSourceMode, customBgmUrl, selectedBgmTrack]);
+
+  const previewCreativeAssetsPlan = useMemo(
+    () =>
+      buildFacelessCreativeAssetsPlan(sceneBlueprint, brollUrls, {
+        aspectRatio: "16:9",
+        videoTitle: topicTitle || "Faceless Video",
+        captionsEnabled: isCaptionsEnabled,
+        headingFont: activeFont,
+        bodyFont: activeFont,
+        backgroundTheme: activeBackgroundTheme || backgroundTheme || "solid-white",
+        visualTheme: activeVisualTheme,
+        bgmMood: facelessBgmMood,
+        autoAttachS3Images: true,
+      }),
+    [
+      sceneBlueprint,
+      brollUrls,
+      topicTitle,
+      isCaptionsEnabled,
+      activeFont,
+      activeBackgroundTheme,
+      backgroundTheme,
+      activeVisualTheme,
+      facelessBgmMood,
+    ]
+  );
 
   const step8PreviewInputProps = useMemo(
     () => ({
       title: topicTitle || "Faceless Video",
       durationSeconds: totalSceneDurationSec,
       audioSrc: audioPreviewUrl || undefined,
+      bgmEnabled: isBgmActive && selectedBgmTrack !== "none",
       musicUrl: activeBgmPreviewUrl,
-      musicVolume: isBgmActive ? activeBgmVolume / 100 : 0,
+      bgmUrl: activeBgmPreviewUrl,
+      musicVolume: isBgmActive && selectedBgmTrack !== "none" ? activeBgmVolume / 100 : 0,
+      bgmVolume: isBgmActive && selectedBgmTrack !== "none" ? activeBgmVolume / 100 : 0,
+      autoDucking,
+      duckingDb: duckingStrength === "gentle" ? -8 : duckingStrength === "podcast" ? -20 : -14,
       sceneBlueprint,
       brollUrls,
+      creativeAssetsPlan: previewCreativeAssetsPlan,
+      enableSfx: facelessEnableSfx,
+      facelessEnableSfx,
+      sfxEvents: facelessEnableSfx ? sfxEvents : [],
       captions: realPreviewCaptions,
-      showCaptions,
+      showCaptions: isCaptionsEnabled,
       subtitleStyle,
       captionAnimationStyle,
       captionPosition,
@@ -555,11 +624,17 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       audioPreviewUrl,
       activeBgmPreviewUrl,
       isBgmActive,
+      selectedBgmTrack,
       activeBgmVolume,
+      autoDucking,
+      duckingStrength,
       sceneBlueprint,
       brollUrls,
+      previewCreativeAssetsPlan,
+      facelessEnableSfx,
+      sfxEvents,
       realPreviewCaptions,
-      showCaptions,
+      isCaptionsEnabled,
       subtitleStyle,
       captionAnimationStyle,
       captionPosition,
@@ -575,7 +650,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
   useEffect(() => {
     const player = step8PlayerRef.current;
-    if (!player || currentStep !== 9 || sceneBlueprint.length === 0) return;
+    if (!player || currentStep !== 7 || sceneBlueprint.length === 0) return;
     const onFrameUpdate = (e: { detail: { frame: number } }) => {
       setStep8CurrentFrame(e.detail.frame);
     };
@@ -592,57 +667,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   };
 
-  // Curated stock library for 16:9 widescreen scenes
-  const CURATED_16_9_STOCKS = [
-    {
-      title: "Modern Tech Office & Cloud Strategy",
-      url: "/assets/reusable/images/realistic/businesswoman_analyzing_cloud_services_workflow_office.png",
-      tag: "Tech & Corporate",
-    },
-    {
-      title: "Financial Growth & Analytics Chart",
-      url: "/assets/reusable/images/realistic/businessman_presenting_financial_growth_chart_modern_of.png",
-      tag: "Finance & Data",
-    },
-    {
-      title: "Executive Penthouse & Global Reach",
-      url: "/assets/reusable/images/realistic/professional_man_luxury_penthouse_dubai_skyline.png",
-      tag: "Leadership",
-    },
-    {
-      title: "Creator Studio & AI Prompt Engineering",
-      url: "/assets/reusable/images/realistic/young_man_explaining_ai_prompts_youtube_studio.png",
-      tag: "Media & AI",
-    },
-    {
-      title: "Deep Focus & Financial Budgeting Desk",
-      url: "/assets/reusable/images/realistic/overhead_desk_budgeting_financial_planning_tools.png",
-      tag: "Strategy",
-    },
-    {
-      title: "Confident Professional European Walk",
-      url: "/assets/reusable/images/realistic/confident_woman_walking_european_cobblestone_street.png",
-      tag: "Mindset",
-    },
-    {
-      title: "Data Visualization & Curved Displays",
-      url: "/assets/reusable/images/realistic/woman_analyzing_complex_data_on_curved_monitor_in_moder.png",
-      tag: "Analytics",
-    },
-    {
-      title: "Clean Home Office Dialogue & Explaining",
-      url: "/assets/reusable/images/realistic/young_woman_talking_gesturing_home_setting.png",
-      tag: "Communication",
-    },
-  ];
-
-  // S3 Curated Media Pool State
-  const [availableAssets, setAvailableAssets] = useState<any[]>([]);
+  // Scene B-roll / Custom Image Management State
   const [selectedSceneForAssetSwap, setSelectedSceneForAssetSwap] = useState<number | null>(null);
-  const [assetCategoryFilter, setAssetCategoryFilter] = useState<string>("all");
-  const [assetSearchQuery, setAssetSearchQuery] = useState<string>("");
-  const [assetStyleFilter, setAssetStyleFilter] = useState<string>("all");
-  const [brokenAssetUrls, setBrokenAssetUrls] = useState<Record<string, boolean>>({});
 
   const handleRemoveAssetFromScene = (sceneNum: number) => {
     setBrollUrls((prev) => {
@@ -661,7 +687,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     const targetSceneNum = uploadTargetSceneNum || selectedSceneForAssetSwap || 1;
-    const localUrl = URL.createObjectURL(file);
+    const prevSceneUrl = brollUrls[targetSceneNum];
+    const localUrl = createTrackedBlobUrl(file, prevSceneUrl);
     setSceneCustomImageFiles((prev) => ({ ...prev, [targetSceneNum]: file }));
     handleAssignAssetToCurrentOrTarget(localUrl, targetSceneNum);
     setUploadTargetSceneNum(null);
@@ -679,46 +706,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         (sc.sceneNumber || idx + 1) === targetSceneNum ? { ...sc, assetUrl, brollUrl: assetUrl } : sc
       )
     );
-  };
-
-  const allStockPool: any[] = availableAssets.length > 0
-    ? availableAssets
-    : RAW_ITNAVIDEO_STOCK_ASSETS.map((a) => ({
-      id: a.id,
-      title: a.title,
-      category: a.category,
-      categoryLabel: a.categoryLabel,
-      url: a.url,
-      absoluteUrl: toAbsoluteS3AssetUrl(a.url),
-      style: a.style || "2d",
-      tags: a.positiveTags || [],
-    }));
-
-  const filteredAssets = allStockPool.filter((asset) => {
-    const matchesCat = assetCategoryFilter === "all" || asset.category === assetCategoryFilter;
-    const matchesStyle = assetStyleFilter === "all" || asset.style === assetStyleFilter;
-    const matchesSearch =
-      !assetSearchQuery.trim() ||
-      (asset.title && asset.title.toLowerCase().includes(assetSearchQuery.toLowerCase())) ||
-      (asset.tags && asset.tags.some((t: string) => t.toLowerCase().includes(assetSearchQuery.toLowerCase())));
-    return matchesCat && matchesStyle && matchesSearch;
-  });
-
-  const handleOpenSwapModal = (sceneIdx: number) => {
-    setSwapModalSceneIndex(sceneIdx);
-  };
-
-  const handleSelectAssetForScene = (assetUrl: string) => {
-    if (swapModalSceneIndex === null) return;
-    const sceneNum = swapModalSceneIndex + 1;
-    setBrollUrls((prev) => ({
-      ...prev,
-      [sceneNum]: assetUrl,
-    }));
-    setSceneBlueprint((prev) =>
-      prev.map((sc, i) => (i === swapModalSceneIndex ? { ...sc, brollUrl: assetUrl } : sc))
-    );
-    setSwapModalSceneIndex(null);
   };
 
   const handleOpenEditModal = (sceneIdx: number) => {
@@ -793,6 +780,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       const replanned = data?.sceneBlueprint?.[0];
       if (data?.ok && replanned) {
         const sceneNum = targetScene.sceneNumber || sceneIdx + 1;
+        const replannedImg = replanned.assetUrl || replanned.brollUrl || data?.brollUrls?.[1] || data?.brollUrls?.["1"];
         setSceneBlueprint((prev) =>
           prev.map((sc, idx) =>
             idx === sceneIdx
@@ -801,12 +789,13 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   sceneNumber: sceneNum,
                   duration: targetScene.duration || replanned.duration,
                   narrationSegment: targetScene.narrationSegment || replanned.narrationSegment,
+                  ...(replannedImg ? { assetUrl: replannedImg, brollUrl: replannedImg } : {}),
                 }
               : sc
           )
         );
-        if (replanned.assetUrl) {
-          setBrollUrls((prev) => ({ ...prev, [sceneNum]: replanned.assetUrl }));
+        if (replannedImg) {
+          setBrollUrls((prev) => ({ ...prev, [sceneNum]: replannedImg }));
         }
       }
     } catch (err) {
@@ -825,136 +814,23 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   // Sync BGM track when parent prop changes (PageClient -> Studio)
   useEffect(() => {
     if (selectedBgmTrackId) {
-      setSelectedBgmTrack(selectedBgmTrackId);
+      setSelectedBgmTrack(normalizeBgmTrackId(selectedBgmTrackId));
     }
   }, [selectedBgmTrackId]);
 
-  const [playingBgmPreview, setPlayingBgmPreview] = useState<string | null>(null);
   const [autoDucking, setAutoDucking] = useState<boolean>(true);
   const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
-  const [bgmMoodFilter, setBgmMoodFilter] = useState<string>("all");
-  const [isPlayingSfxSample, setIsPlayingSfxSample] = useState<boolean>(false);
-  const sfxAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  const [isPlayingDuckingExample, setIsPlayingDuckingExample] = useState(false);
-  const duckingAudioRef = useRef<HTMLAudioElement | null>(null);
-  const duckingTimersRef = useRef<number[]>([]);
-
-  const stopDuckingExample = () => {
-    duckingTimersRef.current.forEach((id) => window.clearTimeout(id));
-    duckingTimersRef.current = [];
-    if (duckingAudioRef.current) {
-      duckingAudioRef.current.pause();
-      duckingAudioRef.current.currentTime = 0;
-    }
-    setIsPlayingDuckingExample(false);
-  };
-
-  const playDuckingExample = () => {
-    if (isPlayingDuckingExample) {
-      stopDuckingExample();
-      return;
-    }
-    try {
-      const track = AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) || AWS_BGM_TRACKS[0];
-      const src =
-        bgmSourceMode === "custom" && customBgmUrl
-          ? customBgmUrl
-          : getBgmTrackAudioUrl(track);
-      if (!src) return;
-
-      if (!duckingAudioRef.current || duckingAudioRef.current.src !== src) {
-        duckingAudioRef.current = new Audio(src);
-      }
-      const audio = duckingAudioRef.current;
-      audio.currentTime = 0;
-      audio.volume = 0.4;
-      setIsPlayingDuckingExample(true);
-
-      const dipVolume = !autoDucking
-        ? 0.4
-        : duckingStrength === "gentle"
-          ? 0.16
-          : duckingStrength === "podcast"
-            ? 0.03
-            : 0.08;
-
-      audio
-        .play()
-        .then(() => {
-          // 1.2s: smoothly dip music volume as if voiceover starts speaking
-          duckingTimersRef.current.push(
-            window.setTimeout(() => {
-              if (duckingAudioRef.current) duckingAudioRef.current.volume = dipVolume;
-            }, 1200)
-          );
-          // 3.0s: smoothly raise music back up during a pause
-          duckingTimersRef.current.push(
-            window.setTimeout(() => {
-              if (duckingAudioRef.current) duckingAudioRef.current.volume = 0.4;
-            }, 3000)
-          );
-          // 4.2s: stop preview
-          duckingTimersRef.current.push(
-            window.setTimeout(() => {
-              stopDuckingExample();
-            }, 4200)
-          );
-        })
-        .catch(() => stopDuckingExample());
-    } catch {
-      stopDuckingExample();
-    }
-  };
-
-  const playSfxSample = () => {
-    try {
-      if (!sfxAudioRef.current) {
-        sfxAudioRef.current = new Audio("https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/sfx/whoosh.wav");
-      }
-      setIsPlayingSfxSample(true);
-      sfxAudioRef.current.currentTime = 0;
-      sfxAudioRef.current.volume = 0.5;
-      sfxAudioRef.current
-        .play()
-        .then(() => {
-          setTimeout(() => setIsPlayingSfxSample(false), 900);
-        })
-        .catch(() => setIsPlayingSfxSample(false));
-    } catch {
-      setIsPlayingSfxSample(false);
-    }
-  };
-
-  // Step 3 Sub-Tabs: Fast mobile-first navigation across 65 style cards
-  const [styleSubTab, setStyleSubTab] = useState<"subtitles" | "themes" | "typography" | "canvas">("subtitles");
-
-  // Caption Filter, Search & ON/OFF Toggle
+  // Caption ON/OFF Toggle
   const [isCaptionsEnabled, setIsCaptionsEnabled] = useState<boolean>(showCaptions ?? true);
-  const [showAllCaptionStyles, setShowAllCaptionStyles] = useState<boolean>(false);
-  const [captionFilter, setCaptionFilter] = useState("all");
-  const [captionSearchQuery, setCaptionSearchQuery] = useState("");
-  const [previewWordStep, setPreviewWordStep] = useState<number>(1);
 
   useEffect(() => {
     setIsCaptionsEnabled(showCaptions ?? true);
   }, [showCaptions]);
 
-  // Font Search Filter & Expand Toggle
-  const [fontSearch, setFontSearch] = useState("");
-  const [showAllFonts, setShowAllFonts] = useState(false);
-
+  // Dynamically load Google Fonts for Step 0 (Overview), Step 2 (Creator Bundles), Step 5 (Fonts), & Step 7 (Preview)
   useEffect(() => {
-    if (currentStep !== 6) return;
-    const interval = setInterval(() => {
-      setPreviewWordStep((prev) => (prev + 1) % 3);
-    }, 700);
-    return () => clearInterval(interval);
-  }, [currentStep]);
-
-  // Dynamically load all Google Fonts for Step 0, Step 2 (Creator Bundles) & Step 7 (Typography)
-  useEffect(() => {
-    if ((currentStep !== 0 && currentStep !== 2 && currentStep !== 7) || typeof document === "undefined") return;
+    if ((currentStep !== 0 && currentStep !== 2 && currentStep !== 5 && currentStep !== 7) || typeof document === "undefined") return;
     const linkId = "itnavideo-studio-google-fonts";
     if (document.getElementById(linkId)) return;
     const families = [
@@ -973,40 +849,13 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     document.head.appendChild(link);
   }, [currentStep]);
 
-  const currentCaptionObj = useMemo(() => {
-    return (
-      ALL_FACELESS_CAPTION_STYLES.find(
-        (c) => c.id === subtitleStyle || c.name.toLowerCase() === (subtitleStyle || "").toLowerCase()
-      ) || ALL_FACELESS_CAPTION_STYLES[0]
-    );
-  }, [subtitleStyle]);
-
-  // Filtered BGM tracks by mood chip (Instant mobile search)
-  const filteredBgmTracks = useMemo(() => {
-    if (bgmMoodFilter === "all") return AWS_BGM_TRACKS;
-    return AWS_BGM_TRACKS.filter((t) => {
-      if (t.id === "none") return true;
-      const cat = (t.category || "").toLowerCase();
-      const mood = bgmMoodFilter.toLowerCase();
-      if (mood === "lofi") return cat.includes("lo-fi") || cat.includes("chill");
-      if (mood === "cinematic") return cat.includes("cinematic") || cat.includes("epic") || cat.includes("drama");
-      if (mood === "tech") return cat.includes("beats") || cat.includes("deep") || cat.includes("modern");
-      if (mood === "upbeat") return cat.includes("upbeat") || cat.includes("motown") || cat.includes("narrative");
-      if (mood === "acoustic" || mood === "guitar") return cat.includes("guitar") || cat.includes("acoustic") || cat.includes("piano") || cat.includes("zen") || cat.includes("lounge");
-      return cat.includes(mood);
-    });
-  }, [bgmMoodFilter]);
-
   // User Uploaded Video Clips & Images
   const [userMediaClips, setUserMediaClips] = useState<Array<{ file: File; type: "video" | "image"; url: string }>>([]);
 
   const audioInputRef = useRef<HTMLInputElement>(null);
-  const bgmInputRef = useRef<HTMLInputElement>(null);
-  const multiMediaInputRef = useRef<HTMLInputElement>(null);
   const sceneImageInputRef = useRef<HTMLInputElement>(null);
   const [uploadTargetSceneNum, setUploadTargetSceneNum] = useState<number | null>(null);
   const [sceneCustomImageFiles, setSceneCustomImageFiles] = useState<Record<number, File>>({});
-  const bgmPreviewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Audio Duration & Calculation (1 Min = 1 Credit, Max 5 min / 300s)
   const calculatedCredits = Math.max(1, Math.min(5, Math.ceil((audioDurationSec || 60) / 60)));
@@ -1028,8 +877,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     };
   }, [audioPreviewUrl]);
 
-  const [isDraggingNarration, setIsDraggingNarration] = useState(false);
-  const [isDraggingBgm, setIsDraggingBgm] = useState(false);
   const [originalAudioDurationSec, setOriginalAudioDurationSec] = useState<number>(0);
   const [wasAudioTrimmed, setWasAudioTrimmed] = useState<boolean>(false);
 
@@ -1049,7 +896,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setWasAudioTrimmed(false);
     setOriginalAudioDurationSec(0);
     onSelectFile(file);
-    const localUrl = URL.createObjectURL(file);
+    const localUrl = createTrackedBlobUrl(file, audioPreviewUrl);
     setAudioPreviewUrl(localUrl);
 
     const mediaEl = document.createElement(file.type.startsWith("video/") ? "video" : "audio");
@@ -1092,7 +939,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const handleNarrationDrop = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDraggingNarration(false);
     const file = e.dataTransfer.files?.[0];
     if (file) processNarrationFile(file);
   };
@@ -1113,9 +959,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         setSceneBlueprint(planRes.sceneBlueprint || []);
         onSceneBlueprintChange?.(planRes.sceneBlueprint || []);
         setBrollUrls(planRes.brollUrls || {});
-        if ((planRes as any).availableAssetsPool && (planRes as any).availableAssetsPool.length > 0) {
-          setAvailableAssets((planRes as any).availableAssetsPool);
-        }
+        setSfxEvents(Array.isArray(planRes.sfxEvents) ? planRes.sfxEvents : []);
         if (planRes.audioUrl) {
           setAudioPreviewUrl(planRes.audioUrl);
         }
@@ -1217,113 +1061,15 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       if (payload.brollUrls && typeof payload.brollUrls === "object") {
         setBrollUrls(payload.brollUrls);
       }
+      if (Array.isArray(payload.sfxEvents)) {
+        setSfxEvents(payload.sfxEvents);
+      }
       setTranscriptSavedFeedback(true);
       setTimeout(() => setTranscriptSavedFeedback(false), 2500);
     } catch (err: any) {
       setTranscriptReplanError(err?.message || "Failed to re-plan scenes. Please click Retry.");
     } finally {
       setIsReplanningFromTranscript(false);
-    }
-  };
-
-  // Handle multi-media (Images AND Video Clips)
-  const handleMultiMediaSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const newClips: Array<{ file: File; type: "video" | "image"; url: string }> = [];
-    const imageFilesList: File[] = [...(uploadedImageFiles || [])];
-
-    Array.from(files).forEach((f) => {
-      const fileType = typeof f?.type === "string" ? f.type : "";
-      const fileName = typeof f?.name === "string" ? f.name : "";
-      const isVid = fileType.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(fileName);
-      const isImg = fileType.startsWith("image/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(fileName);
-      if (isVid || isImg) {
-        newClips.push({
-          file: f,
-          type: isVid ? "video" : "image",
-          url: URL.createObjectURL(f),
-        });
-        if (isImg) imageFilesList.push(f);
-      }
-    });
-
-    setUserMediaClips((prev) => [...prev, ...newClips]);
-    onUploadedImageFilesChange?.(imageFilesList);
-    onAssetSourceModeChange?.("mix");
-    if (e.target) e.target.value = "";
-  };
-
-  const processCustomBgmFile = (file: File) => {
-    if (!isValidMediaFile(file, false)) return;
-
-    setCustomBgmFile(file);
-    const localUrl = URL.createObjectURL(file);
-    setCustomBgmUrl(localUrl);
-    setCustomBgmName(file.name);
-    setBgmSourceMode("custom");
-    setSelectedBgmTrack(localUrl);
-  };
-
-  // Handle custom BGM upload
-  const handleCustomBgmUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    processCustomBgmFile(file);
-    if (e.target) e.target.value = "";
-  };
-
-  const handleBgmDrop = (e: React.DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDraggingBgm(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) processCustomBgmFile(file);
-  };
-
-  // Preview music track
-  const togglePlayBgmTrack = (track: LibraryBgmTrack) => {
-    if (track.id === "none") {
-      if (bgmPreviewAudioRef.current) bgmPreviewAudioRef.current.pause();
-      setPlayingBgmPreview(null);
-      return;
-    }
-    const audioUrl = getBgmTrackAudioUrl(track);
-    if (playingBgmPreview === track.id) {
-      if (bgmPreviewAudioRef.current) bgmPreviewAudioRef.current.pause();
-      setPlayingBgmPreview(null);
-    } else {
-      if (bgmPreviewAudioRef.current) {
-        bgmPreviewAudioRef.current.pause();
-        bgmPreviewAudioRef.current.src = audioUrl;
-        bgmPreviewAudioRef.current.volume = Math.max(0.05, activeBgmVolume / 100);
-        bgmPreviewAudioRef.current
-          .play()
-          .then(() => {
-            setPlayingBgmPreview(track.id);
-          })
-          .catch(() => setPlayingBgmPreview(null));
-      }
-    }
-  };
-
-  // Preview custom uploaded music track
-  const togglePlayCustomBgm = () => {
-    if (!customBgmUrl) return;
-    if (playingBgmPreview === "custom") {
-      if (bgmPreviewAudioRef.current) bgmPreviewAudioRef.current.pause();
-      setPlayingBgmPreview(null);
-    } else {
-      if (bgmPreviewAudioRef.current) {
-        bgmPreviewAudioRef.current.pause();
-        bgmPreviewAudioRef.current.src = customBgmUrl;
-        bgmPreviewAudioRef.current.volume = Math.max(0.05, activeBgmVolume / 100);
-        bgmPreviewAudioRef.current
-          .play()
-          .then(() => setPlayingBgmPreview("custom"))
-          .catch(() => setPlayingBgmPreview(null));
-      }
     }
   };
 
@@ -1372,10 +1118,14 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   // Final Generate Video Action
   const handleTriggerGenerate = () => {
     // Mutually exclusive: strictly use custom uploaded music OR built-in library music, never both
+    const matchedTrack =
+      AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) ||
+      AWS_BGM_TRACKS.find((t) => t.path !== "none" && t.path.includes(selectedBgmTrack)) ||
+      AWS_BGM_TRACKS[0];
     const finalBgmUrl = isBgmActive
       ? (bgmSourceMode === "custom" && customBgmUrl
           ? customBgmUrl
-          : (selectedBgmTrack === "none" ? "" : getBgmTrackAudioUrl(AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) || AWS_BGM_TRACKS[0])))
+          : (selectedBgmTrack === "none" ? "" : getBgmTrackAudioUrl(matchedTrack, "16:9")))
       : "";
 
     const payload = {
@@ -1402,6 +1152,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       bgmVolume: (isBgmActive && finalBgmUrl) ? activeBgmVolume / 100 : 0,
       facelessBgmVolume: (isBgmActive && finalBgmUrl) ? activeBgmVolume / 100 : 0,
       facelessEnableSfx,
+      sfxEvents: facelessEnableSfx ? sfxEvents : [],
       facelessPacingStyle,
       assetSourceMode,
       aspectRatio: "16:9",
@@ -1420,53 +1171,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     return;
   };
 
-  const _legacyTriggerGenerate = () => {
-    const finalBgmUrl = customBgmUrl || (selectedBgmTrack === "none" ? "" : getBgmTrackAudioUrl(AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) || AWS_BGM_TRACKS[0]));
-
-    const payload = {
-      sceneBlueprint,
-      brollUrls,
-      transcript: editableTranscript || transcriptText,
-      segments: transcriptSegments,
-      durationSeconds: audioDurationSec || 60,
-      topicTitle: topicTitle.trim() || "",
-      backgroundTheme: "solid-white",
-      visualTheme: activeVisualTheme,
-      showCaptions: isCaptionsEnabled,
-      subtitleStyle,
-      captionAnimationStyle,
-      captionPosition,
-      facelessBgmMood,
-      facelessBgmVolume: finalBgmUrl ? activeBgmVolume / 100 : 0,
-      facelessEnableSfx,
-      facelessPacingStyle,
-      assetSourceMode,
-      aspectRatio: "16:9",
-      bgmUrl: finalBgmUrl,
-      bgmTrackId: selectedBgmTrack,
-      userMediaClips,
-      sceneCustomImageFiles,
-      removeAiWatermark,
-      autoDucking,
-      duckingStrength,
-      duckingDb: duckingStrength === "gentle" ? -8 : duckingStrength === "podcast" ? -20 : -14,
-      sceneTransitionStyle,
-    };
-
-    onGenerate(payload);
-  };
-
-  // Filter all caption styles (32 core + 6 GitHub Remotion styles)
-  const filteredCaptionStyles = ALL_FACELESS_CAPTION_STYLES.filter((s) => {
-    const matchesCategory = captionFilter === "all" || (s.category || "").toLowerCase() === captionFilter.toLowerCase();
-    const matchesSearch =
-      !captionSearchQuery.trim() ||
-      s.name.toLowerCase().includes(captionSearchQuery.toLowerCase()) ||
-      (s.desc || "").toLowerCase().includes(captionSearchQuery.toLowerCase()) ||
-      (s.badge || "").toLowerCase().includes(captionSearchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
-
   const formatSec = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
@@ -1475,17 +1179,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
   return (
     <div className="flex-1 w-full flex flex-col overflow-hidden bg-white">
-      {/* Hidden Audio Elements for Playback */}
+      {/* Hidden Audio Element for Narration Playback */}
       <audio
         ref={audioPlayerRef}
         src={audioPreviewUrl}
         preload="metadata"
         onEnded={() => setIsPlayingAudio(false)}
-      />
-      <audio
-        ref={bgmPreviewAudioRef}
-        preload="auto"
-        onEnded={() => setPlayingBgmPreview(null)}
       />
 
       {/* ── ROW 1: Studio Stepper Row ── */}
@@ -1705,12 +1404,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   </div>
                 </div>
 
-                {/* ── ROW 2: 9-Step Interactive Pipeline Cards with Generous Spacing ── */}
+                {/* ── ROW 2: 7-Step Interactive Pipeline Cards Matching Studio Stepper ── */}
                 <div className="pt-10 sm:pt-12 relative">
                   {/* Subtle section label */}
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-5 px-1">
                     <span className="text-xs font-black uppercase tracking-wider text-slate-400 font-mono">
-                      Creation Pipeline (9 Focused Steps)
+                      Creation Pipeline (7 Focused Steps)
                     </span>
                     <span className="text-xs font-mono font-bold text-slate-500">
                       Total Time: ~60s
@@ -1734,7 +1433,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         numColor: "text-orange-600",
                         sticker: "🎙️ Required",
                         stickerBg: "bg-orange-100/90 text-orange-800 border-orange-200",
-                        bullets: ["MP3, WAV, M4A", "Word-Sync & Transcript"],
+                        bullets: ["MP3, WAV, M4A (Up to 5m)", "Word-Sync & Transcript"],
                         widget: (
                           <div className="rounded-xl bg-white/90 border border-orange-200/80 p-2.5 flex items-center justify-between gap-2 shadow-2xs">
                             <div className="flex items-end gap-1 h-6">
@@ -1758,26 +1457,21 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         handFont: '"Patrick Hand", cursive',
                         numTilt: "rotate-3",
                         stepNumber: 2,
-                        phase: "Music",
-                        title: "Background Music",
-                        time: "~5s",
-                        icon: Music,
-                        cardBg: "bg-gradient-to-br from-sky-50/85 via-white to-cyan-50/30 border-sky-200/90 hover:border-sky-400 hover:shadow-sky-500/15",
-                        iconWrap: "bg-sky-600 text-white shadow-sky-600/30",
-                        numColor: "text-sky-600",
-                        sticker: "🎵 14 Tracks",
-                        stickerBg: "bg-sky-100/90 text-sky-800 border-sky-200",
-                        bullets: ["Mood-Filtered Library", "Or Upload Custom Track"],
+                        phase: "Templates",
+                        title: "Creator Style Bundles",
+                        time: "Optional",
+                        icon: Sparkles,
+                        cardBg: "bg-gradient-to-br from-violet-50/85 via-white to-indigo-50/30 border-violet-200/90 hover:border-violet-400 hover:shadow-violet-500/15",
+                        iconWrap: "bg-violet-700 text-white shadow-violet-700/30",
+                        numColor: "text-violet-700",
+                        sticker: "✨ 1-Click Preset",
+                        stickerBg: "bg-violet-100/90 text-violet-800 border-violet-200",
+                        bullets: ["Ali Abdaal & Sara Finance", "Font, Backdrop & Captions"],
                         widget: (
-                          <div className="rounded-xl bg-white/90 border border-sky-200/80 p-2.5 flex items-center justify-between gap-2 shadow-2xs">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="h-6 w-6 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform">
-                                <Music size={11} />
-                              </div>
-                              <span className="text-[10px] font-bold text-slate-700 truncate">Lo-Fi Focus</span>
-                            </div>
-                            <span className="text-[10px] font-mono font-black text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">
-                              12% Vol
+                          <div className="rounded-xl bg-white/90 border border-violet-200/80 p-2.5 flex items-center justify-between gap-2 shadow-2xs">
+                            <span className="text-[10px] font-black text-violet-800">Creator Presets</span>
+                            <span className="text-[10px] font-mono font-bold text-slate-500 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-200">
+                              Or Skip →
                             </span>
                           </div>
                         ),
@@ -1788,25 +1482,23 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         handFont: '"Kalam", cursive',
                         numTilt: "-rotate-3",
                         stepNumber: 3,
-                        phase: "Ducking",
-                        title: "Dynamic Audio Ducking",
-                        time: "~5s",
-                        icon: Sliders,
-                        cardBg: "bg-gradient-to-br from-emerald-50/85 via-white to-teal-50/30 border-emerald-200/90 hover:border-emerald-400 hover:shadow-emerald-500/15",
-                        iconWrap: "bg-emerald-600 text-white shadow-emerald-600/30",
-                        numColor: "text-emerald-600",
-                        sticker: "✨ Clear Vocals",
-                        stickerBg: "bg-emerald-100/90 text-emerald-800 border-emerald-200",
-                        bullets: ["3 Strength Presets", "Hear Live Example"],
+                        phase: "Audio",
+                        title: "Music, Ducking & SFX",
+                        time: "~10s",
+                        icon: Music,
+                        cardBg: "bg-gradient-to-br from-sky-50/85 via-white to-cyan-50/30 border-sky-200/90 hover:border-sky-400 hover:shadow-sky-500/15",
+                        iconWrap: "bg-sky-600 text-white shadow-sky-600/30",
+                        numColor: "text-sky-600",
+                        sticker: "🎵 Auto-Mastered",
+                        stickerBg: "bg-sky-100/90 text-sky-800 border-sky-200",
+                        bullets: ["Background Music & Ducking", "Scene-Synced Sound FX"],
                         widget: (
-                          <div className="rounded-xl bg-white/90 border border-emerald-200/80 p-2.5 space-y-1.5 shadow-2xs">
-                            <div className="flex items-center justify-between text-[9px] font-mono font-bold">
-                              <span className="text-emerald-700">Voice 100%</span>
-                              <span className="text-slate-500">Music -14 dB</span>
-                            </div>
-                            <div className="flex items-center gap-1 h-2">
-                              <div className="h-full w-3/4 rounded-full bg-emerald-500" />
-                              <div className="h-1 w-1/4 rounded-full bg-slate-300" />
+                          <div className="rounded-xl bg-white/90 border border-sky-200/80 p-2.5 flex items-center justify-between gap-2 shadow-2xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="h-6 w-6 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0">
+                                <Music size={11} />
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-700 truncate">BGM • -14 dB • SFX</span>
                             </div>
                           </div>
                         ),
@@ -1814,50 +1506,21 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                       {
                         step: "Step 4",
                         numLabel: "04",
-                        handFont: '"Shadows Into Light", cursive',
-                        numTilt: "rotate-6",
+                        handFont: '"Architects Daughter", cursive',
+                        numTilt: "rotate-3",
                         stepNumber: 4,
-                        phase: "SFX",
-                        title: "Sound Effects",
-                        time: "~5s",
+                        phase: "Captions",
+                        title: "Kinetic Captions",
+                        time: "~10s",
                         icon: Zap,
                         cardBg: "bg-gradient-to-br from-amber-50/90 via-white to-yellow-50/40 border-amber-200/90 hover:border-amber-400 hover:shadow-amber-500/15",
                         iconWrap: "bg-amber-600 text-white shadow-amber-600/30",
                         numColor: "text-amber-600",
-                        sticker: "⚡ Retention Boost",
+                        sticker: "💬 32+ Presets",
                         stickerBg: "bg-amber-100/90 text-amber-800 border-amber-200",
-                        bullets: ["Whooshes & Hits", "Synced to Scene Cuts"],
+                        bullets: ["Word-by-Word Pop", "Pacing & Safe-Zone"],
                         widget: (
-                          <div className="min-h-[42px] rounded-xl bg-white/90 border border-amber-200/80 p-2 flex flex-wrap items-center justify-center gap-1 shadow-2xs">
-                            {["⚡ Whoosh", "💥 Hit", "📈 Riser"].map((fx) => (
-                              <span
-                                key={fx}
-                                className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200/70 text-[9px] font-extrabold text-amber-900 whitespace-nowrap"
-                              >
-                                {fx}
-                              </span>
-                            ))}
-                          </div>
-                        ),
-                      },
-                      {
-                        step: "Step 5",
-                        numLabel: "05",
-                        handFont: '"Architects Daughter", cursive',
-                        numTilt: "-rotate-3",
-                        stepNumber: 5,
-                        phase: "Captions",
-                        title: "Kinetic Captions",
-                        time: "~10s",
-                        icon: Sparkles,
-                        cardBg: "bg-gradient-to-br from-violet-50/85 via-white to-indigo-50/30 border-violet-200/90 hover:border-violet-400 hover:shadow-violet-500/15",
-                        iconWrap: "bg-violet-700 text-white shadow-violet-700/30",
-                        numColor: "text-violet-700",
-                        sticker: "💬 32 Presets",
-                        stickerBg: "bg-violet-100/90 text-violet-800 border-violet-200",
-                        bullets: ["ON / OFF Toggle", "Word-by-Word Pop"],
-                        widget: (
-                          <div className="rounded-xl bg-slate-900 border border-violet-300/40 p-2 flex items-center justify-center gap-1.5 shadow-2xs">
+                          <div className="rounded-xl bg-slate-900 border border-amber-300/40 p-2 flex items-center justify-center gap-1.5 shadow-2xs">
                             <span className="text-[10px] font-black text-white/70">STAY</span>
                             <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 animate-pulse">
                               LOCKED
@@ -1867,11 +1530,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         ),
                       },
                       {
-                        step: "Step 6",
-                        numLabel: "06",
+                        step: "Step 5",
+                        numLabel: "05",
                         handFont: '"Indie Flower", cursive',
-                        numTilt: "rotate-3",
-                        stepNumber: 6,
+                        numTilt: "-rotate-3",
+                        stepNumber: 5,
                         phase: "Fonts",
                         title: "Dual + Accent Fonts",
                         time: "~5s",
@@ -1900,11 +1563,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         ),
                       },
                       {
-                        step: "Step 7",
-                        numLabel: "07",
+                        step: "Step 6",
+                        numLabel: "06",
                         handFont: '"Caveat", cursive',
                         numTilt: "-rotate-6",
-                        stepNumber: 7,
+                        stepNumber: 6,
                         phase: "Canvas",
                         title: "Background & Texture",
                         time: "~5s",
@@ -1931,11 +1594,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         ),
                       },
                       {
-                        step: "Step 8",
-                        numLabel: "08",
+                        step: "Step 7",
+                        numLabel: "07",
                         handFont: '"Kalam", cursive',
                         numTilt: "rotate-2",
-                        stepNumber: 8,
+                        stepNumber: 7,
                         phase: "Final",
                         title: "Edit Scenes & Download",
                         time: "~15s",
@@ -2044,13 +1707,32 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 audioInputRef.current?.click();
               }}
               onClearSource={() => {
+                if (audioPlayerRef.current) {
+                  audioPlayerRef.current.pause();
+                  audioPlayerRef.current.currentTime = 0;
+                }
+                if (audioPreviewUrl && audioPreviewUrl.startsWith("blob:")) {
+                  URL.revokeObjectURL(audioPreviewUrl);
+                  createdBlobUrlsRef.current.delete(audioPreviewUrl);
+                }
+                setIsPlayingAudio(false);
+                setAudioCurrentTime(0);
                 onSelectFile(null);
                 setWasAudioTrimmed(false);
                 setOriginalAudioDurationSec(0);
                 setAudioPreviewUrl("");
                 setAudioDurationSec(0);
                 setTranscriptText("");
+                setEditableTranscript("");
+                setTranscriptSegments([]);
+                setOriginalWords([]);
                 setSceneBlueprint([]);
+                onSceneBlueprintChange?.([]);
+                setBrollUrls({});
+                setSfxEvents([]);
+                setSceneCustomImageFiles({});
+                setTranscriptReplanError(null);
+                onClearPlanningError?.();
               }}
               isPlayingAudio={isPlayingAudio}
               audioCurrentTime={audioCurrentTime}
@@ -2121,12 +1803,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {CREATOR_STYLE_BUNDLES.map((bundle) => {
                     const isSelected = activeCreatorBundleId === bundle.id;
-                    const bgSwatch =
-                      bundle.backgroundTheme === "sara-royal-indigo"
-                        ? "#3F2CC9"
-                        : bundle.backgroundTheme === "solid-cream"
-                          ? "#FAF6F2"
-                          : "#0F172A";
+                    const bgSwatch = bundle.previewBg || "#0F172A";
+                    const bgLabel = bundle.backgroundTheme.startsWith("#")
+                      ? bundle.previewBg === "#3B1FD4" || bundle.backgroundTheme === "#4F46E5"
+                        ? "Royal Indigo"
+                        : bundle.backgroundTheme
+                      : bundle.backgroundTheme.replace(/-/g, " ");
                     return (
                       <div
                         key={bundle.id}
@@ -2170,7 +1852,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                               className="h-3 w-3 rounded-full border border-slate-300 shrink-0"
                               style={{ backgroundColor: bgSwatch }}
                             />
-                            <span className="capitalize">{bundle.backgroundTheme.replace(/-/g, " ")}</span>
+                            <span className="capitalize">{bgLabel}</span>
                           </span>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 capitalize">
                             {bundle.subtitleStyle.replace(/-/g, " ")}
@@ -2260,10 +1942,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                     setActiveBgmVolume(val);
                     onBgmVolumeChange?.(val / 100);
                   }}
+                  aspectRatio="16:9"
                   customUrl={customBgmUrl}
                   customName={customBgmName}
                   onCustomUpload={(file) => {
-                    const url = URL.createObjectURL(file);
+                    const url = createTrackedBlobUrl(file, customBgmUrl);
                     setCustomBgmUrl(url);
                     setCustomBgmName(file.name);
                     setCustomBgmFile(file);
@@ -2272,6 +1955,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                     onBgmEnabledChange?.(true);
                   }}
                   onClearCustom={() => {
+                    if (customBgmUrl && customBgmUrl.startsWith("blob:")) {
+                      URL.revokeObjectURL(customBgmUrl);
+                      createdBlobUrlsRef.current.delete(customBgmUrl);
+                    }
                     setCustomBgmUrl("");
                     setCustomBgmName("");
                     setCustomBgmFile(null);
@@ -2297,6 +1984,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 <SoundEffects
                   enabled={Boolean(facelessEnableSfx)}
                   onToggle={(val) => onEnableSfxChange?.(val)}
+                  aspectRatio="16:9"
                 />
               )}
             </div>
@@ -2333,7 +2021,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 primaryFont={activeFont}
                 onPrimaryFontChange={handleSelectPrimaryFont}
                 accentFont={activeAccentFont}
-                onAccentFontChange={setActiveAccentFont}
+                onAccentFontChange={handleSelectAccentFont}
                 aspectRatio="16:9"
               />
             </div>
@@ -2488,7 +2176,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                             const id = e.target.value;
                             setSelectedBgmTrack(id);
                             const found = AWS_BGM_TRACKS.find((t) => t.id === id);
-                            if (found) onBgmTrackSelect?.(found.id, getBgmTrackAudioUrl(found));
+                            if (found) onBgmTrackSelect?.(found.id, getBgmTrackAudioUrl(found, "16:9"));
                           }}
                           className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 disabled:opacity-50"
                         >
@@ -2634,9 +2322,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   planningMessage={planningMessage}
                   hasSelectedFile={Boolean(selectedFile)}
                   transitionStyle={sceneTransitionStyle}
-                  onTransitionStyleChange={(style) =>
-                    setSceneTransitionStyle(style as "hard-cut" | "crossfade" | "slide-push" | "zoom-whip")
-                  }
+                  onTransitionStyleChange={(style) => setSceneTransitionStyle(style)}
                   onSelectAndSeekScene={handleSelectAndSeekScene}
                   onReplanScene={handleReplanSingleScene}
                   onEditScene={handleOpenEditModal}
@@ -2711,6 +2397,14 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   {calculatedCredits} Credit{calculatedCredits > 1 ? "s" : ""}
                 </span>
               </div>
+              {typeof remainingCredits === "number" && remainingCredits < calculatedCredits && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
+                  <p className="text-[11px] font-semibold leading-snug">
+                    Insufficient credits: You have <span className="font-black">{remainingCredits} Cr</span> remaining, while this video requires <span className="font-black">{calculatedCredits} Cr</span>.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">

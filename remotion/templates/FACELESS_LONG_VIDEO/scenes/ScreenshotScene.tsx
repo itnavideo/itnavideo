@@ -51,7 +51,7 @@ export function ScreenshotScene({
       : scene.narrationSegment?.text || '';
 
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
-  const resolvedImgSrc = activeMediaUrl ? safeResolveMediaSrc(activeMediaUrl) : '';
+  const resolvedImgSrc = activeMediaUrl ? safeResolveMediaSrc(activeMediaUrl, ds.layout.isVertical ? '9:16' : '16:9') : '';
   const hasImage = Boolean(
     resolvedImgSrc &&
     typeof resolvedImgSrc === 'string' &&

@@ -11,6 +11,7 @@ import {
 } from 'remotion';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
+import { safeResolveMediaSrc } from '../../utils/safeMedia';
 import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
 
 export interface AiVideoGeneratorSceneProp {
@@ -39,6 +40,7 @@ export interface AiVideoGeneratorTemplateProps {
   captionThemeId?: string;
   title?: string;
   aspectRatio?: '16:9';
+  enableSfx?: boolean;
 }
 
 const DEFAULT_SAMPLE_SCENES: AiVideoGeneratorSceneProp[] = [
@@ -94,13 +96,16 @@ export const AiVideoGeneratorTemplate: React.FC<AiVideoGeneratorTemplateProps> =
   captions = DEFAULT_SAMPLE_CAPTIONS,
   watermark = false,
   audioUrl,
-  bgmUrl = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/parasail-silent-partner.mp3',
+  bgmUrl = 'assets/reusable/music/parasail-silent-partner.mp3',
   bgmVolume = 0.35,
   durationSeconds = 15,
   captionThemeId = 'pop-word',
+  enableSfx = true,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const totalFrames = Math.max(1, Math.round(durationSeconds * fps));
+  const resolvedBgmUrl = bgmUrl && bgmUrl !== 'none' ? safeResolveMediaSrc(bgmUrl, '16:9') : '';
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#000000', overflow: 'hidden' }}>
@@ -133,12 +138,33 @@ export const AiVideoGeneratorTemplate: React.FC<AiVideoGeneratorTemplateProps> =
       {/* 3. Spoken Voiceover Narration Track */}
       {audioUrl && <Audio src={audioUrl} />}
 
-      {/* 4. Background Music Track */}
-      {bgmUrl && bgmUrl !== 'none' && (
+      {/* 4. Scene Transition Sound Effects (16:9 GCS) */}
+      {enableSfx && scenes.map((scene, idx) => {
+        const sfxStartFrame = Math.max(0, Math.round((scene.startSeconds || 0) * fps));
+        if (sfxStartFrame >= totalFrames) return null;
+        const sfxPath =
+          idx === 0
+            ? 'assets/reusable/sound-effects/cinematic-boom.wav'
+            : idx % 2 === 1
+              ? 'assets/reusable/sound-effects/whoosh-fast.wav'
+              : 'assets/reusable/sound-effects/pop-medium.wav';
+        return (
+          <Sequence
+            key={`aivid-sfx-${scene.id || idx}-${sfxStartFrame}`}
+            from={sfxStartFrame}
+            durationInFrames={Math.min(Math.round(fps * 1.5), Math.max(1, totalFrames - sfxStartFrame))}
+          >
+            <Audio src={safeResolveMediaSrc(sfxPath, '16:9')} volume={0.4} />
+          </Sequence>
+        );
+      })}
+
+      {/* 5. Background Music Track */}
+      {resolvedBgmUrl && (
         <Audio
-          src={bgmUrl}
+          src={resolvedBgmUrl}
+          loop
           volume={(f) => {
-            const totalFrames = Math.round(durationSeconds * fps);
             // Gentle fade-in over 1s and fade-out over 2s
             const fadeIn = interpolate(f, [0, fps], [0, bgmVolume], {
               extrapolateLeft: 'clamp',

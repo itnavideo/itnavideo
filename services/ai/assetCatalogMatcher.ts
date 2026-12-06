@@ -1,4 +1,7 @@
-import { RAW_ITNAVIDEO_STOCK_ASSETS, toAbsoluteS3AssetUrl, type ItnaVideoStockAsset } from '@/constants/itnavideoStockAssets';
+import {
+  RAW_ITNAVIDEO_STOCK_ASSETS,
+  toAbsoluteCloudAssetUrl,
+} from '@/constants/itnavideoStockAssets';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -18,6 +21,14 @@ export interface S3CatalogAsset {
 
 let cachedCombinedAssets: S3CatalogAsset[] | null = null;
 
+function normalizeAssetPathKey(src: string): string {
+  return decodeURIComponent(src || '').replace(/^\/+/, '').toLowerCase();
+}
+
+function isRasterImagePath(src: string): boolean {
+  return /\.(png|jpe?g|webp|avif)(\?.*)?$/i.test(src || '');
+}
+
 /**
  * Loads and caches all verified assets from constants and public assets.json
  */
@@ -28,10 +39,36 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
 
   const list: S3CatalogAsset[] = [];
   const seenIds = new Set<string>();
+  const seenPaths = new Set<string>();
 
-  // 1. Note: RAW_ITNAVIDEO_STOCK_ASSETS in constants/itnavideoStockAssets.ts references
-  // legacy /images/2d/ and /widgets/*.html paths that are 403/404 on S3.
-  // Skip them so only verified live S3 assets from public/assets/assets.json are matched.
+  // 1. Ingest verified raster assets from RAW_ITNAVIDEO_STOCK_ASSETS
+  // (skip legacy /images/2d/ and /widgets/*.html paths that are 403/404).
+  for (const item of RAW_ITNAVIDEO_STOCK_ASSETS) {
+    const src = (item.url || '').trim();
+    if (!src || /\.html?(\?.*)?$/i.test(src) || /\/images\/2d\//i.test(src)) {
+      continue;
+    }
+    const normPath = normalizeAssetPathKey(src);
+    if (seenIds.has(item.id) || seenPaths.has(normPath)) continue;
+    seenIds.add(item.id);
+    seenPaths.add(normPath);
+
+    const style: 'realistic' | '2d' | '3d' | 'svg' =
+      src.endsWith('.svg') ? 'svg' : item.style || 'realistic';
+
+    list.push({
+      id: item.id,
+      title: item.title,
+      description: '',
+      category: item.category || 'general',
+      categoryLabel: item.categoryLabel || 'GENERAL',
+      url: src,
+      absoluteUrl: toAbsoluteCloudAssetUrl(src, '9:16'),
+      style,
+      tags: item.positiveTags || [],
+      needsLabel: false,
+    });
+  }
 
   // 2. Ingest additional verified assets from public/assets/assets.json if available
   try {
@@ -45,9 +82,12 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
         if (!item.id || seenIds.has(item.id)) continue;
         if (!item.safeToUse || item.type === 'audio' || item.type === 'font') continue;
         const src = item.src || item.file;
-        if (!src || /\.(ttf|otf|woff2?|eot|wav|mp3|ogg)(\?.*)?$/i.test(src)) continue;
+        if (!src || /\.(ttf|otf|woff2?|eot|wav|mp3|ogg|html?)(\?.*)?$/i.test(src)) continue;
+        const normPath = normalizeAssetPathKey(src);
+        if (seenPaths.has(normPath)) continue;
 
         seenIds.add(item.id);
+        seenPaths.add(normPath);
         const style: 'realistic' | '2d' | '3d' | 'svg' =
           item.kind === 'svg' || src.endsWith('.svg') ? 'svg' :
           src.includes('/realistic/') ? 'realistic' :
@@ -60,7 +100,7 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
           category: item.category || 'general',
           categoryLabel: item.category ? item.category.toUpperCase() : 'GENERAL',
           url: src,
-          absoluteUrl: toAbsoluteS3AssetUrl(src),
+          absoluteUrl: toAbsoluteCloudAssetUrl(src, '9:16'),
           style,
           tags: [...(item.tags || []), ...(item.keywords || [])],
           needsLabel: Boolean(item.needsLabel),
@@ -81,11 +121,19 @@ const STOP_WORDS = new Set([
   'high', 'quality', 'look', 'best', 'more', 'some', 'than', 'them', 'they',
   'have', 'been', 'what', 'when', 'where', 'which', 'will', 'would', 'could',
   'there', 'their', 'here', 'over', 'under', 'again', 'after', 'before', 'very',
-  'hai', 'hota', 'kare', 'kaise', 'hota', 'hota', 'hota', 'kuch', 'bhi', 'kya',
+  'hai', 'hota', 'kare', 'kaise', 'kuch', 'bhi', 'kya',
 ]);
 
+function withAspectUrl(asset: S3CatalogAsset, aspectRatio: '16:9' | '9:16'): S3CatalogAsset {
+  return {
+    ...asset,
+    absoluteUrl: toAbsoluteCloudAssetUrl(asset.url, aspectRatio),
+  };
+}
+
 /**
- * Searches the S3 asset catalog using transcript context and returns the highest matching assets
+ * Searches the cloud asset catalog using transcript context and returns the highest matching assets.
+ * Uses Google Cloud Storage URLs for 16:9 and AWS S3 URLs for 9:16.
  */
 export function searchS3AssetCatalog(
   transcriptText: string,
@@ -93,12 +141,40 @@ export function searchS3AssetCatalog(
     maxResults?: number;
     category?: string;
     style?: string;
+    aspectRatio?: '16:9' | '9:16';
+    preferRaster?: boolean;
+    allowFallback?: boolean;
   } = {}
 ): S3CatalogAsset[] {
-  const { maxResults = 30, category, style } = options;
+  const {
+    maxResults = 30,
+    category,
+    style,
+    aspectRatio = '9:16',
+    preferRaster = false,
+    allowFallback = false,
+  } = options;
   const catalog = getAllS3CatalogAssets();
+
+  const isEligiblePhoto = (asset: S3CatalogAsset) => {
+    const p = normalizeAssetPathKey(asset.url);
+    if (p.includes('/database-svgs/') || p.includes('/book-summary/') || p.includes('/whiteboard/') || p.includes('/stickman/')) {
+      return false;
+    }
+    return isRasterImagePath(asset.url) && p.includes('assets/reusable/images/');
+  };
+
+  const fallbackPhotoPool = () =>
+    catalog
+      .filter((asset) => !asset.needsLabel && isEligiblePhoto(asset))
+      .slice(0, maxResults)
+      .map((a) => withAspectUrl(a, aspectRatio));
+
   if (!transcriptText || !transcriptText.trim()) {
-    return catalog.slice(0, maxResults);
+    const base = preferRaster
+      ? catalog.filter((a) => !a.needsLabel && isEligiblePhoto(a))
+      : catalog.filter((a) => !a.needsLabel);
+    return base.slice(0, maxResults).map((a) => withAspectUrl(a, aspectRatio));
   }
 
   // Tokenize transcript and expand with domain synonyms
@@ -116,12 +192,16 @@ export function searchS3AssetCatalog(
     office: ['workspace', 'desk', 'business', 'meeting'],
     gst: ['tax', 'finance', 'business', 'office', 'legal'],
     tax: ['finance', 'money', 'accounting', 'business'],
-    money: ['finance', 'cash', 'dollar', 'wealth', 'income'],
+    money: ['finance', 'cash', 'dollar', 'wealth', 'income', 'rupee'],
     earnings: ['income', 'salary', 'money', 'finance', 'delivery'],
     driver: ['delivery', 'car', 'doordash', 'gig'],
     agent: ['automation', 'robot', 'tech', 'workflow'],
     laptop: ['computer', 'desk', 'work', 'office'],
     growth: ['chart', 'profit', 'investment', 'business'],
+    ai: ['robot', 'automation', 'tech', 'neural', 'prompt', 'cloud'],
+    business: ['office', 'startup', 'finance', 'meeting', 'executive'],
+    study: ['book', 'learning', 'education', 'desk'],
+    health: ['fitness', 'wellness', 'mindfulness', 'diet'],
   };
 
   const tokenSet = new Set<string>(rawTokens);
@@ -145,6 +225,9 @@ export function searchS3AssetCatalog(
     // Skip technical database-svgs unless transcript actually discusses databases/SQL
     const isDbSvg = (asset.url || asset.absoluteUrl || '').includes('/database-svgs/');
     if (isDbSvg && !/\b(database|sql|postgres|postgresql|mysql|query|indexing|table\s+scan)\b/i.test(transcriptText)) {
+      continue;
+    }
+    if (preferRaster && !isEligiblePhoto(asset)) {
       continue;
     }
     if (category && category !== 'all' && asset.category !== category) continue;
@@ -179,22 +262,54 @@ export function searchS3AssetCatalog(
     }
 
     // Slight boost for realistic photos and richly described assets
-    if (score > 0 && asset.style === 'realistic') score += 3;
+    if (score > 0 && asset.style === 'realistic') score += 4;
     if (score > 0 && lowerDesc.length > 30) score += 2;
 
     if (score > 0) {
-      scored.push({ asset: { ...asset, score }, score });
+      scored.push({ asset: withAspectUrl({ ...asset, score }, aspectRatio), score });
     }
   }
 
   scored.sort((a, b) => b.score - a.score);
 
-  // Only return genuinely relevant matches (score >= 10); never pad with unrelated database/neuroscience SVGs
-  return scored.filter((s) => s.score >= 10).slice(0, maxResults).map((s) => s.asset);
+  const highConfidence = scored.filter((s) => s.score >= 10).slice(0, maxResults).map((s) => s.asset);
+  if (highConfidence.length > 0) {
+    if (allowFallback && highConfidence.length < Math.min(8, maxResults)) {
+      const seen = new Set(highConfidence.map((a) => a.id));
+      const mediumMatches = scored
+        .filter((s) => !seen.has(s.asset.id))
+        .slice(0, maxResults - highConfidence.length)
+        .map((s) => s.asset);
+      const combined = [...highConfidence, ...mediumMatches];
+      if (combined.length < Math.min(8, maxResults)) {
+        const combinedSeen = new Set(combined.map((a) => a.id));
+        return [
+          ...combined,
+          ...fallbackPhotoPool().filter((a) => !combinedSeen.has(a.id)),
+        ].slice(0, maxResults);
+      }
+      return combined;
+    }
+    return highConfidence;
+  }
+
+  if (allowFallback) {
+    const mediumMatches = scored.slice(0, maxResults).map((s) => s.asset);
+    if (mediumMatches.length >= Math.min(6, maxResults)) {
+      return mediumMatches;
+    }
+    const seen = new Set(mediumMatches.map((a) => a.id));
+    return [
+      ...mediumMatches,
+      ...fallbackPhotoPool().filter((a) => !seen.has(a.id)),
+    ].slice(0, maxResults);
+  }
+
+  return [];
 }
 
 /**
- * Formats a compact JSON string of available S3 assets to inject directly into AI planning prompt
+ * Formats a compact JSON string of available cloud assets to inject directly into AI planning prompt
  */
 export function formatAssetCatalogForPrompt(assets: S3CatalogAsset[]): string {
   const compact = assets.map((a) => ({
@@ -212,8 +327,12 @@ export function formatAssetCatalogForPrompt(assets: S3CatalogAsset[]): string {
 /**
  * Lookup an asset by its ID
  */
-export function getCatalogAssetById(id: string): S3CatalogAsset | null {
+export function getCatalogAssetById(
+  id: string,
+  aspectRatio: '16:9' | '9:16' = '9:16'
+): S3CatalogAsset | null {
   const catalog = getAllS3CatalogAssets();
-  return catalog.find((a) => a.id === id) || null;
+  const found = catalog.find((a) => a.id === id);
+  return found ? withAspectUrl(found, aspectRatio) : null;
 }
 

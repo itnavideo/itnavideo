@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { releaseReservedRenderUsageFromServer } from '@/services/billing/renderAccess';
 import { cancelJob, cancelledJobs } from '@/lib/jobs/cancellationRegistry';
+import { cancelGcp16x9Render } from '@/lib/gcp-renderer/client';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const renderId = String(body.renderId || body.jobId || '').trim();
+    const bucketName = String(body.bucketName || '').trim();
     const userId = String(body.userId || '').trim();
 
     if (!renderId) {
@@ -19,6 +21,15 @@ export async function POST(request: Request) {
 
     // Add render ID to persistent cancellation registry
     cancelJob(renderId);
+
+    // Cancel active Cloud Run execution + update shared S3 status.json for 16:9 GCP renders
+    if (renderId.startsWith('gcp-')) {
+      try {
+        await cancelGcp16x9Render(renderId, bucketName || undefined);
+      } catch (gcpCancelErr) {
+        console.warn('[JOB_CANCEL] GCP cancel warning:', gcpCancelErr);
+      }
+    }
 
     // Release reserved credit allocation if userId is provided
     if (userId) {

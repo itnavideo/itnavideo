@@ -108,6 +108,7 @@ export function runLayoutAndMotionForAllScenes(params: {
     captionsEnabled: params.captionsEnabled,
     headingFont: params.fontFamily,
     bodyFont: params.fontFamily,
+    backgroundTheme: params.backgroundTheme,
     visualTheme: params.backgroundTheme,
     bgmMood: params.bgmMood,
     autoAttachS3Images: false, // Visual Media Employee already resolved & deduplicated S3 images

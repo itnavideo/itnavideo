@@ -21,9 +21,9 @@ export function BrowserMockupFrame({
   style,
 }: BrowserMockupFrameProps) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { width, height } = useVideoConfig();
 
-  const resolvedSrc = safeResolveMediaSrc(src);
+  const resolvedSrc = safeResolveMediaSrc(src, height > width ? '9:16' : '16:9');
   const isVid = type === 'video' || isVideoMedia(src);
 
   // Smooth Vox/Johnny Harris style Pan & Scan / Ken Burns calculation

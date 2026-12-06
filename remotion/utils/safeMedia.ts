@@ -1,4 +1,5 @@
 export const S3_REMOTION_BASE_URL = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
+export const GCS_ASSETS_BASE_URL = 'https://storage.googleapis.com/itnavideo-assets';
 
 /**
  * Validates whether a string is a genuine media URL (http/https/data/blob or valid static asset path)
@@ -34,10 +35,17 @@ export function isValidMediaUrl(url?: string | null): boolean {
  * Guaranteed to return an empty string '' if input is invalid or a text prompt,
  * completely preventing Remotion Chromium from crashing on <img src=""> or 404s.
  */
-export function safeResolveMediaSrc(src?: string | null): string {
+export function safeResolveMediaSrc(
+  src?: string | null,
+  aspectRatio: '16:9' | '9:16' = '9:16'
+): string {
   if (!isValidMediaUrl(src)) return '';
   const trimmed = (src || '').trim();
   if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+    const s3ReusablePrefix = `${S3_REMOTION_BASE_URL}/assets/reusable/`;
+    if (aspectRatio === '16:9' && trimmed.startsWith(s3ReusablePrefix)) {
+      return `${GCS_ASSETS_BASE_URL}/assets/reusable/${trimmed.slice(s3ReusablePrefix.length)}`;
+    }
     return trimmed;
   }
   let clean = trimmed.replace(/^\/+/, '');
@@ -60,6 +68,9 @@ export function safeResolveMediaSrc(src?: string | null): string {
       .split('/')
       .map((seg) => encodeURIComponent(decodeURIComponent(seg)))
       .join('/');
+    if (aspectRatio === '16:9' && clean.startsWith('assets/reusable/')) {
+      return `${GCS_ASSETS_BASE_URL}/${encoded}`;
+    }
     return `${S3_REMOTION_BASE_URL}/${encoded}`;
   }
   return '';

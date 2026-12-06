@@ -13,6 +13,15 @@ brain/
 scratch/
 semantic-review/
 
+# Local secrets & credentials (Never upload to Cloud Build)
+.env
+.env.*
+!.env.example
+local-private/
+gcp-credentials.json
+*.pem
+*.key
+
 # Dependencies & Build Artefacts (Rebuilt in Cloud container)
 node_modules/
 .next/
@@ -42,7 +51,8 @@ AI Audio Cleaner & Enhancer md.pdf
 autocaption-md improve.pdf
 
 # Large Media & Renders (Served via Cloudinary/S3)
-public/assets/reusable/
+public/assets/reusable/*
+!public/assets/reusable/sound-effects/
 public/assets/direct/
 public/assets/stickman/
 public/assets/autocaptionvideos/

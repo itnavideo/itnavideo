@@ -891,6 +891,7 @@ export function enforceEditorialPacingRules(
       i < blueprint.scenes.length - 1 &&
       !scene.overlayComponent &&
       !scene.assignedAssetId &&
+      !scene.assetUrl &&
       (scene.layoutType === 'card_concept' || scene.layoutType === 'vector_concept')
     ) {
       const semanticQuery = `${text} ${scene.englishMeaning || ''} ${scene.supportingText || ''}`.trim();
@@ -1057,9 +1058,15 @@ export function buildDeterministicSceneBlueprint(
     maxDurationSeconds: isShorts ? 10.0 : 18.0,
   });
 
-  // Pre-search S3 asset catalog so deterministic fallback also gets real assets
+  // Pre-search cloud asset catalog so deterministic fallback also gets real assets
+  const targetAspectRatio: '16:9' | '9:16' = options.aspectRatio || (isShorts ? '9:16' : '16:9');
   const fullText = transcript.map((t) => t.text).join(' ');
-  const deterministicAssets = searchS3AssetCatalog(fullText, { maxResults: isShorts ? 20 : 36 });
+  const deterministicAssets = searchS3AssetCatalog(fullText, {
+    maxResults: isShorts ? 20 : 36,
+    aspectRatio: targetAspectRatio,
+    preferRaster: !isShorts,
+    allowFallback: !isShorts,
+  });
   const deterministicUsedIds = new Set<string>();
 
   const scenes: SceneBlueprintItem[] = [];
@@ -1195,7 +1202,14 @@ export function buildDeterministicSceneBlueprint(
     let deterministicAssetId: string | undefined;
     let deterministicAssetTitle: string | undefined;
     let deterministicAssetStyle: string | undefined;
-    if (layoutType === 'card_concept' || layoutType === 'image_text' || layoutType === 'full_bleed_visual' || layoutType === 'drawing_story') {
+    if (
+      layoutType === 'hook' ||
+      layoutType === 'card_concept' ||
+      layoutType === 'image_text' ||
+      layoutType === 'full_bleed_visual' ||
+      layoutType === 'split_screen' ||
+      layoutType === 'drawing_story'
+    ) {
       const candidate = deterministicAssets.find((a) => !deterministicUsedIds.has(a.id));
       if (candidate) {
         deterministicUsedIds.add(candidate.id);
@@ -1498,10 +1512,14 @@ export async function generateStructuredSceneBlueprint(
   const bodyFont = primaryFont;
   const backgroundTheme = options.backgroundTheme || 'studio-white';
 
-  // 1.5. Pre-search S3 Asset Catalog for the entire transcript
+  // 1.5. Pre-search Cloud Asset Catalog for the entire transcript (GCS for 16:9, AWS S3 for 9:16)
+  const targetAspectRatio: '16:9' | '9:16' = options.aspectRatio || (isShorts ? '9:16' : '16:9');
   const fullTranscriptText = transcript.map((t) => t.text).join(' ');
   const availableS3Assets = searchS3AssetCatalog(fullTranscriptText, {
     maxResults: isShorts ? 20 : 36,
+    aspectRatio: targetAspectRatio,
+    preferRaster: !isShorts,
+    allowFallback: !isShorts,
   });
   const usedAssetIds = new Set<string>();
 
@@ -1872,26 +1890,40 @@ Return strict JSON:
       }
 
       let assignedId = String(decision?.assignedAssetId || '').trim();
-      let matchedAsset = assignedId && !usedAssetIds.has(assignedId) ? getCatalogAssetById(assignedId) : null;
+      let matchedAsset = assignedId && !usedAssetIds.has(assignedId)
+        ? getCatalogAssetById(assignedId, targetAspectRatio)
+        : null;
 
-      if (!matchedAsset && (chosenLayout === 'card_concept' || chosenLayout === 'image_text' || chosenLayout === 'full_bleed_visual')) {
-        const candidate = availableS3Assets.find((a) => !usedAssetIds.has(a.id));
-        if (candidate) {
-          matchedAsset = candidate;
-          assignedId = candidate.id;
-        }
-      }
+      const supportsVisualPhoto =
+        chosenLayout === 'hook' ||
+        chosenLayout === 'card_concept' ||
+        chosenLayout === 'image_text' ||
+        chosenLayout === 'full_bleed_visual' ||
+        chosenLayout === 'split_screen';
 
-      // Multilingual semantic fallback: if raw-language pre-search missed, search S3 catalog using English meaning/query
-      if (!matchedAsset) {
-        const englishQuery = `${decision?.englishMeaning || ''} ${decision?.brollSearchQuery || ''} ${decision?.visualAssetRequirement || ''}`.trim();
+      // Multilingual semantic match first: search catalog using scene's English meaning/query
+      if (!matchedAsset && supportsVisualPhoto) {
+        const englishQuery = `${decision?.englishMeaning || ''} ${decision?.brollSearchQuery || ''} ${decision?.visualAssetRequirement || ''} ${heading}`.trim();
         if (englishQuery) {
-          const englishMatches = searchS3AssetCatalog(englishQuery, { maxResults: 8 });
+          const englishMatches = searchS3AssetCatalog(englishQuery, {
+            maxResults: 8,
+            aspectRatio: targetAspectRatio,
+            preferRaster: !isShorts,
+            allowFallback: false,
+          });
           const unusedMatch = englishMatches.find((a) => !usedAssetIds.has(a.id));
           if (unusedMatch) {
             matchedAsset = unusedMatch;
             assignedId = unusedMatch.id;
           }
+        }
+      }
+
+      if (!matchedAsset && supportsVisualPhoto) {
+        const candidate = availableS3Assets.find((a) => !usedAssetIds.has(a.id));
+        if (candidate) {
+          matchedAsset = candidate;
+          assignedId = candidate.id;
         }
       }
 

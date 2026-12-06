@@ -1,6 +1,6 @@
 import {
   RAW_ITNAVIDEO_STOCK_ASSETS,
-  toAbsoluteS3AssetUrl,
+  toAbsoluteCloudAssetUrl,
 } from '../../../../constants/itnavideoStockAssets';
 
 export interface S3CreativeImageItem {
@@ -18,7 +18,7 @@ export interface S3CreativeImageItem {
 const IMAGE_EXT_REGEX = /\.(?:jpe?g|png|webp|avif)(?:[?#].*)?$/i;
 
 /**
- * Curated 16:9 AWS S3 image catalog sourced from RAW_ITNAVIDEO_STOCK_ASSETS.
+ * Curated 16:9 Google Cloud Storage image catalog sourced from RAW_ITNAVIDEO_STOCK_ASSETS.
  */
 export function getS3Images16x9(): S3CreativeImageItem[] {
   return RAW_ITNAVIDEO_STOCK_ASSETS.filter((item) =>
@@ -30,7 +30,7 @@ export function getS3Images16x9(): S3CreativeImageItem[] {
       id: item.id,
       title: item.title,
       category: item.category,
-      url: toAbsoluteS3AssetUrl(item.url),
+      url: toAbsoluteCloudAssetUrl(item.url, '16:9'),
       style,
       hasAlpha,
       tags: item.positiveTags || [],
@@ -40,18 +40,19 @@ export function getS3Images16x9(): S3CreativeImageItem[] {
 }
 
 /**
- * Picks the highest-matching 16:9 AWS S3 image by script keywords & optional alpha preference.
+ * Picks the highest-matching 16:9 GCS image by script keywords & optional alpha preference,
+ * avoiding repeats when `excludeUrl` is supplied and rotating deterministically by `sceneIndex`.
  */
 export function pickS3Image16x9(
   query: string,
-  preferAlpha?: boolean
+  preferAlpha?: boolean,
+  sceneIndex = 0,
+  excludeUrl?: string
 ): S3CreativeImageItem | undefined {
   const pool = getS3Images16x9();
+  if (pool.length === 0) return undefined;
   const qWords = query.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
-  let best = pool[0];
-  let bestScore = -Infinity;
-
-  for (const item of pool) {
+  const scored = pool.map((item, idx) => {
     let score = 0;
     const hay = `${item.title} ${item.tags.join(' ')}`.toLowerCase();
     for (const w of qWords) {
@@ -60,10 +61,17 @@ export function pickS3Image16x9(
     if (preferAlpha !== undefined && item.hasAlpha === preferAlpha) {
       score += 15;
     }
-    if (score > bestScore) {
-      bestScore = score;
-      best = item;
+    if (item.style === 'realistic') {
+      score += 4;
     }
-  }
-  return best;
+    if (excludeUrl && item.url === excludeUrl) {
+      score -= 100;
+    }
+    // Small deterministic rotation tie-breaker so unmatched queries don't always return pool[0]
+    const rotationBoost = ((idx + sceneIndex * 7) % pool.length) * 0.01;
+    return { item, score: score + rotationBoost };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0]?.item;
 }
