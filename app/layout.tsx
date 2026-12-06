@@ -178,7 +178,6 @@ export const metadata: Metadata = {
   },
   other: {
     "google-adsense-account": "ca-pub-7016787089009547",
-    "msvalidate.01": "B9FFCC2A867FB907BF39E06F5F64178A",
   },
   openGraph: {
     title: "Itnavideo | AI Video Generator for Reels and Shorts",
@@ -225,7 +224,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`scroll-smooth ${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} ${playfairDisplay.variable} ${caveat.variable} ${lora.variable} ${newsreader.variable}`}>
       <head>
-        <meta name="google-adsense-account" content="ca-pub-7016787089009547" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* Google AdSense loaded lazily to preserve high FCP/LCP loading speed */}
@@ -235,9 +233,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body
-        className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} ${playfairDisplay.variable} ${caveat.variable} ${lora.variable} ${newsreader.variable} font-sans bg-background text-foreground antialiased`}
-      >
+      <body className="font-sans bg-background text-foreground antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -269,27 +265,27 @@ export default function RootLayout({
             </SmoothScrollProvider>
           </PostHogProvider>
         </AuthProvider>
+        <Script strategy="afterInteractive" async src="https://www.googletagmanager.com/gtag/js?id=G-8NSFBYS9EF" />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-8NSFBYS9EF', {
+              send_page_view: true,
+              cookie_flags: 'SameSite=None;Secure'
+            });
+          `}
+        </Script>
+        <Script id="load-caption-fonts" strategy="afterInteractive">
+          {`
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Bangers&family=Black+Ops+One&family=Cinzel:wght@700;900&family=Kaushan+Script&family=Londrina+Solid:wght@400;900&family=Montserrat:wght@700;900&family=Outfit:wght@700;900&family=Titan+One&display=swap';
+            document.head.appendChild(link);
+          `}
+        </Script>
       </body>
-      <Script strategy="afterInteractive" async src="https://www.googletagmanager.com/gtag/js?id=G-8NSFBYS9EF" />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-8NSFBYS9EF', {
-            send_page_view: true,
-            cookie_flags: 'SameSite=None;Secure'
-          });
-        `}
-      </Script>
-      <Script id="load-caption-fonts" strategy="afterInteractive">
-        {`
-          const link = document.createElement('link');
-          link.rel = 'stylesheet';
-          link.href = 'https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Bangers&family=Black+Ops+One&family=Cinzel:wght@700;900&family=Kaushan+Script&family=Londrina+Solid:wght@400;900&family=Montserrat:wght@700;900&family=Outfit:wght@700;900&family=Titan+One&display=swap';
-          document.head.appendChild(link);
-        `}
-      </Script>
     </html>
   );
 }

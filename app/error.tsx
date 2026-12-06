@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, AlertTriangle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import posthog from 'posthog-js';
 
 export default function GlobalErrorBoundary({
   error,
@@ -18,10 +19,19 @@ export default function GlobalErrorBoundary({
     msg.includes('older or newer deployment') ||
     msg.includes('chunkloaderror') ||
     msg.includes('loading chunk') ||
-    msg.includes('dynamically imported module') ||
-    msg.includes('failed to fetch');
+    msg.includes('dynamically imported module');
 
   useEffect(() => {
+    console.error('[APP_ERROR_BOUNDARY]', error);
+    try {
+      posthog?.captureException?.(error, {
+        digest: error?.digest,
+        isDeploymentSkew,
+      });
+    } catch {
+      // Never throw from inside error boundary telemetry
+    }
+
     if (isDeploymentSkew && typeof window !== 'undefined') {
       const hasAutoReloaded = sessionStorage.getItem('itnavideo_auto_reloaded_skew');
       if (!hasAutoReloaded) {
@@ -32,7 +42,7 @@ export default function GlobalErrorBoundary({
         }, 300);
       }
     }
-  }, [isDeploymentSkew]);
+  }, [error, isDeploymentSkew]);
 
   const handleManualReload = () => {
     if (typeof window !== 'undefined') {
@@ -78,7 +88,7 @@ export default function GlobalErrorBoundary({
         Something went wrong
       </h2>
       <p className="text-sm text-zinc-400 mb-6 max-w-md leading-relaxed">
-        {error?.message || 'An unexpected error occurred while loading this page.'}
+        An unexpected error occurred while loading this page. Please try again or return to your dashboard.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button

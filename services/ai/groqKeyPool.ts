@@ -59,7 +59,11 @@ export async function fetchGroqWithFailover(
   for (let i = 0; i < keys.length; i++) {
     const apiKey = keys[i];
     try {
-      const res = await fetch(url, buildRequestInit(apiKey));
+      const init = buildRequestInit(apiKey);
+      const res = await fetch(url, {
+        ...init,
+        signal: init.signal ?? AbortSignal.timeout(45_000),
+      });
       if (res.ok) {
         keyCooldownUntil.delete(apiKey);
         return res;

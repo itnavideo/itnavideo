@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
+import type { AwsRegion } from '@remotion/lambda/client';
 import { compileCaptionEditPlanToWords, type CaptionEditPlan } from '@/lib/editing/nonDestructiveEditPlan';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { resolveYoutubeAudio } from '@/lib/media/youtubeResolver';

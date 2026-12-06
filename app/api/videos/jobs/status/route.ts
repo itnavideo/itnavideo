@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {getRenderProgress, type AwsRegion} from '@remotion/lambda/client';
+import {getGcp16x9RenderProgress} from '@/lib/gcp-renderer/client';
 import {recordRenderUsageFromServer, releaseReservedRenderUsageFromServer} from '@/services/billing/renderAccess';
 import {createReadUrl} from '@/lib/aws/mediaStorage';
 import {isJobCancelled} from '@/lib/jobs/cancellationRegistry';
@@ -43,19 +44,22 @@ export async function GET(request: Request) {
     });
   }
 
-  if (!functionName) {
+  const isGcpRender = renderId.startsWith('gcp-');
+  if (!isGcpRender && !functionName) {
     return NextResponse.json({ok: false, error: 'The render system is not configured yet.'}, {status: 503});
   }
 
   try {
-    const progress = await getRenderProgress({
-      region,
-      functionName,
-      bucketName,
-      renderId,
-      logLevel: 'info',
-      skipLambdaInvocation: true,
-    });
+    const progress = isGcpRender
+      ? await getGcp16x9RenderProgress(renderId, bucketName)
+      : await getRenderProgress({
+          region,
+          functionName,
+          bucketName,
+          renderId,
+          logLevel: 'info',
+          skipLambdaInvocation: true,
+        });
     const renderErrors = progress.errors || [];
     const hasOutput = Boolean(progress.outputFile);
     const missingOutput = Boolean(progress.done && !hasOutput && renderErrors.length === 0);

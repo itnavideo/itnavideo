@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { getRenderProgress, renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
+import { isGcp16x9RendererEnabled, isLandscape16x9Composition, startGcp16x9Render } from '@/lib/gcp-renderer/client';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
@@ -441,6 +442,16 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
   // For a short video (e.g. 708 frames = ~24s), concurrency: 2 gives ~354 frames per worker (~30s render time).
   const cleanRequest = { ...request };
   delete (cleanRequest as any).framesPerLambda;
+
+  // Route ALL 16:9 long-form compositions exclusively to Google Cloud Run (never AWS Lambda)
+  if (isLandscape16x9Composition(cleanRequest.composition, cleanRequest.inputProps as Record<string, unknown>)) {
+    if (!isGcp16x9RendererEnabled()) {
+      throw new Error(
+        '16:9 rendering is routed exclusively to Google Cloud Run (set GCP_RENDER_JOB_NAME=itnavideo-16x9-renderer). AWS Lambda only renders 9:16 videos.'
+      );
+    }
+    return await startGcp16x9Render(cleanRequest);
+  }
 
   // AWS us-east-1 unreserved account concurrency is 10; burst-invoking multiple workers
   // can trigger "Rate Exceeded" inside the orchestrator Lambda. Default to concurrency: 1

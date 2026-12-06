@@ -17,6 +17,8 @@ export interface S3AudioAsset {
   kind: 'sound-effect' | 'background-music';
   tags: string[];
   mood?: string;
+  category?: string;
+  description?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -56,20 +58,20 @@ const SFX_CATALOG: S3AudioAsset[] = [
 // ─────────────────────────────────────────────────────────────────────────────
 const S3_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music';
 
-const BGM_CATALOG: S3AudioAsset[] = [
-  { id: 'parasail',       title: 'Calm Lofi',               url: `${S3_BASE}/parasail-silent-partner.mp3`,          kind: 'background-music', tags: ['lofi', 'calm', 'warm', 'relaxed'], mood: 'lofi' },
-  { id: '19th-floor',     title: 'Deep Focus Ambient',      url: `${S3_BASE}/19th-floor-bobby-richards.mp3`,        kind: 'background-music', tags: ['piano', 'ambient', 'focus', 'subtle'], mood: 'cinematic' },
-  { id: 'dutty-vibe',     title: 'Optimistic Beat',         url: `${S3_BASE}/dutty-vibe-tracks.mp3`,                kind: 'background-music', tags: ['upbeat', 'optimistic', 'guitar', 'positive'], mood: 'upbeat' },
-  { id: 'book-rental',    title: 'Energetic Storyteller',   url: `${S3_BASE}/book-the-rental-wit-it-rage.mp3`,      kind: 'background-music', tags: ['narrative', 'energetic', 'dynamic', 'story'], mood: 'dynamic' },
-  { id: 'crimson-fly',    title: 'Cinematic Drama',         url: `${S3_BASE}/crimson-fly-huma-huma.mp3`,            kind: 'background-music', tags: ['cinematic', 'drama', 'documentary', 'emotional'], mood: 'cinematic' },
-  { id: 'crock-pot',      title: 'Funky Chill',             url: `${S3_BASE}/crock-pot-diamond-ortiz.mp3`,          kind: 'background-music', tags: ['funky', 'chill', 'lofi', 'groove'], mood: 'lofi' },
-  { id: 'illusions',      title: 'Modern Swagger Beat',     url: `${S3_BASE}/illusions-anno-domini-beats.mp3`,      kind: 'background-music', tags: ['modern', 'beat', 'swagger', 'upbeat'], mood: 'dynamic' },
-  { id: 'not-for-nothing',title: 'Lounge Instrumental',     url: `${S3_BASE}/not-for-nothing-otis-mcdonald.mp3`,    kind: 'background-music', tags: ['lounge', 'smooth', 'brass', 'relaxed'], mood: 'lofi' },
-  { id: 'something-going',title: 'Philosophical Mystery',   url: `${S3_BASE}/something-is-going-on-godmode.mp3`,    kind: 'background-music', tags: ['mystery', 'philosophical', 'deep', 'ambient'], mood: 'cinematic' },
-  { id: 'bar-scene',      title: 'Warm Guitar',             url: `${S3_BASE}/that-one-bar-scene-rkvc.mp3`,          kind: 'background-music', tags: ['guitar', 'warm', 'relaxed', 'story'], mood: 'acoustic' },
-  { id: 'true-messiah',   title: 'Victorious Inspiration',  url: `${S3_BASE}/true-messiah-dj-freedem.mp3`,          kind: 'background-music', tags: ['epic', 'inspiration', 'victory', 'motivational'], mood: 'upbeat' },
-  { id: 'vishnu',         title: 'Zen Reflection',          url: `${S3_BASE}/vishnu-patrick-patrikios.mp3`,         kind: 'background-music', tags: ['zen', 'ambient', 'meditation', 'calm'], mood: 'cinematic' },
-  { id: 'what-it-is',     title: 'Smooth Motown',           url: `${S3_BASE}/what-it-is-silent-partner.mp3`,        kind: 'background-music', tags: ['motown', 'smooth', 'positive', 'catchy'], mood: 'upbeat' },
+export const BGM_CATALOG: S3AudioAsset[] = [
+  { id: 'parasail',       title: 'Calm Lofi (Recommended)', url: `${S3_BASE}/parasail-silent-partner.mp3`,          kind: 'background-music', tags: ['lofi', 'calm', 'warm', 'relaxed'], mood: 'lofi', category: 'Lo-Fi', description: 'Warm, relaxing lo-fi guitar' },
+  { id: '19th-floor',     title: 'Deep Focus & Ambient',    url: `${S3_BASE}/19th-floor-bobby-richards.mp3`,        kind: 'background-music', tags: ['piano', 'ambient', 'focus', 'subtle'], mood: 'cinematic', category: 'Piano', description: 'Inspiring subtle piano tone' },
+  { id: 'dutty-vibe',     title: 'Optimistic Beat',         url: `${S3_BASE}/dutty-vibe-tracks.mp3`,                kind: 'background-music', tags: ['upbeat', 'optimistic', 'guitar', 'positive'], mood: 'upbeat', category: 'Upbeat', description: 'Gentle, positive guitar rhythm' },
+  { id: 'book-rental',    title: 'Energetic Storyteller',   url: `${S3_BASE}/book-the-rental-wit-it-rage.mp3`,      kind: 'background-music', tags: ['narrative', 'energetic', 'dynamic', 'story'], mood: 'dynamic', category: 'Narrative', description: 'Dynamic narrative flow' },
+  { id: 'crimson-fly',    title: 'Cinematic Drama',         url: `${S3_BASE}/crimson-fly-huma-huma.mp3`,            kind: 'background-music', tags: ['cinematic', 'drama', 'documentary', 'emotional'], mood: 'cinematic', category: 'Cinematic', description: 'Emotional documentary drive' },
+  { id: 'crock-pot',      title: 'Funky Chill Groove',      url: `${S3_BASE}/crock-pot-diamond-ortiz.mp3`,          kind: 'background-music', tags: ['funky', 'chill', 'lofi', 'groove'], mood: 'lofi', category: 'Chill', description: 'Playful lofi pulse' },
+  { id: 'illusions',      title: 'Modern Swagger Beat',     url: `${S3_BASE}/illusions-anno-domini-beats.mp3`,      kind: 'background-music', tags: ['modern', 'beat', 'swagger', 'upbeat'], mood: 'dynamic', category: 'Beats', description: 'Modern high-production beat' },
+  { id: 'not-for-nothing',title: 'Lounge Instrumental',     url: `${S3_BASE}/not-for-nothing-otis-mcdonald.mp3`,    kind: 'background-music', tags: ['lounge', 'smooth', 'brass', 'relaxed'], mood: 'lofi', category: 'Lounge', description: 'Smooth brass & relaxed tempo' },
+  { id: 'something-going',title: 'Philosophical Mystery',   url: `${S3_BASE}/something-is-going-on-godmode.mp3`,    kind: 'background-music', tags: ['mystery', 'philosophical', 'deep', 'ambient'], mood: 'cinematic', category: 'Deep', description: 'Pensive intrigue & discovery' },
+  { id: 'bar-scene',      title: 'Warm Guitar',             url: `${S3_BASE}/that-one-bar-scene-rkvc.mp3`,          kind: 'background-music', tags: ['guitar', 'warm', 'relaxed', 'story'], mood: 'acoustic', category: 'Guitar', description: 'Gentle, relaxing guitar storytelling' },
+  { id: 'true-messiah',   title: 'Victorious Inspiration',  url: `${S3_BASE}/true-messiah-dj-freedem.mp3`,          kind: 'background-music', tags: ['epic', 'inspiration', 'victory', 'motivational'], mood: 'upbeat', category: 'Epic', description: 'Triumphant motivational melody' },
+  { id: 'vishnu',         title: 'Zen Reflection',          url: `${S3_BASE}/vishnu-patrick-patrikios.mp3`,         kind: 'background-music', tags: ['zen', 'ambient', 'meditation', 'calm'], mood: 'cinematic', category: 'Zen', description: 'Serene ambient meditation' },
+  { id: 'what-it-is',     title: 'Smooth Motown',           url: `${S3_BASE}/what-it-is-silent-partner.mp3`,        kind: 'background-music', tags: ['motown', 'smooth', 'positive', 'catchy'], mood: 'upbeat', category: 'Motown', description: 'Catchy positive baseline' },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -3,9 +3,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadEnvLocal} from './load-env-local.mjs';
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 loadEnvLocal(rootDir);
-const entryPoint = path.join(rootDir, 'remotion', 'index.tsx');
+const entryPoint = path.join(rootDir, 'remotion', 'entries', 'lambda-9x16.tsx');
 const publicDir = path.join(rootDir, 'public');
 
 const region = process.env.REMOTION_AWS_REGION || process.env.AWS_REGION || 'us-east-1';

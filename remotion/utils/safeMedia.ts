@@ -11,6 +11,7 @@ export function isValidMediaUrl(url?: string | null): boolean {
 
   // Real HTTP / Cloud URL
   if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+    if (/^https?:\/\/[^/]*\/?$/i.test(trimmed)) return false;
     if (/\/assets\/reusable\/(?:images\/2d|widgets)\//i.test(trimmed)) return false;
     return !trimmed.includes(' ') || trimmed.includes('%20');
   }

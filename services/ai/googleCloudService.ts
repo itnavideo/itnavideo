@@ -146,6 +146,7 @@ export async function callVertexGemini({
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(bodyPayload),
+      signal: AbortSignal.timeout(45_000),
     });
 
     if (!res.ok) {

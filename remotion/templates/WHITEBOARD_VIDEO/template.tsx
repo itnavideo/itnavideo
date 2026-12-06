@@ -322,20 +322,22 @@ function WhiteboardDynamicSketch({
     white: '#FFFFFF',
   };
 
+  const safeStrokes = Array.isArray(drawingDef?.strokes) ? drawingDef.strokes : [];
+
   return (
     <svg
       width={size}
       height={size}
-      viewBox={drawingDef.viewBox}
+      viewBox={drawingDef.viewBox || '0 0 100 100'}
       style={{
         flexShrink: 0,
         marginRight: 16,
         overflow: 'visible',
       }}
     >
-      {drawingDef.strokes.map((stroke, index) => {
+      {safeStrokes.map((stroke, index) => {
         const order = stroke.order ?? index;
-        const totalStrokes = Math.max(1, drawingDef.strokes.length);
+        const totalStrokes = Math.max(1, safeStrokes.length);
         const strokeStart = startFrame + Math.floor((order / totalStrokes) * (totalFrames * 0.7));
         const strokeDuration = Math.max(6, Math.floor(totalFrames * 0.45));
         const rawProgress = interpolate(

@@ -2,23 +2,28 @@ import { getAllPublishedBlogPostsAsync } from "@/lib/blogPosts";
 import { createClient } from "@supabase/supabase-js";
 
 async function getPublishedCmsPageRoutes(): Promise<PublicSitemapUrl[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
-  const supabase = createClient(url, key);
-  const { data } = await supabase
-    .from("pages")
-    .select("slug, updated_at, published_at")
-    .eq("status", "published")
-    .lte("published_at", new Date().toISOString());
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return [];
+    const supabase = createClient(url, key);
+    const { data, error } = await supabase
+      .from("pages")
+      .select("slug, updated_at, published_at")
+      .eq("status", "published")
+      .lte("published_at", new Date().toISOString());
 
-  if (!data) return [];
-  return data.map((pg) => ({
-    path: `/p/${pg.slug}`,
-    lastModified: new Date(pg.published_at || pg.updated_at),
-    changeFrequency: "monthly",
-    priority: 0.7,
-  }));
+    if (error || !data) return [];
+    return data.map((pg) => ({
+      path: `/p/${pg.slug}`,
+      lastModified: new Date(pg.published_at || pg.updated_at),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    }));
+  } catch (err) {
+    console.warn("[SITEMAP] Failed to fetch published CMS pages:", err);
+    return [];
+  }
 }
 
 import { seoLandingSlugs } from "@/lib/seo-pages";

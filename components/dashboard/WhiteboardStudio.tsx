@@ -44,27 +44,12 @@ import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverview
 import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
 import { AudioDucking } from "@/components/creative-assets/AudioDucking";
 import { SoundEffects } from "@/components/creative-assets/SoundEffects";
-import { getBgmTrackAudioUrl } from "@/components/dashboard/ImageToVideoStudio";
+import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/components/creative-assets/BackgroundMusic";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
-// Master AWS S3 Production Music Library (14 Curated Tracks)
-export const AWS_WHITEBOARD_BGM_TRACKS = [
-  { id: "parasail", label: "Calm Lofi (Recommended)", category: "Lo-Fi", path: "assets/reusable/music/parasail-silent-partner.mp3", desc: "Warm acoustic lofi guitar" },
-  { id: "19th-floor", label: "Deep Focus & Ambient", category: "Piano", path: "assets/reusable/music/19th-floor-bobby-richards.mp3", desc: "Inspiring subtle piano tone" },
-  { id: "dutty-vibe", label: "Optimistic Beat", category: "Upbeat", path: "assets/reusable/music/dutty-vibe-tracks.mp3", desc: "Gentle positive rhythm" },
-  { id: "book-rental", label: "Energetic Narrative", category: "Story", path: "assets/reusable/music/book-the-rental-wit-it-rage.mp3", desc: "Dynamic narrative flow" },
-  { id: "crimson-fly", label: "Cinematic Drama", category: "Cinematic", path: "assets/reusable/music/crimson-fly-huma-huma.mp3", desc: "Emotional documentary drive" },
-  { id: "crock-pot", label: "Funky Chill Groove", category: "Chill", path: "assets/reusable/music/crock-pot-diamond-ortiz.mp3", desc: "Playful lofi pulse" },
-  { id: "illusions", label: "Modern Swagger Beat", category: "Beats", path: "assets/reusable/music/illusions-anno-domini-beats.mp3", desc: "Modern high-production beat" },
-  { id: "not-for-nothing", label: "Lounge Instrumental", category: "Lounge", path: "assets/reusable/music/not-for-nothing-otis-mcdonald.mp3", desc: "Smooth brass & relaxed tempo" },
-  { id: "something-going", label: "Philosophical Mystery", category: "Deep", path: "assets/reusable/music/something-is-going-on-godmode.mp3", desc: "Pensive intrigue & discovery" },
-  { id: "bar-scene", label: "Warm Guitar Story", category: "Guitar", path: "assets/reusable/music/that-one-bar-scene-rkvc.mp3", desc: "Gentle, relaxing guitar storytelling" },
-  { id: "true-messiah", label: "Victorious Inspiration", category: "Epic", path: "assets/reusable/music/true-messiah-dj-freedem.mp3", desc: "Triumphant motivational melody" },
-  { id: "vishnu", label: "Zen Reflection", category: "Zen", path: "assets/reusable/music/vishnu-patrick-patrikios.mp3", desc: "Serene ambient meditation" },
-  { id: "what-it-is", label: "Smooth Motown", category: "Motown", path: "assets/reusable/music/what-it-is-silent-partner.mp3", desc: "Catchy positive baseline" },
-  { id: "none", label: "No Background Music", category: "Mute", path: "none", desc: "Pure voiceover narration only" },
-];
+// Derived from Central Creative Assets Audio Catalog (`remotion/creative-assets/audio/s3AudioCatalog.ts`)
+export const AWS_WHITEBOARD_BGM_TRACKS = AWS_BGM_TRACKS;
 
 export const WHITEBOARD_FONTS_CATALOG = [
   { id: "balsamiq", name: "Balsamiq Sans (Default)", desc: "Clean, hand-drawn comic look", badge: "Default", sample: "The 1% Rule Explained", cssFamily: "'Balsamiq Sans', cursive, sans-serif" },

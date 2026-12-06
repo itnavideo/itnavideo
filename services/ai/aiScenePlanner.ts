@@ -1336,7 +1336,6 @@ async function callPlannerLLMJson(
         systemPrompt,
         model: vertexModel,
         temperature: 0.2,
-        responseSchema: { type: 'object' },
       });
       if (vertexText) return vertexText;
 
@@ -1347,7 +1346,6 @@ async function callPlannerLLMJson(
           systemPrompt,
           model: fallbackModel,
           temperature: 0.2,
-          responseSchema: { type: 'object' },
         });
         if (fallbackText) return fallbackText;
       }
@@ -1357,29 +1355,38 @@ async function callPlannerLLMJson(
     return null;
   };
 
-  let rawText: string | null = null;
+  const parseScenesResponse = (text: string | null): any | null => {
+    if (!text) return null;
+    try {
+      const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed && Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+        return parsed;
+      }
+      console.warn('[AIScenePlanner] Provider returned JSON without non-empty "scenes" array, trying fallback...');
+      return null;
+    } catch {
+      console.warn('[AIScenePlanner] Provider returned non-JSON response, trying fallback...');
+      return null;
+    }
+  };
+
+  let parsedResult: any = null;
   if (callOptions?.preferGemini) {
-    rawText = (await tryVertexGemini()) || (await tryGroq());
+    parsedResult = parseScenesResponse(await tryVertexGemini()) || parseScenesResponse(await tryGroq());
   } else {
-    rawText = (await tryGroq()) || (await tryVertexGemini());
+    parsedResult = parseScenesResponse(await tryGroq()) || parseScenesResponse(await tryVertexGemini());
   }
 
   // — All providers exhausted: throw structured error (never return boilerplate/null) —
-  if (!rawText) {
+  if (!parsedResult) {
     throw new Error(
       'AI_PROVIDER_EXHAUSTED: All AI providers (Groq Key #1, Groq Key #2, Vertex AI Gemini) failed. ' +
       'Please click Retry — no credits were used.'
     );
   }
 
-  try {
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    return JSON.parse(cleaned);
-  } catch {
-    throw new Error(
-      'AI_PROVIDER_EXHAUSTED: AI response could not be parsed as JSON. Please click Retry — no credits were used.'
-    );
-  }
+  return parsedResult;
 }
 
 function deriveFactualHeadingFromSentence(text: string): string {

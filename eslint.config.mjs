@@ -5,6 +5,22 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["remotion/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["next/*", "@/app/*", "@/components/*", "@/lib/aws/*", "@/lib/supabase/*", "@/lib/gcp-renderer/*", "@aws-sdk/*", "@supabase/*"],
+              message: "Remotion render code must remain browser-safe and must not import Next.js, UI pickers, or server SDKs.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     ".tmp/**",

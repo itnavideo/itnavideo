@@ -196,13 +196,34 @@ export async function POST(req: Request) {
 
     // 3. Generate Structured Scene-by-Scene JSON Blueprint
     const videoTitle = String(topicTitle || '').trim() || 'Faceless Video';
-    const transcriptChunks = segments.map((s) => ({
+    const assignedWordsBySeg: Array<Array<{ word: string; start: number; end: number }>> = segments.map(() => []);
+    if (words && words.length > 0 && segments.length > 0) {
+      for (const w of words) {
+        const wMid = (w.start + w.end) / 2;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < segments.length; i++) {
+          const s = segments[i];
+          if (wMid >= s.start && wMid <= s.end) {
+            bestIdx = i;
+            bestDist = 0;
+            break;
+          }
+          const dist = wMid < s.start ? s.start - wMid : wMid - s.end;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+        assignedWordsBySeg[bestIdx].push(w);
+      }
+    }
+
+    const transcriptChunks = segments.map((s, idx) => ({
       text: s.text,
       start: s.start,
       end: s.end,
-      words: words && words.length > 0
-        ? words.filter((w) => w.start >= s.start - 0.08 && w.end <= s.end + 0.08)
-        : undefined,
+      words: assignedWordsBySeg[idx].length > 0 ? assignedWordsBySeg[idx] : undefined,
     }));
 
     const resolvedPrimaryFont = String(fontFamily || headingFont || bodyFont || subheadingFont || 'Montserrat').trim();
