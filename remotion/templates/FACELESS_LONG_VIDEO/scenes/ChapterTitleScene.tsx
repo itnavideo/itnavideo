@@ -67,7 +67,7 @@ export function ChapterTitleScene({
         progress={ds.motion.contentSpring}
         style={{
           width: '100%',
-          maxWidth: ds.layout.isVertical ? '900px' : '1240px',
+          maxWidth: ds.layout.isVertical ? '900px' : '1540px',
           padding: ds.layout.isVertical ? '52px 36px' : '68px 80px',
           display: 'flex',
           flexDirection: 'column',

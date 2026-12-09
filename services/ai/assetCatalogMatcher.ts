@@ -29,6 +29,17 @@ function isRasterImagePath(src: string): boolean {
   return /\.(png|jpe?g|webp|avif)(\?.*)?$/i.test(src || '');
 }
 
+const NON_VIDEO_ASSET_PATH_RE = /\/(direct|visuals|brand|logos|founder|auth|workflows)\//i;
+
+function isAllowedVideoAssetPath(src: string): boolean {
+  const value = (src || '').trim();
+  if (!value) return false;
+  if (/\.html?(\?.*)?$/i.test(value) || /\/images\/2d\//i.test(value)) {
+    return false;
+  }
+  return !NON_VIDEO_ASSET_PATH_RE.test(value);
+}
+
 /**
  * Loads and caches all verified assets from constants and public assets.json
  */
@@ -45,7 +56,7 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
   // (skip legacy /images/2d/ and /widgets/*.html paths that are 403/404).
   for (const item of RAW_ITNAVIDEO_STOCK_ASSETS) {
     const src = (item.url || '').trim();
-    if (!src || /\.html?(\?.*)?$/i.test(src) || /\/images\/2d\//i.test(src)) {
+    if (!isAllowedVideoAssetPath(src)) {
       continue;
     }
     const normPath = normalizeAssetPathKey(src);
@@ -81,8 +92,11 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
       for (const item of items) {
         if (!item.id || seenIds.has(item.id)) continue;
         if (!item.safeToUse || item.type === 'audio' || item.type === 'font') continue;
+        // Strictly allow only reusable video-generation assets (exclude website/UI `direct` assets)
+        if (item.scope && item.scope !== 'reusable') continue;
         const src = item.src || item.file;
         if (!src || /\.(ttf|otf|woff2?|eot|wav|mp3|ogg|html?)(\?.*)?$/i.test(src)) continue;
+        if (!isAllowedVideoAssetPath(src)) continue;
         const normPath = normalizeAssetPathKey(src);
         if (seenPaths.has(normPath)) continue;
 
@@ -121,7 +135,10 @@ const STOP_WORDS = new Set([
   'high', 'quality', 'look', 'best', 'more', 'some', 'than', 'them', 'they',
   'have', 'been', 'what', 'when', 'where', 'which', 'will', 'would', 'could',
   'there', 'their', 'here', 'over', 'under', 'again', 'after', 'before', 'very',
-  'hai', 'hota', 'kare', 'kaise', 'kuch', 'bhi', 'kya',
+  'hai', 'hain', 'hota', 'hoti', 'hote', 'kare', 'kaise', 'kuch', 'bhi', 'kya',
+  'aap', 'apna', 'apne', 'apni', 'kar', 'karo', 'karte', 'karta', 'karti',
+  'rahe', 'raha', 'rahi', 'aur', 'lekin', 'toh', 'yeh', 'woh', 'jab', 'tab',
+  'abhi', 'zyada', 'bahut', 'sab', 'koi', 'sirf', 'liya', 'liye', 'wala', 'wali',
 ]);
 
 function withAspectUrl(asset: S3CatalogAsset, aspectRatio: '16:9' | '9:16'): S3CatalogAsset {
@@ -202,6 +219,35 @@ export function searchS3AssetCatalog(
     business: ['office', 'startup', 'finance', 'meeting', 'executive'],
     study: ['book', 'learning', 'education', 'desk'],
     health: ['fitness', 'wellness', 'mindfulness', 'diet'],
+    // Roman Hindi / Hinglish -> English semantic bridges
+    paisa: ['money', 'cash', 'rupee', 'finance', 'coins', 'banknote'],
+    paise: ['money', 'cash', 'rupee', 'finance', 'coins', 'banknote'],
+    rupee: ['money', 'cash', 'rupee', 'finance', 'coins'],
+    kharcha: ['money', 'expense', 'cost', 'finance', 'budget'],
+    kamai: ['income', 'money', 'profit', 'finance', 'growth'],
+    munafa: ['profit', 'growth', 'chart', 'money'],
+    padhai: ['study', 'book', 'learning', 'education'],
+    seekhna: ['study', 'book', 'learning', 'education'],
+    kitab: ['book', 'study', 'education', 'reading'],
+    kaam: ['work', 'office', 'business', 'laptop', 'workspace'],
+    vyapar: ['business', 'office', 'store', 'startup'],
+    naukri: ['career', 'office', 'work', 'businessman'],
+    khana: ['food', 'restaurant', 'meal', 'takeout', 'delivery'],
+    dukaan: ['store', 'shop', 'shopping', 'boutique', 'retail'],
+    kharidari: ['shopping', 'store', 'supermarket', 'grocery'],
+    ghar: ['home', 'house', 'living', 'room'],
+    samay: ['time', 'stopwatch', 'timer', 'clock'],
+    waqt: ['time', 'stopwatch', 'timer', 'clock'],
+    soch: ['idea', 'lightbulb', 'mindset', 'strategy'],
+    sapna: ['goal', 'target', 'dream', 'vision'],
+    lakshya: ['target', 'bullseye', 'goal', 'arrow'],
+    manzil: ['target', 'bullseye', 'goal', 'success'],
+    taraqqi: ['growth', 'chart', 'success', 'emerald'],
+    safalta: ['success', 'growth', 'chart', 'target'],
+    gadi: ['car', 'taxi', 'delivery', 'scooter'],
+    rasta: ['route', 'road', 'delivery', 'travel'],
+    grahak: ['customer', 'shopping', 'checkout', 'order'],
+    editing: ['editing', 'video', 'studio', 'color', 'grading'],
   };
 
   const tokenSet = new Set<string>(rawTokens);

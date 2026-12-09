@@ -365,17 +365,17 @@ export function resolveLayoutGrid(width: number, height: number): VideoLayoutGri
     height,
     isVertical: false,
     aspectRatio: '16:9',
-    safePaddingTop: 76,
-    safePaddingBottom: 128, // Leaves clean breathing room above 16:9 bottom subtitles
-    safePaddingX: 112,
-    maxContentWidth: 1620,
-    headerMarginBottom: 34,
+    safePaddingTop: 56,
+    safePaddingBottom: 108, // Leaves clean breathing room above 16:9 bottom subtitles
+    safePaddingX: 72,
+    maxContentWidth: 1760,
+    headerMarginBottom: 28,
     splitDirection: 'row',
     gapSm: 16,
     gapMd: 24,
-    gapLg: 40,
+    gapLg: 32,
     cardRadius: 24,
-    cardPadding: '32px 36px',
+    cardPadding: '36px 42px',
   };
 }
 

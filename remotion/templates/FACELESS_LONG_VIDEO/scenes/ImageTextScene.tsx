@@ -28,7 +28,7 @@ export function ImageTextScene({
   const { fps, width, height } = useVideoConfig();
 
   const anim = getSlideAnimation(frame, fps, 'left');
-  const kenBurnsScale = interpolate(frame, [0, 150], [1.0, 1.08], { extrapolateRight: 'clamp' });
+  const kenBurnsScale = interpolate(frame, [0, 150], [1.0, 1.05], { extrapolateRight: 'clamp' });
 
   // Prevent duplicate narration text rendering
   const supportingBullet = scene.supportingText && scene.supportingText !== scene.narrationSegment?.text
@@ -106,7 +106,7 @@ export function ImageTextScene({
                   <OffthreadVideo
                     src={resolvedSrc}
                     volume={0}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 25%' }}
                   />
                 </Loop>
               ) : (
@@ -117,7 +117,9 @@ export function ImageTextScene({
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
+                    objectPosition: 'center 25%',
                     transform: `scale(${kenBurnsScale})`,
+                    transformOrigin: 'center 25%',
                     transition: 'transform 0.1s ease-out',
                   }}
                 />
@@ -131,12 +133,12 @@ export function ImageTextScene({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: 'linear-gradient(135deg, rgba(30, 27, 75, 0.8) 0%, rgba(49, 46, 129, 0.8) 100%)',
+                  background: 'linear-gradient(145deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.88) 100%)',
                   padding: '32px',
                   textAlign: 'center',
                 }}
               >
-                <span style={{ fontSize: '20px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#A5B4FC' }}>
+                <span style={{ fontSize: '20px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#E2E8F0' }}>
                   {scene.visualAssetRequirement || ''}
                 </span>
               </div>

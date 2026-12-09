@@ -499,6 +499,15 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [editConceptStickerInput, setEditConceptStickerInput] = useState<string>("none");
   const [sceneTransitionStyle, setSceneTransitionStyle] = useState<SceneTransitionStyle>("crossfade");
   const [showStep9QuickCustom, setShowStep9QuickCustom] = useState<boolean>(false);
+
+  // Caption & Audio Ducking State (declared before previewCreativeAssetsPlan & hooks to avoid TDZ ReferenceError)
+  const [autoDucking, setAutoDucking] = useState<boolean>(true);
+  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
+  const [isCaptionsEnabled, setIsCaptionsEnabled] = useState<boolean>(showCaptions ?? true);
+
+  useEffect(() => {
+    setIsCaptionsEnabled(showCaptions ?? true);
+  }, [showCaptions]);
   const applyCreatorBundle = (bundle: CreatorStyleBundle, jumpToFinal = true) => {
     // ── Font ────────────────────────────────────────────────────────────────
     setActiveCreatorBundleId(bundle.id);
@@ -535,15 +544,32 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
   const realPreviewCaptions = useMemo(() => {
     if (!transcriptSegments || transcriptSegments.length === 0) return [];
-    const rawChunks = transcriptSegments.map((seg) => ({
+    const segWords: Array<Array<{ word: string; start: number; end: number }>> = transcriptSegments.map(() => []);
+    for (const w of originalWords || []) {
+      const wMid = (Number(w.start) + Number(w.end)) / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < transcriptSegments.length; i++) {
+        const s = transcriptSegments[i];
+        if (wMid >= s.start && wMid <= s.end) {
+          bestIdx = i;
+          break;
+        }
+        const dist = wMid < s.start ? s.start - wMid : wMid - s.end;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      segWords[bestIdx].push(w);
+    }
+    const rawChunks = transcriptSegments.map((seg, idx) => ({
       text: seg.text,
       start: seg.start,
       end: seg.end,
-      words: (originalWords || []).filter(
-        (w) => w.start >= seg.start - 0.15 && w.end <= seg.end + 0.15
-      ),
+      words: segWords[idx],
     }));
-    return splitCaptionChunksToShortPills(rawChunks);
+    return splitCaptionChunksToShortPills(rawChunks, { maxWords: 7, maxChars: 48, minDurationSec: 1.15 });
   }, [transcriptSegments, originalWords]);
 
   const activeBgmPreviewUrl = useMemo(() => {
@@ -734,9 +760,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
             layoutType: editLayoutInput,
             highlightArrow: editHighlightArrowInput,
             conceptSticker: editConceptStickerInput === "none" ? undefined : editConceptStickerInput,
-            narrationSegment: sc.narrationSegment
-              ? { ...sc.narrationSegment, text: editNarrationInput || sc.narrationSegment.text }
-              : { text: editNarrationInput, startSeconds: 0 },
+            // Preserve authoritative transcription narrationSegment untouched
+            narrationSegment: sc.narrationSegment,
             // Also keep legacy aliases for backward compatibility
             title: editHeadlineInput,
             headline: editHeadlineInput,
@@ -817,16 +842,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       setSelectedBgmTrack(normalizeBgmTrackId(selectedBgmTrackId));
     }
   }, [selectedBgmTrackId]);
-
-  const [autoDucking, setAutoDucking] = useState<boolean>(true);
-  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
-
-  // Caption ON/OFF Toggle
-  const [isCaptionsEnabled, setIsCaptionsEnabled] = useState<boolean>(showCaptions ?? true);
-
-  useEffect(() => {
-    setIsCaptionsEnabled(showCaptions ?? true);
-  }, [showCaptions]);
 
   // Dynamically load Google Fonts for Step 0 (Overview), Step 2 (Creator Bundles), Step 5 (Fonts), & Step 7 (Preview)
   useEffect(() => {
@@ -986,16 +1001,24 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setTimeout(() => setTranscriptSavedFeedback(false), 2500);
   };
 
-  // Save edited transcript AND re-plan storyboard scenes so scenes stay 100% synced
+  // Save edited transcript AND build/sync AI Scene JSON, then advance to the next stage only on success
   const handleApplyAndReplanTranscript = async () => {
-    const cleanText = editableTranscript.trim();
-    if (!cleanText || isReplanningFromTranscript) return;
+    const cleanText = (editableTranscript || transcriptText).trim();
+    if (isPlanning || isReplanningFromTranscript) return;
+    if (!cleanText) {
+      setTranscriptReplanError("Please complete audio transcription before continuing.");
+      return;
+    }
 
+    const transcriptChanged = cleanText !== transcriptText.trim();
     setTranscriptText(cleanText);
+    setEditableTranscript(cleanText);
     setTranscriptReplanError(null);
 
-    if (sceneBlueprint.length === 0) {
-      handleSaveEditedTranscript();
+    if (sceneBlueprint.length > 0 && !transcriptChanged) {
+      setTranscriptSavedFeedback(true);
+      setTimeout(() => setTranscriptSavedFeedback(false), 2000);
+      setCurrentStep(2);
       return;
     }
 
@@ -1054,9 +1077,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       } else {
         setTranscriptSegments(mappedSegments);
       }
-      if (Array.isArray(payload.sceneBlueprint)) {
+      if (Array.isArray(payload.sceneBlueprint) && payload.sceneBlueprint.length > 0) {
         setSceneBlueprint(payload.sceneBlueprint);
         onSceneBlueprintChange?.(payload.sceneBlueprint);
+      } else {
+        throw new Error("AI Scene JSON could not be generated. Please retry.");
       }
       if (payload.brollUrls && typeof payload.brollUrls === "object") {
         setBrollUrls(payload.brollUrls);
@@ -1066,6 +1091,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       }
       setTranscriptSavedFeedback(true);
       setTimeout(() => setTranscriptSavedFeedback(false), 2500);
+      setCurrentStep(2);
     } catch (err: any) {
       setTranscriptReplanError(err?.message || "Failed to re-plan scenes. Please click Retry.");
     } finally {
@@ -1191,8 +1217,21 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       <StudioStepperRow
         steps={[...FACELESS_STEPS]}
         currentStep={currentStep}
-        onStepClick={(step) => setCurrentStep(step)}
-        allowJumpAhead
+        onStepClick={(step) => {
+          const isReadyForCustomization =
+            !isPlanning &&
+            !isReplanningFromTranscript &&
+            Boolean((editableTranscript || transcriptText).trim()) &&
+            sceneBlueprint.length > 0;
+          if (step >= 2 && !isReadyForCustomization) return;
+          setCurrentStep(step);
+        }}
+        allowJumpAhead={
+          !isPlanning &&
+          !isReplanningFromTranscript &&
+          Boolean((editableTranscript || transcriptText).trim()) &&
+          sceneBlueprint.length > 0
+        }
       />
 
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
@@ -2334,6 +2373,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   onTriggerPlanning={selectedFile ? () => triggerTranscription(selectedFile) : undefined}
                   onGoToUploadStep={() => setCurrentStep(1)}
                   formatSec={formatSec}
+                  showCardEditButton={false}
+                  showTransitionSelector={false}
                 />
 
                 {/* Hidden Scene Image Input */}
@@ -2550,21 +2591,35 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setEditSceneIndex(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                onClick={() => {
+                  const targetSceneNum = sceneBlueprint[editSceneIndex]?.sceneNumber || editSceneIndex + 1;
+                  setUploadTargetSceneNum(targetSceneNum);
+                  sceneImageInputRef.current?.click();
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-orange-300 hover:text-orange-700 text-xs font-bold text-slate-700 cursor-pointer"
               >
-                Cancel
+                <Upload size={13} />
+                <span>Replace Visual</span>
               </button>
-              <button
-                type="button"
-                onClick={handleSaveSceneEdits}
-                className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black shadow-sm shadow-orange-500/20 active:scale-95 cursor-pointer"
-              >
-                Save Changes
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditSceneIndex(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSceneEdits}
+                  className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black shadow-sm shadow-orange-500/20 active:scale-95 cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2605,17 +2660,44 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           {currentStep < FACELESS_STEPS[FACELESS_STEPS.length - 1].step ? (
             <button
               type="button"
-              onClick={() => setCurrentStep((currentStep + 1))}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-[10px] bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black transition-all cursor-pointer shadow-md shadow-orange-500/25 active:scale-95 group max-w-[210px] sm:max-w-none"
+              disabled={
+                currentStep === 1 &&
+                (isPlanning ||
+                  isReplanningFromTranscript ||
+                  !Boolean((editableTranscript || transcriptText).trim()))
+              }
+              onClick={() => {
+                if (currentStep === 1) {
+                  void handleApplyAndReplanTranscript();
+                } else {
+                  setCurrentStep(currentStep + 1);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-[10px] bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black transition-all cursor-pointer shadow-md shadow-orange-500/25 active:scale-95 disabled:opacity-45 disabled:pointer-events-none group max-w-[210px] sm:max-w-none"
             >
-              <span className="truncate">{currentStep === 0 ? "Start Creating Video" : `Next: ${FACELESS_STEPS.find(s => s.step === currentStep + 1)?.title ?? "Next"}`}</span>
+              <span className="truncate">
+                {currentStep === 0
+                  ? "Start Creating Video"
+                  : currentStep === 1 && isPlanning
+                    ? "Transcribing..."
+                    : currentStep === 1 && isReplanningFromTranscript
+                      ? "Building Scenes..."
+                      : `Next: ${FACELESS_STEPS.find(s => s.step === currentStep + 1)?.title ?? "Next"}`}
+              </span>
               <ArrowRight size={14} className="shrink-0 group-hover:translate-x-1 transition-transform duration-200" />
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setShowPreRenderModal(true)}
-              disabled={isGenerating || !hasNarrationSource}
+              disabled={
+                isGenerating ||
+                !hasNarrationSource ||
+                isPlanning ||
+                isReplanningFromTranscript ||
+                sceneBlueprint.length === 0 ||
+                !Boolean((editableTranscript || transcriptText).trim())
+              }
               className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black transition-all cursor-pointer shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:pointer-events-none group"
             >
               <Sparkles size={14} className="group-hover:rotate-12 transition-transform duration-300" />

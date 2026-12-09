@@ -52,14 +52,8 @@ import { getGroqApiKeys, fetchGroqWithFailover } from './groqKeyPool';
 const DEFAULT_GROQ_TRANSCRIPTION_MODEL = 'whisper-large-v3-turbo';
 const MAX_TRANSCRIPTION_DOWNLOAD_BYTES = 1024 * 1024 * 120;
 const DEFAULT_TRANSCRIPTION_MAX_SECONDS = 60;
-const GROQ_TRANSCRIPTION_PROMPT = [
-  'Transcribe speech with high precision sub-second word-level timestamps in clean English or clean Roman Hinglish.',
-  'Filter out background ambient noise, room reverb, fan hum, phone mic distortion, and non-speech artifacts.',
-  'If speech is in Hindi or Hinglish, transcribe it phonetically in natural Latin Roman script (Roman Hinglish). Do not use Devanagari, Urdu, or Arabic script.',
-  'If speech is in English, transcribe it in standard clean English.',
-  'Keep official names, numbers, dates, terms, and keywords standard (e.g., AI, YouTube, Google, RBI, PAN Card, Aadhaar, Business, Finance, Investment).',
-  'Do not invent or omit words. Keep exact spoken timestamps for every word.',
-].join(' ');
+const GROQ_TRANSCRIPTION_PROMPT =
+  'Transcribe spoken audio in clean English or natural Roman Hinglish (Latin script only).';
 const DEFAULT_TRANSCRIPTION_PROMPT = [
   'Transcribe and translate the spoken audio as a clean short-form video script in English only.',
   'If the source speech is Hindi, Urdu, or Hinglish, translate the meaning into natural English for captions, timeline planning, and asset search.',

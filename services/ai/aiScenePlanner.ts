@@ -41,6 +41,7 @@ export type ScenePlannerOptions = {
   aspectRatio?: '16:9' | '9:16';
   videoType?: 'facelessVideo' | 'facelessShorts';
   creatorStyle?: string;
+  englishSemanticTranscript?: string;
 };
 
 export const ALL_VISUAL_LAYOUTS: VisualLayoutType[] = [
@@ -1493,7 +1494,7 @@ export async function generateStructuredSceneBlueprint(
   const isShorts = options.aspectRatio === '9:16' || options.videoType === 'facelessShorts';
   const timelineSegments = buildDeterministicSentenceTimeline(transcript, {
     minDurationSeconds: 2.5,
-    maxDurationSeconds: isShorts ? 10.0 : 18.0,
+    maxDurationSeconds: isShorts ? 8.0 : 12.0,
     chapterDurationSeconds: isShorts ? 45.0 : 70.0,
   });
 
@@ -1512,10 +1513,11 @@ export async function generateStructuredSceneBlueprint(
   const bodyFont = primaryFont;
   const backgroundTheme = options.backgroundTheme || 'studio-white';
 
-  // 1.5. Pre-search Cloud Asset Catalog for the entire transcript (GCS for 16:9, AWS S3 for 9:16)
+  // 1.5. Pre-search Cloud Asset Catalog using internal English semantic transcript when available (GCS for 16:9, AWS S3 for 9:16)
   const targetAspectRatio: '16:9' | '9:16' = options.aspectRatio || (isShorts ? '9:16' : '16:9');
   const fullTranscriptText = transcript.map((t) => t.text).join(' ');
-  const availableS3Assets = searchS3AssetCatalog(fullTranscriptText, {
+  const semanticSearchQuery = (options.englishSemanticTranscript || '').trim() || fullTranscriptText;
+  const availableS3Assets = searchS3AssetCatalog(semanticSearchQuery, {
     maxResults: isShorts ? 20 : 36,
     aspectRatio: targetAspectRatio,
     preferRaster: !isShorts,
@@ -1590,11 +1592,19 @@ Available Layout Templates — pick based on what the sentence is actually commu
 
 Selected Canvas Background: "${backgroundTheme}"
 
-DIVERSITY & VISUAL DIRECTION REQUIREMENT:
-- Across these ${chunkSegments.length} scenes, use AT LEAST 3 distinct layout families. Do NOT default to card_concept or drawing_story more than once per chunk unless the content genuinely demands it.
-- NEVER leave a scene as plain text only: every scene MUST have either a matched visual asset ("assignedAssetId" / "brollSearchQuery"), real structured data ("listItems", "comparisonItems", "statValue", "chartItems"), or a clear visual metaphor.
-- When showing an image ("image_text" or "full_bleed_visual"), ALWAYS specify:
-  - "imagePlacement": vary between "right-half", "left-half", and "full" (never put every image on the same side!)
+DIVERSITY & VISUAL DIRECTION REQUIREMENT (Anti-Slideshow Rules):
+- NEVER repeat the same image composition, layout family, or presentation style on consecutive scenes (do NOT make the video feel like a photo slideshow!).
+- NEVER reuse the same visual asset ("assignedAssetId") across different scenes unless the script explicitly revisits the exact same subject.
+- Change visual category based on each scene's content and blend ALL 5 visual modalities across the chunk:
+  1. Real Photos / B-Roll ("image_text", "full_bleed_visual")
+  2. Crisp Vector Icons & Illustrations ("drawing_story", "card_concept")
+  3. Structured Infographics & Flows ("horizontal_process", "workflow", "comparison", "before_after_transformation", "library_overlay")
+  4. Data & Metrics ("stat_card", "data_visualization")
+  5. Kinetic Typography & Quotes ("big_typography", "quote")
+- Across these ${chunkSegments.length} scenes, use AT LEAST 3 distinct visual modalities — simply swapping photos inside the same layout is NOT diversity; vary BOTH visual category AND presentation!
+- Content-Based Visual Progression Rule: Actual scene duration follows the narration (short explanation ~3-5s, key info ~5-7s, complex explanation ~7-10s, strong storytelling moment ~8-12s). For any scene >= 8 seconds, ALWAYS prefer layouts with multi-step visual progression ("horizontal_process", "workflow", "comparison", "checklist", "data_visualization", "curved_roadmap") over a single static photo!
+- When showing an image ("image_text" or "full_bleed_visual"), ALWAYS alternate:
+  - "imagePlacement": rotate between "right-half", "left-half", and "full" (never repeat the same placement twice in a row)
   - "imageEffect": vary between "focus-zoom", "pan", "parallax", "mask-iris", "wipe-left", and "match-cut"
 - ALWAYS specify "sfx": choose "rise" (chapter/reveal), "hit" (stat/comparison), "pop" (list/step/card), "chime" (milestone/win), or "whoosh" (transition/scene shift).
 

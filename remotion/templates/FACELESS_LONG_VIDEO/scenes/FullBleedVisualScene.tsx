@@ -56,25 +56,25 @@ export function FullBleedVisualScene({
   const salt = renderSeed || ((scene.heading?.length || 0) * 13 + (scene.sceneNumber || 1) * 7);
   const motionMode = ((scene.sceneNumber || 0) + salt) % 5;
 
-  // Snappy Entrance Camera Punch
-  const punchScale = interpolate(currentFrame, [0, 4, 10], [1.06, 1.02, 1.0], { extrapolateRight: 'clamp' });
+  // Gentle Entrance Camera Punch (capped <= 1.07 to prevent face/subject cropping)
+  const punchScale = interpolate(currentFrame, [0, 4, 10], [1.02, 1.005, 1.0], { extrapolateRight: 'clamp' });
 
-  let transformStyle = 'scale(1.08)';
+  let transformStyle = 'scale(1.02)';
   if (motionMode === 0) {
-    const scale = interpolate(currentFrame, [0, sceneDurationFrames], [1.05, 1.25], { extrapolateRight: 'clamp' });
+    const scale = interpolate(currentFrame, [0, sceneDurationFrames], [1.0, 1.06], { extrapolateRight: 'clamp' });
     transformStyle = `scale(${scale * punchScale})`;
   } else if (motionMode === 1) {
-    const scale = interpolate(currentFrame, [0, sceneDurationFrames], [1.25, 1.05], { extrapolateRight: 'clamp' });
+    const scale = interpolate(currentFrame, [0, sceneDurationFrames], [1.06, 1.0], { extrapolateRight: 'clamp' });
     transformStyle = `scale(${scale * punchScale})`;
   } else if (motionMode === 2) {
-    const transX = interpolate(currentFrame, [0, sceneDurationFrames], [40, -45], { extrapolateRight: 'clamp' });
-    transformStyle = `scale(${1.18 * punchScale}) translateX(${transX}px)`;
+    const transX = interpolate(currentFrame, [0, sceneDurationFrames], [16, -16], { extrapolateRight: 'clamp' });
+    transformStyle = `scale(${1.04 * punchScale}) translateX(${transX}px)`;
   } else if (motionMode === 3) {
-    const transX = interpolate(currentFrame, [0, sceneDurationFrames], [-45, 40], { extrapolateRight: 'clamp' });
-    transformStyle = `scale(${1.18 * punchScale}) translateX(${transX}px)`;
+    const transX = interpolate(currentFrame, [0, sceneDurationFrames], [-16, 16], { extrapolateRight: 'clamp' });
+    transformStyle = `scale(${1.04 * punchScale}) translateX(${transX}px)`;
   } else {
-    const transY = interpolate(currentFrame, [0, sceneDurationFrames], [-25, 25], { extrapolateRight: 'clamp' });
-    transformStyle = `scale(${1.16 * punchScale}) translateY(${transY}px)`;
+    const transY = interpolate(currentFrame, [0, sceneDurationFrames], [-10, 10], { extrapolateRight: 'clamp' });
+    transformStyle = `scale(${1.04 * punchScale}) translateY(${transY}px)`;
   }
 
   // Smooth Spring-like Entrance for Text Overlay
@@ -110,7 +110,7 @@ export function FullBleedVisualScene({
           width: '100%',
           height: '100%',
           transform: transformStyle,
-          transformOrigin: 'center center',
+          transformOrigin: 'center 25%',
         }}
       >
         {resolvedSrc ? (
@@ -123,6 +123,7 @@ export function FullBleedVisualScene({
                   width: '100%',
                   height: '100%',
                   objectFit: 'cover',
+                  objectPosition: 'center 25%',
                   border: resolveDynamicImageBorder(palette?.accent, !isLight),
                   boxSizing: 'border-box',
                 }}
@@ -136,6 +137,7 @@ export function FullBleedVisualScene({
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
+                objectPosition: 'center 25%',
                 border: resolveDynamicImageBorder(palette?.accent, !isLight),
                 boxSizing: 'border-box',
               }}

@@ -346,3 +346,164 @@ function cleanRomanSpacing(value: string) {
     .replace(/\s+([)\]}])/g, '$1')
     .trim();
 }
+
+const WHISPER_PROMPT_ECHO_RE =
+  /(?:transcribe (?:speech|spoken audio) (?:with high precision|in clean english)[^.?!]*[.?!]?|filter out background ambient noise[^.?!]*[.?!]?|if speech is in hindi or hinglish[^.?!]*[.?!]?|do not use devanagari[^.?!]*[.?!]?|if speech with high precision)/gi;
+
+function stripHallucinationsAndStutters(text: string): string {
+  return cleanRomanSpacing(
+    String(text || '')
+      .replace(WHISPER_PROMPT_ECHO_RE, ' ')
+      // Collapse 3+ consecutive identical words (e.g., "kar kar kar kar" -> "kar")
+      .replace(/\b(\w+)(?:\s+\1){2,}\b/gi, '$1')
+  );
+}
+
+/**
+ * Dual-Language Processing Architecture:
+ * - original_transcript: Preserved original speech transcript
+ * - romanized_transcript: Clean Roman transliteration for captions (never translated to English)
+ * - english_semantic_transcript: Internal English semantic translation for asset discovery & AI scene planning (never shown as captions)
+ */
+export async function cleanAndRomanizeTranscriptWithAI(params: {
+  transcript: string;
+  segments: HinglishTranscriptSegment[];
+  words: HinglishTimedWord[];
+}): Promise<{
+  original_transcript: string;
+  romanized_transcript: string;
+  english_semantic_transcript: string;
+  transcript: string;
+  segments: HinglishTranscriptSegment[];
+  englishSemanticSegments: string[];
+  words: HinglishTimedWord[];
+}> {
+  const originalSegments = (params.segments || [])
+    .map((s) => ({ ...s, text: stripHallucinationsAndStutters(s.text) }))
+    .filter((s) => s.text.length > 0);
+  const originalTranscript = stripHallucinationsAndStutters(
+    params.transcript || originalSegments.map((s) => s.text).join(' ')
+  );
+
+  const hasNonLatinScript = /[\u0900-\u0DFF\u0600-\u06FF]/.test(originalTranscript);
+  const looksHindiOrRegional =
+    hasNonLatinScript ||
+    ROMAN_HINGLISH_HINT.test(originalTranscript) ||
+    /\b(ghanitae|gandte|mahtap|semenloonga|soneke|kaki|paghaar|bharat|humein|padhai|mehnat|vanwas|rajpaat|aapka|karna|chahte|samay)\b/i.test(
+      originalTranscript
+    );
+
+  if (!looksHindiOrRegional || originalSegments.length === 0) {
+    const cleanWords = (params.words || []).filter((w) => !WHISPER_PROMPT_ECHO_RE.test(w.word));
+    return {
+      original_transcript: originalTranscript,
+      romanized_transcript: originalTranscript,
+      english_semantic_transcript: originalTranscript,
+      transcript: originalTranscript,
+      segments: originalSegments,
+      englishSemanticSegments: originalSegments.map((s) => s.text),
+      words: cleanWords,
+    };
+  }
+
+  try {
+    const { fetchGroqWithFailover, getGroqApiKeys } = await import('./groqKeyPool');
+    if (getGroqApiKeys().length === 0) {
+      return {
+        original_transcript: originalTranscript,
+        romanized_transcript: originalTranscript,
+        english_semantic_transcript: originalTranscript,
+        transcript: originalTranscript,
+        segments: originalSegments,
+        englishSemanticSegments: originalSegments.map((s) => s.text),
+        words: params.words,
+      };
+    }
+
+    const res = await fetchGroqWithFailover(
+      'https://api.groq.com/openai/v1/chat/completions',
+      (key) => ({
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-120b',
+          temperature: 0.1,
+          response_format: { type: 'json_object' },
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You perform Dual-Language Processing for Hindi & Indian regional language video scripts. ' +
+                'For each input segment, produce TWO separate outputs:\n' +
+                '1. "roman": Clean, natural Roman transliteration in Latin letters (NEVER translate to English! e.g., "भारत एक विकासशील देश है।" -> "Bharat ek vikasheel desh hai."). Fix broken ASR phonetic spellings ("ghanitae"/"gandte" -> "ghante", "mahtap takk" -> "mein tab tak") and remove stutters.\n' +
+                '2. "english": Concise, accurate internal English semantic translation for visual asset search and scene understanding ONLY. Preserve proper nouns, names, cultural terms, places, and technical terms accurately (e.g. "Shri Ram", "Vanwas", "Ayodhya", "DoorDash Drive", "PAN Card") without blindly translating them.\n' +
+                'Return strict JSON: { "roman": ["..."], "english": ["..."] } with the EXACT same array length as input.',
+            },
+            {
+              role: 'user',
+              content: JSON.stringify({ texts: originalSegments.map((s) => s.text) }),
+            },
+          ],
+        }),
+      }),
+      '[DualLanguageProcessor]'
+    );
+
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data?.choices?.[0]?.message?.content || '';
+      const parsed = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
+      if (Array.isArray(parsed?.roman) && parsed.roman.length === originalSegments.length) {
+        const finalSegments = originalSegments.map((seg, idx) => ({
+          ...seg,
+          text: stripHallucinationsAndStutters(String(parsed.roman[idx] || seg.text)),
+        }));
+        const englishSemanticSegments =
+          Array.isArray(parsed?.english) && parsed.english.length === originalSegments.length
+            ? parsed.english.map((t: unknown, idx: number) => String(t || finalSegments[idx].text).trim())
+            : finalSegments.map((s) => s.text);
+
+        const rebuiltWords: HinglishTimedWord[] = [];
+        for (const seg of finalSegments) {
+          const tokens = seg.text.split(/\s+/).filter(Boolean);
+          const span = Math.max(0.2, seg.end - seg.start);
+          const step = span / Math.max(1, tokens.length);
+          tokens.forEach((word, i) => {
+            rebuiltWords.push({
+              word,
+              start: Math.round((seg.start + i * step) * 100) / 100,
+              end: Math.round((seg.start + (i + 1) * step) * 100) / 100,
+            });
+          });
+        }
+
+        const romanizedTranscript = finalSegments.map((s) => s.text).join(' ');
+        const englishSemanticTranscript = englishSemanticSegments.join(' ');
+        return {
+          original_transcript: originalTranscript,
+          romanized_transcript: romanizedTranscript,
+          english_semantic_transcript: englishSemanticTranscript,
+          transcript: romanizedTranscript,
+          segments: finalSegments,
+          englishSemanticSegments,
+          words: rebuiltWords,
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[DualLanguageProcessor] Falling back to rule-based cleanup:', err);
+  }
+
+  return {
+    original_transcript: originalTranscript,
+    romanized_transcript: originalTranscript,
+    english_semantic_transcript: originalTranscript,
+    transcript: originalTranscript,
+    segments: originalSegments,
+    englishSemanticSegments: originalSegments.map((s) => s.text),
+    words: params.words,
+  };
+}

@@ -86,7 +86,7 @@ export function EcosystemScene({
       <div
         style={{
           width: '100%',
-          maxWidth: ds.layout.isVertical ? '920px' : '1280px',
+          maxWidth: ds.layout.isVertical ? '920px' : '1560px',
           display: 'grid',
           gridTemplateColumns: ds.layout.isVertical ? '1fr' : 'repeat(2, minmax(0, 1fr))',
           gap: ds.layout.isVertical ? '16px' : '24px',

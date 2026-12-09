@@ -63,7 +63,7 @@ export function ConclusionScene({
         progress={ds.motion.contentSpring}
         style={{
           width: '100%',
-          maxWidth: ds.layout.isVertical ? '900px' : '1180px',
+          maxWidth: ds.layout.isVertical ? '900px' : '1520px',
           padding: ds.layout.isVertical ? '44px 36px' : '56px 64px',
           display: 'flex',
           flexDirection: ds.layout.splitDirection,

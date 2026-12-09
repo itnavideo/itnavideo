@@ -15,6 +15,7 @@ import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
+import { cleanAndRomanizeTranscriptWithAI } from '@/services/ai/hinglishTranscript';
 import { buildFacelessCreativeAssetsPlan } from '@/services/ai/creativeAssetsBridge';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     const {
       topicTitle = '',
       durationSeconds: inputDuration,
-      language = 'en',
+      language = 'auto',
       existingTranscript = '',
       existingSegments = null,
       backgroundTheme = 'studio-white',
@@ -102,6 +103,10 @@ export async function POST(req: Request) {
       }
     }
 
+    let originalTranscript = transcript;
+    let romanizedTranscript = transcript;
+    let englishSemanticTranscript = transcript;
+
     // 1. Transcribe voiceover if transcript not supplied
     if (!transcript && audioUrl) {
       let transcriptionResult;
@@ -170,6 +175,34 @@ export async function POST(req: Request) {
           end: Number(w.end || 0),
         })).filter((w) => w.word);
       }
+
+      // Dual-Language Processing:
+      // - original_transcript: preserved speech
+      // - romanized_transcript: clean Roman transliteration for captions
+      // - english_semantic_transcript: internal English meaning for asset search only (never displayed as captions)
+      const romanized = await cleanAndRomanizeTranscriptWithAI({
+        transcript,
+        segments,
+        words,
+      });
+      originalTranscript = romanized.original_transcript || transcript;
+      romanizedTranscript = romanized.romanized_transcript || romanized.transcript || transcript;
+      englishSemanticTranscript = romanized.english_semantic_transcript || romanizedTranscript;
+      transcript = romanizedTranscript;
+      if (romanized.segments.length > 0) segments = romanized.segments;
+      if (romanized.words.length > 0) words = romanized.words;
+    } else if (transcript) {
+      const romanized = await cleanAndRomanizeTranscriptWithAI({
+        transcript,
+        segments,
+        words,
+      });
+      originalTranscript = romanized.original_transcript || transcript;
+      romanizedTranscript = romanized.romanized_transcript || romanized.transcript || transcript;
+      englishSemanticTranscript = romanized.english_semantic_transcript || romanizedTranscript;
+      transcript = romanizedTranscript;
+      if (romanized.segments.length > 0) segments = romanized.segments;
+      if (romanized.words.length > 0) words = romanized.words;
     }
 
     if (!transcript) {
@@ -185,7 +218,7 @@ export async function POST(req: Request) {
 
     // 2. Split overly long Whisper segments using word timestamps, then validate & align
     if (words.length > 0 && segments.length > 0) {
-      segments = splitLongSegmentsByWordTimestamps(segments, words, 8.5);
+      segments = splitLongSegmentsByWordTimestamps(segments, words, 9.5);
     }
     const validation = validateAndAlignTranscript(segments, transcript, durationSeconds);
     if (!validation.isValid && segments.length === 0) {
@@ -242,6 +275,7 @@ export async function POST(req: Request) {
         backgroundTheme,
         aspectRatio: targetAspectRatio,
         videoType: targetVideoType,
+        englishSemanticTranscript,
       });
     } catch (planErr: any) {
       console.error('[PLAN_FACELESS] All AI scene planning providers failed:', planErr);
@@ -285,8 +319,8 @@ export async function POST(req: Request) {
       }
     });
 
-    // Curate available cloud assets pool (GCS for 16:9) for frontend asset selection & fallback
-    const availableAssetsPool = searchS3AssetCatalog(transcript, {
+    // Curate available cloud assets pool (GCS for 16:9) using internal English semantic transcript
+    const availableAssetsPool = searchS3AssetCatalog(englishSemanticTranscript || transcript, {
       maxResults: 48,
       aspectRatio: targetAspectRatio,
       preferRaster: true,
@@ -392,6 +426,9 @@ export async function POST(req: Request) {
       ok: true,
       contractVersion: contractResult.contractVersion,
       continuityIssuesFixed: contractResult.continuityIssuesFixed,
+      original_transcript: originalTranscript,
+      romanized_transcript: romanizedTranscript,
+      english_semantic_transcript: englishSemanticTranscript,
       transcript,
       segments,
       words,

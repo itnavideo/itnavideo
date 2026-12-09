@@ -69,8 +69,8 @@ export function TypographyScene({
         progress={ds.motion.contentSpring}
         style={{
           width: '100%',
-          maxWidth: ds.layout.isVertical ? '900px' : '1240px',
-          padding: ds.layout.isVertical ? '48px 36px' : '64px 72px',
+          maxWidth: ds.layout.isVertical ? '900px' : '1560px',
+          padding: ds.layout.isVertical ? '48px 36px' : '76px 88px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',

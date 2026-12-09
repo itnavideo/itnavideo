@@ -167,6 +167,7 @@ export function HookScene({
                 width: '100%',
                 height: ds.layout.isVertical ? '340px' : '392px',
                 objectFit: 'cover',
+                objectPosition: 'center 25%',
                 borderRadius: '18px',
                 border: ds.surface.imageBorder,
                 boxSizing: 'border-box',

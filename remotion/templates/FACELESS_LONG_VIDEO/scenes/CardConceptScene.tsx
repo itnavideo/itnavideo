@@ -67,7 +67,7 @@ export function CardConceptScene({
     ? headline.toLowerCase().indexOf(highlightWord.toLowerCase())
     : -1;
 
-  const imageKenBurns = interpolate(ds.localFrame, [0, ds.totalFrames], [1.02, 1.12], {
+  const imageKenBurns = interpolate(ds.localFrame, [0, ds.totalFrames], [1.0, 1.06], {
     extrapolateRight: 'clamp',
   });
 
@@ -94,7 +94,7 @@ export function CardConceptScene({
       <div
         style={{
           width: '100%',
-          maxWidth: ds.layout.isVertical ? '960px' : '1620px',
+          maxWidth: ds.layout.isVertical ? '960px' : '1760px',
           display: 'flex',
           flexDirection: ds.layout.isVertical
             ? 'column'
@@ -142,6 +142,7 @@ export function CardConceptScene({
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
+                    objectPosition: 'center 25%',
                     borderRadius: '24px',
                     border: ds.surface.imageBorder,
                     boxSizing: 'border-box',
@@ -156,10 +157,12 @@ export function CardConceptScene({
                   width: '100%',
                   height: '100%',
                   objectFit: 'cover',
+                  objectPosition: 'center 25%',
                   borderRadius: '24px',
                   border: ds.surface.imageBorder,
                   boxSizing: 'border-box',
                   transform: `scale(${imageKenBurns})`,
+                  transformOrigin: 'center 25%',
                 }}
               />
             )

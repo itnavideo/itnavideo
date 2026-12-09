@@ -51,6 +51,8 @@ export interface VideoScenesProps {
   onTriggerPlanning?: () => void;
   onGoToUploadStep?: () => void;
   formatSec: (sec: number) => string;
+  showCardEditButton?: boolean;
+  showTransitionSelector?: boolean;
 }
 
 /**
@@ -83,6 +85,8 @@ export function VideoScenes({
   onTriggerPlanning,
   onGoToUploadStep,
   formatSec,
+  showCardEditButton = true,
+  showTransitionSelector = true,
 }: VideoScenesProps) {
   const isVertical = compositionHeight > compositionWidth;
 
@@ -166,7 +170,7 @@ export function VideoScenes({
               Storyboard
             </span>
             <span className="text-[11px] font-bold text-slate-500">
-              Click a scene to preview &amp; edit
+              Click a scene to preview
             </span>
           </div>
 
@@ -233,18 +237,20 @@ export function VideoScenes({
                           className={isReplanningThis ? "animate-spin text-orange-600" : ""}
                         />
                       </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEditScene(idx);
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold text-slate-600 hover:text-orange-700 hover:bg-orange-50 transition cursor-pointer"
-                        title="Edit scene text & layout"
-                      >
-                        <Edit3 size={11} />
-                        <span>Edit</span>
-                      </button>
+                      {showCardEditButton && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditScene(idx);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold text-slate-600 hover:text-orange-700 hover:bg-orange-50 transition cursor-pointer"
+                          title="Edit scene text & layout"
+                        >
+                          <Edit3 size={11} />
+                          <span>Edit</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => {
@@ -295,11 +301,33 @@ export function VideoScenes({
             <span className="font-mono font-bold text-slate-700">
               Preview: {formatSec(Math.floor(currentFrame / fps))} / {formatSec(totalDurationSec)}
             </span>
-            <span>
-              {selectedSceneNum
-                ? `Selected: Scene ${selectedSceneNum} — swap visual below or click Edit`
-                : "Live preview reflects your real uploaded audio, captions, fonts & scenes"}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {(() => {
+                const activeIdx = selectedSceneNum
+                  ? Math.max(0, sceneBlueprint.findIndex((s, i) => (s.sceneNumber || i + 1) === selectedSceneNum))
+                  : 0;
+                const activeNum = sceneBlueprint[activeIdx]?.sceneNumber || activeIdx + 1;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => onEditScene(activeIdx)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-orange-300 hover:text-orange-700 text-[11px] font-bold text-slate-700 transition cursor-pointer"
+                  >
+                    <Edit3 size={11} />
+                    <span>Edit Scene #{activeNum}</span>
+                  </button>
+                );
+              })()}
+              {onGoToUploadStep && (
+                <button
+                  type="button"
+                  onClick={onGoToUploadStep}
+                  className="text-[11px] font-bold text-slate-600 hover:text-orange-600 hover:underline transition cursor-pointer"
+                >
+                  Edit Transcription →
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -384,44 +412,46 @@ export function VideoScenes({
         </div>
       </div>
 
-      {/* Scene Transition Selector */}
-      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-black text-slate-900">Scene Transition Style</span>
-          <span className="text-[11px] text-slate-500">Applied between every scene change</span>
+      {/* Scene Transition Selector (hidden when AI auto-manages transitions) */}
+      {showTransitionSelector && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black text-slate-900">Scene Transition Style</span>
+            <span className="text-[11px] text-slate-500">Applied between every scene change</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { id: "crossfade" as const, label: "Smooth Crossfade", desc: "Clean cinema blend" },
+              { id: "slide-push" as const, label: "Slide Push", desc: "Dynamic lateral move" },
+              { id: "zoom-whip" as const, label: "Zoom Whip", desc: "High-energy YouTube cut" },
+              { id: "hard-cut" as const, label: "Hard Cut", desc: "Instant documentary snap" },
+              { id: "whip-pan" as const, label: "Whip Pan", desc: "Fast motion-blur swipe" },
+              { id: "zoom-through" as const, label: "Zoom Through", desc: "Forward camera push cut" },
+              { id: "blur-dissolve" as const, label: "Blur Dissolve", desc: "Soft focus-pull blend" },
+              { id: "glitch-cut" as const, label: "Glitch Cut", desc: "Crisp tech slice cut" },
+            ].map((tr) => {
+              const isTrActive = transitionStyle === tr.id;
+              return (
+                <button
+                  key={tr.id}
+                  type="button"
+                  onClick={() => onTransitionStyleChange(tr.id)}
+                  className={`px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
+                    isTrActive
+                      ? "border-orange-500 bg-white ring-2 ring-orange-500/20 shadow-2xs"
+                      : "border-slate-200 bg-white/70 hover:border-orange-300"
+                  }`}
+                >
+                  <div className={`text-xs font-black ${isTrActive ? "text-orange-700" : "text-slate-800"}`}>
+                    {tr.label}
+                  </div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">{tr.desc}</div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {[
-            { id: "crossfade" as const, label: "Smooth Crossfade", desc: "Clean cinema blend" },
-            { id: "slide-push" as const, label: "Slide Push", desc: "Dynamic lateral move" },
-            { id: "zoom-whip" as const, label: "Zoom Whip", desc: "High-energy YouTube cut" },
-            { id: "hard-cut" as const, label: "Hard Cut", desc: "Instant documentary snap" },
-            { id: "whip-pan" as const, label: "Whip Pan", desc: "Fast motion-blur swipe" },
-            { id: "zoom-through" as const, label: "Zoom Through", desc: "Forward camera push cut" },
-            { id: "blur-dissolve" as const, label: "Blur Dissolve", desc: "Soft focus-pull blend" },
-            { id: "glitch-cut" as const, label: "Glitch Cut", desc: "Crisp tech slice cut" },
-          ].map((tr) => {
-            const isTrActive = transitionStyle === tr.id;
-            return (
-              <button
-                key={tr.id}
-                type="button"
-                onClick={() => onTransitionStyleChange(tr.id)}
-                className={`px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
-                  isTrActive
-                    ? "border-orange-500 bg-white ring-2 ring-orange-500/20 shadow-2xs"
-                    : "border-slate-200 bg-white/70 hover:border-orange-300"
-                }`}
-              >
-                <div className={`text-xs font-black ${isTrActive ? "text-orange-700" : "text-slate-800"}`}>
-                  {tr.label}
-                </div>
-                <div className="text-[10px] text-slate-500 mt-0.5">{tr.desc}</div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

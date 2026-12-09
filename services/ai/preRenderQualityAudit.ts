@@ -107,8 +107,10 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       });
   const usedAssetIds = new Set<string>();
 
-  // Track layout history to break repetition
+  // Track layout & visual history to break repetition
   let prevLayout: VisualLayoutType | null = null;
+  const recentLayoutsWindow: VisualLayoutType[] = [];
+  const usedBrollSet = new Set<string>();
   let prevDrawingId: string | undefined;
   const usedStatValues = new Set<string>();
 
@@ -153,13 +155,20 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       auditReport.upgradedProcessScenes++;
     }
 
-    // ── CHECK 3: REPETITION BREAKER (Never allow back-to-back identical layouts) ──
-    if (prevLayout && currentLayout === prevLayout && currentLayout !== 'hook' && currentLayout !== 'chapter_title') {
-      const altIndex = (idx + 1) % variedCadence.length;
-      currentLayout = variedCadence[altIndex];
+    // ── CHECK 3: REPETITION BREAKER (Break A-A and A-B-A ping-pong repetition) ──
+    if (
+      currentLayout !== 'hook' &&
+      currentLayout !== 'chapter_title' &&
+      (currentLayout === prevLayout || recentLayoutsWindow.slice(-2).includes(currentLayout))
+    ) {
+      const freshLayout = variedCadence.find(
+        (candidate) => candidate !== prevLayout && !recentLayoutsWindow.slice(-2).includes(candidate)
+      );
+      currentLayout = freshLayout || variedCadence[(idx + 1) % variedCadence.length];
       auditReport.fixedRepetitiveLayouts++;
     }
     prevLayout = currentLayout;
+    recentLayoutsWindow.push(currentLayout);
 
     // ── CHECK 4: ANTI-BOILERPLATE HEADLINE POLISHER ──
     let heading = (scene.heading || '').trim();
@@ -207,7 +216,16 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
         currentLayout === 'full_bleed_visual' ||
         currentLayout === 'split_screen')
     ) {
-      const match = fallbackAssets.find((a) => !usedAssetIds.has(a.id));
+      const sceneQuery = `${heading} ${supportingText} ${scene.visualAssetRequirement || ''} ${text}`.trim();
+      const sceneSpecificMatches = searchS3AssetCatalog(sceneQuery, {
+        maxResults: 10,
+        aspectRatio,
+        preferRaster: !isShorts,
+        allowFallback: false,
+      });
+      const match =
+        sceneSpecificMatches.find((a) => !usedAssetIds.has(a.id)) ||
+        fallbackAssets.find((a) => !usedAssetIds.has(a.id));
       if (match) {
         assetUrl = toAbsoluteCloudAssetUrl(match.url || match.absoluteUrl, aspectRatio);
         assignedAssetId = match.id;
@@ -215,6 +233,33 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
         healedBrollUrls[sceneNum] = assetUrl;
         auditReport.fixedMissingAssets++;
       }
+    }
+
+    // Break visual asset repetition if the same image URL appeared in an earlier scene
+    if (assetUrl && usedBrollSet.has(assetUrl)) {
+      const sceneQuery = `${heading} ${supportingText} ${scene.visualAssetRequirement || ''} ${text}`.trim();
+      const sceneSpecificMatches = searchS3AssetCatalog(sceneQuery, {
+        maxResults: 10,
+        aspectRatio,
+        preferRaster: !isShorts,
+        allowFallback: false,
+      });
+      const candidatePool = [...sceneSpecificMatches, ...fallbackAssets];
+      const freshMatch = candidatePool.find((a) => {
+        if (usedAssetIds.has(a.id)) return false;
+        const candidateUrl = toAbsoluteCloudAssetUrl(a.url || a.absoluteUrl, aspectRatio);
+        return Boolean(candidateUrl && !usedBrollSet.has(candidateUrl));
+      });
+      if (freshMatch) {
+        assetUrl = toAbsoluteCloudAssetUrl(freshMatch.url || freshMatch.absoluteUrl, aspectRatio);
+        assignedAssetId = freshMatch.id;
+        usedAssetIds.add(freshMatch.id);
+        healedBrollUrls[sceneNum] = assetUrl;
+        auditReport.fixedRepetitiveLayouts++;
+      }
+    }
+    if (assetUrl) {
+      usedBrollSet.add(assetUrl);
     }
 
     // Vector drawing guarantee so no visual layer renders empty

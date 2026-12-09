@@ -632,12 +632,12 @@ export function VideoNarrationInput({
           error={transcriptReplanError || null}
           onReset={() => onEditableTranscriptChange(transcriptText)}
           onGenerateAiJson={
-            hasSceneBlueprint && onApplyAndReplanTranscript
+            !isPlanning && Boolean((editableTranscript || transcriptText).trim()) && onApplyAndReplanTranscript
               ? () => onApplyAndReplanTranscript()
               : undefined
           }
           isGeneratingAiJson={isReplanningFromTranscript}
-          aiJsonButtonLabel="Apply Edits & Build AI Scene JSON"
+          aiJsonButtonLabel="Continue"
           isAiJsonReady={hasSceneBlueprint && editableTranscript.trim() === transcriptText.trim()}
           aiJsonReadyLabel="AI Scene JSON Synced"
           title="Generated Transcription"

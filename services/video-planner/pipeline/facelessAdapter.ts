@@ -14,6 +14,7 @@ import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
+import { cleanAndRomanizeTranscriptWithAI } from '@/services/ai/hinglishTranscript';
 import type { VideoPlanRequest, VideoPlanResult, VideoTypeProfile } from '../types';
 
 export async function runFacelessPlannerAdapter(
@@ -44,6 +45,9 @@ export async function runFacelessPlannerAdapter(
   }
 
   let transcript = String(req.existingTranscript || '').trim();
+  let originalTranscript = transcript;
+  let romanizedTranscript = transcript;
+  let englishSemanticTranscript = transcript;
   let segments: TranscriptSegment[] = Array.isArray(req.existingSegments) ? req.existingSegments : [];
   let words: Array<{ word: string; start: number; end: number }> = [];
   let durationSeconds = Number(req.durationSeconds) || 0;
@@ -79,7 +83,7 @@ export async function runFacelessPlannerAdapter(
       transcriptionResult = await transcribeMediaUrlWithGroq({
         mediaUrl: audioUrl,
         fileName: 'faceless-voiceover.mp3',
-        language: req.language || 'en',
+        language: req.language || 'auto',
         maxSeconds: maxDurationLimit,
         prompt: req.brandNamesHint || '',
       });
@@ -144,6 +148,18 @@ export async function runFacelessPlannerAdapter(
         }))
         .filter((w: { word: string; start: number; end: number }) => w.word);
     }
+
+    const romanized = await cleanAndRomanizeTranscriptWithAI({
+      transcript,
+      segments,
+      words,
+    });
+    originalTranscript = romanized.original_transcript || transcript;
+    romanizedTranscript = romanized.romanized_transcript || romanized.transcript || transcript;
+    englishSemanticTranscript = romanized.english_semantic_transcript || romanizedTranscript;
+    transcript = romanizedTranscript;
+    if (romanized.segments.length > 0) segments = romanized.segments;
+    if (romanized.words.length > 0) words = romanized.words;
   }
 
   if (!transcript) {
@@ -213,6 +229,7 @@ export async function runFacelessPlannerAdapter(
     backgroundTheme: req.backgroundTheme || 'studio-white',
     aspectRatio: profile.aspectRatio,
     videoType: profile.id,
+    englishSemanticTranscript,
   });
 
   let sceneBlueprint = planFacelessGraphics(blueprint.scenes);
@@ -235,7 +252,7 @@ export async function runFacelessPlannerAdapter(
     }
   });
 
-  const availableAssetsPool = searchS3AssetCatalog(transcript, { maxResults: 48 });
+  const availableAssetsPool = searchS3AssetCatalog(englishSemanticTranscript || transcript, { maxResults: 48 });
   const sfxEvents = generateSFXEvents(sceneBlueprint, 30, durationSeconds);
 
   const {
