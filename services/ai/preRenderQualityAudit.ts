@@ -113,6 +113,20 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
   const usedBrollSet = new Set<string>();
   let prevDrawingId: string | undefined;
   const usedStatValues = new Set<string>();
+  let lastIconSceneIdx = -3;
+  let lastAssignedIcon = '';
+
+  const pickSemanticIcon = (rawText: string): string | undefined => {
+    const t = rawText.toLowerCase();
+    if (/\b(warning|danger|risk|mistake|loss|debt|problem|wrong|avoid|alert|नुकसान|सावधान|खतरा)\b/u.test(t)) return 'warning';
+    if (/\b(money|cash|rupee|dollar|profit|income|wealth|bank|invest|salary|crore|lakh|पैसा|बैंक|निवेश|कमाई)\b/u.test(t)) return 'money';
+    if (/\b(grow|growth|scale|rocket|fast|surge|compound|boost|trending|बढ़|विकास|तेजी)\b/u.test(t)) return 'trending';
+    if (/\b(success|win|verify|verified|check|approve|done|safe|secure|सही|सफल|सुरक्षित)\b/u.test(t)) return 'check';
+    if (/\b(time|clock|minute|hour|year|daily|wait|schedule|समय|साल|दिन)\b/u.test(t)) return 'time';
+    if (/\b(people|team|user|customer|audience|public|india|society|लोग|टीम|ग्राहक|भारत)\b/u.test(t)) return 'people';
+    if (/\b(idea|insight|think|learn|tip|secret|smart|ai|tech|विचार|सीख|टेक)\b/u.test(t)) return 'lightbulb';
+    return undefined;
+  };
 
   const variedCadence: VisualLayoutType[] = isShorts
     ? ['card_concept', 'supporting_note', 'numbered_steps', 'stat_card', 'workflow']
@@ -170,32 +184,49 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     prevLayout = currentLayout;
     recentLayoutsWindow.push(currentLayout);
 
-    // ── CHECK 4: ANTI-BOILERPLATE HEADLINE POLISHER ──
+    // ── CHECK 4: ANTI-BOILERPLATE HEADLINE POLISHER (Unicode/Devanagari-safe) ──
+    const normForCompare = (s = '') =>
+      s
+        .normalize('NFC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{M}\p{N}%$₹]+/gu, ' ')
+        .trim();
+    const GENERIC_HEADING_RE =
+      /^(?:key insight|key scene point|important point|summary|overview|note|point|concept|strategy|tip|conclusion|takeaway|step)$/u;
+
     let heading = (scene.heading || '').trim();
-    const isWeakHeading =
-      !heading ||
-      /^(?:key insight|important point|summary|overview|note|point|concept|strategy|tip|conclusion|takeaway|step)$/i.test(heading) ||
-      heading.split(/\s+/).length < 2;
+    const normHeading = normForCompare(heading);
+    const isWeakHeading = !normHeading || GENERIC_HEADING_RE.test(normHeading);
 
     if (isWeakHeading) {
       const stopWords = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'your', 'their', 'into', 'about']);
       const keywords = text
-        .replace(/[^a-zA-Z0-9\s'-]/g, ' ')
+        .normalize('NFC')
+        .replace(/[^\p{L}\p{M}\p{N}\s'%$₹-]/gu, ' ')
         .split(/\s+/)
         .map((w) => w.trim())
-        .filter((w) => w.length > 2 && !stopWords.has(w.toLowerCase()))
+        .filter((w) => w.length > 1 && !stopWords.has(w.toLowerCase()))
         .slice(0, 4);
-      heading = keywords.length >= 2 ? keywords.join(' ').toUpperCase() : 'KEY SCENE POINT';
+      heading = keywords.length >= 2 ? keywords.join(' ') : '';
       if (scene.heading) auditReport.fixedWeakBoilerplates++;
       else auditReport.fixedMissingHeadings++;
     }
 
     // ── CHECK 5: ANTI-ECHO SUPPORTING TEXT POLISHER ──
     let supportingText = (scene.supportingText || '').trim();
-    const isEchoText = !supportingText || supportingText.toLowerCase() === text.toLowerCase();
+    const normSupport = normForCompare(supportingText);
+    const isEchoText =
+      !normSupport ||
+      normSupport === normForCompare(text) ||
+      (normForCompare(heading) !== '' && normSupport === normForCompare(heading));
 
     if (isEchoText) {
-      supportingText = generateCleanTakeaway(text, heading);
+      const candidate = generateCleanTakeaway(text, heading).trim();
+      const normCand = normForCompare(candidate);
+      supportingText =
+        normCand && normCand !== normForCompare(text) && normCand !== normForCompare(heading)
+          ? candidate
+          : '';
       auditReport.fixedEchoTexts++;
     }
 
@@ -330,8 +361,31 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     // ── CHECK 9: RESPONSIVE COMPOSITION DERIVATION ──
     const composition = deriveSceneComposition(currentLayout, Boolean(assetUrl), scene.composition);
 
+    // ── CHECK 10: UNIFIED SCENE ICON ASSIGNMENT (25-33% density, 3-scene cooldown, respects 'none') ──
+    const manualSticker = (scene as any).conceptSticker as string | undefined;
+    const isBusyVisualScene =
+      currentLayout === 'comparison' ||
+      currentLayout === 'before_after_transformation' ||
+      currentLayout === 'data_visualization' ||
+      currentLayout === 'data_dashboard' ||
+      currentLayout === 'horizontal_process' ||
+      scene.imagePlacement === 'full';
+    let resolvedConceptSticker = manualSticker;
+    if (manualSticker !== 'none' && !manualSticker && !isBusyVisualScene && idx - lastIconSceneIdx >= 3) {
+      const autoIcon = pickSemanticIcon(`${heading} ${text}`);
+      if (autoIcon && autoIcon !== lastAssignedIcon) {
+        resolvedConceptSticker = autoIcon;
+        lastIconSceneIdx = idx;
+        lastAssignedIcon = autoIcon;
+      }
+    } else if (manualSticker && manualSticker !== 'none') {
+      lastIconSceneIdx = idx;
+      lastAssignedIcon = manualSticker;
+    }
+
     return {
       ...scene,
+      conceptSticker: resolvedConceptSticker,
       sceneNumber: sceneNum,
       sceneType: scene.sceneType || (sceneNum === 1 ? 'hook' : 'main_point'),
       layoutType: currentLayout,
@@ -370,11 +424,12 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
   // ── CHECK 10: FRAME-ACCURATE CONTIGUOUS TIMELINE STITCHING (30 FPS, Zero Gaps/Overlaps) ──
   if (healedScenes.length > 0) {
     const FPS = 30;
+    const MIN_SCENE_FRAMES = 24;
     const rawTotalSec =
       durationSeconds > 0
         ? durationSeconds
-        : healedScenes.reduce((acc, sc) => acc + Math.max(0.5, Number(sc.duration || 0)), 0);
-    const totalFrames = Math.max(healedScenes.length * 15, Math.ceil(rawTotalSec * FPS));
+        : healedScenes.reduce((acc, sc) => acc + Math.max(0.8, Number(sc.duration) || 0), 0);
+    const totalFrames = Math.max(healedScenes.length * MIN_SCENE_FRAMES, Math.ceil(rawTotalSec * FPS));
 
     let cursorFrame = 0;
     for (let i = 0; i < healedScenes.length; i++) {
@@ -382,28 +437,41 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       const nextSc = healedScenes[i + 1];
       const isLast = i === healedScenes.length - 1;
 
-      const minFramesForRemaining = (healedScenes.length - 1 - i) * 15;
+      const minFramesForRemaining = (healedScenes.length - 1 - i) * MIN_SCENE_FRAMES;
       let endFrame: number;
 
       if (isLast) {
-        endFrame = Math.max(cursorFrame + 15, totalFrames);
+        endFrame = Math.max(cursorFrame + MIN_SCENE_FRAMES, totalFrames);
       } else {
-        // Close any silent gap by extending this scene's end to meet the next scene's start
+        // Close any silent gap without delaying cuts past next scene's natural speech start
         const nextNaturalStart = Number(nextSc?.narrationSegment?.startSeconds);
-        const ownNaturalEnd = Number(sc.narrationSegment?.endSeconds ?? (cursorFrame / FPS + (sc.duration || 4)));
+        const rawOwnEnd = Number(sc.narrationSegment?.endSeconds);
+        const safeDuration = Number.isFinite(Number(sc.duration)) && Number(sc.duration) > 0 ? Number(sc.duration) : 4;
+        const ownNaturalEnd = Number.isFinite(rawOwnEnd) && rawOwnEnd > cursorFrame / FPS
+          ? rawOwnEnd
+          : cursorFrame / FPS + safeDuration;
         const targetEndSec = Number.isFinite(nextNaturalStart) && nextNaturalStart > cursorFrame / FPS
-          ? Math.max(ownNaturalEnd, nextNaturalStart)
+          ? nextNaturalStart
           : ownNaturalEnd;
 
         const snappedEnd = Math.round(targetEndSec * FPS);
         const maxAllowedEnd = totalFrames - minFramesForRemaining;
-        endFrame = Math.max(cursorFrame + 15, Math.min(maxAllowedEnd, snappedEnd));
+        const safeSnapped = Number.isFinite(snappedEnd) ? snappedEnd : cursorFrame + Math.round(safeDuration * FPS);
+        endFrame = Math.max(cursorFrame + MIN_SCENE_FRAMES, Math.min(maxAllowedEnd, safeSnapped));
       }
 
-      const startSec = Number((cursorFrame / FPS).toFixed(3));
-      const endSec = Number((endFrame / FPS).toFixed(3));
-      const durSec = Number(((endFrame - cursorFrame) / FPS).toFixed(3));
+      const startSec = Number((cursorFrame / FPS).toFixed(6));
+      const endSec = Number((endFrame / FPS).toFixed(6));
+      const durSec = Number(((endFrame - cursorFrame) / FPS).toFixed(6));
 
+      (sc as any).visualStartFrame = cursorFrame;
+      (sc as any).visualEndFrame = endFrame;
+      if ((sc as any).originalNarrationStartSeconds === undefined && Number.isFinite(Number(sc.narrationSegment?.startSeconds))) {
+        (sc as any).originalNarrationStartSeconds = Number(sc.narrationSegment?.startSeconds);
+      }
+      if ((sc as any).originalNarrationEndSeconds === undefined && Number.isFinite(Number(sc.narrationSegment?.endSeconds))) {
+        (sc as any).originalNarrationEndSeconds = Number(sc.narrationSegment?.endSeconds);
+      }
       sc.duration = durSec;
       sc.narrationSegment = {
         text: sc.narrationSegment?.text || sc.heading || '',
@@ -513,25 +581,42 @@ export function assertPreRenderQualityGate(params: {
     }
   }
 
-  // 2. Auto-heal consecutive duplicate headings or duplicate statValues across scenes
+  // 2. Auto-heal video-wide duplicate headings and identical-context duplicate statValues
+  const seenHeadings = new Set<string>();
   const seenStats = new Set<string>();
+  const normHeadingKey = (s = '') =>
+    s
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}\s%$₹]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   for (let i = 0; i < healedScenes.length; i++) {
     const curr = healedScenes[i];
-    const prev = healedScenes[i - 1];
-    if (prev && curr.heading && prev.heading && curr.heading.trim().toLowerCase() === prev.heading.trim().toLowerCase()) {
+    const currKey = normHeadingKey(curr.heading || '');
+    if (currKey && seenHeadings.has(currKey) && curr.layoutType !== 'chapter_title' && curr.sceneType !== 'cta') {
       const nextWords = String(curr.narrationSegment?.text || curr.supportingText || '')
-        .replace(/[^\w\s]/g, ' ')
+        .normalize('NFC')
+        .replace(/[^\p{L}\p{M}\p{N}\s%$₹]/gu, ' ')
         .trim()
         .split(/\s+/)
         .filter(Boolean)
         .slice(0, 4)
         .join(' ');
-      curr.heading = nextWords && nextWords.toLowerCase() !== prev.heading.trim().toLowerCase()
-        ? nextWords.toUpperCase()
-        : `${curr.heading} (${curr.sceneNumber})`;
+      const candidateKey = normHeadingKey(nextWords);
+      curr.heading =
+        nextWords && candidateKey && !seenHeadings.has(candidateKey)
+          ? nextWords
+          : `${curr.heading} (${curr.sceneNumber})`;
     }
+    const finalHeadingKey = normHeadingKey(curr.heading || '');
+    if (finalHeadingKey) seenHeadings.add(finalHeadingKey);
+
     if (curr.statValue) {
-      const statKey = String(curr.statValue).trim().toLowerCase();
+      const statVal = String(curr.statValue).trim().toLowerCase();
+      const statContext = normHeadingKey(curr.statLabel || curr.heading || '');
+      const statKey = `${statVal}::${statContext}`;
       if (seenStats.has(statKey)) {
         delete curr.statValue;
       } else {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { releaseReservedRenderUsageFromServer } from '@/services/billing/renderAccess';
+import { settleRenderJobAtomically } from '@/services/supabase/renderJobsLedger';
 import { cancelJob, cancelledJobs } from '@/lib/jobs/cancellationRegistry';
 import { cancelGcp16x9Render } from '@/lib/gcp-renderer/client';
 
@@ -31,10 +32,18 @@ export async function POST(request: Request) {
       }
     }
 
-    // Release reserved credit allocation if userId is provided
+    // Atomically mark cancelled and release reserved credit allocation once
     if (userId) {
       try {
-        await releaseReservedRenderUsageFromServer({ userId, renderId });
+        const settlement = await settleRenderJobAtomically({
+          renderId,
+          nextState: 'cancelled',
+          nextCreditState: 'released',
+          errorMessage: 'Cancelled by user',
+        });
+        if (settlement.shouldApplyLegacySettlement) {
+          await releaseReservedRenderUsageFromServer({ userId, renderId });
+        }
       } catch (err) {
         console.warn('[JOB_CANCEL] Credit release warning:', err);
       }

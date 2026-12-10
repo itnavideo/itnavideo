@@ -24,7 +24,7 @@ export interface LibraryBgmTrack {
 
 // Derived from Central Creative Assets Audio Catalog (`remotion/creative-assets/audio/s3AudioCatalog.ts`)
 export const AWS_BGM_TRACKS: LibraryBgmTrack[] = [
-  ...BGM_CATALOG.map((item) => ({
+  ...(BGM_CATALOG || []).map((item) => ({
     id: item.id,
     label: item.title,
     category: item.category || item.mood || "Music",

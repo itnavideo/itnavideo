@@ -113,7 +113,7 @@ export async function getGcpAccessToken(): Promise<string | null> {
 export async function callVertexGemini({
   prompt,
   systemPrompt,
-  model = 'gemini-2.0-flash',
+  model = 'gemini-2.5-flash',
   temperature = 0.2,
   responseSchema,
   inlineData,

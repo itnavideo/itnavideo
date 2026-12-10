@@ -12,6 +12,7 @@ import { readUnifiedAssets } from '@/services/ai/assetPicker';
 import { hasHindiUrduScript, hasRomanHinglish } from '@/services/ai/hinglishTranscript';
 import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
 import { getRenderAccessForUser, reserveRenderUsageFromServer } from '@/services/billing/renderAccess';
+import { createRenderJobRecord } from '@/services/supabase/renderJobsLedger';
 import { calculateRenderCreditUnits, formatCreditUnits, LONG_FORM_CAPTION_MAX_SECONDS } from '@/lib/billing/creditPricing';
 import { createPlanningMediaClip } from '@/services/media/mediaClipper';
 import { buildEnergyTimeline, findBeatPeaks } from '@/lib/audio/energyTimeline';
@@ -49,6 +50,7 @@ function getFontForLanguage(lang?: string): string {
   return 'Plus Jakarta Sans, sans-serif';
 }
 import { generateSFXEvents } from '@/services/ai/sfxEngine';
+import { BGM_CATALOG } from '@/remotion/creative-assets/audio/s3AudioCatalog';
 import { detectChaptersFromTranscript } from '@/services/ai/chapterDetector';
 import { smartMatchUploadedImagesToScenes, planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { analyzeMultipleImages, analyzeBatchImagesInSingleCall, generateDeterministicAnalysis, matchScriptToAnalyzedImages, isGenericFilename, type AnalyzedImage } from '@/services/ai/imageUnderstanding';
@@ -500,6 +502,14 @@ async function reserveAcceptedRenderUsage(input: {
     mode: input.mode,
     title: input.title,
   });
+  await createRenderJobRecord({
+    renderId: input.renderId,
+    userId: input.userId,
+    provider: input.renderId.startsWith('gcp-') ? 'gcp_cloud_run' : 'aws_lambda',
+    mode: input.mode,
+    title: input.title,
+    reservedCreditUnits: input.creditUnits,
+  });
 }
 
 export async function POST(request: Request) {
@@ -706,21 +716,32 @@ export async function POST(request: Request) {
             const item = typeof rawItem === 'string' ? rawItem : (rawItem?.url || rawItem?.src || '');
             if (!item || typeof item !== 'string' || item.startsWith('blob:')) return '';
             // Remote URLs: drop legacy GCS bucket, pass S3/CDN through unchanged
+            if (/^\s*blob:/i.test(item)) {
+              console.warn('[resolvedCustomUrls] Dropping browser-only blob URL');
+              return '';
+            }
             if (item.startsWith('http://') || item.startsWith('https://') || item.startsWith('data:')) {
-              if (item.includes('storage.googleapis.com')) {
-                console.warn('[resolvedCustomUrls] Dropping legacy GCS URL:', item.slice(0, 80));
-                return '';
-              }
               return item;
             }
-            // S3 key (no scheme): generate presigned read URL
+            // S3 key (no scheme): verify ownership before generating presigned read URL
             if (!item.startsWith('/') && !item.startsWith('assets/')) {
-              return readString(await createReadUrl(item));
+              const cleanS3Key = item.replace(/^\/+/, '');
+              const safeOwner = (userId || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+              if (cleanS3Key.startsWith('uploads/raw/') && safeOwner && !cleanS3Key.startsWith(`uploads/raw/${safeOwner}/`) && !cleanS3Key.startsWith('uploads/raw/guest_')) {
+                console.warn('[resolvedCustomUrls] Blocked cross-user S3 key:', cleanS3Key.slice(0, 80));
+                return '';
+              }
+              return readString(await createReadUrl(cleanS3Key));
             }
             // Local public asset path (e.g. /assets/reusable/images/2d/...):
             // These are NOT accessible inside AWS Lambda   must read from disk and upload to S3.
             const cleanRelative = item.replace(/^\/+/, '');
-            const diskPath = path.join(process.cwd(), 'public', cleanRelative);
+            const publicAssetsRoot = path.resolve(process.cwd(), 'public', 'assets');
+            const diskPath = path.resolve(process.cwd(), 'public', cleanRelative);
+            if (!diskPath.startsWith(publicAssetsRoot + path.sep)) {
+              console.warn('[resolvedCustomUrls] Blocked non-assets or traversal path:', item.slice(0, 80));
+              return '';
+            }
             if (!fs.existsSync(diskPath)) {
               console.warn('[resolvedCustomUrls] Local asset not found on disk, skipping:', diskPath);
               return '';
@@ -755,11 +776,16 @@ export async function POST(request: Request) {
         uploadedImageKeys.map(async (rawKey: any) => {
           try {
             const key = typeof rawKey === 'string' ? rawKey : (rawKey?.key || rawKey?.url || '');
-            if (!key || typeof key !== 'string') return '';
+            if (!key || typeof key !== 'string' || /^\s*blob:/i.test(key)) return '';
             if (key.startsWith('http://') || key.startsWith('https://')) {
               return key;
             }
-            return readString(await createReadUrl(key));
+            const cleanS3Key = key.replace(/^\/+/, '');
+            const safeOwner = (userId || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+            if (cleanS3Key.startsWith('uploads/raw/') && safeOwner && !cleanS3Key.startsWith(`uploads/raw/${safeOwner}/`) && !cleanS3Key.startsWith('uploads/raw/guest_')) {
+              return '';
+            }
+            return readString(await createReadUrl(cleanS3Key));
           } catch {
             return '';
           }
@@ -773,7 +799,7 @@ export async function POST(request: Request) {
         try {
           const rawAnchorUrl = anchor?.url;
           const anchorUrl = typeof rawAnchorUrl === 'string' ? rawAnchorUrl : '';
-          if (!anchorUrl || typeof anchorUrl !== 'string') return { url: '', targetPhrase: anchor?.targetPhrase, sequenceIndex: idx, originalKey: '' };
+          if (!anchorUrl || typeof anchorUrl !== 'string' || /^\s*blob:/i.test(anchorUrl)) return { url: '', targetPhrase: anchor?.targetPhrase, sequenceIndex: idx, originalKey: '' };
           if (anchorUrl.startsWith('http://') || anchorUrl.startsWith('https://')) {
             return { url: anchorUrl, targetPhrase: anchor?.targetPhrase, sequenceIndex: (anchor as any).sequenceIndex ?? idx, originalKey: anchorUrl };
           }
@@ -785,7 +811,17 @@ export async function POST(request: Request) {
       })
     );
 
-    const customBgmUrl = bgmKey ? readString(await createReadUrl(bgmKey)) : (readString(body.bgmUrl) || '');
+    const safeBgmOwner = (userId || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+    const cleanBgmKey = bgmKey ? bgmKey.replace(/^\/+/, '') : '';
+    const isBgmKeyAllowed =
+      !cleanBgmKey ||
+      !cleanBgmKey.startsWith('uploads/raw/') ||
+      !safeBgmOwner ||
+      cleanBgmKey.startsWith(`uploads/raw/${safeBgmOwner}/`) ||
+      cleanBgmKey.startsWith('uploads/raw/guest_');
+    const customBgmUrl = cleanBgmKey && isBgmKeyAllowed
+      ? readString(await createReadUrl(cleanBgmKey))
+      : (readString(body.bgmUrl) && !/^\s*blob:/i.test(readString(body.bgmUrl)) ? readString(body.bgmUrl) : '');
     markTiming('signed_url_prepare_ms');
 
     if (mode === 'compare' && comparisonImageUrls.length !== 2) {
@@ -2651,9 +2687,15 @@ export async function POST(request: Request) {
           let mappedBrollUrls: Record<number, string> = {};
           const userProvidedBroll = (body.brollUrls && typeof body.brollUrls === 'object') ? body.brollUrls : {};
 
-          // If user uploaded images for facelessVideo without pre-planned brollUrls,
+          const validUserBrollEntries = Object.entries(userProvidedBroll).filter(([sNumStr, url]) => {
+            const sNum = Number(sNumStr);
+            const cleanUrl = String(url || '').trim();
+            return Number.isInteger(sNum) && sNum > 0 && Boolean(cleanUrl) && !/^\s*blob:/i.test(cleanUrl);
+          });
+
+          // If user uploaded images for facelessVideo without any valid pre-planned brollUrls,
           // analyze them with Gemini Vision and semantically place them into matching scenes.
-          if (Object.keys(userProvidedBroll).length === 0 && uploadedImageUrls.length > 0) {
+          if (validUserBrollEntries.length === 0 && uploadedImageUrls.length > 0) {
             try {
               const visionPlan = await planUserUploadedAssetsForFacelessScenes(blueprint.scenes, uploadedImageUrls, {
                 assetMode: readString(body.assetMode) || 'mix',
@@ -2665,20 +2707,17 @@ export async function POST(request: Request) {
             }
           }
 
-          if (Object.keys(userProvidedBroll).length > 0) {
+          if (validUserBrollEntries.length > 0) {
             if (userProvidedScenes && targetVideoType === 'facelessVideo') {
               // Preserve Studio-approved storyboard & custom scene images without silently dropping them
-              for (const [sNumStr, url] of Object.entries(userProvidedBroll)) {
-                const cleanUrl = String(url || '').trim();
-                if (!cleanUrl || cleanUrl.startsWith('blob:')) continue;
-                mappedBrollUrls[Number(sNumStr)] = cleanUrl;
+              for (const [sNumStr, url] of validUserBrollEntries) {
+                mappedBrollUrls[Number(sNumStr)] = String(url).trim();
               }
             } else {
               // Enforce automatic asset budget when building unreviewed auto-planned timelines
               let currentImageDuration = 0;
-              for (const [sNumStr, url] of Object.entries(userProvidedBroll)) {
-                const cleanUrl = String(url || '').trim();
-                if (!cleanUrl || cleanUrl.startsWith('blob:')) continue;
+              for (const [sNumStr, url] of validUserBrollEntries) {
+                const cleanUrl = String(url).trim();
                 const sNum = Number(sNumStr);
                 const sceneItem = blueprint.scenes.find((s: any) => s.sceneNumber === sNum);
                 const sceneDur = sceneItem?.duration || 5;
@@ -2690,33 +2729,43 @@ export async function POST(request: Request) {
             }
           }
 
-          // If no broll mapped yet, check if AI planner assigned assetUrls directly onto scenes
-          if (Object.keys(mappedBrollUrls).length === 0) {
-            let currentImageDuration = 0;
-            for (const s of blueprint.scenes) {
-              if (s.assetUrl && currentImageDuration + (s.duration || 5) <= maxImageDurationAllowed && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
-                mappedBrollUrls[s.sceneNumber] = String(s.assetUrl);
-                currentImageDuration += (s.duration || 5);
-              }
+          // Per-scene fallback: fill any missing scenes from scene.assetUrl without overwriting user/vision assignments
+          let mappedImageDuration = Object.keys(mappedBrollUrls).reduce((sum, sNumStr) => {
+            const sc = blueprint.scenes.find((s: any) => s.sceneNumber === Number(sNumStr));
+            return sum + (sc?.duration || 5);
+          }, 0);
+          for (const s of blueprint.scenes) {
+            if (mappedBrollUrls[s.sceneNumber]) continue;
+            const rawSceneUrl = String(s.assetUrl || '').trim();
+            if (
+              rawSceneUrl &&
+              !/^\s*blob:/i.test(rawSceneUrl) &&
+              mappedImageDuration + (s.duration || 5) <= maxImageDurationAllowed &&
+              Object.keys(mappedBrollUrls).length < maxImageScenesAllowed
+            ) {
+              mappedBrollUrls[s.sceneNumber] = rawSceneUrl;
+              mappedImageDuration += (s.duration || 5);
             }
           }
 
-          if (Object.keys(mappedBrollUrls).length === 0 && maxImageScenesAllowed > 0) {
+          // Per-scene library fallback: only for scenes that still have no image
+          const missingScenesForLibrary = blueprint.scenes.filter((s: any) => !mappedBrollUrls[s.sceneNumber]);
+          if (missingScenesForLibrary.length > 0 && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
             try {
-              const libraryMatches = await planImagesFromLibraryForScenes(blueprint.scenes, {
+              const libraryMatches = await planImagesFromLibraryForScenes(missingScenesForLibrary, {
                 aspectRatio: targetAspectRatio,
                 videoType: 'facelessVideo',
                 minimumScore: 4,
               });
-              let currentImageDuration = 0;
               for (const [sNumStr, url] of Object.entries(libraryMatches)) {
-                if (!url) continue;
+                if (!url || /^\s*blob:/i.test(String(url))) continue;
                 const sNum = Number(sNumStr);
+                if (mappedBrollUrls[sNum]) continue;
                 const sceneItem = blueprint.scenes.find((s: any) => s.sceneNumber === sNum);
                 const sceneDur = sceneItem?.duration || 5;
-                if (currentImageDuration + sceneDur <= maxImageDurationAllowed && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
+                if (mappedImageDuration + sceneDur <= maxImageDurationAllowed && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
                   mappedBrollUrls[sNum] = String(url);
-                  currentImageDuration += sceneDur;
+                  mappedImageDuration += sceneDur;
                 }
               }
             } catch (err) {
@@ -2779,9 +2828,51 @@ export async function POST(request: Request) {
             }
           }
 
+          // Canonical single-source-of-truth image resolution (strip blob:, normalize once, reuse everywhere)
+          let strippedBlobCount = 0;
+          const canonicalBrollUrls: Record<number, string> = {};
+          const normalizedHealedScenes = healedScenes.map((sc: any, idx: number) => {
+            const sNum = Number(sc.sceneNumber) || idx + 1;
+            const candidates = [
+              healedBrollUrls[sNum],
+              (healedBrollUrls as Record<string, string>)[String(sNum)],
+              sc.assetUrl,
+              sc.brollUrl,
+            ];
+            let canonicalUrl: string | undefined;
+            for (const raw of candidates) {
+              const str = raw ? String(raw).trim() : '';
+              if (!str) continue;
+              if (/^\s*blob:/i.test(str)) {
+                strippedBlobCount++;
+                continue;
+              }
+              const abs = toAbsoluteCloudAssetUrl(str, targetAspectRatio);
+              if (abs && !/^\s*blob:/i.test(abs)) {
+                canonicalUrl = abs;
+                break;
+              }
+            }
+            if (canonicalUrl) {
+              canonicalBrollUrls[sNum] = canonicalUrl;
+            }
+            return {
+              ...sc,
+              sceneNumber: sNum,
+              assetUrl: canonicalUrl,
+              brollUrl: canonicalUrl,
+            };
+          });
+
+          console.log('[FACELESS_IMAGE_AUDIT]', {
+            totalScenes: normalizedHealedScenes.length,
+            scenesWithImages: Object.keys(canonicalBrollUrls).length,
+            strippedBlobCount,
+          });
+
           const creativeAssetsPlan =
             targetVideoType === 'facelessVideo'
-              ? buildFacelessCreativeAssetsPlan(healedScenes, healedBrollUrls, {
+              ? buildFacelessCreativeAssetsPlan(normalizedHealedScenes, canonicalBrollUrls, {
                   aspectRatio: targetAspectRatio,
                   videoTitle,
                   captionsEnabled:
@@ -2791,20 +2882,28 @@ export async function POST(request: Request) {
                   backgroundTheme,
                   visualTheme,
                   bgmMood: readString(body.facelessBgmMood) || readString(body.bgmMood) || undefined,
-                  autoAttachS3Images: true,
+                  autoAttachS3Images: false,
                 })
               : undefined;
 
+          const requestedTrackId = readString(body.bgmTrackId).toLowerCase().trim();
+          const normalizedBgmMood = readString(body.facelessBgmMood).toLowerCase().trim();
+          const catalogTrack = requestedTrackId && requestedTrackId !== 'none' && requestedTrackId !== 'custom'
+            ? BGM_CATALOG.find((t) => t.id.toLowerCase() === requestedTrackId)
+            : undefined;
           const isBgmDisabled =
             body.bgmEnabled === false ||
             body.musicEnabled === false ||
-            readString(body.facelessBgmMood) === 'none' ||
-            readString(body.bgmTrackId) === 'none';
+            normalizedBgmMood === 'none' ||
+            requestedTrackId === 'none';
+          const safeCustomBgmUrl = customBgmUrl && !/^\s*blob:/i.test(customBgmUrl) ? customBgmUrl : '';
+          const rawClientBgmUrl = readString(body.bgmUrl) || readString(body.musicUrl);
+          const safeClientBgmUrl = rawClientBgmUrl && !/^\s*blob:/i.test(rawClientBgmUrl) ? rawClientBgmUrl : '';
           const rawResolvedBgmUrl = isBgmDisabled
             ? 'none'
-            : (customBgmUrl ||
-                readString(body.bgmUrl) ||
-                readString(body.musicUrl) ||
+            : (safeCustomBgmUrl ||
+                catalogTrack?.url ||
+                safeClientBgmUrl ||
                 creativeAssetsPlan?.bgmUrl ||
                 'assets/reusable/music/parasail-silent-partner.mp3');
           const resolvedBgmUrl =
@@ -2816,16 +2915,6 @@ export async function POST(request: Request) {
           const resolvedCustomBgUrl = rawCustomBgUrl && !rawCustomBgUrl.startsWith('blob:')
             ? toAbsoluteCloudAssetUrl(rawCustomBgUrl, targetAspectRatio)
             : '';
-
-          const normalizedHealedScenes = healedScenes.map((sc: any) => ({
-            ...sc,
-            assetUrl: sc.assetUrl && !String(sc.assetUrl).startsWith('blob:')
-              ? toAbsoluteCloudAssetUrl(String(sc.assetUrl), targetAspectRatio)
-              : undefined,
-            brollUrl: sc.brollUrl && !String(sc.brollUrl).startsWith('blob:')
-              ? toAbsoluteCloudAssetUrl(String(sc.brollUrl), targetAspectRatio)
-              : undefined,
-          }));
 
           return {
             title: videoTitle,
@@ -2849,17 +2938,12 @@ export async function POST(request: Request) {
             bgmEnabled: !isBgmDisabled,
             musicUrl: resolvedBgmUrl,
             musicSrc: resolvedBgmUrl,
-            musicVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
+            musicVolume: isBgmDisabled ? 0 : (() => { const v = Number(body.bgmVolume ?? body.musicVolume ?? body.facelessBgmVolume ?? 0.12); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.12; })(),
             bgmUrl: resolvedBgmUrl,
-            bgmVolume: (body.bgmEnabled === false || body.musicEnabled === false) ? 0 : (typeof body.bgmVolume === 'number' ? body.bgmVolume : (typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : 0.12)),
+            bgmVolume: isBgmDisabled ? 0 : (() => { const v = Number(body.bgmVolume ?? body.musicVolume ?? body.facelessBgmVolume ?? 0.12); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.12; })(),
             sceneBlueprint: normalizedHealedScenes,
             creativeAssetsPlan,
-            brollUrls: Object.fromEntries(
-              Object.entries(healedBrollUrls).map(([k, v]) => [
-                k,
-                toAbsoluteCloudAssetUrl(v, targetAspectRatio),
-              ])
-            ),
+            brollUrls: canonicalBrollUrls,
             sfxEvents: healedSfxEvents,
             enableSfx: !isSfxExplicitlyDisabled,
             facelessEnableSfx: !isSfxExplicitlyDisabled,

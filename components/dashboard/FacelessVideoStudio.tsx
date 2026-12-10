@@ -422,6 +422,16 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!audioPreviewUrl && sceneBlueprint.length === 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [audioPreviewUrl, sceneBlueprint.length]);
+
+  useEffect(() => {
     if (Array.isArray(initialSceneBlueprint) && initialSceneBlueprint.length > 0 && sceneBlueprint.length === 0) {
       setSceneBlueprint(initialSceneBlueprint);
     }
@@ -518,13 +528,28 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setActiveBackgroundTheme(bundle.backgroundTheme);
     onBackgroundThemeChange?.(bundle.backgroundTheme);
 
-    // ── Subtitle style (only if user already has captions enabled) ──────────
-    if (isCaptionsEnabled && bundle.subtitleStyle) {
+    // ── Subtitle style (always store so enabling captions later keeps bundle look) ──
+    if (bundle.subtitleStyle) {
       onSubtitleStyleChange?.(bundle.subtitleStyle);
     }
 
-    // Apply creator style across all existing scenes & jump to Edit & Download
-    if (jumpToFinal) {
+    // ── Pacing & Transition style so motion matches the creator preset ───────
+    const bundlePacing = bundle.id === "sara-finance" ? "dynamic" : "clean";
+    const bundleTransition: SceneTransitionStyle = bundle.id === "sara-finance" ? "cut" : "crossfade";
+    onPacingStyleChange?.(bundlePacing);
+    setSceneTransitionStyle(bundleTransition);
+
+    // ── Restyle existing scenes immediately (preserving narration, timing & IDs) ──
+    const bundleAccent = bundle.id === "sara-finance" ? "#FFF000" : "#9A3412";
+    setSceneBlueprint((prev) =>
+      prev.map((sc) => ({
+        ...sc,
+        accentColor: bundleAccent,
+      }))
+    );
+
+    // Apply creator style across all existing scenes & jump to Edit & Download (only if scenes exist)
+    if (jumpToFinal && sceneBlueprint.length > 0) {
       setShowStep9QuickCustom(false);
       setCurrentStep(7);
     }
@@ -612,6 +637,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const step8PreviewInputProps = useMemo(
     () => ({
       title: topicTitle || "Faceless Video",
+      creatorStyle: activeCreatorBundleId || undefined,
       durationSeconds: totalSceneDurationSec,
       audioSrc: audioPreviewUrl || undefined,
       bgmEnabled: isBgmActive && selectedBgmTrack !== "none",
@@ -759,7 +785,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
             supportingText: editTakeawayInput,
             layoutType: editLayoutInput,
             highlightArrow: editHighlightArrowInput,
-            conceptSticker: editConceptStickerInput === "none" ? undefined : editConceptStickerInput,
+            conceptSticker: editConceptStickerInput,
             // Preserve authoritative transcription narrationSegment untouched
             narrationSegment: sc.narrationSegment,
             // Also keep legacy aliases for backward compatibility
@@ -1143,6 +1169,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
   // Final Generate Video Action
   const handleTriggerGenerate = () => {
+    if (isGenerating) return;
     // Mutually exclusive: strictly use custom uploaded music OR built-in library music, never both
     const matchedTrack =
       AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) ||
@@ -1208,7 +1235,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       {/* Hidden Audio Element for Narration Playback */}
       <audio
         ref={audioPlayerRef}
-        src={audioPreviewUrl}
+        src={audioPreviewUrl || undefined}
         preload="metadata"
         onEnded={() => setIsPlayingAudio(false)}
       />
@@ -2456,16 +2483,25 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               >
                 Back to Scenes
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPreRenderModal(false);
-                  handleTriggerGenerate();
-                }}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95 cursor-pointer"
-              >
-                Create Video ({calculatedCredits} Cr)
-              </button>
+              {typeof remainingCredits === "number" && remainingCredits < calculatedCredits ? (
+                <a
+                  href="/pricing"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-black shadow-md shadow-violet-500/25 active:scale-95 cursor-pointer"
+                >
+                  Get Credits ({calculatedCredits} Cr needed)
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPreRenderModal(false);
+                    handleTriggerGenerate();
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95 cursor-pointer"
+                >
+                  Create Video ({calculatedCredits} Cr)
+                </button>
+              )}
             </div>
           </div>
         </div>

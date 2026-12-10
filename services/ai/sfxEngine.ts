@@ -50,17 +50,17 @@ export function resolveSceneSfxRole(scene: SceneSfxContext, sceneIndex: number):
   const stype = (scene.sceneType || '').toLowerCase();
   const rawSfx = (scene.SFX || '').toLowerCase();
 
-  // 1. Scene 1 / Opening Hook (0-4 seconds) -> Cinematic Impact / Boom
-  if (sceneIndex === 0 || stype === 'hook' || scene.narrationSegment.startSeconds < 1.0) {
-    return 'DRAMATIC_HOOK';
-  }
-
-  // 2. Explicit Planner Tags (Priority matching from AI director)
+  // 1. Explicit Planner / User Tags (Priority over automatic scene-0 hook rule)
   if (rawSfx === 'rise') return 'DRAMATIC_HOOK';
   if (rawSfx === 'hit') return 'DRAMATIC_HOOK';
   if (rawSfx === 'woosh' || rawSfx === 'whoosh' || rawSfx === 'swipe') return 'TRANSITION_WHOOSH';
   if (rawSfx === 'pop' || rawSfx === 'click') return 'UI_POP';
   if (rawSfx === 'chime' || rawSfx === 'bell' || rawSfx === 'ding' || rawSfx === 'coin') return 'ACCENT_STAT';
+
+  // 2. Scene 1 / Opening Hook (0-4 seconds) -> Cinematic Impact / Boom
+  if (sceneIndex === 0 || stype === 'hook' || (scene.narrationSegment?.startSeconds ?? 999) < 1.0) {
+    return 'DRAMATIC_HOOK';
+  }
 
   // 3. High-Impact Visual Archetypes (Comparisons, Versus, Before-After)
   if (
@@ -109,11 +109,7 @@ export function resolveSceneSfxRole(scene: SceneSfxContext, sceneIndex: number):
     return 'TEXT_QUOTE';
   }
 
-  // 8. General Narrative Scene Transitions (Alternating rhythm across scenes)
-  if (sceneIndex > 0) {
-    return sceneIndex % 2 === 0 ? 'TRANSITION_WHOOSH' : 'UI_POP';
-  }
-
+  // 8. Avoid SFX spam on plain narrative scenes so budget lasts the entire video
   return 'NONE';
 }
 
@@ -187,21 +183,32 @@ export function generateSFXEvents(
   const maxBudget = getMaxSfxBudget(calculatedDuration);
 
   let lastSfxFrame = -minGapFrames; // allow first scene (hook) to trigger at frame 0
+  let cumulativeSeconds = 0;
 
-  scenes.forEach((scene, idx) => {
-    if (events.length >= maxBudget) return;
+  for (let idx = 0; idx < scenes.length; idx++) {
+    if (events.length >= maxBudget) break;
+    const scene = scenes[idx];
+    if (!scene) continue;
 
-    const segAny = scene.narrationSegment as { startSeconds?: number; start?: number } | undefined;
-    const startSeconds = Number(segAny?.startSeconds ?? segAny?.start ?? 0) || 0;
-    const sceneStartFrame = Math.round(startSeconds * fps);
+    const segAny = scene.narrationSegment as { startSeconds?: number; start?: number; endSeconds?: number } | undefined;
+    const rawStart = Number(segAny?.startSeconds ?? segAny?.start ?? 0);
+    const startSeconds = idx === 0
+      ? (Number.isFinite(rawStart) && rawStart >= 0 ? rawStart : 0)
+      : (Number.isFinite(rawStart) && rawStart > 0 ? rawStart : cumulativeSeconds);
+    const sceneDur = Math.max(1, Number(scene.duration) || (Number(segAny?.endSeconds || 0) - startSeconds) || 4);
+    cumulativeSeconds = startSeconds + sceneDur;
 
+    const explicitVisualStartFrame = (scene as { visualStartFrame?: number }).visualStartFrame;
+    const sceneStartFrame = Number.isFinite(explicitVisualStartFrame)
+      ? Math.max(0, Math.round(Number(explicitVisualStartFrame)))
+      : Math.round(startSeconds * fps);
     // Enforce cooldown: do not trigger if too close to previous sound
     if (sceneStartFrame - lastSfxFrame < minGapFrames) {
-      return;
+      continue;
     }
 
     const role = resolveSceneSfxRole(scene, idx);
-    if (role === 'NONE') return;
+    if (role === 'NONE') continue;
 
     const asset = pickAssetWithRotation(role, recentNames);
 
@@ -212,16 +219,17 @@ export function generateSFXEvents(
       if (first) recentNames.delete(first);
     }
 
+    const baseAssetVol = asset.defaultVolume ?? 0.32;
     events.push({
       id: `sfx-${scene.sceneNumber || idx}-${idx}`,
       sfxType: asset.name,
       startFrame: sceneStartFrame,
-      volume: Math.min(0.55, Math.max(0.38, Number(((asset.defaultVolume || 0.32) * 1.35).toFixed(2)))),
+      volume: Math.min(0.55, Math.max(0.22, Number((baseAssetVol * 1.15).toFixed(2)))),
       sfxUrl: toAbsoluteCloudAssetUrl(asset.url, aspectRatio),
     });
 
     lastSfxFrame = sceneStartFrame;
-  });
+  }
 
   return events;
 }

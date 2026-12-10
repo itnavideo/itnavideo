@@ -121,15 +121,16 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
   const { theme } = useVideoVisualTheme();
 
   // 1. Identify active scene
+  const safeScenes = Array.isArray(scenes) ? scenes : [];
   const activeSceneIndex = useMemo(() => {
-    if (!scenes.length) return 0;
-    const idx = scenes.findIndex(s => currentTime >= s.startTime && currentTime < s.endTime);
+    if (!safeScenes.length) return 0;
+    const idx = safeScenes.findIndex(s => currentTime >= s.startTime && currentTime < s.endTime);
     if (idx !== -1) return idx;
-    if (currentTime >= scenes[scenes.length - 1].endTime) return scenes.length - 1;
+    if (currentTime >= safeScenes[safeScenes.length - 1].endTime) return safeScenes.length - 1;
     return 0;
-  }, [scenes, currentTime]);
+  }, [safeScenes, currentTime]);
 
-  const scene = scenes[activeSceneIndex] || scenes[0];
+  const scene = safeScenes[activeSceneIndex] || safeScenes[0];
   if (!scene) return null;
 
   // Scene relative timing

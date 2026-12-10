@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {createUploadUrl, createReadUrl} from '@/lib/aws/mediaStorage';
 import {checkRateLimit, getClientIp} from '@/services/rateLimit/inMemoryRateLimiter';
 import {getRenderAccessForUser} from '@/services/billing/renderAccess';
+import {createSupabaseServerClient, isSupabaseServerConfigured} from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,10 +14,21 @@ export async function POST(request: Request) {
   if (!body) return NextResponse.json({ok: false, error: 'Invalid JSON body.'}, {status: 400});
 
   const ip = getClientIp(request.headers);
-  const rawUserId = readString(body.userId);
-  const effectiveUserId = rawUserId || 'guest_user';
+  let sessionUserId = '';
+  try {
+    const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+    if (token && isSupabaseServerConfigured()) {
+      const supabase = createSupabaseServerClient();
+      const { data: { user } } = await supabase.auth.getUser(token);
+      sessionUserId = user?.id || '';
+    }
+  } catch {
+    sessionUserId = '';
+  }
+  const safeIpSegment = ip.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'anon';
+  const effectiveUserId = sessionUserId || `guest_${safeIpSegment}`;
   const rateLimit = checkRateLimit({
-    key: `media-presign:${effectiveUserId !== 'guest_user' ? effectiveUserId : ip}`,
+    key: `media-presign:${ip}:${effectiveUserId}`,
     limit: 1200, // Generous creator limit for batch uploads
     windowMs: 15 * 60_000,
   });
@@ -25,17 +37,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ok: false, error: 'Upload limit reached. Please wait a moment before uploading more files.'}, {status: 429});
   }
 
-  // Handle on-demand S3 read URL generation
+  // Handle on-demand S3 read URL generation (strictly scoped to caller's own prefix)
   const action = readString(body.action).toLowerCase();
   const rawKey = readString(body.key || body.mediaKey);
   if (action === 'read' || (rawKey && !readString(body.fileName) && !readString(body.contentType))) {
     if (!rawKey) {
       return NextResponse.json({ok: false, error: 'Key is required to generate read URL.'}, {status: 400});
     }
+    const cleanKey = rawKey.replace(/^\/+/, '');
+    const safeOwnerSegment = effectiveUserId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'guest';
+    const isOwnUpload = cleanKey.startsWith(`uploads/raw/${safeOwnerSegment}/`);
+    const isFinalRender = sessionUserId !== '' && cleanKey.startsWith('renders/final/');
+    if (!isOwnUpload && !isFinalRender) {
+      return NextResponse.json({ok: false, error: 'Forbidden media key.'}, {status: 403});
+    }
     try {
-      const readUrl = await createReadUrl(rawKey);
-      return NextResponse.json({ok: true, readUrl, key: rawKey});
-    } catch (err: any) {
+      const readUrl = await createReadUrl(cleanKey);
+      return NextResponse.json({ok: true, readUrl, key: cleanKey});
+    } catch (err: unknown) {
       return NextResponse.json(
         {ok: false, error: sanitizeUserFacingStatus(err instanceof Error ? err.message : 'Could not generate read URL.')},
         {status: 500},
@@ -61,8 +80,15 @@ export async function POST(request: Request) {
   if (workflowMode && !isRecognizedWorkflowMode(workflowMode)) {
     return NextResponse.json({ok: false, error: 'This video type is not available right now.'}, {status: 422});
   }
-  if (fileSize > MAX_FILE_SIZE_BYTES) {
-    return NextResponse.json({ok: false, error: 'File is too large. Please upload a video under 500MB.'}, {status: 400});
+  const maxBytesForMode =
+    uploadMode === 'image'
+      ? 1024 * 1024 * 25
+      : uploadMode === 'audio'
+        ? 1024 * 1024 * 100
+        : MAX_FILE_SIZE_BYTES;
+  if (fileSize > maxBytesForMode) {
+    const maxMb = Math.round(maxBytesForMode / (1024 * 1024));
+    return NextResponse.json({ok: false, error: `File is too large. Please upload a ${uploadMode} under ${maxMb}MB.`}, {status: 400});
   }
   if (!isAllowedUploadForVideoType(videoTypeMode, contentType)) {
     return NextResponse.json({ok: false, error: uploadErrorForVideoType(videoTypeMode)}, {status: 400});
@@ -108,11 +134,15 @@ function readString(value: unknown) {
 }
 
 function isAllowedUploadForVideoType(videoTypeMode: string, contentType: string) {
-  if (videoTypeMode === 'compare') return contentType.startsWith('audio/') || contentType.startsWith('image/');
-  if (videoTypeMode === 'autoCaption') {
-    return contentType.startsWith('video/') || contentType.startsWith('audio/') || contentType === 'application/octet-stream' || contentType === '';
+  const ct = contentType.toLowerCase().trim();
+  if (ct === 'image/svg+xml' || ct.includes('html') || ct.includes('javascript') || ct.includes('script')) {
+    return false;
   }
-  return contentType.startsWith('audio/') || contentType.startsWith('video/') || contentType.startsWith('image/') || contentType === 'application/octet-stream' || contentType === '';
+  if (videoTypeMode === 'compare') return ct.startsWith('audio/') || ct.startsWith('image/');
+  if (videoTypeMode === 'autoCaption') {
+    return ct.startsWith('video/') || ct.startsWith('audio/') || ct === 'application/octet-stream' || ct === '';
+  }
+  return ct.startsWith('audio/') || ct.startsWith('video/') || ct.startsWith('image/') || ct === 'application/octet-stream' || ct === '';
 }
 
 function uploadErrorForVideoType(videoTypeMode: string) {

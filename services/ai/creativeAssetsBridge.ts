@@ -61,7 +61,8 @@ export interface BridgeSceneInput {
     | 'crossfade';
   numberStat?: { value: number; prefix?: string; suffix?: string; label: string };
   allowEditorialRepeat?: boolean;
-  /** Scene continuity: introduce or carry over an object/character across scenes */
+  /** Stable scene number for lookup in Remotion templates */
+  sceneNumber?: number;
   anchorId?: string;
   carryOverFromPrev?: boolean;
   chapterId?: string;
@@ -74,6 +75,7 @@ export interface CreativeAssetsVideoPlan {
   bgmUrl?: string;
   scenes: Array<{
     sceneIndex: number;
+    sceneNumber?: number;
     plan: SceneCompositionPlan;
     sfxUrl?: string;
   }>;
@@ -171,9 +173,10 @@ export function planCreativeAssetsForScenes(
         sameExplicitAnchor ||
         (!hasExplicitNewVisual && carryOverStreak < 2));
 
-    let resolvedImage = scene.imageUrl
+    const rawCandidateImage = scene.imageUrl && !/^\s*blob:/i.test(scene.imageUrl) ? scene.imageUrl.trim() : '';
+    let resolvedImage = rawCandidateImage
       ? {
-          url: toAbsoluteCloudAssetUrl(scene.imageUrl, options.aspectRatio),
+          url: toAbsoluteCloudAssetUrl(rawCandidateImage, options.aspectRatio),
           hasAlpha: scene.imageHasAlpha,
         }
       : undefined;
@@ -292,6 +295,7 @@ export function planCreativeAssetsForScenes(
     const sfx = pickS3SfxForIntent(intent);
     return {
       sceneIndex,
+      sceneNumber: scene.sceneNumber,
       plan,
       sfxUrl: sfx?.url ? toAbsoluteCloudAssetUrl(sfx.url, options.aspectRatio) : undefined,
     };
@@ -360,28 +364,45 @@ export function buildFacelessCreativeAssetsPlan(
 
   const mapped: BridgeSceneInput[] = scenes.map((sc, idx) => {
     const sceneNum = Number(sc.sceneNumber) || idx + 1;
-    const rawImg = brollUrls[sceneNum] || (brollUrls as Record<string, string>)[String(sceneNum)] || sc.assetUrl || sc.brollUrl;
-    const resolvedImg = rawImg ? toAbsoluteCloudAssetUrl(String(rawImg), targetAspectRatio) : undefined;
+    const rawCandidate =
+      brollUrls[sceneNum] ||
+      (brollUrls as Record<string, string>)[String(sceneNum)] ||
+      sc.assetUrl ||
+      sc.brollUrl;
+    const rawImg = rawCandidate && !/^\s*blob:/i.test(String(rawCandidate)) ? String(rawCandidate).trim() : '';
+    const resolvedImg = rawImg ? toAbsoluteCloudAssetUrl(rawImg, targetAspectRatio) : undefined;
+
+    const coerceTextItem = (item: unknown): string => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') {
+        const obj = item as Record<string, unknown>;
+        return String(obj.title ?? obj.text ?? obj.label ?? '').trim();
+      }
+      return String(item ?? '').trim();
+    };
+    const isProcessLayout = sc.layoutType === 'horizontal_process' || sc.layoutType === 'workflow';
+    const rawBullets = Array.isArray(sc.listItems) && sc.listItems.length > 0
+      ? sc.listItems.map(coerceTextItem).filter(Boolean)
+      : Array.isArray(sc.checklistItems) && sc.checklistItems.length > 0
+        ? sc.checklistItems.map(coerceTextItem).filter(Boolean)
+        : undefined;
+    const rawTimelineSteps = Array.isArray(sc.timelineSteps) && sc.timelineSteps.length > 0
+      ? sc.timelineSteps.map(coerceTextItem).filter(Boolean)
+      : undefined;
+    const resolvedSteps = rawTimelineSteps
+      ? rawTimelineSteps.map((title, i) => ({ title, label: `Step ${i + 1}` }))
+      : isProcessLayout && rawBullets && rawBullets.length > 0
+        ? rawBullets.map((title, i) => ({ title, label: `Step ${i + 1}` }))
+        : undefined;
 
     return {
-      headingText: sc.heading || fallbackTitle,
+      sceneNumber: sceneNum,
+      headingText: sc.heading !== undefined ? sc.heading : fallbackTitle,
       subheadingText: sc.supportingText || undefined,
       bodyText:
         typeof sc.bodyText === 'string' && sc.bodyText.trim() ? sc.bodyText : undefined,
-      bulletItems:
-        Array.isArray(sc.listItems) && sc.listItems.length > 0
-          ? sc.listItems
-          : Array.isArray(sc.checklistItems) && sc.checklistItems.length > 0
-            ? sc.checklistItems
-            : undefined,
-      steps:
-        Array.isArray(sc.timelineSteps) && sc.timelineSteps.length > 0
-          ? sc.timelineSteps.map((s: string, i: number) => ({ title: s, label: `Step ${i + 1}` }))
-          : (sc.layoutType === 'horizontal_process' || sc.layoutType === 'workflow') &&
-              Array.isArray(sc.listItems) &&
-              sc.listItems.length > 0
-            ? sc.listItems.map((s: string, i: number) => ({ title: s, label: `Step ${i + 1}` }))
-            : undefined,
+      bulletItems: resolvedSteps ? undefined : rawBullets,
+      steps: resolvedSteps,
       chartData:
         Array.isArray(sc.chartItems) && sc.chartItems.length > 0 ? sc.chartItems : undefined,
       comparison:

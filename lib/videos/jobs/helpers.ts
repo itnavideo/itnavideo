@@ -26,7 +26,7 @@ import {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const DEFAULT_PLANNING_MEDIA_SECONDS = 300;
 const MIN_SPEECH_TOKEN_LENGTH = 2;
 const RENDER_IMAGE_URL_TIMEOUT_MS = 4500;
@@ -539,13 +539,12 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
   const maxAccountConcurrency = Math.max(1, Math.min(2, configuredConcurrency));
   const safeConcurrency = Math.min(maxAccountConcurrency, frameCount > 3600 ? 1 : 2);
 
-  const attempts: LambdaRenderRequest[] = [
-    // Attempt 1: Safe concurrency (1 worker for long-form, up to 2 for short-form)
-    { ...cleanRequest, concurrency: safeConcurrency, maxRetries: 6 },
-    ...(safeConcurrency > 1 ? [{ ...cleanRequest, concurrency: 1, maxRetries: 6 }] : []),
-    // Final retry after cooldown if AWS account concurrency was temporarily saturated
-    { ...cleanRequest, concurrency: 1, maxRetries: 6 },
-  ];
+  const uniqueConcurrencies = [...new Set([safeConcurrency, 1])];
+  const attempts: LambdaRenderRequest[] = uniqueConcurrencies.map((concurrency) => ({
+    ...cleanRequest,
+    concurrency,
+    maxRetries: 6,
+  }));
 
   let lastError: unknown;
 

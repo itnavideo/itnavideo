@@ -39,36 +39,60 @@ export function getS3Images16x9(): S3CreativeImageItem[] {
   });
 }
 
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'your', 'you',
+  'are', 'was', 'were', 'have', 'has', 'had', 'not', 'but', 'can', 'will',
+  'about', 'how', 'why', 'what', 'when', 'where', 'who', 'which', 'more',
+]);
+
+function tokenizeWords(input: string): Set<string> {
+  const tokens = input.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return new Set(tokens.filter((w) => w.length > 1 && !STOP_WORDS.has(w)));
+}
+
 /**
- * Picks the highest-matching 16:9 GCS image by script keywords & optional alpha preference,
- * avoiding repeats when `excludeUrl` is supplied and rotating deterministically by `sceneIndex`.
+ * Picks the highest-matching 16:9 GCS image by word-level relevance & optional alpha preference,
+ * avoiding repeats when `excludeUrl` (single URL or collection) is supplied.
  */
 export function pickS3Image16x9(
   query: string,
   preferAlpha?: boolean,
   sceneIndex = 0,
-  excludeUrl?: string
+  excludeUrl?: string | string[] | Set<string>
 ): S3CreativeImageItem | undefined {
   const pool = getS3Images16x9();
   if (pool.length === 0) return undefined;
-  const qWords = query.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+
+  const excluded = new Set<string>(
+    excludeUrl instanceof Set
+      ? excludeUrl
+      : Array.isArray(excludeUrl)
+        ? excludeUrl
+        : excludeUrl
+          ? [excludeUrl]
+          : []
+  );
+
+  const qWords = tokenizeWords(query);
   const scored = pool.map((item, idx) => {
     let score = 0;
-    const hay = `${item.title} ${item.tags.join(' ')}`.toLowerCase();
+    const titleWords = tokenizeWords(item.title);
+    const tagWords = tokenizeWords(item.tags.join(' '));
+
     for (const w of qWords) {
-      if (hay.includes(w)) score += 10;
+      if (titleWords.has(w)) score += 14;
+      else if (tagWords.has(w)) score += 10;
     }
     if (preferAlpha !== undefined && item.hasAlpha === preferAlpha) {
-      score += 15;
+      score += 3;
     }
     if (item.style === 'realistic') {
-      score += 4;
+      score += 2;
     }
-    if (excludeUrl && item.url === excludeUrl) {
-      score -= 100;
+    if (excluded.has(item.url)) {
+      score -= 1000;
     }
-    // Small deterministic rotation tie-breaker so unmatched queries don't always return pool[0]
-    const rotationBoost = ((idx + sceneIndex * 7) % pool.length) * 0.01;
+    const rotationBoost = ((idx + sceneIndex * 7) % pool.length) * 0.001;
     return { item, score: score + rotationBoost };
   });
 

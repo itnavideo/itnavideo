@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {getRenderProgress, type AwsRegion} from '@remotion/lambda/client';
 import {getGcp16x9RenderProgress} from '@/lib/gcp-renderer/client';
 import {recordRenderUsageFromServer, releaseReservedRenderUsageFromServer} from '@/services/billing/renderAccess';
+import {settleRenderJobAtomically} from '@/services/supabase/renderJobsLedger';
 import {createReadUrl} from '@/lib/aws/mediaStorage';
 import {isJobCancelled} from '@/lib/jobs/cancellationRegistry';
 
@@ -82,11 +83,17 @@ export async function GET(request: Request) {
     }
     const renderErrors = progress.errors || [];
     const hasOutput = Boolean(progress.outputFile);
+    const succeeded = Boolean(progress.done && hasOutput);
     const missingOutput = Boolean(progress.done && !hasOutput && renderErrors.length === 0);
-    const hasFatalError = Boolean(
-      (progress as any).fatalErrorTimestamp != null ||
-      (progress.done && (renderErrors.length > 0 || missingOutput)) ||
-      renderErrors.some((e: any) => e.isFatal && e.willRetry === false)
+    const progressMeta = progress as {
+      fatalErrorTimestamp?: number | null;
+      fatalErrorEncountered?: boolean;
+    };
+    const hasFatalError = !succeeded && Boolean(
+      progressMeta.fatalErrorTimestamp != null ||
+      progressMeta.fatalErrorEncountered ||
+      progress.done ||
+      renderErrors.some((e: { isFatal?: boolean; willRetry?: boolean }) => e.isFatal && e.willRetry === false)
     );
     const isTerminalFailure = Boolean(userId && hasFatalError);
 
@@ -104,20 +111,36 @@ export async function GET(request: Request) {
     let usageWarning = '';
     if (progress.done && userId && !hasFatalError && hasOutput) {
       try {
-        await recordRenderUsageFromServer({
-          userId,
+        const settlement = await settleRenderJobAtomically({
           renderId,
-          createdAt: new Date(),
-          mode,
-          title,
+          nextState: 'completed',
+          nextCreditState: 'committed',
+          outputKey: progress.outKey || progress.outputFile || undefined,
         });
+        if (settlement.shouldApplyLegacySettlement) {
+          await recordRenderUsageFromServer({
+            userId,
+            renderId,
+            createdAt: new Date(),
+            mode,
+            title,
+          });
+        }
       } catch (error) {
         usageWarning = error instanceof Error ? error.message : 'Could not record usage.';
         console.error('Render usage write failed:', error);
       }
     } else if (isTerminalFailure) {
       try {
-        await releaseReservedRenderUsageFromServer({userId, renderId});
+        const settlement = await settleRenderJobAtomically({
+          renderId,
+          nextState: 'failed',
+          nextCreditState: 'released',
+          errorMessage: renderErrors[0]?.message || (missingOutput ? 'MISSING_OUTPUT_FILE' : 'Render failed'),
+        });
+        if (settlement.shouldApplyLegacySettlement) {
+          await releaseReservedRenderUsageFromServer({userId, renderId});
+        }
       } catch (error) {
         usageWarning = error instanceof Error ? error.message : 'Could not release reserved usage.';
         console.error('Render usage release failed:', error);

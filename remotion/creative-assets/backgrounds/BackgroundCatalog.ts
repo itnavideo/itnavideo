@@ -1138,7 +1138,7 @@ export const BACKGROUND_PALETTES: Record<string, BackgroundColorPalette> = {
     cardBg: '#05050A',
     cardBorder: 'rgba(37, 99, 235, 0.85)',
     accent: '#FFF000',
-    accentSecondary: '#2563EB',
+    accentSecondary: '#E0E7FF',
     highlightBg: '#FFF000',
     highlightText: '#000000',
     isDark: true,
@@ -1152,7 +1152,7 @@ export const BACKGROUND_PALETTES: Record<string, BackgroundColorPalette> = {
     cardBg: '#05050A',
     cardBorder: 'rgba(37, 99, 235, 0.85)',
     accent: '#FFF000',
-    accentSecondary: '#2563EB',
+    accentSecondary: '#E0E7FF',
     highlightBg: '#FFF000',
     highlightText: '#000000',
     isDark: true,
@@ -1172,7 +1172,60 @@ function parseHexToRgb(hex: string): { r: number; g: number; b: number } | null 
  * Returns the exact matching color tokens for any background theme ID or custom hex code.
  * Supports all 44 Canva-style presets plus arbitrary custom hex colors dynamically.
  */
+function relativeLuminance(hex: string): number | null {
+  const rgb = parseHexToRgb(hex);
+  if (!rgb) return null;
+  const [r, g, b] = [rgb.r, rgb.g, rgb.b].map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const lumA = relativeLuminance(hexA);
+  const lumB = relativeLuminance(hexB);
+  if (lumA === null || lumB === null) return 21;
+  return (Math.max(lumA, lumB) + 0.05) / (Math.min(lumA, lumB) + 0.05);
+}
+
+function ensureReadablePalette(p: BackgroundColorPalette): BackgroundColorPalette {
+  if (!parseHexToRgb(p.bg)) return p;
+  const whiteContrast = contrastRatio('#FFFFFF', p.bg);
+  const darkContrast = contrastRatio('#0F172A', p.bg);
+  const readablePrimary = whiteContrast >= darkContrast ? '#FFFFFF' : '#0F172A';
+  const isDark = readablePrimary === '#FFFFFF';
+  const pick = (candidates: string[], minRatio = 4.5): string =>
+    candidates.find((c) => contrastRatio(c, p.bg) >= minRatio) ?? readablePrimary;
+
+  const safeHighlightBg =
+    contrastRatio(p.highlightBg, p.bg) >= 1.6
+      ? p.highlightBg
+      : (isDark ? '#FACC15' : '#0F172A');
+  const safeHighlightText =
+    contrastRatio('#0F172A', safeHighlightBg) >= contrastRatio('#FFFFFF', safeHighlightBg)
+      ? '#0F172A'
+      : '#FFFFFF';
+
+  return {
+    ...p,
+    isDark,
+    textPrimary: contrastRatio(p.textPrimary, p.bg) >= 4.5 ? p.textPrimary : readablePrimary,
+    textSecondary: pick([p.textSecondary, isDark ? '#E2E8F0' : '#334155'], 4.5),
+    accent: pick([p.accent, isDark ? '#FDBA74' : '#9A3412', '#EA580C'], 3.2),
+    accentSecondary: pick([p.accentSecondary, isDark ? '#7DD3FC' : '#1D4ED8'], 3.2),
+    highlightBg: safeHighlightBg,
+    highlightText: safeHighlightText,
+    cardBg: isDark ? 'rgba(15, 23, 42, 0.88)' : '#FFFFFF',
+    cardBorder: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)',
+  };
+}
+
 export function getBackgroundPalette(themeId?: string): BackgroundColorPalette {
+  return ensureReadablePalette(resolveRawBackgroundPalette(themeId));
+}
+
+function resolveRawBackgroundPalette(themeId?: string): BackgroundColorPalette {
   if (!themeId) return DEFAULT_BACKGROUND_PALETTE;
   const key = themeId.toLowerCase().trim();
 

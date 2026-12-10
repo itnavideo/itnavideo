@@ -227,7 +227,7 @@ Return ONLY a strict JSON object with this format:
 
         const ai = new GoogleGenAI({ apiKey });
         let response = null;
-        const candidateModels = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+        const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
         for (const candidateModel of candidateModels) {
           try {
             response = await ai.models.generateContent({
@@ -448,7 +448,7 @@ Return ONLY a strict JSON array of objects with this exact structure:
 
   const ai = new GoogleGenAI({ apiKey });
   let response = null;
-  const candidateModels = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+  const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 
   for (const modelName of candidateModels) {
     try {

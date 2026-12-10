@@ -1,5 +1,6 @@
 import {GetObjectCommand, PutBucketLifecycleConfigurationCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
+import {randomUUID} from 'node:crypto';
 
 export const TEMP_MEDIA_UPLOAD_PREFIX = 'uploads/raw/';
 export const TEMP_MEDIA_RENDER_PREFIX = 'renders/final/';
@@ -43,7 +44,7 @@ export async function createUploadUrl({
   const bucket = requiredBucket();
   // AW3 Fix: lifecycle applied at deploy time via `npm run aws:s3:lifecycle`, not per-request.
   const safeFileName = sanitizeFileName(fileName);
-  const key = `${TEMP_MEDIA_UPLOAD_PREFIX}${sanitizeSegment(userId)}/${Date.now()}-${mode}-${safeFileName}`;
+  const key = `${TEMP_MEDIA_UPLOAD_PREFIX}${sanitizeSegment(userId)}/${Date.now()}-${randomUUID().slice(0, 8)}-${mode}-${safeFileName}`;
   const command = new PutObjectCommand({
     Bucket: bucket,
     Key: key,
@@ -72,7 +73,7 @@ export async function uploadTemporaryMediaObject({
   const bucket = requiredBucket();
   // AW3 Fix: lifecycle applied at deploy time, not on every request.
   const safeFileName = sanitizeFileName(fileName);
-  const key = `${TEMP_MEDIA_UPLOAD_PREFIX}${sanitizeSegment(userId)}/${Date.now()}-${sanitizeSegment(purpose)}-${mode}-${safeFileName}`;
+  const key = `${TEMP_MEDIA_UPLOAD_PREFIX}${sanitizeSegment(userId)}/${Date.now()}-${randomUUID().slice(0, 8)}-${sanitizeSegment(purpose)}-${mode}-${safeFileName}`;
   await getS3Client().send(
     new PutObjectCommand({
       Bucket: bucket,

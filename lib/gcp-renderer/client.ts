@@ -144,7 +144,28 @@ export async function startGcp16x9Render(request: LambdaRenderRequest): Promise<
 
   if (!runRes.ok) {
     const errText = await runRes.text().catch(() => '');
-    throw new Error(`GCP_CLOUD_RUN_JOB_FAILED (${runRes.status}): ${errText.slice(0, 300)}`);
+    const errMsg = `GCP_CLOUD_RUN_JOB_FAILED (${runRes.status}): ${errText.slice(0, 300)}`;
+    await s3
+      .send(
+        new PutObjectCommand({
+          Bucket: bucketName,
+          Key: statusKey,
+          ContentType: 'application/json',
+          Body: JSON.stringify({
+            renderId,
+            bucketName,
+            overallProgress: 0,
+            done: true,
+            outputFile: null,
+            errors: [{ message: errMsg, isFatal: true, willRetry: false }],
+            fatalErrorTimestamp: Date.now(),
+            lambdasInvoked: 1,
+            updatedAt: Date.now(),
+          }),
+        })
+      )
+      .catch(() => {});
+    throw new Error(errMsg);
   }
 
   const runData = (await runRes.json().catch(() => ({}))) as {
@@ -279,6 +300,7 @@ export async function getGcp16x9RenderProgress(renderId: string, bucketName: str
   const staleMs = updatedAt > 0 ? Date.now() - updatedAt : 0;
 
   if (!done && !cancelled && fatalErrorTimestamp == null && staleMs > 90_000) {
+    let executionStillRunning = false;
     const executionName = await readGcpExecutionName(s3, bucketName, renderId);
     if (executionName) {
       try {
@@ -288,6 +310,7 @@ export async function getGcp16x9RenderProgress(renderId: string, bucketName: str
         });
         if (execRes.ok) {
           const execData = (await execRes.json().catch(() => ({}))) as {
+            runningCount?: number;
             failedCount?: number;
             cancelledCount?: number;
             conditions?: Array<{ type?: string; state?: string; message?: string }>;
@@ -322,6 +345,8 @@ export async function getGcp16x9RenderProgress(renderId: string, bucketName: str
                 })
               )
               .catch(() => {});
+          } else if ((execData.runningCount || 0) > 0 || completedCond?.state !== 'CONDITION_SUCCEEDED') {
+            executionStillRunning = true;
           }
         }
       } catch (err) {
@@ -329,8 +354,9 @@ export async function getGcp16x9RenderProgress(renderId: string, bucketName: str
       }
     }
 
-    // Hard timeout safety ceiling (15 minutes without any worker heartbeat)
-    if (!done && staleMs > 15 * 60 * 1000) {
+    // Hard timeout safety ceiling (45m if Cloud Run execution is still running, 15m if unknown/absent)
+    const hardTimeoutMs = executionStillRunning ? 45 * 60 * 1000 : 15 * 60 * 1000;
+    if (!done && staleMs > hardTimeoutMs) {
       done = true;
       fatalErrorTimestamp = Date.now();
       errors = [{ message: 'Render worker timed out with no progress update. Reserved credits released.', isFatal: true, willRetry: false }];

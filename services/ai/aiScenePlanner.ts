@@ -1354,7 +1354,7 @@ async function callPlannerLLMJson(
       });
       if (vertexText) return vertexText;
 
-      const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.0-flash').trim();
+      const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash-lite').trim();
       if (fallbackModel !== vertexModel) {
         const fallbackText = await callVertexGemini({
           prompt,

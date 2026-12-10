@@ -1,0 +1,140 @@
+import { createSupabaseServerClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
+
+export type RenderJobState =
+  | 'reserved'
+  | 'dispatching'
+  | 'rendering'
+  | 'uploading'
+  | 'completed'
+  | 'cancelling'
+  | 'cancelled'
+  | 'failed';
+
+export type RenderCreditState = 'reserved' | 'committed' | 'released';
+
+export interface RenderJobRecord {
+  render_id: string;
+  user_id: string;
+  provider: 'aws_lambda' | 'gcp_cloud_run';
+  mode: string;
+  title?: string | null;
+  state: RenderJobState;
+  credit_state: RenderCreditState;
+  reserved_credit_units: number;
+  bucket_name?: string | null;
+  output_key?: string | null;
+  execution_name?: string | null;
+  payload_hash?: string | null;
+  idempotency_key?: string | null;
+  error_message?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  settled_at?: string | null;
+}
+
+/**
+ * Inserts a new durable render job reservation in Supabase `render_jobs`.
+ * Fails silently with a warning if the migration has not been applied yet.
+ */
+export async function createRenderJobRecord(input: {
+  renderId: string;
+  userId: string;
+  provider: 'aws_lambda' | 'gcp_cloud_run';
+  mode: string;
+  title?: string;
+  reservedCreditUnits: number;
+  bucketName?: string;
+  executionName?: string;
+  payloadHash?: string;
+  idempotencyKey?: string;
+}): Promise<{ ok: boolean; duplicate?: boolean }> {
+  if (!isSupabaseServerConfigured()) return { ok: false };
+  try {
+    const supabase = createSupabaseServerClient();
+    const { error } = await supabase.from('render_jobs').insert({
+      render_id: input.renderId,
+      user_id: input.userId,
+      provider: input.provider,
+      mode: input.mode,
+      title: input.title || null,
+      state: 'rendering',
+      credit_state: 'reserved',
+      reserved_credit_units: Math.max(0, Math.round(input.reservedCreditUnits)),
+      bucket_name: input.bucketName || null,
+      execution_name: input.executionName || null,
+      payload_hash: input.payloadHash || null,
+      idempotency_key: input.idempotencyKey || null,
+    });
+    if (error) {
+      if (error.code === '23505') return { ok: false, duplicate: true };
+      console.warn('[RENDER_JOBS_LEDGER] createRenderJobRecord skipped:', error.message);
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch (err) {
+    console.warn('[RENDER_JOBS_LEDGER] createRenderJobRecord error:', err);
+    return { ok: false };
+  }
+}
+
+/**
+ * Atomically transitions a render job to a terminal state (`completed` | `failed` | `cancelled`)
+ * and settles its credit reservation (`committed` | `released`) exactly once.
+ * Returns `shouldApplyLegacySettlement: true` when either this call won the atomic transition
+ * OR the `render_jobs` table is not yet provisioned (backward compatibility).
+ */
+export async function settleRenderJobAtomically(input: {
+  renderId: string;
+  nextState: 'completed' | 'failed' | 'cancelled';
+  nextCreditState: 'committed' | 'released';
+  outputKey?: string;
+  errorMessage?: string;
+}): Promise<{ shouldApplyLegacySettlement: boolean; alreadySettled: boolean }> {
+  if (!isSupabaseServerConfigured()) {
+    return { shouldApplyLegacySettlement: true, alreadySettled: false };
+  }
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } = await supabase.rpc('settle_render_job', {
+      p_render_id: input.renderId,
+      p_next_state: input.nextState,
+      p_next_credit_state: input.nextCreditState,
+      p_output_key: input.outputKey || null,
+      p_error_message: input.errorMessage || null,
+    });
+    if (error) {
+      // Migration not applied yet -> allow legacy app_settings ledger fallback
+      console.warn('[RENDER_JOBS_LEDGER] settle_render_job RPC fallback:', error.message);
+      return { shouldApplyLegacySettlement: true, alreadySettled: false };
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) {
+      // Legacy pre-migration renderId without a render_jobs row -> allow legacy settlement
+      return { shouldApplyLegacySettlement: true, alreadySettled: false };
+    }
+    return {
+      shouldApplyLegacySettlement: Boolean(row.settled),
+      alreadySettled: !row.settled,
+    };
+  } catch (err) {
+    console.warn('[RENDER_JOBS_LEDGER] settleRenderJobAtomically error:', err);
+    return { shouldApplyLegacySettlement: true, alreadySettled: false };
+  }
+}
+
+export async function getRenderJobRecord(renderId: string): Promise<RenderJobRecord | null> {
+  if (!isSupabaseServerConfigured() || !renderId) return null;
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from('render_jobs')
+      .select('*')
+      .eq('render_id', renderId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as RenderJobRecord;
+  } catch {
+    return null;
+  }
+}
+

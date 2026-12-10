@@ -30,6 +30,9 @@ const s3 = new S3Client({
 
 const statusKey = `renders/gcp-jobs/${renderId}/status.json`;
 let workerStopping = false;
+let statusWriteQueue = Promise.resolve();
+let terminalStatusSent = false;
+let lastProgressAt = Date.now();
 
 async function writeStatus(payload, force = false) {
   if (workerStopping && !force) return;
@@ -41,9 +44,19 @@ async function writeStatus(payload, force = false) {
       renderId,
       bucketName: bucket,
       updatedAt: Date.now(),
+      lastProgressAt,
       ...payload,
     }),
   }));
+}
+
+function reportStatus(payload, terminal = false) {
+  if (terminalStatusSent && !terminal) return statusWriteQueue;
+  if (terminal) terminalStatusSent = true;
+  statusWriteQueue = statusWriteQueue
+    .then(() => writeStatus(payload, terminal))
+    .catch((e) => console.warn('[GCP_RENDERER] status write failed:', e?.message || e));
+  return statusWriteQueue;
 }
 
 const S3_ASSET_HOST = `https://${bucket}.s3.${region}.amazonaws.com/assets/reusable/`;
@@ -75,7 +88,7 @@ async function readProps() {
 async function main() {
   const startedAt = Date.now();
   let lastProgress = 0.05;
-  await writeStatus({
+  await reportStatus({
     overallProgress: lastProgress,
     done: false,
     outputFile: null,
@@ -85,21 +98,29 @@ async function main() {
   });
 
   const heartbeatTimer = setInterval(() => {
-    writeStatus({
+    reportStatus({
       overallProgress: lastProgress,
       done: false,
       outputFile: null,
       errors: [],
       fatalErrorTimestamp: null,
       lambdasInvoked: 1,
-    }).catch(() => { });
+    });
   }, 15000);
 
-  const onStopSignal = () => {
+  const onStopSignal = async () => {
     workerStopping = true;
     clearInterval(heartbeatTimer);
-    console.warn(`[GCP_RENDERER] Received stop signal for ${renderId}; exiting cleanly.`);
-    process.exit(0);
+    console.warn(`[GCP_RENDERER] Received stop signal for ${renderId}; reporting interruption.`);
+    await reportStatus({
+      overallProgress: lastProgress,
+      done: true,
+      outputFile: null,
+      fatalErrorTimestamp: Date.now(),
+      errors: [{ message: 'Cloud Run worker received termination signal.', isFatal: true, willRetry: false }],
+      lambdasInvoked: 1,
+    }, true);
+    process.exit(1);
   };
   process.once('SIGTERM', onStopSignal);
   process.once('SIGINT', onStopSignal);
@@ -107,15 +128,18 @@ async function main() {
   const outPath = path.join('/tmp', `${renderId}.mp4`);
   try {
     const inputProps = await readProps();
+    const configuredConcurrency = Number(process.env.REMOTION_CONCURRENCY ?? 2);
+    const workerConcurrency = Math.min(4, Math.max(1, Number.isFinite(configuredConcurrency) ? Math.floor(configuredConcurrency) : 2));
+    let lastProgressPush = 0;
+
+    const selectStart = Date.now();
     const composition = await selectComposition({
       serveUrl: BUNDLE_DIR,
       id: compositionId,
       inputProps,
     });
-
-    const configuredConcurrency = Number(process.env.REMOTION_CONCURRENCY || 2);
-    const workerConcurrency = Number.isFinite(configuredConcurrency) && configuredConcurrency >= 1 ? Math.round(configuredConcurrency) : 2;
-    let lastProgressPush = 0;
+    const selectMs = Date.now() - selectStart;
+    const renderStart = Date.now();
 
     await renderMedia({
       composition,
@@ -128,24 +152,26 @@ async function main() {
       concurrency: workerConcurrency,
       timeoutInMilliseconds: 90000,
       onProgress: async ({ progress }) => {
-        const clamped = Math.max(0.08, Math.min(0.95, progress));
+        const clamped = Math.max(lastProgress, Math.max(0.08, Math.min(0.95, progress)));
         lastProgress = clamped;
-        const now = Date.now();
-        if (now - lastProgressPush < 2500 && progress < 0.99) return;
-        lastProgressPush = now;
-        await writeStatus({
+        lastProgressAt = Date.now();
+        if (lastProgressAt - lastProgressPush < 2500 && progress < 0.99) return;
+        lastProgressPush = lastProgressAt;
+        reportStatus({
           overallProgress: clamped,
           done: false,
           outputFile: null,
           errors: [],
           fatalErrorTimestamp: null,
           lambdasInvoked: 1,
-        }).catch(() => { });
+        });
       },
     });
+    const renderMs = Date.now() - renderStart;
 
     lastProgress = 0.97;
-    await writeStatus({
+    lastProgressAt = Date.now();
+    await reportStatus({
       overallProgress: 0.97,
       done: false,
       outputFile: null,
@@ -154,6 +180,7 @@ async function main() {
       lambdasInvoked: 1,
     });
 
+    const uploadStart = Date.now();
     const mp4Stat = fs.statSync(outPath);
     const mp4Stream = fs.createReadStream(outPath);
     await s3.send(new PutObjectCommand({
@@ -164,8 +191,10 @@ async function main() {
       ContentType: 'video/mp4',
       ContentDisposition: 'attachment; filename="itnavideo-16x9.mp4"',
     }));
+    const uploadMs = Date.now() - uploadStart;
 
-    await writeStatus({
+    clearInterval(heartbeatTimer);
+    await reportStatus({
       overallProgress: 1,
       done: true,
       outputFile: outName,
@@ -174,9 +203,10 @@ async function main() {
       fatalErrorTimestamp: null,
       lambdasInvoked: 1,
       durationMs: Date.now() - startedAt,
-    });
+      phaseTimingsMs: { selectMs, renderMs, uploadMs },
+    }, true);
 
-    console.log(`[GCP_RENDERER] Completed ${renderId} in ${Math.round((Date.now() - startedAt) / 1000)}s (${mp4Stat.size} bytes) -> ${outName}`);
+    console.log(`[GCP_RENDERER] Completed ${renderId} in ${Math.round((Date.now() - startedAt) / 1000)}s (select=${selectMs}ms render=${renderMs}ms upload=${uploadMs}ms, ${mp4Stat.size} bytes) -> ${outName}`);
   } finally {
     clearInterval(heartbeatTimer);
     fs.rmSync(outPath, { force: true });
@@ -186,13 +216,13 @@ async function main() {
 main().catch(async (err) => {
   const message = err instanceof Error ? err.message : String(err);
   console.error('[GCP_RENDERER] Render failed:', message);
-  await writeStatus({
+  await reportStatus({
     overallProgress: 0,
     done: true,
     outputFile: null,
     fatalErrorTimestamp: Date.now(),
     errors: [{ message, isFatal: true, willRetry: false }],
     lambdasInvoked: 1,
-  }).catch(() => { });
+  }, true);
   process.exit(1);
 });
