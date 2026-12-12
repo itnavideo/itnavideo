@@ -12,7 +12,71 @@
  *   4. Choreographed Scene-Local Motion Springs (Zero raw global frame bugs)
  */
 
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+
+/**
+ * Custom editorial motion curves — replaces flat linear interpolation
+ * with natural acceleration/deceleration and selective subtle overshoot.
+ */
+export const MOTION_CURVES = {
+  /** Snappy exponential deceleration for incoming slides, cards & UI elements */
+  easeOutExpo: Easing.bezier(0.16, 1, 0.3, 1),
+  /** Smooth acceleration + deceleration for camera pushes, dissolves & iris wipes */
+  easeInOutQuart: Easing.bezier(0.76, 0, 0.24, 1),
+  /** Gentle acceleration for outgoing scene exits */
+  easeInQuad: Easing.bezier(0.11, 0, 0.5, 0),
+  /** Selective subtle overshoot (scales slightly past 100% before settling) */
+  overshootOut: Easing.bezier(0.34, 1.56, 0.64, 1),
+} as const;
+
+export const DEFAULT_SHUTTER_ANGLE_DEGREES = 180;
+
+/**
+ * Computes physical shutter-angle motion blur (px) from per-frame velocity
+ * without 10x multi-pass frame rendering overhead on Cloud Run CPU workers.
+ * 180° shutter angle = 0.5 frame exposure factor.
+ */
+export function computeShutterBlurPx(
+  velocityDelta: number,
+  shutterAngleDegrees: number = DEFAULT_SHUTTER_ANGLE_DEGREES,
+  maxBlurPx: number = 14
+): number {
+  const shutterFactor = Math.max(0, Math.min(1, shutterAngleDegrees / 360));
+  const raw = Math.abs(velocityDelta) * shutterFactor * 0.65;
+  return raw < 0.25 ? 0 : Math.min(maxBlurPx, Number(raw.toFixed(2)));
+}
+
+/**
+ * Custom editorial motion curves — replaces flat linear interpolation
+ * with natural acceleration/deceleration and selective subtle overshoot.
+ */
+export const MOTION_CURVES = {
+  /** Snappy exponential deceleration for incoming slides, cards & UI elements */
+  easeOutExpo: Easing.bezier(0.16, 1, 0.3, 1),
+  /** Smooth acceleration + deceleration for camera pushes, dissolves & iris wipes */
+  easeInOutQuart: Easing.bezier(0.76, 0, 0.24, 1),
+  /** Gentle acceleration for outgoing scene exits */
+  easeInQuad: Easing.bezier(0.11, 0, 0.5, 0),
+  /** Selective subtle overshoot (scales slightly past 100% before settling) */
+  overshootOut: Easing.bezier(0.34, 1.56, 0.64, 1),
+} as const;
+
+export const DEFAULT_SHUTTER_ANGLE_DEGREES = 180;
+
+/**
+ * Computes physical shutter-angle motion blur (px) from per-frame velocity
+ * without 10x multi-pass frame rendering overhead on Cloud Run CPU workers.
+ * 180° shutter angle = 0.5 frame exposure factor.
+ */
+export function computeShutterBlurPx(
+  velocityDelta: number,
+  shutterAngleDegrees: number = DEFAULT_SHUTTER_ANGLE_DEGREES,
+  maxBlurPx: number = 14
+): number {
+  const shutterFactor = Math.max(0, Math.min(1, shutterAngleDegrees / 360));
+  const raw = Math.abs(velocityDelta) * shutterFactor * 0.65;
+  return raw < 0.25 ? 0 : Math.min(maxBlurPx, Number(raw.toFixed(2)));
+}
 
 export type AccentTone =
   | 'coral'
@@ -119,6 +183,10 @@ export interface VideoLayoutGrid {
   gapLg: number;
   cardRadius: number;
   cardPadding: string;
+  gridColumns: number;
+  gridUnit: number;
+  columnGutter: number;
+  safeMargins: { top: number; right: number; bottom: number; left: number };
 }
 
 const ACCENT_MAP_LIGHT: Record<AccentTone, AccentTokenSet> = {
@@ -312,7 +380,10 @@ export function resolveDynamicImageBorder(accentHex?: string, isDark = false): s
   return isDark ? '1.5px solid rgba(148, 163, 184, 0.32)' : '1.5px solid rgba(30, 41, 59, 0.22)';
 }
 
-export function resolveTypographyScale(isVertical: boolean): VideoTypographyScale {
+export function resolveTypographyScale(isVertical: boolean, pacingStyle?: string): VideoTypographyScale {
+  const isCinematic = pacingStyle === 'cinematic' || pacingStyle === 'documentary';
+  const hTrack = isCinematic ? '0.015em' : '-0.03em';
+  const bTrack = isCinematic ? '0.008em' : '-0.01em';
   if (isVertical) {
     return {
       eyebrow: { fontSize: 14, fontWeight: 600, letterSpacing: '0.08em', lineHeight: 1.2 },
@@ -327,14 +398,14 @@ export function resolveTypographyScale(isVertical: boolean): VideoTypographyScal
   }
 
   return {
-    eyebrow: { fontSize: 19, fontWeight: 700, letterSpacing: '0.08em', lineHeight: 1.2 },
-    displayHero: { fontSize: 76, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.06 },
-    sceneTitle: { fontSize: 64, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1 },
-    cardTitle: { fontSize: 36, fontWeight: 700, letterSpacing: '-0.015em', lineHeight: 1.2 },
-    bodyLg: { fontSize: 32, fontWeight: 500, letterSpacing: '-0.005em', lineHeight: 1.45 },
-    bodyMd: { fontSize: 26, fontWeight: 500, letterSpacing: '0em', lineHeight: 1.42 },
-    captionMeta: { fontSize: 18, fontWeight: 600, letterSpacing: '0.06em', lineHeight: 1.2 },
-    metricHero: { fontSize: 120, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.0 },
+    eyebrow: { fontSize: 18, fontWeight: 600, letterSpacing: '0.09em', lineHeight: 1.2 },
+    displayHero: { fontSize: 84, fontWeight: 900, letterSpacing: hTrack, lineHeight: 1.05 },
+    sceneTitle: { fontSize: 72, fontWeight: 800, letterSpacing: hTrack, lineHeight: 1.08 },
+    cardTitle: { fontSize: 34, fontWeight: 700, letterSpacing: hTrack, lineHeight: 1.2 },
+    bodyLg: { fontSize: 32, fontWeight: 400, letterSpacing: bTrack, lineHeight: 1.48 },
+    bodyMd: { fontSize: 28, fontWeight: 400, letterSpacing: bTrack, lineHeight: 1.45 },
+    captionMeta: { fontSize: 18, fontWeight: 500, letterSpacing: '0.06em', lineHeight: 1.2 },
+    metricHero: { fontSize: 136, fontWeight: 900, letterSpacing: '-0.035em', lineHeight: 0.98 },
   };
 }
 
@@ -357,6 +428,10 @@ export function resolveLayoutGrid(width: number, height: number): VideoLayoutGri
       gapLg: 28,
       cardRadius: 24,
       cardPadding: '26px 28px',
+      gridColumns: 6,
+      gridUnit: 8,
+      columnGutter: 24,
+      safeMargins: { top: 120, right: 56, bottom: 230, left: 56 },
     };
   }
 
@@ -365,17 +440,21 @@ export function resolveLayoutGrid(width: number, height: number): VideoLayoutGri
     height,
     isVertical: false,
     aspectRatio: '16:9',
-    safePaddingTop: 56,
-    safePaddingBottom: 108, // Leaves clean breathing room above 16:9 bottom subtitles
-    safePaddingX: 72,
-    maxContentWidth: 1760,
-    headerMarginBottom: 28,
+    safePaddingTop: 84,
+    safePaddingBottom: 156, // Generous breathing room & negative space above 16:9 bottom subtitles
+    safePaddingX: 128,
+    maxContentWidth: 1580,
+    headerMarginBottom: 32,
     splitDirection: 'row',
     gapSm: 16,
-    gapMd: 24,
-    gapLg: 32,
+    gapMd: 32,
+    gapLg: 48,
     cardRadius: 24,
-    cardPadding: '36px 42px',
+    cardPadding: '40px 48px',
+    gridColumns: 12,
+    gridUnit: 8,
+    columnGutter: 32,
+    safeMargins: { top: 84, right: 128, bottom: 156, left: 128 },
   };
 }
 
@@ -415,9 +494,17 @@ export function useVideoDesignSystem(options?: {
     config: { damping: 16, mass: 0.85, stiffness: 125 },
   });
 
-  // Subtle ambient camera drift (1.0 -> 1.02) so no scene ever looks like a static slide
+  // Selective subtle overshoot for focal badges/icons only (never overused on body text)
+  const badgeOvershoot = spring({
+    frame: Math.max(0, localFrame - 2),
+    fps,
+    config: { damping: 12, mass: 0.7, stiffness: 190 },
+  });
+
+  // Natural ease-in-out ambient camera drift (1.0 -> 1.02) instead of flat linear motion
   const ambientDrift = interpolate(localFrame, [0, totalFrames], [1.0, 1.02], {
     extrapolateRight: 'clamp',
+    easing: Easing.inOut(Easing.sin),
   });
 
   const stagger = (index: number, baseDelay = 8, stepFrames = 5) =>
@@ -439,7 +526,9 @@ export function useVideoDesignSystem(options?: {
       eyebrowSpring,
       headerSpring,
       contentSpring,
+      badgeOvershoot,
       ambientDrift,
+      curves: MOTION_CURVES,
       stagger,
     },
   };

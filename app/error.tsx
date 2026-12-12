@@ -36,10 +36,13 @@ export default function GlobalErrorBoundary({
       const hasAutoReloaded = sessionStorage.getItem('itnavideo_auto_reloaded_skew');
       if (!hasAutoReloaded) {
         sessionStorage.setItem('itnavideo_auto_reloaded_skew', 'true');
-        setReloading(true);
-        setTimeout(() => {
-          window.location.reload();
-        }, 300);
+        const id = window.setTimeout(() => {
+          setReloading(true);
+          window.setTimeout(() => {
+            window.location.reload();
+          }, 300);
+        }, 0);
+        return () => window.clearTimeout(id);
       }
     }
   }, [error, isDeploymentSkew]);
@@ -80,16 +83,21 @@ export default function GlobalErrorBoundary({
   }
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+    <div className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center bg-slate-50/50">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
         <AlertTriangle size={28} />
       </div>
-      <h2 className="text-2xl font-black text-white mb-2 tracking-tight">
+      <h2 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">
         Something went wrong
       </h2>
-      <p className="text-sm text-zinc-400 mb-6 max-w-md leading-relaxed">
+      <p className="text-sm text-slate-600 mb-4 max-w-md leading-relaxed">
         An unexpected error occurred while loading this page. Please try again or return to your dashboard.
       </p>
+      {error?.message && (
+        <div className="mb-6 max-w-lg rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-mono text-rose-700 break-words">
+          {error.message}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           onClick={() => reset()}
@@ -100,7 +108,7 @@ export default function GlobalErrorBoundary({
         </button>
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-6 py-3 text-sm font-bold text-zinc-300 hover:text-white transition cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 px-6 py-3 text-sm font-bold text-slate-700 hover:text-slate-900 transition cursor-pointer"
         >
           <ArrowLeft size={16} />
           <span>Back to Dashboard</span>

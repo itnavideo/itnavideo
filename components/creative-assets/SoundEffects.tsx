@@ -1,9 +1,35 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Headphones, Play, Volume2, Zap } from "lucide-react";
-import { getS3SoundEffects, type S3AudioAsset } from "@/remotion/creative-assets/audio/s3AudioCatalog";
+import { FolderOpen, Headphones, Play, Star, Volume2, Zap } from "lucide-react";
+import {
+  CLOUDINARY_SFX_CATALOG,
+  FAVORITE_SFX_CATALOG,
+  SFX_BY_FOLDER,
+  SFX_FOLDER_LABELS,
+  type CloudinarySfxAsset,
+  type SfxFolder,
+} from "@/services/ai/cloudinarySfxCatalog";
 import { toAbsoluteCloudAssetUrl } from "@/constants/itnavideoStockAssets";
+
+type SfxFolderTab = "favorites" | SfxFolder;
+
+const SFX_FOLDER_TABS: Array<{ id: SfxFolderTab; label: string }> = [
+  { id: "favorites", label: "Favorites" },
+  { id: "whooshes", label: SFX_FOLDER_LABELS.whooshes },
+  { id: "hits", label: SFX_FOLDER_LABELS.hits },
+  { id: "risers", label: SFX_FOLDER_LABELS.risers },
+  { id: "clicks", label: SFX_FOLDER_LABELS.clicks },
+  { id: "ui-transitions", label: SFX_FOLDER_LABELS["ui-transitions"] },
+  { id: "ambience", label: SFX_FOLDER_LABELS.ambience },
+];
+
+function formatSfxTitle(name: string): string {
+  return name
+    .split("-")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+}
 
 export interface SoundEffectsProps {
   enabled: boolean;
@@ -23,7 +49,12 @@ export function SoundEffects({
   sampleUrl,
   aspectRatio = "9:16",
 }: SoundEffectsProps) {
-  const sfxCatalog = useMemo(() => getS3SoundEffects(), []);
+  const [activeFolder, setActiveFolder] = useState<SfxFolderTab>("favorites");
+  const sfxCatalog = useMemo(() => CLOUDINARY_SFX_CATALOG, []);
+  const visibleSfx = useMemo(
+    () => (activeFolder === "favorites" ? FAVORITE_SFX_CATALOG : SFX_BY_FOLDER[activeFolder] || []),
+    [activeFolder]
+  );
   const [playingId, setPlayingId] = useState<string | null>(null);
   const sfxAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -36,8 +67,8 @@ export function SoundEffects({
     };
   }, []);
 
-  const playSfxTrack = (track?: S3AudioAsset) => {
-    const rawUrl = track?.url || sampleUrl || sfxCatalog[0]?.url;
+  const playSfxTrack = (track?: CloudinarySfxAsset) => {
+    const rawUrl = track?.url || sampleUrl || visibleSfx[0]?.url || sfxCatalog[0]?.url;
     const trackId = track?.id || "sample";
     if (!rawUrl) return;
 
@@ -162,14 +193,18 @@ export function SoundEffects({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-xs font-bold text-orange-950">
               <Headphones size={15} className="text-orange-500" />
-              <span>Included AI Sound Cues ({sfxCatalog.length} Library SFX)</span>
+              <span>
+                {activeFolder === "favorites"
+                  ? `Core Favorites (${visibleSfx.length} cues · 2–3 variations each)`
+                  : `${SFX_FOLDER_LABELS[activeFolder]} Folder (${visibleSfx.length} cues)`}
+              </span>
             </span>
 
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                playSfxTrack(sfxCatalog[0]);
+                playSfxTrack(visibleSfx[0] || sfxCatalog[0]);
               }}
               className="inline-flex items-center justify-center gap-2 text-xs font-black uppercase px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white transition shadow-sm cursor-pointer active:scale-95"
             >
@@ -187,8 +222,48 @@ export function SoundEffects({
             </button>
           </div>
 
+          {/* Folder Tabs: Favorites + 6 Organized SFX Folders */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {SFX_FOLDER_TABS.map((tab) => {
+              const isSelected = activeFolder === tab.id;
+              const count =
+                tab.id === "favorites"
+                  ? FAVORITE_SFX_CATALOG.length
+                  : (SFX_BY_FOLDER[tab.id] || []).length;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveFolder(tab.id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold border transition cursor-pointer ${
+                    isSelected
+                      ? "border-orange-500 bg-orange-500 text-white shadow-2xs"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-300 hover:text-orange-700"
+                  }`}
+                >
+                  {tab.id === "favorites" ? (
+                    <Star size={11} className={isSelected ? "fill-white" : "text-amber-500"} />
+                  ) : (
+                    <FolderOpen size={11} />
+                  )}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`text-[10px] font-mono ${
+                      isSelected ? "text-orange-100" : "text-slate-400"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-            {sfxCatalog.slice(0, 12).map((sfx) => {
+            {visibleSfx.map((sfx) => {
               const isPlaying = playingId === sfx.id;
               return (
                 <button
@@ -204,7 +279,12 @@ export function SoundEffects({
                       : "border-orange-200/70 bg-orange-50/40 hover:bg-orange-50 text-slate-800"
                   }`}
                 >
-                  <span className="text-[11px] font-bold truncate">{sfx.title}</span>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold truncate">{formatSfxTitle(sfx.name)}</div>
+                    <div className="text-[9px] font-mono text-slate-400 truncate">
+                      {sfx.variationGroup} · {sfx.durationSec}s
+                    </div>
+                  </div>
                   <Play size={10} className={`shrink-0 ${isPlaying ? "text-orange-600 fill-orange-600" : "text-orange-400"}`} />
                 </button>
               );

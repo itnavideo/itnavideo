@@ -1543,14 +1543,34 @@ export async function generateStructuredSceneBlueprint(
         : '';
 
   const CHUNK_SIZE = 5;
+  const MAX_CHUNK_DURATION_SEC = isShorts ? 24 : 36;
   const CHUNK_CONCURRENCY = 2;
   const INTER_WAVE_DELAY_MS = 200;
 
+  // Bounded time + scene chunking: prevents oversized LLM prompts & JSON truncation on 3–5 min videos
   const sceneChunks: Array<{ chunkIndex: number; segments: typeof timelineSegments }> = [];
-  for (let i = 0; i < timelineSegments.length; i += CHUNK_SIZE) {
+  let currentChunkSegs: typeof timelineSegments = [];
+  let currentChunkDur = 0;
+  for (const seg of timelineSegments) {
+    const segDur = Math.max(1, Number(seg.durationSeconds || 4));
+    if (
+      currentChunkSegs.length > 0 &&
+      (currentChunkSegs.length >= CHUNK_SIZE || currentChunkDur + segDur > MAX_CHUNK_DURATION_SEC)
+    ) {
+      sceneChunks.push({
+        chunkIndex: sceneChunks.length,
+        segments: currentChunkSegs,
+      });
+      currentChunkSegs = [];
+      currentChunkDur = 0;
+    }
+    currentChunkSegs.push(seg);
+    currentChunkDur += segDur;
+  }
+  if (currentChunkSegs.length > 0) {
     sceneChunks.push({
       chunkIndex: sceneChunks.length,
-      segments: timelineSegments.slice(i, i + CHUNK_SIZE),
+      segments: currentChunkSegs,
     });
   }
 
@@ -2061,4 +2081,62 @@ export type FacelessStickerEvent = {
  */
 export function generateFacelessStickerEvents(_scenes: SceneBlueprintItem[]): FacelessStickerEvent[] {
   return [];
+}
+
+export interface RenderChunkSegment {
+  chunkIndex: number;
+  startFrame: number;
+  endFrame: number;
+  sceneCount: number;
+}
+
+/**
+ * Splits long 3–5 minute compositions into bounded 60-second (1,800-frame)
+ * render segments so single-pass memory/duration caps are never exceeded.
+ */
+export function buildRenderChunkManifest(
+  scenes: Array<{ visualStartFrame?: number; visualEndFrame?: number; duration?: number }>,
+  fps: number = 30,
+  maxFramesPerChunk: number = 1800
+): RenderChunkSegment[] {
+  if (!scenes || scenes.length === 0) return [];
+  const chunks: RenderChunkSegment[] = [];
+  let chunkStart = 0;
+  let chunkEnd = 0;
+  let chunkSceneCount = 0;
+  let cursorFrame = 0;
+
+  for (const sc of scenes) {
+    const startF = Number.isFinite(sc.visualStartFrame) ? Number(sc.visualStartFrame) : cursorFrame;
+    const endF = Number.isFinite(sc.visualEndFrame)
+      ? Number(sc.visualEndFrame)
+      : startF + Math.max(30, Math.round((sc.duration || 4) * fps));
+    cursorFrame = endF;
+
+    if (chunkSceneCount > 0 && endF - chunkStart > maxFramesPerChunk) {
+      chunks.push({
+        chunkIndex: chunks.length,
+        startFrame: chunkStart,
+        endFrame: chunkEnd,
+        sceneCount: chunkSceneCount,
+      });
+      chunkStart = startF;
+      chunkEnd = endF;
+      chunkSceneCount = 1;
+    } else {
+      if (chunkSceneCount === 0) chunkStart = startF;
+      chunkEnd = endF;
+      chunkSceneCount++;
+    }
+  }
+
+  if (chunkSceneCount > 0) {
+    chunks.push({
+      chunkIndex: chunks.length,
+      startFrame: chunkStart,
+      endFrame: chunkEnd,
+      sceneCount: chunkSceneCount,
+    });
+  }
+  return chunks;
 }

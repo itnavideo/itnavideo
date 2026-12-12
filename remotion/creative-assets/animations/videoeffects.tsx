@@ -27,7 +27,7 @@ export interface VideoEffectProps {
   children?: React.ReactNode;
 }
 
-export function FilmGrainEffect({ intensity = 0.045 }: VideoEffectProps) {
+export function FilmGrainEffect({ intensity = 0.32 }: VideoEffectProps) {
   return (
     <svg
       style={{
@@ -37,14 +37,47 @@ export function FilmGrainEffect({ intensity = 0.045 }: VideoEffectProps) {
         height: '100%',
         opacity: intensity,
         pointerEvents: 'none',
-        mixBlendMode: 'overlay',
+        mixBlendMode: 'soft-light',
       }}
     >
       <filter id="creative-assets-film-grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" stitchTiles="stitch" />
         <feColorMatrix type="saturate" values="0" />
+        {/* Gentle tonal compression so 30–40% overlay feels organic, never noisy */}
+        <feComponentTransfer>
+          <feFuncR type="linear" slope="0.16" intercept="0.42" />
+          <feFuncG type="linear" slope="0.16" intercept="0.42" />
+          <feFuncB type="linear" slope="0.16" intercept="0.42" />
+        </feComponentTransfer>
       </filter>
       <rect width="100%" height="100%" filter="url(#creative-assets-film-grain)" />
+    </svg>
+  );
+}
+
+export function PaperTextureOverlay({ intensity = 0.35 }: VideoEffectProps) {
+  return (
+    <svg
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        opacity: intensity,
+        pointerEvents: 'none',
+        mixBlendMode: 'soft-light',
+      }}
+    >
+      <filter id="creative-assets-paper-texture">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="linear" slope="0.22" intercept="0.39" />
+          <feFuncG type="linear" slope="0.22" intercept="0.39" />
+          <feFuncB type="linear" slope="0.22" intercept="0.39" />
+        </feComponentTransfer>
+      </filter>
+      <rect width="100%" height="100%" filter="url(#creative-assets-paper-texture)" />
     </svg>
   );
 }

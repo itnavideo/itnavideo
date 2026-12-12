@@ -11,6 +11,10 @@ import {
   extractStructuredStepsFromText,
 } from './aiScenePlanner';
 import { deriveSceneComposition } from './compositionDeriver';
+import { matchStructuredMotionReference } from './structuredMotionReferences';
+import { planSceneCinematography } from './cinematographyPlanner';
+import { matchStructuredMotionReference } from './structuredMotionReferences';
+import { planSceneCinematography } from './cinematographyPlanner';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export interface PreRenderAuditOptions {
@@ -349,6 +353,35 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       listItems = extractStructuredStepsFromText(text, heading);
     }
 
+    // ── CHECK 7B: SMART REMOCN & SNAPCN LAYOUT UPGRADES (When no custom B-roll image is attached) ──
+    if (
+      !assetUrl &&
+      (currentLayout === 'card_concept' ||
+        currentLayout === 'big_typography' ||
+        currentLayout === 'supporting_note')
+    ) {
+      const lowerIntent = `${heading} ${text}`.toLowerCase();
+      if (/\b(global|world|earth|planet|international|countries|continent)\b/.test(lowerIntent)) {
+        currentLayout = 'rotating_globe' as VisualLayoutType;
+      } else if (/\b(flight|route|travel|journey|london|tokyo|new york|zurich)\b/.test(lowerIntent)) {
+        currentLayout = 'watercolor_map' as VisualLayoutType;
+      } else if (/\b(breaking news|headline|policy|government|press|announcement)\b/.test(lowerIntent)) {
+        currentLayout = 'news_article_highlight' as VisualLayoutType;
+      } else if (/\b(terminal|cli|command|npm|git|deploy|bash|script|api)\b/.test(lowerIntent)) {
+        currentLayout = 'terminal_simulator' as VisualLayoutType;
+      } else if (/\b(growth curve|trajectory|revenue trend|projection)\b/.test(lowerIntent)) {
+        currentLayout = 'line_chart_animated' as VisualLayoutType;
+      } else if (idx > 0 && idx % 4 === 0) {
+        const snapCycle: VisualLayoutType[] = [
+          'snap_text_highlight' as VisualLayoutType,
+          'snap_spec_sweep' as VisualLayoutType,
+          'soft_blur_reveal' as VisualLayoutType,
+          'snap_answer_highlight' as VisualLayoutType,
+        ];
+        currentLayout = snapCycle[Math.floor(idx / 4) % snapCycle.length];
+      }
+    }
+
     // ── CHECK 8: SFX AUDIO-VISUAL SYNCHRONIZATION ──
     let sfx = scene.SFX || 'none';
     if (sfx === 'none') {
@@ -383,25 +416,90 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       lastAssignedIcon = manualSticker;
     }
 
+    // ── CHECK 10B: 60-30-10 COLOR RULE CONSISTENCY ──
+    // Strip random per-scene color overrides so all scenes share the video's 60% bg / 30% secondary / 10% accent tokens.
+    const normalizedAccent = undefined;
+    const normalizedSecondary = undefined;
+
+    // ── CHECK 10C: KEY-WORD-ONLY HIGHLIGHTING (Max 2 key words, never entire lines) ──
+    const rawHighlights = Array.isArray((scene as any).highlightedWords) ? (scene as any).highlightedWords : [];
+    const safeHighlightedWords = rawHighlights
+      .map((w: unknown) => String(w || '').trim())
+      .filter((w: string) => w.length >= 2 && w.split(/\s+/).length <= 2)
+      .slice(0, 2);
+    const resolvedHighlights =
+      safeHighlightedWords.length > 0
+        ? safeHighlightedWords
+        : extractKeywordEmphasis(text || heading, 2).slice(0, 2);
+
+    // ── CHECK 10D: GRAPHIC ZONE RESERVATION (Prevent overlay collisions before rendering) ──
+    const reservedSlot =
+      composition?.canvasLayout === 'split_screen_left_media'
+        ? 'left-media-right-text'
+        : composition?.canvasLayout === 'split_screen_right_media'
+          ? 'left-text-right-media'
+          : currentLayout === 'data_visualization' ||
+              currentLayout === 'data_dashboard' ||
+              currentLayout === 'horizontal_process' ||
+              currentLayout === 'workflow'
+            ? 'top-header-bottom-visual'
+            : 'center-hero-clean';
+    const graphicZonePlan = {
+      reservedSlot,
+      captionZone: { topPct: 82, heightPct: 14 },
+      overlaySafeZone: { topPct: 8, bottomPct: 22, leftPct: 6, rightPct: 6 },
+      allowFloatingStickers: !isBusyVisualScene,
+    };
+
+    // ── CHECK 10E: STRUCTURED MOTION REFERENCE RIG (Mechanical / Conceptual Scene Control) ──
+    const structuredMotionRig = matchStructuredMotionReference(`${heading} ${text}`, currentLayout);
+
+    // ── CHECK 10F: CINEMATOGRAPHY, RULE OF THIRDS & STORYTELLING SHOT PACING ──
+    const cinematography = planSceneCinematography(
+      {
+        sceneType: scene.sceneType,
+        layoutType: currentLayout,
+        composition,
+      },
+      idx,
+      scenes.length
+    );
+
+    // ── CHECK 10G: CLEAN PACING & READABILITY RESTRAINT ──
+    const conciseSupportingText =
+      supportingText.length > 140
+        ? `${supportingText.slice(0, 137).replace(/\s+\S*$/, '').trim()}…`
+        : supportingText;
+    const cappedListItems = Array.isArray(listItems) ? listItems.slice(0, 4) : listItems;
+
     return {
       ...scene,
+      accentColor: normalizedAccent,
+      secondaryColor: normalizedSecondary,
       conceptSticker: resolvedConceptSticker,
+      graphicZonePlan,
+      cinematography,
+      ...(structuredMotionRig
+        ? {
+            motionReferenceId: structuredMotionRig.id,
+            structuredMotionRig,
+          }
+        : {}),
       sceneNumber: sceneNum,
       sceneType: scene.sceneType || (sceneNum === 1 ? 'hook' : 'main_point'),
       layoutType: currentLayout,
       rhetoricalPurpose,
-      duration: scene.duration || 5,
+      duration: Math.max(2.5, scene.duration || 5),
       narrationSegment: {
         text: text || heading,
         startSeconds: scene.narrationSegment?.startSeconds ?? (idx * 5),
         endSeconds: scene.narrationSegment?.endSeconds ?? ((idx + 1) * 5),
       },
       heading,
-      supportingText,
+      supportingText: conciseSupportingText,
+      listItems: cappedListItems,
       categoryPill: scene.categoryPill || deriveCategoryPillForScene(currentLayout, scene.sceneType || 'main_point'),
-      highlightedWords: (scene.highlightedWords && scene.highlightedWords.length > 0)
-        ? scene.highlightedWords
-        : extractKeywordEmphasis(text || heading, 2),
+      highlightedWords: resolvedHighlights,
       background: sceneBg,
       fontHierarchy: scene.fontHierarchy || { headingFont: 'Lora', bodyFont: 'Plus Jakarta Sans' },
       animation: (scene.animation as MotionAnimationPreset) || 'slow_zoom_in',
@@ -454,24 +552,41 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
           ? nextNaturalStart
           : ownNaturalEnd;
 
-        const snappedEnd = Math.round(targetEndSec * FPS);
+        const baseSnappedEnd = Math.round(targetEndSec * FPS);
+        // Invisible Cuts (J-Cut / L-Cut): offset visual cut by ±8–9 frames (~0.3s) from audio cut
+        // so audio and video never cut on the exact same mechanical frame.
+        const availableFrames = baseSnappedEnd - cursorFrame;
+        const invisibleCutOffsetFrames =
+          availableFrames >= 60
+            ? (i % 2 === 0 ? 9 : -8) // J-cut (+9f) vs L-cut (-8f)
+            : 0;
+        const snappedEnd = baseSnappedEnd + invisibleCutOffsetFrames;
         const maxAllowedEnd = totalFrames - minFramesForRemaining;
         const safeSnapped = Number.isFinite(snappedEnd) ? snappedEnd : cursorFrame + Math.round(safeDuration * FPS);
         endFrame = Math.max(cursorFrame + MIN_SCENE_FRAMES, Math.min(maxAllowedEnd, safeSnapped));
+
+        (sc as any).cutStyle =
+          invisibleCutOffsetFrames > 0
+            ? 'j-cut'
+            : invisibleCutOffsetFrames < 0
+              ? 'l-cut'
+              : (sc.assetUrl ? 'punch-zoom' : 'mid-motion');
+        (sc as any).cutZoomScale = sc.assetUrl && i % 2 === 1 ? 1.12 : 1.0;
+        (sc as any).midMotionEntry = true;
       }
 
       const startSec = Number((cursorFrame / FPS).toFixed(6));
       const endSec = Number((endFrame / FPS).toFixed(6));
       const durSec = Number(((endFrame - cursorFrame) / FPS).toFixed(6));
 
-      (sc as any).visualStartFrame = cursorFrame;
-      (sc as any).visualEndFrame = endFrame;
       if ((sc as any).originalNarrationStartSeconds === undefined && Number.isFinite(Number(sc.narrationSegment?.startSeconds))) {
         (sc as any).originalNarrationStartSeconds = Number(sc.narrationSegment?.startSeconds);
       }
       if ((sc as any).originalNarrationEndSeconds === undefined && Number.isFinite(Number(sc.narrationSegment?.endSeconds))) {
         (sc as any).originalNarrationEndSeconds = Number(sc.narrationSegment?.endSeconds);
       }
+      (sc as any).visualStartFrame = cursorFrame;
+      (sc as any).visualEndFrame = endFrame;
       sc.duration = durSec;
       sc.narrationSegment = {
         text: sc.narrationSegment?.text || sc.heading || '',

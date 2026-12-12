@@ -1,21 +1,40 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
 import {
   ArrowRight,
+  BookmarkPlus,
   Edit3,
   Film,
+  FolderHeart,
+  Search,
   Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
+import {
+  filterSavedBrollLibrary,
+  isPersistableBrollUrl,
+  type SavedBrollItem,
+} from "@/lib/brollLibrary";
+import {
+  classifySceneColorLabel,
+  TIMELINE_COLOR_LEGEND,
+  TIMELINE_COLOR_SPECS,
+  type TimelineTrackColorKey,
+} from "@/lib/timelineColorLabels";
 
 export type SceneTransitionStyle =
   | "crossfade"
   | "slide-push"
   | "zoom-whip"
   | "hard-cut"
+  | "jump-cut"
+  | "match-cut"
+  | "action-cut"
+  | "cross-cut"
+  | "smash-cut"
   | "whip-pan"
   | "zoom-through"
   | "flash-cut"
@@ -53,6 +72,12 @@ export interface VideoScenesProps {
   formatSec: (sec: number) => string;
   showCardEditButton?: boolean;
   showTransitionSelector?: boolean;
+  savedBrollLibrary?: SavedBrollItem[];
+  onSaveSceneBrollToLibrary?: (sceneNum: number, url: string, defaultLabel: string) => void;
+  onAssignBrollFromLibrary?: (sceneNum: number, url: string) => void;
+  onDeleteBrollFromLibrary?: (id: string) => void;
+  sfxEvents?: Array<{ id?: string; sfxType?: string; startFrame: number }>;
+  bgmEnabled?: boolean;
 }
 
 /**
@@ -87,8 +112,22 @@ export function VideoScenes({
   formatSec,
   showCardEditButton = true,
   showTransitionSelector = true,
+  savedBrollLibrary = [],
+  onSaveSceneBrollToLibrary,
+  onAssignBrollFromLibrary,
+  onDeleteBrollFromLibrary,
+  sfxEvents = [],
+  bgmEnabled = true,
 }: VideoScenesProps) {
   const isVertical = compositionHeight > compositionWidth;
+  const [brollSearch, setBrollSearch] = useState("");
+  const [showBrollBank, setShowBrollBank] = useState(false);
+  const [activeColorFilter, setActiveColorFilter] = useState<"all" | "motion-comp" | "broll-angle" | "text-beat">("all");
+  const filteredSavedBroll = useMemo(
+    () => filterSavedBrollLibrary(savedBrollLibrary, brollSearch),
+    [savedBrollLibrary, brollSearch]
+  );
+  const activeTargetSceneNum = selectedSceneNum || Number(sceneBlueprint[0]?.sceneNumber || 1);
 
   if (sceneBlueprint.length === 0) {
     if (isPlanning) {
@@ -162,6 +201,63 @@ export function VideoScenes({
 
   return (
     <div className="space-y-5">
+      {/* Color Labels Legend & Quick Scan Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-1">
+            Color Labels:
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveColorFilter("all")}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+              activeColorFilter === "all"
+                ? "border-slate-800 bg-slate-800 text-white"
+                : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"
+            }`}
+          >
+            All ({sceneBlueprint.length})
+          </button>
+          {TIMELINE_COLOR_LEGEND.map((spec) => {
+            const isFilterable = spec.key === "motion-comp" || spec.key === "broll-angle" || spec.key === "text-beat";
+            const isActive = activeColorFilter === spec.key;
+            if (!isFilterable) {
+              return (
+                <span
+                  key={spec.key}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${spec.badgeClass}`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${spec.dotClass}`} />
+                  <span>{spec.label}</span>
+                </span>
+              );
+            }
+            return (
+              <button
+                key={spec.key}
+                type="button"
+                onClick={() =>
+                  setActiveColorFilter((cur) =>
+                    cur === spec.key ? "all" : (spec.key as "motion-comp" | "broll-angle" | "text-beat")
+                  )
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  isActive
+                    ? "border-slate-900 bg-slate-900 text-white"
+                    : `${spec.badgeClass} hover:opacity-85`
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${spec.dotClass}`} />
+                <span>{spec.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[10px] font-mono text-slate-400">
+          Shortcuts: Space Play · J/L Prev/Next · E Edit
+        </span>
+      </div>
+
       {/* 2-Column Workspace: Left Storyboard List + Right Remotion Player */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-5 flex flex-col rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
@@ -191,14 +287,20 @@ export function VideoScenes({
                 playbackSec >= sceneStartSec && playbackSec < sceneEndSec;
               const isReplanningThis = replanningSceneIndex === idx;
               const layoutLabel = String(sc.layoutType || "card_concept").replace(/_/g, " ");
+              const hasVisual = Boolean(brollUrls[sceneNum] || sc.assetUrl || sc.brollUrl);
+              const colorKey = classifySceneColorLabel(sc, hasVisual);
+              const colorSpec = TIMELINE_COLOR_SPECS[colorKey];
+              if (activeColorFilter !== "all" && activeColorFilter !== colorKey) {
+                return null;
+              }
 
               return (
                 <div
                   key={`storyboard-row-${sceneNum}`}
                   onClick={() => onSelectAndSeekScene(sceneNum, sceneStartSec)}
-                  className={`rounded-xl border p-3 transition-all cursor-pointer space-y-1.5 ${
+                  className={`rounded-xl border p-3 transition-all cursor-pointer space-y-1.5 ${colorSpec.leftBorderClass} ${
                     isSelected || isPlayingThisScene
-                      ? "border-orange-400 border-l-4 border-l-orange-600 bg-white shadow-sm"
+                      ? "border-orange-400 bg-white shadow-sm ring-1 ring-orange-500/20"
                       : "border-slate-200/80 bg-white/85 hover:border-orange-300 hover:bg-white"
                   }`}
                 >
@@ -215,6 +317,10 @@ export function VideoScenes({
                       </span>
                       <span className="text-[11px] font-mono font-bold text-slate-500 shrink-0">
                         {formatSec(Math.round(sceneStartSec))}–{formatSec(Math.round(sceneEndSec))}
+                      </span>
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${colorSpec.badgeClass}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${colorSpec.dotClass}`} />
+                        <span>{colorSpec.label}</span>
                       </span>
                       <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 truncate">
                         {layoutLabel}
@@ -356,6 +462,8 @@ export function VideoScenes({
             const playbackSec = currentFrame / fps;
             const isPlayingThisScene =
               playbackSec >= sceneStartSec && playbackSec < sceneStartSec + sceneDurSec;
+            const filmColorKey = classifySceneColorLabel(sc, Boolean(assetUrl && !assetUrl.endsWith(".html")));
+            const filmColorSpec = TIMELINE_COLOR_SPECS[filmColorKey];
 
             return (
               <div
@@ -367,6 +475,7 @@ export function VideoScenes({
                     : "border-slate-200 hover:border-orange-300"
                 }`}
               >
+                <div className={`h-1.5 w-full ${filmColorSpec.dotClass}`} title={filmColorSpec.label} />
                 <div className={`relative ${isVertical ? "aspect-[9/16]" : "aspect-video"} w-full bg-slate-900 flex items-center justify-center overflow-hidden`}>
                   {assetUrl && !assetUrl.endsWith(".html") ? (
                     <img
@@ -393,17 +502,36 @@ export function VideoScenes({
                   </span>
 
                   {assetUrl && !assetUrl.endsWith(".html") && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRemoveSceneAsset(sceneNum);
-                      }}
-                      className="absolute top-1.5 right-1.5 p-1 rounded bg-slate-950/80 hover:bg-red-600 text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
-                      title="Remove visual"
-                    >
-                      <Trash2 size={10} />
-                    </button>
+                    <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                      {onSaveSceneBrollToLibrary && isPersistableBrollUrl(assetUrl) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSaveSceneBrollToLibrary(
+                              sceneNum,
+                              assetUrl,
+                              String(sc.heading || sc.title || `Scene ${sceneNum}`)
+                            );
+                          }}
+                          className="p-1 rounded bg-slate-950/85 hover:bg-orange-600 text-white transition cursor-pointer"
+                          title="Save & label in B-Roll Library"
+                        >
+                          <BookmarkPlus size={10} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveSceneAsset(sceneNum);
+                        }}
+                        className="p-1 rounded bg-slate-950/85 hover:bg-red-600 text-white transition cursor-pointer"
+                        title="Remove visual"
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -411,6 +539,152 @@ export function VideoScenes({
           })}
         </div>
       </div>
+
+      {/* Color-Coded Multi-Track Timeline Overview */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-black text-slate-900">Color-Coded Track Overview</span>
+          <span className="font-mono text-slate-500">
+            Visuals + Motion Comps · {sfxEvents.length} SFX · {bgmEnabled ? "Music ON" : "Music OFF"}
+          </span>
+        </div>
+
+        {/* Track 1: Visual / Motion Comps / B-Roll */}
+        <div className="flex items-center gap-2">
+          <span className="w-20 shrink-0 text-[10px] font-bold text-slate-500">Visuals</span>
+          <div className="flex-1 h-4 rounded-md bg-slate-100 overflow-hidden flex gap-0.5 p-0.5">
+            {sceneBlueprint.map((sc, idx) => {
+              const sceneNum = sc.sceneNumber || idx + 1;
+              const dur = Math.max(1, Number(sc.duration || 5));
+              const pct = totalDurationSec > 0 ? Math.max(2, (dur / totalDurationSec) * 100) : 100 / Math.max(1, sceneBlueprint.length);
+              const startSec = Number(sc.narrationSegment?.startSeconds ?? sc.startSeconds ?? 0);
+              const hasVis = Boolean(brollUrls[sceneNum] || sc.assetUrl || sc.brollUrl);
+              const spec = TIMELINE_COLOR_SPECS[classifySceneColorLabel(sc, hasVis)];
+              return (
+                <button
+                  key={`track-vis-${sceneNum}`}
+                  type="button"
+                  onClick={() => onSelectAndSeekScene(sceneNum, startSec)}
+                  style={{ width: `${pct}%` }}
+                  title={`#${sceneNum} (${spec.label}): ${sc.heading || "Scene"}`}
+                  className={`h-full rounded-xs transition cursor-pointer ${spec.barClass}`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Track 2: SFX Cues */}
+        <div className="flex items-center gap-2">
+          <span className="w-20 shrink-0 text-[10px] font-bold text-orange-700">SFX Cues</span>
+          <div className="relative flex-1 h-3 rounded-md bg-orange-50/70 border border-orange-100 overflow-hidden">
+            {sfxEvents.map((ev, idx) => {
+              const leftPct = durationInFrames > 0 ? Math.min(98, Math.max(0, (ev.startFrame / durationInFrames) * 100)) : 0;
+              return (
+                <span
+                  key={ev.id || `sfx-marker-${idx}`}
+                  style={{ left: `${leftPct}%` }}
+                  title={`SFX: ${ev.sfxType || "cue"} @ ${formatSec(Math.round(ev.startFrame / fps))}`}
+                  className="absolute top-0.5 bottom-0.5 w-1.5 rounded-full bg-orange-500"
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Track 3: Music Bed */}
+        <div className="flex items-center gap-2">
+          <span className="w-20 shrink-0 text-[10px] font-bold text-emerald-700">Music Bed</span>
+          <div className="flex-1 h-2.5 rounded-md bg-slate-100 overflow-hidden">
+            <div
+              className={`h-full w-full ${bgmEnabled ? TIMELINE_COLOR_SPECS["music-bed"].barClass : "bg-slate-300"}`}
+              title={bgmEnabled ? "Background Music Bed (Auto-ducked on speech)" : "Background Music Muted"}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Reusable B-Roll Library Bank */}
+      {onAssignBrollFromLibrary && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowBrollBank((prev) => !prev)}
+              className="flex items-center gap-2 text-left cursor-pointer"
+            >
+              <FolderHeart size={15} className="text-orange-600" />
+              <span className="text-xs font-black text-slate-900">
+                Reusable B-Roll Library ({savedBrollLibrary.length})
+              </span>
+              <span className="text-[11px] text-slate-500">
+                {showBrollBank ? "Hide bank" : "Click to reuse saved clips on Scene #" + activeTargetSceneNum}
+              </span>
+            </button>
+
+            {showBrollBank && savedBrollLibrary.length > 0 && (
+              <div className="relative w-full sm:w-56">
+                <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={brollSearch}
+                  onChange={(e) => setBrollSearch(e.target.value)}
+                  placeholder="Search label or tag..."
+                  className="w-full rounded-lg border border-slate-200 bg-white pl-7 pr-2.5 py-1 text-[11px] text-slate-800 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+            )}
+          </div>
+
+          {showBrollBank && (
+            savedBrollLibrary.length === 0 ? (
+              <p className="text-[11px] text-slate-500">
+                Hover any scene thumbnail above and click the bookmark icon to save & label strong clips for future projects.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                {filteredSavedBroll.map((item) => (
+                  <div
+                    key={item.id}
+                    className="group relative rounded-xl border border-slate-200 bg-white overflow-hidden hover:border-orange-400 transition"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onAssignBrollFromLibrary(activeTargetSceneNum, item.url)}
+                      className="w-full text-left cursor-pointer"
+                      title={`Apply "${item.label}" to Scene #${activeTargetSceneNum}`}
+                    >
+                      <div className="aspect-video w-full bg-slate-900 overflow-hidden">
+                        <img
+                          src={item.url}
+                          alt={item.label}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                        />
+                      </div>
+                      <div className="p-1.5">
+                        <div className="text-[10px] font-bold text-slate-800 truncate">{item.label}</div>
+                        <div className="text-[9px] text-slate-400 truncate">
+                          Apply to #{activeTargetSceneNum}
+                        </div>
+                      </div>
+                    </button>
+                    {onDeleteBrollFromLibrary && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteBrollFromLibrary(item.id)}
+                        className="absolute top-1 right-1 p-1 rounded bg-slate-950/75 hover:bg-red-600 text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                        title="Remove from B-Roll Library"
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+        </div>
+      )}
 
       {/* Scene Transition Selector (hidden when AI auto-manages transitions) */}
       {showTransitionSelector && (
@@ -424,7 +698,12 @@ export function VideoScenes({
               { id: "crossfade" as const, label: "Smooth Crossfade", desc: "Clean cinema blend" },
               { id: "slide-push" as const, label: "Slide Push", desc: "Dynamic lateral move" },
               { id: "zoom-whip" as const, label: "Zoom Whip", desc: "High-energy YouTube cut" },
-              { id: "hard-cut" as const, label: "Hard Cut", desc: "Instant documentary snap" },
+              { id: "hard-cut" as const, label: "Standard Cut", desc: "Instant straight cut" },
+              { id: "jump-cut" as const, label: "Jump Cut", desc: "112% punch-in fast pace" },
+              { id: "match-cut" as const, label: "Match Cut", desc: "Shared focal shape link" },
+              { id: "action-cut" as const, label: "Action Cut", desc: "Mid-motion carry cut" },
+              { id: "cross-cut" as const, label: "Cross Cut", desc: "Parallel A/B story weave" },
+              { id: "smash-cut" as const, label: "Smash Cut", desc: "Abrupt contrast impact" },
               { id: "whip-pan" as const, label: "Whip Pan", desc: "Fast motion-blur swipe" },
               { id: "zoom-through" as const, label: "Zoom Through", desc: "Forward camera push cut" },
               { id: "blur-dissolve" as const, label: "Blur Dissolve", desc: "Soft focus-pull blend" },

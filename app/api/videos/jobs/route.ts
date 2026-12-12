@@ -51,6 +51,7 @@ function getFontForLanguage(lang?: string): string {
 }
 import { generateSFXEvents } from '@/services/ai/sfxEngine';
 import { BGM_CATALOG } from '@/remotion/creative-assets/audio/s3AudioCatalog';
+import { runFacelessSequentialCheckin } from '@/services/ai/facelessPipelineOrchestrator';
 import { detectChaptersFromTranscript } from '@/services/ai/chapterDetector';
 import { smartMatchUploadedImagesToScenes, planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { analyzeMultipleImages, analyzeBatchImagesInSingleCall, generateDeterministicAnalysis, matchScriptToAnalyzedImages, isGenericFilename, type AnalyzedImage } from '@/services/ai/imageUnderstanding';
@@ -2916,6 +2917,35 @@ export async function POST(request: Request) {
             ? toAbsoluteCloudAssetUrl(rawCustomBgUrl, targetAspectRatio)
             : '';
 
+          const finalBgmVol = isBgmDisabled
+            ? 0
+            : (() => {
+                const v = Number(body.bgmVolume ?? body.musicVolume ?? body.facelessBgmVolume ?? 0.12);
+                return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.12;
+              })();
+          const finalDuckingDb = typeof body.duckingDb === 'number' ? body.duckingDb : -14;
+
+          const pipelineCheckin = runFacelessSequentialCheckin({
+            durationSeconds: renderWindow.durationSeconds,
+            transcript: renderWindow.transcript || '',
+            wordCount: allWords.length,
+            bgmEnabled: !isBgmDisabled,
+            bgmUrl: resolvedBgmUrl,
+            bgmVolume: finalBgmVol,
+            autoDucking: body.autoDucking !== false,
+            duckingDb: finalDuckingDb,
+            scenes: normalizedHealedScenes,
+            canonicalBrollUrls,
+            strippedBlobCount,
+            creativeAssetsSceneCount: creativeAssetsPlan?.scenes?.length ?? 0,
+            enableSfx: !isSfxExplicitlyDisabled,
+            sfxEvents: healedSfxEvents,
+          });
+          console.log('[FACELESS_PIPELINE_CHECKIN]', pipelineCheckin);
+          if (!pipelineCheckin.passed) {
+            throw new Error(pipelineCheckin.blockers[0] || 'Faceless pipeline final check-in failed.');
+          }
+
           return {
             title: videoTitle,
             creatorHandle: readString(body.creatorHandle) || undefined,
@@ -2926,21 +2956,24 @@ export async function POST(request: Request) {
             accentFont,
             backgroundTheme,
             canvasTexture: readString(body.canvasTexture) || 'solid',
+            motionBlurShutterAngle: Number.isFinite(Number(body.motionBlurShutterAngle)) ? Number(body.motionBlurShutterAngle) : 180,
+            renderQualityMode: body.renderQualityMode === 'draft' ? 'draft' : 'final',
+            brandColorLock: body.brandColorLock && typeof body.brandColorLock === 'object' ? body.brandColorLock : undefined,
             customBgUrl: resolvedCustomBgUrl,
             subtitleStyle,
             captionThemeId: subtitleStyle || 'classic-clean',
             captionAnimationStyle,
             captionPosition,
             autoDucking: body.autoDucking !== false,
-            duckingDb: typeof body.duckingDb === 'number' ? body.duckingDb : -14,
+            duckingDb: finalDuckingDb,
             sceneTransitionStyle: readString(body.sceneTransitionStyle) || 'crossfade',
             pacingStyle: readString(body.pacingStyle || body.facelessPacingStyle) || 'clean',
             bgmEnabled: !isBgmDisabled,
             musicUrl: resolvedBgmUrl,
             musicSrc: resolvedBgmUrl,
-            musicVolume: isBgmDisabled ? 0 : (() => { const v = Number(body.bgmVolume ?? body.musicVolume ?? body.facelessBgmVolume ?? 0.12); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.12; })(),
+            musicVolume: finalBgmVol,
             bgmUrl: resolvedBgmUrl,
-            bgmVolume: isBgmDisabled ? 0 : (() => { const v = Number(body.bgmVolume ?? body.musicVolume ?? body.facelessBgmVolume ?? 0.12); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.12; })(),
+            bgmVolume: finalBgmVol,
             sceneBlueprint: normalizedHealedScenes,
             creativeAssetsPlan,
             brollUrls: canonicalBrollUrls,

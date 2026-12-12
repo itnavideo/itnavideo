@@ -16,10 +16,34 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { VideoCaptions, splitCaptionChunksToShortPills, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
-import { FilmGrainEffect } from '../../creative-assets/animations/videoeffects';
+import { FilmGrainEffect, PaperTextureOverlay } from '../../creative-assets/animations/videoeffects';
 import { UniversalLowerThird, type ChapterCardEvent } from '../../creative-assets/shared/overlays/UniversalLowerThird';
 import { UniversalStickerLayer, type StickerEvent } from '../../creative-assets/shared/overlays/UniversalStickerLayer';
 import { VectorDrawingIcon } from '../../creative-assets/shared/graphics/VectorDrawingIcon';
+import { AudioWaveformProgress } from '../../creative-assets/shared/graphics/AudioWaveformProgress';
+import { MapFlyover } from '../../creative-assets/shared/graphics/MapFlyover';
+import { RotatingGlobe } from '../../creative-assets/shared/graphics/RotatingGlobe';
+import { WatercolorMap } from '../../creative-assets/shared/graphics/WatercolorMap';
+import { NewsArticleHighlight } from '../../creative-assets/shared/graphics/NewsArticleHighlight';
+import { SpinningTextWheel } from '../../creative-assets/shared/graphics/SpinningTextWheel';
+import {
+  AnimatedLineChart,
+  BrowserWindowFrame,
+  ProgressRingKPI,
+  SoftBlurReveal,
+  TerminalSimulator,
+} from '../../creative-assets/shared/graphics/RemocnPack';
+import { HelloZoom } from '../../../components/snap-cn/hello-zoom';
+import { TextReveal } from '../../../components/snap-cn/text-reveal';
+import { TextHighlight } from '../../../components/snap-cn/text-highlight';
+import { TextSwap } from '../../../components/snap-cn/text-swap';
+import { PunchLines } from '../../../components/snap-cn/punch-lines';
+import { AnnounceTitle } from '../../../components/snap-cn/announce-title';
+import { SpecSweep } from '../../../components/snap-cn/spec-sweep';
+import { AnswerHighlight } from '../../../components/snap-cn/answer-highlight';
+import { AgentSteps } from '../../../components/snap-cn/agent-steps';
+import { CountGrid } from '../../../components/snap-cn/count-grid';
+import { SnapCnUIProvider } from '../../../lib/snap-cn-ui';
 import { KineticEmojiLayer, type KineticEmojiEvent } from '../../creative-assets/shared/overlays/KineticEmojiLayer';
 import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../creative-assets/shared/overlays/MultiLayerTextOverlay';
 import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../creative-assets/shared/overlays/MultiLayerImageOverlay';
@@ -36,8 +60,10 @@ import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } fr
 import { MultiLayerBackgroundOverlay, type DynamicBackgroundLayer } from '../../creative-assets/shared/overlays/MultiLayerBackgroundOverlay';
 import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioOverlay';
 import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMultiLayerEngine';
+import { detectIntentionalSilenceWindows } from '../../../services/ai/sfxEngine';
 import { VirtualCameraLayer, type VirtualCameraConfig } from '../../creative-assets/shared/overlays/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
+import { DEFAULT_SHUTTER_ANGLE_DEGREES, MOTION_CURVES, computeShutterBlurPx } from './designSystem';
 import { CanvasGraphicsLayer } from '../../creative-assets/shared/layers/CanvasGraphicsLayer';
 import { CreativeSceneRenderer, canRenderCreativePlan } from '../../creative-assets';
 import type { CreativeAssetsVideoPlan } from '../../../services/ai/creativeAssetsBridge';
@@ -177,12 +203,28 @@ export interface FacelessLongVideoProps {
   typographyFont?: string;
   accentFont?: string;
   canvasTexture?: 'solid' | 'dot-grid' | 'square-grid' | 'vignette' | 'paper' | (string & {});
+  /** Camera shutter angle in degrees for motion blur (default 180° cinema shutter) */
+  motionBlurShutterAngle?: number;
+  /** Draft mode skips heavy SVG turbulence & blur shaders for fast preview renders */
+  renderQualityMode?: 'draft' | 'final';
+  /** Cohesive Brand Color Lock (60-30-10 exact hex codes) */
+  brandColorLock?: {
+    enabled?: boolean;
+    primaryBgHex?: string;
+    secondarySurfaceHex?: string;
+    accentHex?: string;
+  };
   duckingDb?: number;
   sceneTransitionStyle?:
     | 'crossfade'
     | 'slide-push'
     | 'zoom-whip'
     | 'hard-cut'
+    | 'jump-cut'
+    | 'match-cut'
+    | 'action-cut'
+    | 'cross-cut'
+    | 'smash-cut'
     | 'whip-pan'
     | 'zoom-through'
     | 'flash-cut'
@@ -225,6 +267,25 @@ const MODULAR_EXPLICIT_LAYOUTS = new Set([
   'code_diff',
   'three_globe',
   'map_flyover',
+  'rotating_globe',
+  'watercolor_map',
+  'news_article_highlight',
+  'spinning_text_wheel',
+  'terminal_simulator',
+  'browser_window',
+  'line_chart_animated',
+  'progress_ring_kpi',
+  'soft_blur_reveal',
+  'hello_zoom',
+  'snap_text_reveal',
+  'snap_text_highlight',
+  'snap_text_swap',
+  'snap_punch_lines',
+  'snap_announce_title',
+  'snap_spec_sweep',
+  'snap_answer_highlight',
+  'snap_agent_steps',
+  'snap_count_grid',
   'kinetic_kit',
   'curved_roadmap',
   'scorecard_dashboard',
@@ -285,6 +346,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     typographyFont: rawTypographyFont = 'Montserrat, sans-serif',
     accentFont = 'Caveat',
     canvasTexture = 'solid',
+    motionBlurShutterAngle: rawMotionBlurShutterAngle = DEFAULT_SHUTTER_ANGLE_DEGREES,
+    renderQualityMode = 'final',
+    brandColorLock,
     duckingDb = -14,
     sceneTransitionStyle = 'crossfade',
     pacingStyle = 'cinematic',
@@ -300,10 +364,17 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     showCaptions = true,
   } = props;
 
+  const isDraftMode = renderQualityMode === 'draft';
+  const motionBlurShutterAngle = isDraftMode ? 0 : rawMotionBlurShutterAngle;
+
+  // Strict 2-Font Typography Rule: 1 Heading Font + 1 Body Font (accent & subheadings reuse headingFont)
   const headingFont = resolveCreativeFontStack(fontFamily || rawHeadingFont, 'display');
-  const subheadingFont = resolveCreativeFontStack(fontFamily || rawSubheadingFont, 'display');
-  const typographyFont = resolveCreativeFontStack(fontFamily || rawTypographyFont, 'body');
-  const resolvedAccentFont = resolveCreativeFontStack(accentFont, 'accent');
+  const typographyFont = resolveCreativeFontStack(rawTypographyFont || fontFamily, 'body');
+  const subheadingFont = headingFont;
+  const resolvedAccentFont = headingFont;
+  const isCinematicMood = pacingStyle === 'cinematic' || pacingStyle === 'documentary';
+  const headingKerning = isCinematicMood ? '0.015em' : '-0.03em';
+  const bodyKerning = isCinematicMood ? '0.01em' : '-0.01em';
 
   const [fontRenderHandle] = React.useState(() =>
     typeof window === 'undefined' ? null : delayRender('Loading selected Faceless fonts')
@@ -428,6 +499,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     return merged;
   }, [usableCaptions, usableSubtitleChunks, sceneBlueprint]);
 
+  const silenceDropWindows = React.useMemo(
+    () => detectIntentionalSilenceWindows(sceneBlueprint || []),
+    [sceneBlueprint]
+  );
+
   const dynamicMusicVolume = React.useMemo(() => {
     // User configured volume level (e.g. 0.12 for 12%, 0.20 for 20%, 0.35 for 35%)
     const configuredVol = typeof props.bgmVolume === 'number'
@@ -436,7 +512,20 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     if (!isMusicEnabled || configuredVol <= 0 || !resolvedMusicSrc) return 0;
     const baseVolume = Math.min(1.0, Math.max(0.0, configuredVol));
-    if (props.autoDucking === false || mergedSpeechIntervals.length === 0) return baseVolume;
+
+    // Intentional silence / pause drop window (-28 dB over 0.25s ramp)
+    let silenceDropFactor = 0;
+    for (const w of silenceDropWindows) {
+      const dist = Math.max(w.startSec - currentTimeSec, currentTimeSec - w.endSec, 0);
+      const factor = 1 - Math.min(1, dist / 0.25);
+      if (factor > silenceDropFactor) silenceDropFactor = factor;
+    }
+
+    if (props.autoDucking === false || mergedSpeechIntervals.length === 0) {
+      return silenceDropFactor > 0
+        ? baseVolume * Math.pow(10, (-28 * silenceDropFactor) / 20)
+        : baseVolume;
+    }
 
     let minDist = Infinity;
     for (const s of mergedSpeechIntervals) {
@@ -447,12 +536,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     const clampedDuckDb = Math.min(-3, Math.max(-24, Number(duckingDb) || -14));
     const duckFactor = 1 - Math.min(1, minDist / 0.4); // 0.4s smooth ramp
+    const effectiveDuckDb = Math.min(clampedDuckDb * duckFactor, -28 * silenceDropFactor);
     const fadeEnvelope = Math.max(
       0,
       Math.min(1, frame / Math.max(1, fps), (durationInFrames - 1 - frame) / Math.max(1, 2 * fps))
     );
-    return fadeEnvelope * Math.max(0.01, baseVolume * Math.pow(10, (clampedDuckDb * duckFactor) / 20));
-  }, [mergedSpeechIntervals, currentTimeSec, frame, fps, durationInFrames, props.musicVolume, props.bgmVolume, props.autoDucking, duckingDb, isMusicEnabled, resolvedMusicSrc]);
+    return fadeEnvelope * Math.max(0.004, baseVolume * Math.pow(10, effectiveDuckDb / 20));
+  }, [mergedSpeechIntervals, silenceDropWindows, currentTimeSec, frame, fps, durationInFrames, props.musicVolume, props.bgmVolume, props.autoDucking, duckingDb, isMusicEnabled, resolvedMusicSrc]);
 
   // Collect all speech words for contextual kinetic emoji pops & kinetic typography
   const allCaptionWords = React.useMemo(() => {
@@ -608,7 +698,32 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     hasBackgroundVideo || hasCustomBgImage
       ? 'solid-black'
       : (backgroundTheme || 'solid-white');
-  const palette = React.useMemo(() => getBackgroundPalette(activeBackgroundTheme), [activeBackgroundTheme]);
+  const palette = React.useMemo<BackgroundColorPalette>(() => {
+    const base = getBackgroundPalette(activeBackgroundTheme);
+    if (!brandColorLock?.enabled) return base;
+    const isHex = (v?: string) => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v.trim());
+    const bgHex = isHex(brandColorLock.primaryBgHex) ? brandColorLock.primaryBgHex!.trim().toUpperCase() : base.bg;
+    const surfaceHex = isHex(brandColorLock.secondarySurfaceHex)
+      ? brandColorLock.secondarySurfaceHex!.trim().toUpperCase()
+      : base.cardBg;
+    const accentHex = isHex(brandColorLock.accentHex) ? brandColorLock.accentHex!.trim().toUpperCase() : base.accent;
+    // Relative luminance check so text stays contrast-safe on locked hex background
+    const r = parseInt(bgHex.slice(1, 3), 16) / 255;
+    const g = parseInt(bgHex.slice(3, 5), 16) / 255;
+    const b = parseInt(bgHex.slice(5, 7), 16) / 255;
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const isDarkLocked = lum < 0.45;
+    return {
+      ...base,
+      isDark: isDarkLocked,
+      bg: bgHex,
+      cardBg: surfaceHex,
+      accent: accentHex,
+      accentSecondary: accentHex,
+      textPrimary: isDarkLocked ? '#F8FAFC' : '#0F172A',
+      textSecondary: isDarkLocked ? '#CBD5E1' : '#475569',
+    };
+  }, [activeBackgroundTheme, brandColorLock]);
   const isLightBackground = !palette.isDark;
 
   // ── Dynamic Scene Transition Engine (Supports all 10 studio transition styles + Dual-Scene Overlap) ──
@@ -622,7 +737,12 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const normalizeTransitionKey = (raw?: string): string => {
     const norm = String(raw || '').toLowerCase().trim();
     if (!norm) return '';
-    if (norm === 'hard-cut' || norm === 'cut') return 'cut';
+    if (norm === 'hard-cut' || norm === 'cut' || norm === 'standard-cut') return 'cut';
+    if (norm === 'jump-cut' || norm === 'jump_cut' || norm === 'jump') return 'jump-cut';
+    if (norm === 'match-cut' || norm === 'match_cut' || norm === 'match') return 'match-cut';
+    if (norm === 'action-cut' || norm === 'action_cut' || norm === 'cut-on-action') return 'action-cut';
+    if (norm === 'cross-cut' || norm === 'cross_cut' || norm === 'parallel-cut') return 'cross-cut';
+    if (norm === 'smash-cut' || norm === 'smash_cut' || norm === 'smash') return 'smash-cut';
     if (norm === 'slide-push' || norm === 'slide' || norm === 'wipe') return 'slide-push';
     if (norm === 'zoom-whip' || norm === 'zoom' || norm === 'zoom_blur') return 'zoom-whip';
     if (norm === 'whip-pan' || norm === 'whip' || norm === 'whip_pan') return 'whip-pan';
@@ -639,10 +759,15 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const TRANSITION_CYCLE = ['crossfade', 'slide-push', 'zoom-whip', 'blur-dissolve'] as const;
   const cycleTransition = TRANSITION_CYCLE[currentSceneIdx % TRANSITION_CYCLE.length];
   const normalizedStudioStyle = normalizeTransitionKey(sceneTransitionStyle);
-  const transitionType =
+  const rawTransitionType =
     currentSceneIdx === 0
       ? 'intro-zoom'
       : normalizedStudioStyle || normalizeTransitionKey(currentScene?.transition) || cycleTransition;
+  // Clean Pacing Restraint: swap jarring glitch/flash cuts for smooth crossfades in editorial modes
+  const transitionType =
+    pacingStyle !== 'dynamic' && (rawTransitionType === 'glitch-cut' || rawTransitionType === 'flash-cut')
+      ? 'crossfade'
+      : rawTransitionType;
 
   const pacingMult =
     pacingStyle === 'dynamic'
@@ -684,13 +809,24 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     const dur = Math.max(1, transitionOverlapFrames || f(12));
     const tIn = Math.min(1, currentFramesSinceSceneStart / dur);
-    const outOpacityHold = interpolate(tIn, [0, 0.35, 1], [1, 0.85, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+    const outOpacityHold = interpolate(tIn, [0, 0.35, 1], [1, 0.85, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+      easing: MOTION_CURVES.easeInQuad,
+    });
 
     if (transitionType === 'intro-zoom') {
-      const scaleVal = interpolate(currentFramesSinceSceneStart, [0, f(12)], [1.08, 1.0], { extrapolateRight: 'clamp' });
-      const op = interpolate(currentFramesSinceSceneStart, [0, f(8)], [0, 1], { extrapolateRight: 'clamp' });
+      const scaleVal = interpolate(currentFramesSinceSceneStart, [0, f(12)], [1.08, 1.0], {
+        extrapolateRight: 'clamp',
+        easing: MOTION_CURVES.easeOutExpo,
+      });
+      const op = interpolate(currentFramesSinceSceneStart, [0, f(8)], [0, 1], {
+        extrapolateRight: 'clamp',
+        easing: MOTION_CURVES.easeOutExpo,
+      });
+      const introBlur = computeShutterBlurPx((1 - Math.min(1, currentFramesSinceSceneStart / f(12))) * 8, motionBlurShutterAngle, 5);
       return {
-        incoming: { opacity: op * outroFade, transform: `scale(${scaleVal})`, filter: 'none' } as React.CSSProperties,
+        incoming: { opacity: op * outroFade, transform: `scale(${scaleVal})`, filter: introBlur > 0 ? `blur(${introBlur}px)` : 'none' } as React.CSSProperties,
         outgoing: { opacity: 0 } as React.CSSProperties,
         isFadeToBlack: false,
         blackOverlayOpacity: 0,
@@ -706,26 +842,105 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       };
     }
 
-    if (transitionType === 'slide-push') {
-      const slideInX = interpolate(tIn, [0, 1], [34, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const slideOutX = interpolate(tIn, [0, 1], [0, -34], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inScale = interpolate(tIn, [0, 1], [0.96, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const outScale = interpolate(tIn, [0, 1], [1, 0.94], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inOp = interpolate(tIn, [0, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+    // Jump Cut: instant axial 112% punch-in to tighten pacing & trim dead air
+    if (transitionType === 'jump-cut') {
+      const jumpScale = currentSceneIdx % 2 === 1 ? 1.12 : 1.0;
       return {
-        incoming: { opacity: inOp * outroFade, transform: `translateX(${slideInX}%) scale(${inScale})`, filter: 'none' } as React.CSSProperties,
-        outgoing: { opacity: outOpacityHold, transform: `translateX(${slideOutX}%) scale(${outScale})`, filter: 'none' } as React.CSSProperties,
+        incoming: {
+          opacity: outroFade,
+          transform: jumpScale !== 1.0 ? `scale(${jumpScale})` : 'none',
+          transformOrigin: '50% 38%',
+          filter: 'none',
+        } as React.CSSProperties,
+        outgoing: { opacity: 0 } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    // Match Cut: links outgoing & incoming shots through shared focal scale & composition
+    if (transitionType === 'match-cut') {
+      const inScale = interpolate(tIn, [0, 1], [0.94, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
+      const outScale = interpolate(tIn, [0, 1], [1.0, 1.08], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
+      const inOp = interpolate(tIn, [0, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      return {
+        incoming: { opacity: inOp * outroFade, transform: `scale(${inScale})`, transformOrigin: '50% 38%', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `scale(${outScale})`, transformOrigin: '50% 38%', filter: 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    // Cutting on Action: transitions mid-motion so directional movement carries across the cut
+    if (transitionType === 'action-cut') {
+      const inY = interpolate(tIn, [0, 1], [18, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outY = interpolate(tIn, [0, 1], [0, -18], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inScale = interpolate(tIn, [0, 1], [1.04, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outScale = interpolate(tIn, [0, 1], [1.0, 0.97], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const actionBlur = computeShutterBlurPx(Math.abs(inY) * 0.4, motionBlurShutterAngle, 5);
+      const inOp = interpolate(tIn, [0, 0.6], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      return {
+        incoming: { opacity: inOp * outroFade, transform: `translateY(${inY}px) scale(${inScale})`, filter: actionBlur > 0 ? `blur(${actionBlur}px)` : 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `translateY(${outY}px) scale(${outScale})`, filter: actionBlur > 0 ? `blur(${actionBlur}px)` : 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    // Cross Cut: alternates directional lateral weave to signal parallel storylines/perspectives
+    if (transitionType === 'cross-cut') {
+      const dir = currentSceneIdx % 2 === 0 ? 1 : -1;
+      const inX = interpolate(tIn, [0, 1], [dir * 22, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outX = interpolate(tIn, [0, 1], [0, -dir * 22], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inOp = interpolate(tIn, [0, 0.55], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      return {
+        incoming: { opacity: inOp * outroFade, transform: `translateX(${inX}%)`, filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `translateX(${outX}%)`, filter: 'none' } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    // Smash Cut: abrupt zero-fade contrast cut with 2-frame impact micro-punch
+    if (transitionType === 'smash-cut') {
+      const isImpactFrame = currentFramesSinceSceneStart < 3;
+      const smashScale = isImpactFrame
+        ? interpolate(currentFramesSinceSceneStart, [0, 3], [1.06, 1.0], { extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo })
+        : 1.0;
+      return {
+        incoming: {
+          opacity: outroFade,
+          transform: smashScale !== 1.0 ? `scale(${smashScale})` : 'none',
+          filter: isImpactFrame ? 'contrast(1.12)' : 'none',
+        } as React.CSSProperties,
+        outgoing: { opacity: 0 } as React.CSSProperties,
+        isFadeToBlack: false,
+        blackOverlayOpacity: 0,
+      };
+    }
+
+    if (transitionType === 'slide-push') {
+      const slideInX = interpolate(tIn, [0, 1], [34, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const slideOutX = interpolate(tIn, [0, 1], [0, -34], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inScale = interpolate(tIn, [0, 1], [0.96, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outScale = interpolate(tIn, [0, 1], [1, 0.94], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inOp = interpolate(tIn, [0, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const inShutterBlur = computeShutterBlurPx(Math.abs(slideInX) * 0.45, motionBlurShutterAngle, 8);
+      const outShutterBlur = computeShutterBlurPx(Math.abs(slideOutX) * 0.45, motionBlurShutterAngle, 8);
+      return {
+        incoming: { opacity: inOp * outroFade, transform: `translateX(${slideInX}%) scale(${inScale})`, filter: inShutterBlur > 0 ? `blur(${inShutterBlur}px)` : 'none' } as React.CSSProperties,
+        outgoing: { opacity: outOpacityHold, transform: `translateX(${slideOutX}%) scale(${outScale})`, filter: outShutterBlur > 0 ? `blur(${outShutterBlur}px)` : 'none' } as React.CSSProperties,
         isFadeToBlack: false,
         blackOverlayOpacity: 0,
       };
     }
 
     if (transitionType === 'whip-pan') {
-      const whipInX = interpolate(tIn, [0, 1], [65, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const whipOutX = interpolate(tIn, [0, 1], [0, -65], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inBlur = interpolate(tIn, [0, 0.5, 1], [14, 5, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const outBlur = interpolate(tIn, [0, 0.6, 1], [0, 10, 16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inOp = interpolate(tIn, [0, 0.6], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const whipInX = interpolate(tIn, [0, 1], [65, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const whipOutX = interpolate(tIn, [0, 1], [0, -65], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inBlur = interpolate(tIn, [0, 0.5, 1], [14, 5, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outBlur = interpolate(tIn, [0, 0.6, 1], [0, 10, 16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inOp = interpolate(tIn, [0, 0.6], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
       return {
         incoming: { opacity: inOp * outroFade, transform: `translateX(${whipInX}%)`, filter: inBlur > 0.2 ? `blur(${inBlur}px)` : 'none' } as React.CSSProperties,
         outgoing: { opacity: outOpacityHold, transform: `translateX(${whipOutX}%)`, filter: outBlur > 0.2 ? `blur(${outBlur}px)` : 'none' } as React.CSSProperties,
@@ -736,11 +951,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     if (transitionType === 'zoom-whip' || transitionType === 'zoom-through') {
       const isThrough = transitionType === 'zoom-through';
-      const inScale = interpolate(tIn, [0, 1], [isThrough ? 0.80 : 1.18, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const outScale = interpolate(tIn, [0, 1], [1.0, isThrough ? 1.24 : 0.88], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inBlur = interpolate(tIn, [0, 0.65, 1], [10, 3, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const outBlur = interpolate(tIn, [0, 1], [0, 10], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inOp = interpolate(tIn, [0, 0.65], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inScale = interpolate(tIn, [0, 1], [isThrough ? 0.80 : 1.18, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outScale = interpolate(tIn, [0, 1], [1.0, isThrough ? 1.24 : 0.88], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inBlur = interpolate(tIn, [0, 0.65, 1], [10, 3, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+      const outBlur = interpolate(tIn, [0, 1], [0, 10], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad });
+      const inOp = interpolate(tIn, [0, 0.65], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
       return {
         incoming: { opacity: inOp * outroFade, transform: `scale(${inScale})`, filter: inBlur > 0.2 ? `blur(${inBlur}px)` : 'none' } as React.CSSProperties,
         outgoing: { opacity: outOpacityHold, transform: `scale(${outScale})`, filter: outBlur > 0.2 ? `blur(${outBlur}px)` : 'none' } as React.CSSProperties,
@@ -750,9 +965,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (transitionType === 'blur-dissolve') {
-      const inBlur = interpolate(tIn, [0, 1], [16, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const outBlur = interpolate(tIn, [0, 1], [0, 16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const inOp = interpolate(tIn, [0, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const inBlur = interpolate(tIn, [0, 1], [16, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
+      const outBlur = interpolate(tIn, [0, 1], [0, 16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
+      const inOp = interpolate(tIn, [0, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
       return {
         incoming: { opacity: inOp * outroFade, transform: 'none', filter: inBlur > 0.2 ? `blur(${inBlur}px)` : 'none' } as React.CSSProperties,
         outgoing: { opacity: outOpacityHold, transform: 'none', filter: outBlur > 0.2 ? `blur(${outBlur}px)` : 'none' } as React.CSSProperties,
@@ -773,15 +988,15 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     if (transitionType === 'flash-cut') {
       return {
-        incoming: { opacity: interpolate(tIn, [0.25, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) * outroFade, transform: 'none', filter: 'none' } as React.CSSProperties,
-        outgoing: { opacity: interpolate(tIn, [0, 0.45], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), transform: 'none', filter: 'none' } as React.CSSProperties,
+        incoming: { opacity: interpolate(tIn, [0.25, 0.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo }) * outroFade, transform: 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: interpolate(tIn, [0, 0.45], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad }), transform: 'none', filter: 'none' } as React.CSSProperties,
         isFadeToBlack: false,
         blackOverlayOpacity: 0,
       };
     }
 
     if (transitionType === 'iris-circle') {
-      const radiusPct = interpolate(tIn, [0, 1], [0, 150], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const radiusPct = interpolate(tIn, [0, 1], [0, 150], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
       return {
         incoming: { opacity: outroFade, clipPath: `circle(${radiusPct}% at 50% 50%)`, transform: 'none', filter: 'none' } as React.CSSProperties,
         outgoing: { opacity: 1 - tIn * 0.25, transform: 'none', filter: 'none' } as React.CSSProperties,
@@ -791,27 +1006,27 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (transitionType === 'fade_to_black') {
-      const blackOpacity = interpolate(tIn, [0, 0.45, 1], [0.85, 0.95, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-      const op = interpolate(tIn, [0.35, 0.95], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+      const blackOpacity = interpolate(tIn, [0, 0.45, 1], [0.85, 0.95, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
+      const op = interpolate(tIn, [0.35, 0.95], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
       return {
         incoming: { opacity: op * outroFade, transform: 'none', filter: 'none' } as React.CSSProperties,
-        outgoing: { opacity: interpolate(tIn, [0, 0.45], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), transform: 'none', filter: 'none' } as React.CSSProperties,
+        outgoing: { opacity: interpolate(tIn, [0, 0.45], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInQuad }), transform: 'none', filter: 'none' } as React.CSSProperties,
         isFadeToBlack: true,
         blackOverlayOpacity: blackOpacity,
       };
     }
 
     // Default: Smooth Crossfade with subtle cinema depth
-    const dissolveOp = interpolate(tIn, [0, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-    const dissolveInScale = interpolate(tIn, [0, 1], [1.03, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-    const dissolveOutScale = interpolate(tIn, [0, 1], [1.0, 0.985], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+    const dissolveOp = interpolate(tIn, [0, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeOutExpo });
+    const dissolveInScale = interpolate(tIn, [0, 1], [1.03, 1.0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
+    const dissolveOutScale = interpolate(tIn, [0, 1], [1.0, 0.985], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: MOTION_CURVES.easeInOutQuart });
     return {
       incoming: { opacity: dissolveOp * outroFade, transform: `scale(${dissolveInScale})`, filter: 'none' } as React.CSSProperties,
       outgoing: { opacity: outOpacityHold, transform: `scale(${dissolveOutScale})`, filter: 'none' } as React.CSSProperties,
       isFadeToBlack: false,
       blackOverlayOpacity: 0,
     };
-  }, [transitionType, currentFramesSinceSceneStart, framesUntilSceneEnd, currentSceneIdx, sceneBlueprint.length, pacingMult, transitionOverlapFrames]);
+  }, [transitionType, currentFramesSinceSceneStart, framesUntilSceneEnd, currentSceneIdx, sceneBlueprint.length, pacingMult, transitionOverlapFrames, motionBlurShutterAngle]);
 
   const resolvedTransitionEvents = React.useMemo<DynamicTransitionEvent[]>(() => {
     if (transitionEvents && transitionEvents.length > 0) return transitionEvents;
@@ -1429,6 +1644,334 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         />
       );
     }
+    if (layout === 'hello_zoom') {
+      const headingWords = String(scene.heading || 'Watch This Now').split(/\s+/).filter(Boolean);
+      const leadWord = headingWords[0] || 'Hello';
+      const restLine = headingWords.slice(1).join(' ') || 'world.';
+      const flickerWords =
+        Array.isArray(scene.highlightedWords) && scene.highlightedWords.length > 0
+          ? scene.highlightedWords
+          : headingWords;
+      return (
+        <HelloZoom
+          words={flickerWords}
+          lead={leadWord}
+          rest={restLine}
+          nextWord={scene.categoryPill || 'Next'}
+          fontFamily={headingFont}
+          inkColor={palette.isDark ? '#0F172A' : palette.textPrimary}
+          paperColor={palette.isDark ? '#F8FAFC' : palette.bg}
+        />
+      );
+    }
+
+    const snapMode = palette.isDark ? 'dark' : 'light';
+    const snapTheme = {
+      primary: palette.accent || '#EA580C',
+      background: palette.bg,
+      foreground: palette.textPrimary,
+    };
+
+    if (layout === 'snap_text_reveal') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <TextReveal
+            text={scene.heading || scene.narrationSegment?.text || ''}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_text_highlight') {
+      const hlTarget = (scene.highlightedWords && scene.highlightedWords[0]) || '';
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <TextHighlight
+            text={scene.heading || scene.narrationSegment?.text || ''}
+            highlight={hlTarget}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_text_swap') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <TextSwap
+            from={scene.heading || 'Old Way'}
+            to={scene.supportingText || 'New System'}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_punch_lines') {
+      const script = [scene.heading, scene.supportingText].filter(Boolean).join('\n') || 'Key Insight';
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <PunchLines script={script} mode={snapMode} theme={snapTheme} />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_announce_title') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <AnnounceTitle
+            title={scene.heading || 'Announcement'}
+            subtitle={scene.supportingText}
+            paperColor={palette.bg}
+            titleColor={palette.textPrimary}
+            voidColor={palette.accent || '#EA580C'}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_spec_sweep') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <SpecSweep
+            text={scene.heading || scene.supportingText || 'Core Specification'}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_answer_highlight') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <AnswerHighlight
+            answer={scene.supportingText || scene.narrationSegment?.text || scene.heading || ''}
+            highlight={scene.highlightedWords?.[0] || ''}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_agent_steps') {
+      const stepsStr = Array.isArray(scene.listItems) && scene.listItems.length > 0
+        ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || ''))).join('\n')
+        : scene.heading || 'Step 1\nStep 2\nStep 3';
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <AgentSteps steps={stepsStr} mode={snapMode} theme={snapTheme} />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_count_grid') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <CountGrid
+            noun={scene.statLabel || scene.heading || 'Items'}
+            to={Number(String(scene.statValue || '100').replace(/[^0-9]/g, '')) || 100}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'terminal_simulator') {
+      const cmds = Array.isArray(scene.listItems) && scene.listItems.length > 0
+        ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || '')))
+        : [scene.heading || 'echo "Ready"', scene.supportingText || '✓ Pipeline verified'].filter(Boolean);
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <TerminalSimulator commands={cmds} accentColor={palette.accent || '#10B981'} sceneFrame={framesSinceSceneStart} />
+        </div>
+      );
+    }
+
+    if (layout === 'browser_window') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <BrowserWindowFrame
+            headline={scene.heading || 'Key Highlight'}
+            subtext={scene.supportingText}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'line_chart_animated') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <AnimatedLineChart
+            label={scene.heading || 'Trend'}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'progress_ring_kpi') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <ProgressRingKPI
+            percent={Number(scene.chartValuePercent ?? 84)}
+            label={scene.heading || scene.statLabel || 'Score'}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'soft_blur_reveal') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <SoftBlurReveal
+            text={scene.heading || scene.narrationSegment?.text || ''}
+            fontFamily={headingFont}
+            color={palette.textPrimary}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'spinning_text_wheel') {
+      const wheelItems =
+        Array.isArray(scene.listItems) && scene.listItems.length >= 2
+          ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || '')))
+          : [scene.heading || 'Focus', ...(scene.highlightedWords || []), 'Clarity', 'Speed', 'Craft'].filter(Boolean);
+      return (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '20px',
+          }}
+        >
+          <SpinningTextWheel
+            items={wheelItems}
+            accentColor={palette.accent || '#EA580C'}
+            textColor={palette.textPrimary}
+            fontFamily={headingFont}
+            fontSize={isVertical ? 54 : 68}
+            width={isVertical ? 760 : 960}
+            height={240}
+            sceneFrame={framesSinceSceneStart}
+          />
+          {scene.supportingText && (
+            <div
+              style={{
+                fontFamily: typographyFont,
+                fontSize: isVertical ? '26px' : '28px',
+                color: palette.textSecondary,
+                textAlign: 'center',
+                maxWidth: '72%',
+              }}
+            >
+              {scene.supportingText}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (layout === 'news_article_highlight') {
+      return (
+        <NewsArticleHighlight
+          category={scene.categoryPill || 'EDITORIAL BRIEF'}
+          headline={scene.heading || scene.narrationSegment?.text || 'Key Story'}
+          summary={scene.supportingText}
+          highlightedWords={scene.highlightedWords}
+          accentColor={palette.accent || '#A0432D'}
+          highlightColor={palette.highlightBg || 'rgba(255, 224, 76, 0.62)'}
+          headingFont={headingFont}
+          isDark={palette.isDark}
+          sceneFrame={framesSinceSceneStart}
+        />
+      );
+    }
+
+    if (layout === 'watercolor_map') {
+      const mapCfg = (scene as {
+        mapFlyover?: {
+          origin?: [number, number];
+          destination?: [number, number];
+          originLabel?: string;
+          destinationLabel?: string;
+        };
+      })?.mapFlyover;
+      return (
+        <WatercolorMap
+          origin={mapCfg?.origin}
+          destination={mapCfg?.destination}
+          originLabel={mapCfg?.originLabel || scene.heading || 'Origin'}
+          destinationLabel={mapCfg?.destinationLabel || scene.supportingText || 'Destination'}
+          routeColor={palette.accent || '#EA580C'}
+          sceneFrame={framesSinceSceneStart}
+        />
+      );
+    }
+
+    if (layout === 'rotating_globe') {
+      const globeCfg = (scene as {
+        globeConfig?: { speed?: number; initialLongitude?: number; shadingIntensity?: number };
+      })?.globeConfig;
+      return (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '24px',
+          }}
+        >
+          <RotatingGlobe
+            speed={globeCfg?.speed ?? 1}
+            initialLongitude={globeCfg?.initialLongitude ?? -20}
+            shadingIntensity={globeCfg?.shadingIntensity ?? 0.75}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            size={isVertical ? 460 : 520}
+            sceneFrame={framesSinceSceneStart}
+          />
+          {scene.heading && (
+            <div
+              style={{
+                fontFamily: headingFont,
+                fontSize: isVertical ? '48px' : '54px',
+                fontWeight: 800,
+                color: palette.textPrimary,
+                textAlign: 'center',
+                maxWidth: '80%',
+              }}
+            >
+              {scene.heading}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     if (layout === 'map_flyover') {
       return (
         <MapFlyoverScene
@@ -1523,15 +2066,389 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     if (layout === 'comparison') {
       return <ComparisonScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
     }
+    if (layout === 'hello_zoom') {
+      const headingWords = String(scene.heading || 'Watch This Now').split(/\s+/).filter(Boolean);
+      const leadWord = headingWords[0] || 'Hello';
+      const restLine = headingWords.slice(1).join(' ') || 'world.';
+      const flickerWords =
+        Array.isArray(scene.highlightedWords) && scene.highlightedWords.length > 0
+          ? scene.highlightedWords
+          : headingWords;
+      return (
+        <HelloZoom
+          words={flickerWords}
+          lead={leadWord}
+          rest={restLine}
+          nextWord={scene.categoryPill || 'Next'}
+          fontFamily={headingFont}
+          inkColor={palette.isDark ? '#0F172A' : palette.textPrimary}
+          paperColor={palette.isDark ? '#F8FAFC' : palette.bg}
+        />
+      );
+    }
+
+    const snapMode = palette.isDark ? 'dark' : 'light';
+    const snapTheme = {
+      primary: palette.accent || '#EA580C',
+      background: palette.bg,
+      foreground: palette.textPrimary,
+    };
+
+    if (layout === 'snap_text_reveal') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <TextReveal
+            text={scene.heading || scene.narrationSegment?.text || ''}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_text_highlight') {
+      const hlTarget = (scene.highlightedWords && scene.highlightedWords[0]) || '';
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <TextHighlight
+            text={scene.heading || scene.narrationSegment?.text || ''}
+            highlight={hlTarget}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_text_swap') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <TextSwap
+            from={scene.heading || 'Old Way'}
+            to={scene.supportingText || 'New System'}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_punch_lines') {
+      const script = [scene.heading, scene.supportingText].filter(Boolean).join('\n') || 'Key Insight';
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <PunchLines script={script} mode={snapMode} theme={snapTheme} />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_announce_title') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <AnnounceTitle
+            title={scene.heading || 'Announcement'}
+            subtitle={scene.supportingText}
+            paperColor={palette.bg}
+            titleColor={palette.textPrimary}
+            voidColor={palette.accent || '#EA580C'}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_spec_sweep') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <SpecSweep
+            text={scene.heading || scene.supportingText || 'Core Specification'}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_answer_highlight') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <AnswerHighlight
+            answer={scene.supportingText || scene.narrationSegment?.text || scene.heading || ''}
+            highlight={scene.highlightedWords?.[0] || ''}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_agent_steps') {
+      const stepsStr = Array.isArray(scene.listItems) && scene.listItems.length > 0
+        ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || ''))).join('\n')
+        : scene.heading || 'Step 1\nStep 2\nStep 3';
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <AgentSteps steps={stepsStr} mode={snapMode} theme={snapTheme} />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'snap_count_grid') {
+      return (
+        <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
+          <CountGrid
+            noun={scene.statLabel || scene.heading || 'Items'}
+            to={Number(String(scene.statValue || '100').replace(/[^0-9]/g, '')) || 100}
+            mode={snapMode}
+            theme={snapTheme}
+          />
+        </SnapCnUIProvider>
+      );
+    }
+
+    if (layout === 'terminal_simulator') {
+      const cmds = Array.isArray(scene.listItems) && scene.listItems.length > 0
+        ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || '')))
+        : [scene.heading || 'echo "Ready"', scene.supportingText || '✓ Pipeline verified'].filter(Boolean);
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <TerminalSimulator commands={cmds} accentColor={palette.accent || '#10B981'} sceneFrame={framesSinceSceneStart} />
+        </div>
+      );
+    }
+
+    if (layout === 'browser_window') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <BrowserWindowFrame
+            headline={scene.heading || 'Key Highlight'}
+            subtext={scene.supportingText}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'line_chart_animated') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <AnimatedLineChart
+            label={scene.heading || 'Trend'}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'progress_ring_kpi') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <ProgressRingKPI
+            percent={Number(scene.chartValuePercent ?? 84)}
+            label={scene.heading || scene.statLabel || 'Score'}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'soft_blur_reveal') {
+      return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <SoftBlurReveal
+            text={scene.heading || scene.narrationSegment?.text || ''}
+            fontFamily={headingFont}
+            color={palette.textPrimary}
+            sceneFrame={framesSinceSceneStart}
+          />
+        </div>
+      );
+    }
+
+    if (layout === 'spinning_text_wheel') {
+      const wheelItems =
+        Array.isArray(scene.listItems) && scene.listItems.length >= 2
+          ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || '')))
+          : [scene.heading || 'Focus', ...(scene.highlightedWords || []), 'Clarity', 'Speed', 'Craft'].filter(Boolean);
+      return (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '20px',
+          }}
+        >
+          <SpinningTextWheel
+            items={wheelItems}
+            accentColor={palette.accent || '#EA580C'}
+            textColor={palette.textPrimary}
+            fontFamily={headingFont}
+            fontSize={isVertical ? 54 : 68}
+            width={isVertical ? 760 : 960}
+            height={240}
+            sceneFrame={framesSinceSceneStart}
+          />
+          {scene.supportingText && (
+            <div
+              style={{
+                fontFamily: typographyFont,
+                fontSize: isVertical ? '26px' : '28px',
+                color: palette.textSecondary,
+                textAlign: 'center',
+                maxWidth: '72%',
+              }}
+            >
+              {scene.supportingText}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (layout === 'news_article_highlight') {
+      return (
+        <NewsArticleHighlight
+          category={scene.categoryPill || 'EDITORIAL BRIEF'}
+          headline={scene.heading || scene.narrationSegment?.text || 'Key Story'}
+          summary={scene.supportingText}
+          highlightedWords={scene.highlightedWords}
+          accentColor={palette.accent || '#A0432D'}
+          highlightColor={palette.highlightBg || 'rgba(255, 224, 76, 0.62)'}
+          headingFont={headingFont}
+          isDark={palette.isDark}
+          sceneFrame={framesSinceSceneStart}
+        />
+      );
+    }
+
+    if (layout === 'watercolor_map') {
+      const mapCfg = (scene as {
+        mapFlyover?: {
+          origin?: [number, number];
+          destination?: [number, number];
+          originLabel?: string;
+          destinationLabel?: string;
+        };
+      })?.mapFlyover;
+      return (
+        <WatercolorMap
+          origin={mapCfg?.origin}
+          destination={mapCfg?.destination}
+          originLabel={mapCfg?.originLabel || scene.heading || 'Origin'}
+          destinationLabel={mapCfg?.destinationLabel || scene.supportingText || 'Destination'}
+          routeColor={palette.accent || '#EA580C'}
+          sceneFrame={framesSinceSceneStart}
+        />
+      );
+    }
+
+    if (layout === 'rotating_globe') {
+      const globeCfg = (scene as {
+        globeConfig?: { speed?: number; initialLongitude?: number; shadingIntensity?: number };
+      })?.globeConfig;
+      return (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '24px',
+          }}
+        >
+          <RotatingGlobe
+            speed={globeCfg?.speed ?? 1}
+            initialLongitude={globeCfg?.initialLongitude ?? -20}
+            shadingIntensity={globeCfg?.shadingIntensity ?? 0.75}
+            accentColor={palette.accent || '#EA580C'}
+            isDark={palette.isDark}
+            size={isVertical ? 460 : 520}
+            sceneFrame={framesSinceSceneStart}
+          />
+          {scene.heading && (
+            <div
+              style={{
+                fontFamily: headingFont,
+                fontSize: isVertical ? '48px' : '54px',
+                fontWeight: 800,
+                color: palette.textPrimary,
+                textAlign: 'center',
+                maxWidth: '80%',
+              }}
+            >
+              {scene.heading}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (layout === 'map_flyover') {
+      const mapCfg = (scene as {
+        mapFlyover?: {
+          origin?: [number, number];
+          destination?: [number, number];
+          originLabel?: string;
+          destinationLabel?: string;
+        };
+      })?.mapFlyover;
+      return (
+        <MapFlyover
+          origin={mapCfg?.origin}
+          destination={mapCfg?.destination}
+          originLabel={mapCfg?.originLabel || scene.heading || 'Origin'}
+          destinationLabel={mapCfg?.destinationLabel || scene.supportingText || 'Destination'}
+          routeColor={palette.accent || '#EA580C'}
+          isDark={palette.isDark}
+          sceneFrame={framesSinceSceneStart}
+        />
+      );
+    }
+
     if (layout === 'quote') {
       return (
-        <QuoteScene
-          scene={scene}
-          headingFont={headingFont}
-          bodyFont={typographyFont}
-          sceneFrame={framesSinceSceneStart}
-          palette={palette}
-        />
+        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+          <QuoteScene
+            scene={scene}
+            headingFont={headingFont}
+            bodyFont={typographyFont}
+            sceneFrame={framesSinceSceneStart}
+            palette={palette}
+          />
+          {resolvedAudioSrc && !isDraftMode && (
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                bottom: '19%',
+                transform: 'translateX(-50%)',
+                pointerEvents: 'none',
+                opacity: 0.9,
+              }}
+            >
+              <AudioWaveformProgress
+                src={resolvedAudioSrc}
+                width={isVertical ? 680 : 840}
+                height={96}
+                numberOfBars={isVertical ? 44 : 64}
+                barGap={5}
+                playedColor={palette.accent || '#EA580C'}
+                unplayedColor={palette.isDark ? 'rgba(248,250,252,0.22)' : 'rgba(15,23,42,0.16)'}
+              />
+            </div>
+          )}
+        </div>
       );
     }
     if (layout === 'ecosystem' || layout === 'framework' || (layout === 'checklist' && scene.sceneNumber % 3 === 0 && (scene.listItems?.length || 0) >= 3)) {
@@ -1845,17 +2762,18 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   // Dynamic Caption Safe Zone: adjusts automatically based on whether captions are enabled and their position
   const hasVisibleCaptions = showCaptions !== false && activeCaptions.length > 0;
   const captionSafeZoneStyle: React.CSSProperties = React.useMemo(() => {
+    const sidePad = isVertical ? 0 : 24;
     if (!hasVisibleCaptions) {
-      return { paddingTop: 0, paddingBottom: 0 };
+      return { paddingTop: isVertical ? 0 : 20, paddingBottom: isVertical ? 0 : 24, paddingLeft: sidePad, paddingRight: sidePad };
     }
     if (props.captionPosition === 'top') {
-      return { paddingTop: 112, paddingBottom: 0 };
+      return { paddingTop: 120, paddingBottom: isVertical ? 0 : 24, paddingLeft: sidePad, paddingRight: sidePad };
     }
     if (props.captionPosition === 'center') {
-      return { paddingTop: 0, paddingBottom: 72 };
+      return { paddingTop: isVertical ? 0 : 20, paddingBottom: 80, paddingLeft: sidePad, paddingRight: sidePad };
     }
-    return { paddingTop: 0, paddingBottom: 120 };
-  }, [hasVisibleCaptions, props.captionPosition]);
+    return { paddingTop: isVertical ? 0 : 20, paddingBottom: 140, paddingLeft: sidePad, paddingRight: sidePad };
+  }, [hasVisibleCaptions, props.captionPosition, isVertical]);
 
   return (
     <VideoVisualThemeProvider theme={visualTheme}>
@@ -1866,9 +2784,16 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           color: palette.textPrimary,
           ['--font-heading' as any]: headingFont,
           ['--font-body' as any]: typographyFont,
-          ['--font-accent' as any]: accentFont,
-          ['--scene-accent' as any]: (currentScene as any)?.accentColor || palette.accent,
-          ['--scene-secondary' as any]: (currentScene as any)?.secondaryColor || palette.accentSecondary || palette.accent,
+          ['--font-accent' as any]: resolvedAccentFont,
+          ['--heading-tracking' as any]: headingKerning,
+          ['--body-tracking' as any]: bodyKerning,
+          letterSpacing: bodyKerning,
+          ['--color-60-bg' as any]: palette.bg,
+          ['--color-30-surface' as any]: palette.cardBg,
+          ['--color-30-secondary' as any]: palette.accentSecondary || palette.textSecondary,
+          ['--color-10-accent' as any]: palette.accent,
+          ['--scene-accent' as any]: palette.accent,
+          ['--scene-secondary' as any]: palette.accentSecondary || palette.textSecondary,
         }}
       >
         {/* ── GLOBAL VISUAL LAYER 1: Background + Texture Overlay ── */}
@@ -1936,17 +2861,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             }}
           />
         )}
-        {!hasBackgroundVideo && !hasCustomBgImage && canvasTexture === 'paper' && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: 2,
-              pointerEvents: 'none',
-              opacity: 0.45,
-              backgroundImage: `repeating-linear-gradient(0deg, ${palette.isDark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.025)'} 0px, transparent 1px, transparent 4px), repeating-linear-gradient(90deg, ${palette.isDark ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.02)'} 0px, transparent 1px, transparent 5px)`,
-            }}
-          />
+        {!isDraftMode && !hasBackgroundVideo && !hasCustomBgImage && canvasTexture === 'paper' && (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'none' }}>
+            <PaperTextureOverlay intensity={0.35} />
+          </div>
         )}
 
         {/* ── LAYER 2: Deep Ambient Media Underlay (For Dark/Atmospheric Card & Split Scenes) ── */}
@@ -2020,9 +2938,17 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
         {/* ── LAYER 3 (MIDDLE): Independent Scene Pipeline with Dynamic Caption Safe Zone & Keynote Callouts ── */}
         {(() => {
-          const sceneAccent = (currentScene as any)?.accentColor || palette.accent || '#EA580C';
-          const arrowDrawProgress = interpolate(currentFramesSinceSceneStart, [4, 22], [120, 0], { extrapolateRight: 'clamp' });
-          const stickerScale = spring({ frame: Math.max(0, currentFramesSinceSceneStart - 4), fps, config: { damping: 14, stiffness: 180 } });
+          const sceneAccent = palette.accent || '#EA580C';
+          const arrowDrawProgress = interpolate(currentFramesSinceSceneStart, [4, 22], [120, 0], {
+            extrapolateRight: 'clamp',
+            easing: MOTION_CURVES.easeOutExpo,
+          });
+          // Selective subtle overshoot on focal icon/sticker only (damping 12 settles gently past 1.0)
+          const stickerScale = spring({
+            frame: Math.max(0, currentFramesSinceSceneStart - 4),
+            fps,
+            config: { damping: 12, mass: 0.7, stiffness: 190 },
+          });
           const iconKeywordMap: Record<string, string> = {
             lightbulb: 'idea lightbulb',
             idea: 'idea lightbulb',
@@ -2055,8 +2981,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             const rawExplicitLayout = String(targetScene.layoutType || '').toLowerCase().trim();
             const preferModularLayout = MODULAR_EXPLICIT_LAYOUTS.has(rawExplicitLayout);
             const usesCreative = !preferModularLayout && Boolean(planForScene && canRenderCreativePlan(planForScene));
-            const targetStickerId = (targetScene as any)?.conceptSticker as string | undefined;
-            const targetHasArrow = Boolean((targetScene as any)?.highlightArrow);
+            const allowFloatingStickers =
+              (targetScene as { graphicZonePlan?: { allowFloatingStickers?: boolean } })
+                ?.graphicZonePlan?.allowFloatingStickers !== false;
+            const targetStickerId = allowFloatingStickers
+              ? ((targetScene as any)?.conceptSticker as string | undefined)
+              : undefined;
+            const targetHasArrow = allowFloatingStickers && Boolean((targetScene as any)?.highlightArrow);
             const targetIconKeyword =
               targetStickerId && targetStickerId !== 'none'
                 ? (iconKeywordMap[targetStickerId] || targetStickerId)
@@ -2067,8 +2998,26 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                 ? Math.max(localFrame, Math.round(5 + localFrame * 0.45))
                 : localFrame;
 
+            const cutZoomTarget = Number((targetScene as any)?.cutZoomScale || 1.0);
+            const isMidMotion = (targetScene as any)?.midMotionEntry !== false;
+            const subtleMotionScale = isMidMotion
+              ? interpolate(
+                  localFrame,
+                  [0, Math.max(24, targetDurationFrames)],
+                  [cutZoomTarget > 1.01 ? 1.04 : 1.015, cutZoomTarget > 1.01 ? Math.min(1.15, cutZoomTarget) : 1.0],
+                  { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+                )
+              : 1;
+
             return (
-              <>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  transform: `scale(${subtleMotionScale.toFixed(4)})`,
+                  transformOrigin: 'center center',
+                }}
+              >
                 {usesCreative && planForScene ? (
                   <CreativeSceneRenderer
                     plan={planForScene}
@@ -2086,8 +3035,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                     fill="none"
                     style={{
                       position: 'absolute',
-                      top: '14%',
-                      right: '8%',
+                      top: isVertical ? '120px' : '112px',
+                      right: isVertical ? '56px' : '128px',
                       zIndex: 24,
                       pointerEvents: 'none',
                     }}
@@ -2114,8 +3063,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                   <div
                     style={{
                       position: 'absolute',
-                      top: isVertical ? '64px' : '56px',
-                      right: isVertical ? '48px' : '72px',
+                      top: isVertical ? '120px' : '84px',
+                      right: isVertical ? '56px' : '128px',
                       zIndex: 24,
                       width: isVertical ? '76px' : '84px',
                       height: isVertical ? '76px' : '84px',
@@ -2142,7 +3091,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                     />
                   </div>
                 )}
-              </>
+              </div>
             );
           };
 
@@ -2214,7 +3163,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         })()}
 
         {/* ── LAYER 3.0: Reusable Dynamic Pattern & Texture Engine (Halftone, Noise, Hatch, Waves, Mesh) ── */}
-        {patternLayers && patternLayers.length > 0 ? (
+        {!isDraftMode && pacingStyle === 'dynamic' && patternLayers && patternLayers.length > 0 ? (
           <MultiLayerPatternOverlay patterns={patternLayers} />
         ) : null}
 
@@ -2254,8 +3203,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         ) : null}
 
         {/* ── LAYER 3.6: Reusable Dynamic Effects Engine (Grain, Leaks, Vignette) ── */}
-        {effectsLayers && effectsLayers.length > 0 ? (
-          <MultiLayerEffectsOverlay effects={effectsLayers} />
+        {!isDraftMode && effectsLayers && effectsLayers.length > 0 ? (
+          <MultiLayerEffectsOverlay effects={pacingStyle === 'dynamic' ? effectsLayers : effectsLayers.slice(0, 1)} />
         ) : null}
 
         {/* ── LAYER 3.7: Reusable Dynamic Transitions Engine (Whips, Snaps, Glitches, Flashes) ── */}
@@ -2450,9 +3399,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             pointerEvents: 'none',
           }}
         />
-        <div style={{ position: 'absolute', inset: 0, zIndex: 56, pointerEvents: 'none' }}>
-          <FilmGrainEffect intensity={0.045} />
-        </div>
+        {!isDraftMode && (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 56, pointerEvents: 'none' }}>
+            <FilmGrainEffect intensity={0.32} />
+          </div>
+        )}
         <BrandWatermark watermark={watermark} isLandscape />
       </AbsoluteFill>
     </VideoVisualThemeProvider>

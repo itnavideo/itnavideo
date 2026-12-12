@@ -10,10 +10,54 @@ import { DEFAULT_FPS } from '../../remotion/constants';
 import { toAbsoluteCloudAssetUrl } from '../../constants/itnavideoStockAssets';
 import {
   SFX_BY_ROLE,
+  SFX_BY_FOLDER,
+  FAVORITE_SFX_CATALOG,
   DEFAULT_SFX_URLS,
   type SfxRole,
   type CloudinarySfxAsset,
 } from './cloudinarySfxCatalog';
+
+export interface IntentionalSilenceWindow {
+  startSec: number;
+  endSec: number;
+  duckDb: number;
+}
+
+const SILENCE_DROP_RE = /\b(headphone|headphones|quiet|silence|silent|pause|listen|secret|truth|stop)\b/i;
+
+/**
+ * Detects intentional silence / dramatic pause windows where BGM drops
+ * cleanly (-28 dB) so key voiceover moments land with cinema weight.
+ */
+export function detectIntentionalSilenceWindows(
+  scenes: Array<{
+    duration?: number;
+    narrationSegment?: { text?: string; startSeconds?: number };
+    heading?: string;
+    cinematography?: { storytellingBeat?: string };
+  }>
+): IntentionalSilenceWindow[] {
+  const windows: IntentionalSilenceWindow[] = [];
+  let cursor = 0;
+  for (let i = 0; i < (scenes || []).length; i++) {
+    const sc = scenes[i];
+    const startSec = Number.isFinite(Number(sc?.narrationSegment?.startSeconds))
+      ? Number(sc.narrationSegment!.startSeconds)
+      : cursor;
+    const dur = Math.max(1, Number(sc?.duration || 4));
+    cursor = startSec + dur;
+
+    const text = `${sc?.heading || ''} ${sc?.narrationSegment?.text || ''}`;
+    if (SILENCE_DROP_RE.test(text)) {
+      windows.push({
+        startSec,
+        endSec: Math.min(cursor, startSec + 1.35),
+        duckDb: -28,
+      });
+    }
+  }
+  return windows;
+}
 
 export interface TimedSfxEvent {
   id: string;
@@ -27,6 +71,7 @@ export interface SceneSfxContext {
   sceneNumber: number;
   duration: number;
   SFX?: string;
+  transition?: string;
   sceneType?: string;
   layoutType?: string;
   heading?: string;
@@ -52,7 +97,7 @@ export function resolveSceneSfxRole(scene: SceneSfxContext, sceneIndex: number):
 
   // 1. Explicit Planner / User Tags (Priority over automatic scene-0 hook rule)
   if (rawSfx === 'rise') return 'DRAMATIC_HOOK';
-  if (rawSfx === 'hit') return 'DRAMATIC_HOOK';
+  if (rawSfx === 'hit' || scene.transition === 'smash-cut') return 'DRAMATIC_HOOK';
   if (rawSfx === 'woosh' || rawSfx === 'whoosh' || rawSfx === 'swipe') return 'TRANSITION_WHOOSH';
   if (rawSfx === 'pop' || rawSfx === 'click') return 'UI_POP';
   if (rawSfx === 'chime' || rawSfx === 'bell' || rawSfx === 'ding' || rawSfx === 'coin') return 'ACCENT_STAT';
@@ -118,9 +163,12 @@ export function resolveSceneSfxRole(scene: SceneSfxContext, sceneIndex: number):
  */
 function pickAssetWithRotation(
   role: SfxRole,
-  recentAssetNames: Set<string>
+  recentAssetNames: Set<string>,
+  lastVariationByGroup?: Map<string, string>
 ): CloudinarySfxAsset {
-  const pool = SFX_BY_ROLE[role] || [];
+  const rolePool = SFX_BY_ROLE[role] || [];
+  const favoritePool = FAVORITE_SFX_CATALOG.filter((item) => item.role === role);
+  const pool = favoritePool.length > 0 ? favoritePool : rolePool;
   if (pool.length === 0) {
     return {
       id: `fallback-${role}`,
@@ -128,16 +176,28 @@ function pickAssetWithRotation(
       url: DEFAULT_SFX_URLS[role],
       durationSec: 0.5,
       role,
+      folder: 'ui-transitions',
+      variationGroup: 'fallback',
       defaultVolume: 0.30,
     };
   }
 
-  // Find candidates that haven't been used recently
-  const freshCandidates = pool.filter((item) => !recentAssetNames.has(item.name));
+  // Prefer sounds not recently played AND not the exact same variation just used in this variationGroup
+  const freshVariationCandidates = pool.filter(
+    (item) =>
+      !recentAssetNames.has(item.name) &&
+      lastVariationByGroup?.get(item.variationGroup) !== item.name
+  );
+  const freshCandidates =
+    freshVariationCandidates.length > 0
+      ? freshVariationCandidates
+      : pool.filter((item) => lastVariationByGroup?.get(item.variationGroup) !== item.name);
   const candidatePool = freshCandidates.length > 0 ? freshCandidates : pool;
 
-  // Pick deterministic pseudo-random variant
   const chosen = candidatePool[Math.floor(Math.random() * candidatePool.length)];
+  if (lastVariationByGroup) {
+    lastVariationByGroup.set(chosen.variationGroup, chosen.name);
+  }
   return chosen;
 }
 
@@ -173,6 +233,7 @@ export function generateSFXEvents(
   // Pacing rule: 2.6s minimum gap prevents spam while ensuring key visual arrivals are audible
   const minGapFrames = Math.round(2.6 * fps);
   const recentNames = new Set<string>();
+  const lastVariationByGroup = new Map<string, string>();
 
   // Determine overall duration
   const lastScene = scenes[scenes.length - 1];
@@ -184,6 +245,7 @@ export function generateSFXEvents(
 
   let lastSfxFrame = -minGapFrames; // allow first scene (hook) to trigger at frame 0
   let cumulativeSeconds = 0;
+  const silenceWindows = detectIntentionalSilenceWindows(scenes);
 
   for (let idx = 0; idx < scenes.length; idx++) {
     if (events.length >= maxBudget) break;
@@ -199,18 +261,31 @@ export function generateSFXEvents(
     cumulativeSeconds = startSeconds + sceneDur;
 
     const explicitVisualStartFrame = (scene as { visualStartFrame?: number }).visualStartFrame;
-    const sceneStartFrame = Number.isFinite(explicitVisualStartFrame)
+    const baseSceneFrame = Number.isFinite(explicitVisualStartFrame)
       ? Math.max(0, Math.round(Number(explicitVisualStartFrame)))
       : Math.round(startSeconds * fps);
+    const cutStyle = (scene as { cutStyle?: string }).cutStyle;
+    // J-Cut: audio leads visual cut by ~8f; L-Cut: audio trails across visual cut by ~8f
+    const cutAudioOffset = cutStyle === 'j-cut' ? -8 : cutStyle === 'l-cut' ? 8 : 0;
+    const sceneStartFrame = Math.max(0, baseSceneFrame + cutAudioOffset);
     // Enforce cooldown: do not trigger if too close to previous sound
     if (sceneStartFrame - lastSfxFrame < minGapFrames) {
+      continue;
+    }
+
+    // Clean Silence Restraint: avoid firing SFX on top of intentional pause/silence windows
+    const sceneTimeSec = sceneStartFrame / fps;
+    const isInsideSilenceWindow = silenceWindows.some(
+      (w) => sceneTimeSec >= w.startSec + 0.1 && sceneTimeSec <= w.endSec
+    );
+    if (isInsideSilenceWindow) {
       continue;
     }
 
     const role = resolveSceneSfxRole(scene, idx);
     if (role === 'NONE') continue;
 
-    const asset = pickAssetWithRotation(role, recentNames);
+    const asset = pickAssetWithRotation(role, recentNames, lastVariationByGroup);
 
     // Keep track of recent names (sliding window of 6)
     recentNames.add(asset.name);
@@ -220,6 +295,27 @@ export function generateSFXEvents(
     }
 
     const baseAssetVol = asset.defaultVolume ?? 0.32;
+
+    // Layer 1 (Pre-Hit Anticipation Riser): subtle riser 0.6s before major hits/stats
+    const riserLeadFrames = Math.round(0.6 * fps);
+    if (
+      (role === 'DRAMATIC_HOOK' || role === 'ACCENT_STAT') &&
+      sceneStartFrame >= riserLeadFrames &&
+      events.length + 1 < maxBudget
+    ) {
+      const riserPool = SFX_BY_FOLDER.risers || [];
+      const riser = riserPool[idx % Math.max(1, riserPool.length)];
+      if (riser) {
+        events.push({
+          id: `sfx-riser-${scene.sceneNumber || idx}-${idx}`,
+          sfxType: riser.name,
+          startFrame: Math.max(0, sceneStartFrame - riserLeadFrames),
+          volume: 0.19,
+          sfxUrl: toAbsoluteCloudAssetUrl(riser.url, aspectRatio),
+        });
+      }
+    }
+
     events.push({
       id: `sfx-${scene.sceneNumber || idx}-${idx}`,
       sfxType: asset.name,
@@ -227,6 +323,36 @@ export function generateSFXEvents(
       volume: Math.min(0.55, Math.max(0.22, Number((baseAssetVol * 1.15).toFixed(2)))),
       sfxUrl: toAbsoluteCloudAssetUrl(asset.url, aspectRatio),
     });
+
+    // Layer 2 (Subtle Foley / Ambience / Clicks): grounded texture on quote/tech/list beats
+    if ((role === 'TEXT_QUOTE' || role === 'TECH_ACCENT') && events.length + 1 < maxBudget) {
+      const ambiencePool = SFX_BY_FOLDER.ambience || [];
+      const foley = ambiencePool[idx % Math.max(1, ambiencePool.length)];
+      if (foley && foley.name !== asset.name) {
+        events.push({
+          id: `sfx-foley-${scene.sceneNumber || idx}-${idx}`,
+          sfxType: foley.name,
+          startFrame: sceneStartFrame + Math.round(0.25 * fps),
+          volume: 0.16,
+          sfxUrl: toAbsoluteCloudAssetUrl(foley.url, aspectRatio),
+        });
+      }
+    } else if (
+      (scene.layoutType === 'checklist' || scene.layoutType === 'workflow' || scene.layoutType === 'horizontal_process') &&
+      events.length + 1 < maxBudget
+    ) {
+      const clickPool = SFX_BY_FOLDER.clicks || [];
+      const clickCue = clickPool[idx % Math.max(1, clickPool.length)];
+      if (clickCue && clickCue.name !== asset.name) {
+        events.push({
+          id: `sfx-click-${scene.sceneNumber || idx}-${idx}`,
+          sfxType: clickCue.name,
+          startFrame: sceneStartFrame + Math.round(0.45 * fps),
+          volume: 0.16,
+          sfxUrl: toAbsoluteCloudAssetUrl(clickCue.url, aspectRatio),
+        });
+      }
+    }
 
     lastSfxFrame = sceneStartFrame;
   }

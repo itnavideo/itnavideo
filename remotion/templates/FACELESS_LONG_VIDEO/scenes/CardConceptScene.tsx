@@ -67,9 +67,57 @@ export function CardConceptScene({
     ? headline.toLowerCase().indexOf(highlightWord.toLowerCase())
     : -1;
 
-  const imageKenBurns = interpolate(ds.localFrame, [0, ds.totalFrames], [1.0, 1.06], {
-    extrapolateRight: 'clamp',
-  });
+  const cinematography = (scene as {
+    cinematography?: {
+      shotType?: string;
+      focalPoint?: { xPct?: number; yPct?: number };
+      cameraMovement?: string;
+    };
+  })?.cinematography;
+  const focalX = cinematography?.focalPoint?.xPct ?? 50;
+  const focalY = cinematography?.focalPoint?.yPct ?? 38.2;
+  const focalOrigin = `${focalX}% ${focalY}%`;
+  const camMove = cinematography?.cameraMovement || 'slow_push_in';
+  const visualPolish = (scene as {
+    visualPolish?: { edgeStyle?: 'soft' | 'elevated' | 'bevel-3d'; lightingMood?: 'clean' | 'studio-rim' | 'warm-glow' };
+  })?.visualPolish;
+  const mediaBoxShadow =
+    visualPolish?.edgeStyle === 'bevel-3d'
+      ? 'inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(15,23,42,0.28), 0 22px 44px -14px rgba(15,23,42,0.42)'
+      : visualPolish?.edgeStyle === 'elevated'
+        ? '0 24px 48px -12px rgba(15,23,42,0.35)'
+        : undefined;
+  const mediaLightingFilter =
+    visualPolish?.lightingMood === 'studio-rim'
+      ? 'contrast(1.06) saturate(1.05)'
+      : visualPolish?.lightingMood === 'warm-glow'
+        ? 'sepia(0.08) brightness(1.03) saturate(1.06)'
+        : undefined;
+
+  const imageKenBurns =
+    camMove === 'static_lock'
+      ? 1.0
+      : interpolate(
+          ds.localFrame,
+          [0, ds.totalFrames],
+          camMove === 'punch_in_hold' ? [1.02, 1.1] : [1.0, 1.06],
+          {
+            extrapolateRight: 'clamp',
+            easing: ds.motion.curves.easeInOutQuart,
+          }
+        );
+  const imagePanX =
+    camMove === 'subtle_pan_left'
+      ? interpolate(ds.localFrame, [0, ds.totalFrames], [1.5, -1.5], {
+          extrapolateRight: 'clamp',
+          easing: ds.motion.curves.easeInOutQuart,
+        })
+      : camMove === 'subtle_pan_right'
+        ? interpolate(ds.localFrame, [0, ds.totalFrames], [-1.5, 1.5], {
+            extrapolateRight: 'clamp',
+            easing: ds.motion.curves.easeInOutQuart,
+          })
+        : 0;
 
   const customMediaSize = scene.composition?.mediaSlot?.size;
   const mediaWidthPx = customMediaSize?.width && typeof customMediaSize.width === 'number' ? `${customMediaSize.width}px` : undefined;
@@ -142,10 +190,12 @@ export function CardConceptScene({
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
-                    objectPosition: 'center 25%',
+                    objectPosition: focalOrigin,
                     borderRadius: '24px',
                     border: ds.surface.imageBorder,
                     boxSizing: 'border-box',
+                    boxShadow: mediaBoxShadow,
+                    filter: mediaLightingFilter,
                   }}
                 />
               </Loop>
@@ -157,12 +207,14 @@ export function CardConceptScene({
                   width: '100%',
                   height: '100%',
                   objectFit: 'cover',
-                  objectPosition: 'center 25%',
+                  objectPosition: focalOrigin,
                   borderRadius: '24px',
                   border: ds.surface.imageBorder,
                   boxSizing: 'border-box',
-                  transform: `scale(${imageKenBurns})`,
-                  transformOrigin: 'center 25%',
+                  boxShadow: mediaBoxShadow,
+                  filter: mediaLightingFilter,
+                  transform: `scale(${imageKenBurns}) translateX(${imagePanX}%)`,
+                  transformOrigin: focalOrigin,
                 }}
               />
             )
@@ -227,7 +279,7 @@ export function CardConceptScene({
                 {headline.slice(0, highlightIndex)}
                 <HandwritingHighlight
                   text={headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
-                  color="#FFE600"
+                  color={resolvedPalette.highlightBg || '#FFE600'}
                   variant="marker_box"
                   delayFrames={8}
                   drawDurationFrames={14}

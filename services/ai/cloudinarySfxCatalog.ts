@@ -15,21 +15,45 @@ export type SfxRole =
   | 'TEXT_QUOTE'        // Quotes, paper reveals, typewriter notes, citations
   | 'TECH_ACCENT';      // Screenshots, camera shutter, tool demos, clicks
 
+export type SfxFolder =
+  | 'whooshes'
+  | 'hits'
+  | 'risers'
+  | 'clicks'
+  | 'ui-transitions'
+  | 'ambience';
+
+export const SFX_FOLDER_LABELS: Record<SfxFolder, string> = {
+  whooshes: 'Whooshes',
+  hits: 'Hits',
+  risers: 'Risers',
+  clicks: 'Clicks',
+  'ui-transitions': 'UI Transitions',
+  ambience: 'Ambience',
+};
+
 export interface CloudinarySfxAsset {
   id: string;
   name: string;
   url: string;
   durationSec: number;
   role: SfxRole;
+  folder: SfxFolder;
+  /** Groups 2–3 variations of the same core cue so consecutive triggers rotate cleanly */
+  variationGroup: string;
+  /** Core 18 most-used SFX (with 2–3 variations each) kept in the Favorites pool */
+  isFavorite?: boolean;
   defaultVolume: number;
 }
 
 // Extract SFX list from assets.json safely
-const rawSfxList: Array<{
+type RawSfxEntry = {
   filename?: string;
   secure_url?: string;
   duration?: number;
-}> = (assetsJson as any)?.['SFX'] || [];
+};
+const rawSfxList: RawSfxEntry[] =
+  (assetsJson as { SFX?: RawSfxEntry[] })?.SFX || [];
 
 function categorizeFilename(name: string): SfxRole {
   const lower = name.toLowerCase();
@@ -132,15 +156,18 @@ export const DEFAULT_SFX_URLS: Record<SfxRole, string> = {
   TECH_ACCENT: `${S3_BASE}/assets/reusable/sound-effects/keyboard-tap.wav`,
 };
 
-// Build indexed catalog with verified live S3 sound effects
+// Build indexed catalog with verified live S3 sound effects organized by folder & variation groups
 export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
-  // ── 1. DRAMATIC HOOK & IMPACTS ──
+  // ── 1. HITS & DRAMATIC IMPACTS (Favorites: hit-impact x3) ──
   {
     id: 'sfx-hook-boom',
     name: 'cinematic-boom',
     url: `${S3_BASE}/assets/reusable/sound-effects/cinematic-boom.wav`,
     durationSec: 1.5,
     role: 'DRAMATIC_HOOK',
+    folder: 'hits',
+    variationGroup: 'hit-impact',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('DRAMATIC_HOOK'),
   },
   {
@@ -149,6 +176,8 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/bass-drop-light.wav`,
     durationSec: 1.2,
     role: 'DRAMATIC_HOOK',
+    folder: 'hits',
+    variationGroup: 'hit-sub',
     defaultVolume: getVolumeForRole('DRAMATIC_HOOK'),
   },
   {
@@ -157,6 +186,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/hit-strong.wav`,
     durationSec: 0.8,
     role: 'DRAMATIC_HOOK',
+    folder: 'hits',
+    variationGroup: 'hit-impact',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('DRAMATIC_HOOK'),
   },
   {
@@ -165,16 +197,22 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/hit-medium.wav`,
     durationSec: 0.7,
     role: 'DRAMATIC_HOOK',
+    folder: 'hits',
+    variationGroup: 'hit-impact',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('DRAMATIC_HOOK'),
   },
 
-  // ── 2. TRANSITIONS & WHOOSHES ──
+  // ── 2. WHOOSHES & RISERS (Favorites: whoosh-core x3, riser-sweep x3) ──
   {
     id: 'sfx-trans-whoosh-fast',
     name: 'whoosh-fast',
     url: `${S3_BASE}/assets/reusable/sound-effects/whoosh-fast.wav`,
     durationSec: 0.45,
     role: 'TRANSITION_WHOOSH',
+    folder: 'whooshes',
+    variationGroup: 'whoosh-core',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TRANSITION_WHOOSH'),
   },
   {
@@ -183,6 +221,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/whoosh-medium.wav`,
     durationSec: 0.8,
     role: 'TRANSITION_WHOOSH',
+    folder: 'whooshes',
+    variationGroup: 'whoosh-core',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TRANSITION_WHOOSH'),
   },
   {
@@ -191,6 +232,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/whoosh-short.wav`,
     durationSec: 0.35,
     role: 'TRANSITION_WHOOSH',
+    folder: 'whooshes',
+    variationGroup: 'whoosh-core',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TRANSITION_WHOOSH'),
   },
   {
@@ -199,6 +243,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/transition-sweep.wav`,
     durationSec: 0.9,
     role: 'TRANSITION_WHOOSH',
+    folder: 'risers',
+    variationGroup: 'riser-sweep',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TRANSITION_WHOOSH'),
   },
   {
@@ -207,6 +254,8 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/swipe-left.wav`,
     durationSec: 0.4,
     role: 'TRANSITION_WHOOSH',
+    folder: 'ui-transitions',
+    variationGroup: 'ui-swipe',
     defaultVolume: getVolumeForRole('TRANSITION_WHOOSH'),
   },
   {
@@ -215,16 +264,22 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/air-rush.wav`,
     durationSec: 0.7,
     role: 'TRANSITION_WHOOSH',
+    folder: 'risers',
+    variationGroup: 'riser-sweep',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TRANSITION_WHOOSH'),
   },
 
-  // ── 3. UI POPS & ELEMENT REVEALS ──
+  // ── 3. UI TRANSITIONS & ELEMENT POPS (Favorites: ui-pop x3) ──
   {
     id: 'sfx-ui-pop-med',
     name: 'pop-medium',
     url: `${S3_BASE}/assets/reusable/sound-effects/pop-medium.wav`,
     durationSec: 0.4,
     role: 'UI_POP',
+    folder: 'ui-transitions',
+    variationGroup: 'ui-pop',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('UI_POP'),
   },
   {
@@ -233,6 +288,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/bubble-pop.wav`,
     durationSec: 0.3,
     role: 'UI_POP',
+    folder: 'ui-transitions',
+    variationGroup: 'ui-pop',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('UI_POP'),
   },
   {
@@ -241,6 +299,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/pop-strong.wav`,
     durationSec: 0.4,
     role: 'UI_POP',
+    folder: 'ui-transitions',
+    variationGroup: 'ui-pop',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('UI_POP'),
   },
   {
@@ -249,16 +310,22 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/ui-click-pop.wav`,
     durationSec: 0.35,
     role: 'UI_POP',
+    folder: 'clicks',
+    variationGroup: 'click-tap',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('UI_POP'),
   },
 
-  // ── 4. STAT ACCENTS, REVELATIONS & METRICS ──
+  // ── 4. STAT ACCENTS, REVELATIONS & METRICS (Favorites: success-cue x3) ──
   {
     id: 'sfx-stat-unlock',
     name: 'achievement-unlock',
     url: `${S3_BASE}/assets/reusable/sound-effects/achievement-unlock.wav`,
     durationSec: 1.0,
     role: 'ACCENT_STAT',
+    folder: 'ui-transitions',
+    variationGroup: 'success-cue',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('ACCENT_STAT'),
   },
   {
@@ -267,6 +334,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/success-bell.wav`,
     durationSec: 0.85,
     role: 'ACCENT_STAT',
+    folder: 'ui-transitions',
+    variationGroup: 'success-cue',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('ACCENT_STAT'),
   },
   {
@@ -275,6 +345,9 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/success-chime.wav`,
     durationSec: 0.8,
     role: 'ACCENT_STAT',
+    folder: 'ui-transitions',
+    variationGroup: 'success-cue',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('ACCENT_STAT'),
   },
   {
@@ -283,6 +356,8 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/cash-register.wav`,
     durationSec: 0.9,
     role: 'ACCENT_STAT',
+    folder: 'clicks',
+    variationGroup: 'coin-cash',
     defaultVolume: getVolumeForRole('ACCENT_STAT'),
   },
   {
@@ -291,6 +366,8 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/coin-drop.wav`,
     durationSec: 0.65,
     role: 'ACCENT_STAT',
+    folder: 'clicks',
+    variationGroup: 'coin-cash',
     defaultVolume: getVolumeForRole('ACCENT_STAT'),
   },
   {
@@ -299,16 +376,21 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/score-reveal.wav`,
     durationSec: 0.9,
     role: 'ACCENT_STAT',
+    folder: 'risers',
+    variationGroup: 'riser-sweep',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('ACCENT_STAT'),
   },
 
-  // ── 5. TEXT, QUOTES & PAPER ──
+  // ── 5. AMBIENCE, PAPER & TEXT FOLEY ──
   {
     id: 'sfx-quote-paper',
     name: 'paper-turn',
     url: `${S3_BASE}/assets/reusable/sound-effects/paper-turn.wav`,
     durationSec: 0.6,
     role: 'TEXT_QUOTE',
+    folder: 'ambience',
+    variationGroup: 'paper-foley',
     defaultVolume: getVolumeForRole('TEXT_QUOTE'),
   },
   {
@@ -317,6 +399,8 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/page-flip.wav`,
     durationSec: 0.5,
     role: 'TEXT_QUOTE',
+    folder: 'ambience',
+    variationGroup: 'paper-foley',
     defaultVolume: getVolumeForRole('TEXT_QUOTE'),
   },
   {
@@ -325,16 +409,21 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/pen-writing.wav`,
     durationSec: 0.8,
     role: 'TEXT_QUOTE',
+    folder: 'ambience',
+    variationGroup: 'paper-foley',
     defaultVolume: getVolumeForRole('TEXT_QUOTE'),
   },
 
-  // ── 6. TECH, KEYBOARD & DATA ACCENTS ──
+  // ── 6. CLICKS, KEYBOARD & TECH AMBIENCE (Favorites: click-tap x2 + ui-click-pop) ──
   {
     id: 'sfx-tech-keyboard',
     name: 'keyboard-tap',
     url: `${S3_BASE}/assets/reusable/sound-effects/keyboard-tap.wav`,
     durationSec: 0.5,
     role: 'TECH_ACCENT',
+    folder: 'clicks',
+    variationGroup: 'click-tap',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TECH_ACCENT'),
   },
   {
@@ -343,6 +432,8 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/data-pulse.wav`,
     durationSec: 0.6,
     role: 'TECH_ACCENT',
+    folder: 'ambience',
+    variationGroup: 'tech-ambience',
     defaultVolume: getVolumeForRole('TECH_ACCENT'),
   },
   {
@@ -351,9 +442,25 @@ export const CLOUDINARY_SFX_CATALOG: CloudinarySfxAsset[] = [
     url: `${S3_BASE}/assets/reusable/sound-effects/digital-tick.wav`,
     durationSec: 0.4,
     role: 'TECH_ACCENT',
+    folder: 'clicks',
+    variationGroup: 'click-tap',
+    isFavorite: true,
     defaultVolume: getVolumeForRole('TECH_ACCENT'),
   },
 ];
+
+export const FAVORITE_SFX_CATALOG: CloudinarySfxAsset[] = CLOUDINARY_SFX_CATALOG.filter(
+  (s) => Boolean(s.isFavorite)
+);
+
+export const SFX_BY_FOLDER: Record<SfxFolder, CloudinarySfxAsset[]> = {
+  whooshes: CLOUDINARY_SFX_CATALOG.filter((s) => s.folder === 'whooshes'),
+  hits: CLOUDINARY_SFX_CATALOG.filter((s) => s.folder === 'hits'),
+  risers: CLOUDINARY_SFX_CATALOG.filter((s) => s.folder === 'risers'),
+  clicks: CLOUDINARY_SFX_CATALOG.filter((s) => s.folder === 'clicks'),
+  'ui-transitions': CLOUDINARY_SFX_CATALOG.filter((s) => s.folder === 'ui-transitions'),
+  ambience: CLOUDINARY_SFX_CATALOG.filter((s) => s.folder === 'ambience'),
+};
 
 // Role-based lookup buckets
 export const SFX_BY_ROLE: Record<SfxRole, CloudinarySfxAsset[]> = {

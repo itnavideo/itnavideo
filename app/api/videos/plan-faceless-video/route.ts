@@ -12,6 +12,7 @@ import {
   type TranscriptSegment,
 } from '@/services/ai/transcriptAlignment';
 import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
+import { rerankAssetsWithVoyage } from '@/services/ai/voyageAssetReranker';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
@@ -319,13 +320,18 @@ export async function POST(req: Request) {
       }
     });
 
-    // Curate available cloud assets pool (GCS for 16:9) using internal English semantic transcript
-    const availableAssetsPool = searchS3AssetCatalog(englishSemanticTranscript || transcript, {
+    // Curate available cloud assets pool (GCS for 16:9) using internal English semantic transcript + Voyage AI semantic reranking
+    const lexicalAssetsPool = searchS3AssetCatalog(englishSemanticTranscript || transcript, {
       maxResults: 48,
       aspectRatio: targetAspectRatio,
       preferRaster: true,
       allowFallback: true,
     });
+    const availableAssetsPool = await rerankAssetsWithVoyage(
+      englishSemanticTranscript || transcript,
+      lexicalAssetsPool,
+      48
+    );
 
     // 4. Sound Effects placeholder (computed after timeline stitching so startFrames align 100%)
     const stickerEvents: any[] = []; // Faceless videos do NOT use 3D cartoon avatar presenters

@@ -2,6 +2,7 @@ import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
 import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
+import { NumberCounter } from '../../../creative-assets/shared/graphics/NumberCounter';
 import { useVideoDesignSystem } from '../designSystem';
 import {
   EyebrowPill,
@@ -101,7 +102,11 @@ export function StatScene({
               textShadow: ds.surface.isDark ? '0 8px 32px rgba(0,0,0,0.5)' : 'none',
             }}
           >
-            {statVal}
+            <NumberCounter
+              value={statVal}
+              sceneFrame={ds.localFrame}
+              durationFrames={Math.max(18, Math.round(ds.totalFrames * 0.55))}
+            />
           </div>
 
           {/* Primary Stat Headline */}

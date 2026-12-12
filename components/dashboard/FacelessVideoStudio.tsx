@@ -15,6 +15,19 @@ import {
 } from "@/components/creative-assets/VideoCaptionStylePicker";
 import { VideoFontPicker } from "@/components/creative-assets/VideoFontPicker";
 import { VideoScenes, type SceneTransitionStyle } from "@/components/creative-assets/videoscenes";
+import { TasteReferenceBoard } from "@/components/creative-assets/TasteReferenceBoard";
+import { FrameByFramePreviewPanel } from "@/components/creative-assets/FrameByFramePreviewPanel";
+import {
+  BrandMotionPresetsPanel,
+  type BrandColorLockConfig,
+} from "@/components/creative-assets/BrandMotionPresetsPanel";
+import type { BrandMotionPreset } from "@/lib/brandMotionPresets";
+import {
+  loadSavedBrollLibrary,
+  removeBrollClipFromLibrary,
+  saveBrollClipToLibrary,
+  type SavedBrollItem,
+} from "@/lib/brollLibrary";
 import { VideoNarrationInput } from "@/components/creative-assets/VideoNarrationInput";
 import type { CanvasTexture } from "@/remotion/creative-assets/backgrounds/backgroundColors";
 import {
@@ -507,7 +520,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [editLayoutInput, setEditLayoutInput] = useState<string>("card_concept");
   const [editHighlightArrowInput, setEditHighlightArrowInput] = useState<boolean>(false);
   const [editConceptStickerInput, setEditConceptStickerInput] = useState<string>("none");
+  const [editEdgeStyleInput, setEditEdgeStyleInput] = useState<"soft" | "elevated" | "bevel-3d">("soft");
+  const [editLightingInput, setEditLightingInput] = useState<"clean" | "studio-rim" | "warm-glow">("clean");
+  const [storyboardApproved, setStoryboardApproved] = useState<boolean>(false);
   const [sceneTransitionStyle, setSceneTransitionStyle] = useState<SceneTransitionStyle>("crossfade");
+  const [motionBlurShutterAngle, setMotionBlurShutterAngle] = useState<number>(180);
+  const [renderQualityMode, setRenderQualityMode] = useState<"draft" | "final">("final");
+  const [brandColorLock, setBrandColorLock] = useState<BrandColorLockConfig>({
+    enabled: false,
+    primaryBgHex: "#FAF6F2",
+    secondarySurfaceHex: "#FFFFFF",
+    accentHex: "#EA580C",
+  });
   const [showStep9QuickCustom, setShowStep9QuickCustom] = useState<boolean>(false);
 
   // Caption & Audio Ducking State (declared before previewCreativeAssetsPlan & hooks to avoid TDZ ReferenceError)
@@ -665,6 +689,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       backgroundTheme: activeBackgroundTheme,
       canvasTexture,
       sceneTransitionStyle,
+      motionBlurShutterAngle,
+      renderQualityMode,
+      brandColorLock: brandColorLock.enabled ? brandColorLock : undefined,
       visualTheme: activeVisualTheme,
       pacingStyle: facelessPacingStyle,
       aspectRatio: "16:9" as const,
@@ -695,6 +722,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       activeBackgroundTheme,
       canvasTexture,
       sceneTransitionStyle,
+      motionBlurShutterAngle,
+      renderQualityMode,
+      brandColorLock,
       activeVisualTheme,
       facelessPacingStyle,
     ]
@@ -719,8 +749,97 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   };
 
+  // Studio Speed Shortcuts (Step 7 Storyboard: Space Play/Pause, J/Left Prev, L/Right Next, E Edit)
+  useEffect(() => {
+    if (currentStep !== 7 || sceneBlueprint.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (editSceneIndex !== null || showPreRenderModal || brollSaveDraft) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        step8PlayerRef.current?.toggle();
+      } else if (e.key === "ArrowRight" || e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        const curIdx = Math.max(
+          0,
+          sceneBlueprint.findIndex((s, i) => (s.sceneNumber || i + 1) === (selectedSceneForAssetSwap || 1))
+        );
+        const nextIdx = Math.min(sceneBlueprint.length - 1, curIdx + 1);
+        const nextSc = sceneBlueprint[nextIdx];
+        if (nextSc) {
+          handleSelectAndSeekScene(nextSc.sceneNumber || nextIdx + 1, Number(nextSc.narrationSegment?.startSeconds ?? 0));
+        }
+      } else if (e.key === "ArrowLeft" || e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        const curIdx = Math.max(
+          0,
+          sceneBlueprint.findIndex((s, i) => (s.sceneNumber || i + 1) === (selectedSceneForAssetSwap || 1))
+        );
+        const prevIdx = Math.max(0, curIdx - 1);
+        const prevSc = sceneBlueprint[prevIdx];
+        if (prevSc) {
+          handleSelectAndSeekScene(prevSc.sceneNumber || prevIdx + 1, Number(prevSc.narrationSegment?.startSeconds ?? 0));
+        }
+      } else if (e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        const curIdx = Math.max(
+          0,
+          sceneBlueprint.findIndex((s, i) => (s.sceneNumber || i + 1) === (selectedSceneForAssetSwap || 1))
+        );
+        handleOpenEditModal(curIdx);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentStep, sceneBlueprint, selectedSceneForAssetSwap, editSceneIndex, showPreRenderModal, brollSaveDraft]);
+
   // Scene B-roll / Custom Image Management State
   const [selectedSceneForAssetSwap, setSelectedSceneForAssetSwap] = useState<number | null>(null);
+  const [savedBrollLibrary, setSavedBrollLibrary] = useState<SavedBrollItem[]>([]);
+  const [brollSaveDraft, setBrollSaveDraft] = useState<{
+    sceneNum: number;
+    url: string;
+    label: string;
+    tagsText: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setSavedBrollLibrary(loadSavedBrollLibrary());
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const handleOpenSaveBrollModal = (sceneNum: number, url: string, defaultLabel: string) => {
+    setBrollSaveDraft({
+      sceneNum,
+      url,
+      label: defaultLabel,
+      tagsText: "",
+    });
+  };
+
+  const handleConfirmSaveBroll = () => {
+    if (!brollSaveDraft) return;
+    const tags = brollSaveDraft.tagsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const { items } = saveBrollClipToLibrary({
+      url: brollSaveDraft.url,
+      label: brollSaveDraft.label,
+      tags,
+      aspectRatio: "16:9",
+    });
+    setSavedBrollLibrary(items);
+    setBrollSaveDraft(null);
+  };
+
+  const handleDeleteBrollFromLibrary = (id: string) => {
+    setSavedBrollLibrary(removeBrollClipFromLibrary(id));
+  };
 
   const handleRemoveAssetFromScene = (sceneNum: number) => {
     setBrollUrls((prev) => {
@@ -771,6 +890,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setEditLayoutInput(sc.layoutType || "card_concept");
     setEditHighlightArrowInput(Boolean(sc.highlightArrow));
     setEditConceptStickerInput(sc.conceptSticker || "none");
+    setEditEdgeStyleInput(sc.visualPolish?.edgeStyle || "soft");
+    setEditLightingInput(sc.visualPolish?.lightingMood || "clean");
   };
 
   const handleSaveSceneEdits = () => {
@@ -786,6 +907,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
             layoutType: editLayoutInput,
             highlightArrow: editHighlightArrowInput,
             conceptSticker: editConceptStickerInput,
+            visualPolish: {
+              edgeStyle: editEdgeStyleInput,
+              lightingMood: editLightingInput,
+            },
             // Preserve authoritative transcription narrationSegment untouched
             narrationSegment: sc.narrationSegment,
             // Also keep legacy aliases for backward compatibility
@@ -797,6 +922,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       )
     );
     setEditSceneIndex(null);
+    setStoryboardApproved(false);
   };
 
   const handleReplanSingleScene = async (sceneIdx: number) => {
@@ -1190,6 +1316,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       topicTitle: topicTitle.trim() || "",
       backgroundTheme: activeBackgroundTheme || backgroundTheme || "solid-white",
       canvasTexture,
+      motionBlurShutterAngle,
+      renderQualityMode,
+      brandColorLock: brandColorLock.enabled ? brandColorLock : undefined,
       fontFamily: activeFont,
       accentFont: activeAccentFont,
       creatorStyle: activeCreatorBundleId || undefined,
@@ -2098,6 +2227,34 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 6 && (
             <div className="space-y-6 animate-in fade-in duration-200">
+              <BrandMotionPresetsPanel
+                currentConfig={{
+                  backgroundTheme: activeBackgroundTheme,
+                  canvasTexture,
+                  headingFont: activeFont,
+                  accentFont: activeAccentFont,
+                  subtitleStyle,
+                  pacingStyle: facelessPacingStyle,
+                  transitionStyle: sceneTransitionStyle,
+                  motionBlurShutterAngle,
+                  enableSfx: facelessEnableSfx,
+                }}
+                brandColorLock={brandColorLock}
+                onBrandColorLockChange={setBrandColorLock}
+                onApplyPreset={(preset: BrandMotionPreset) => {
+                  setActiveBackgroundTheme(preset.backgroundTheme);
+                  onBackgroundThemeChange?.(preset.backgroundTheme);
+                  setCanvasTexture(preset.canvasTexture);
+                  handleSelectPrimaryFont(preset.headingFont);
+                  handleSelectAccentFont(preset.accentFont);
+                  onSubtitleStyleChange?.(preset.subtitleStyle);
+                  onPacingStyleChange?.(preset.pacingStyle);
+                  setSceneTransitionStyle(preset.transitionStyle);
+                  setMotionBlurShutterAngle(preset.motionBlurShutterAngle);
+                  onEnableSfxChange?.(preset.enableSfx);
+                }}
+              />
+
               <VideoBackgroundColorPicker
                 value={activeBackgroundTheme}
                 onChange={(val) => {
@@ -2107,6 +2264,26 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 texture={canvasTexture}
                 onTextureChange={setCanvasTexture}
                 aspectRatio="16:9"
+              />
+
+              <TasteReferenceBoard
+                currentThemeId={activeBackgroundTheme}
+                currentFontFamily={activeFont}
+                currentPacingStyle={facelessPacingStyle}
+                currentTransitionStyle={sceneTransitionStyle}
+                currentTexture={canvasTexture}
+                onApplyColors={(themeId) => {
+                  setActiveBackgroundTheme(themeId);
+                  onBackgroundThemeChange?.(themeId);
+                }}
+                onApplyPacingAndTransition={(pacing, transition) => {
+                  onPacingStyleChange?.(pacing);
+                  setSceneTransitionStyle(transition);
+                }}
+                onApplyFontAndTexture={(font, texture) => {
+                  handleSelectPrimaryFont(font);
+                  setCanvasTexture(texture);
+                }}
               />
             </div>
           )}
@@ -2397,11 +2574,35 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                     sceneImageInputRef.current?.click();
                   }}
                   onRemoveSceneAsset={handleRemoveAssetFromScene}
+                  savedBrollLibrary={savedBrollLibrary}
+                  onSaveSceneBrollToLibrary={handleOpenSaveBrollModal}
+                  onAssignBrollFromLibrary={(sceneNum, url) => handleAssignAssetToCurrentOrTarget(url, sceneNum)}
+                  onDeleteBrollFromLibrary={handleDeleteBrollFromLibrary}
+                  sfxEvents={facelessEnableSfx ? sfxEvents : []}
+                  bgmEnabled={isBgmActive && selectedBgmTrack !== "none"}
                   onTriggerPlanning={selectedFile ? () => triggerTranscription(selectedFile) : undefined}
                   onGoToUploadStep={() => setCurrentStep(1)}
                   formatSec={formatSec}
                   showCardEditButton={false}
                   showTransitionSelector={false}
+                />
+
+                <FrameByFramePreviewPanel
+                  scenes={sceneBlueprint}
+                  sfxEvents={facelessEnableSfx ? sfxEvents : []}
+                  selectedSceneNum={selectedSceneForAssetSwap}
+                  currentBackgroundTheme={activeBackgroundTheme}
+                  fps={30}
+                  onSeekToFrame={(frame, sceneNum) => {
+                    if (sceneNum) setSelectedSceneForAssetSwap(sceneNum);
+                    step8PlayerRef.current?.seekTo(Math.max(0, Math.round(frame)));
+                  }}
+                  onTestStyleDirection={({ backgroundTheme, canvasTexture: nextTexture, transitionStyle }) => {
+                    setActiveBackgroundTheme(backgroundTheme);
+                    onBackgroundThemeChange?.(backgroundTheme);
+                    setCanvasTexture(nextTexture);
+                    setSceneTransitionStyle(transitionStyle);
+                  }}
                 />
 
                 {/* Hidden Scene Image Input */}
@@ -2418,6 +2619,70 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
         </div>
       </div>
+
+      {/* ── MODAL: Save & Label B-Roll Clip ── */}
+      {brollSaveDraft && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Save & Label B-Roll Clip</h3>
+                <p className="text-[11px] text-slate-500">
+                  Add Scene #{brollSaveDraft.sceneNum} visual to your reusable B-Roll bank
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBrollSaveDraft(null)}
+                className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 transition cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
+              <img src={brollSaveDraft.url} alt={brollSaveDraft.label} className="w-full h-full object-cover" />
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Clip Label</label>
+                <input
+                  type="text"
+                  value={brollSaveDraft.label}
+                  onChange={(e) => setBrollSaveDraft({ ...brollSaveDraft, label: e.target.value })}
+                  placeholder="e.g., Modern Office Laptop"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tags (comma separated)</label>
+                <input
+                  type="text"
+                  value={brollSaveDraft.tagsText}
+                  onChange={(e) => setBrollSaveDraft({ ...brollSaveDraft, tagsText: e.target.value })}
+                  placeholder="business, tech, dark"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setBrollSaveDraft(null)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSaveBroll}
+                className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black cursor-pointer"
+              >
+                Save to Library
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── MODAL: Pre-Render Confirmation (Audit Recommendation 6) ── */}
       {showPreRenderModal && (
@@ -2456,14 +2721,67 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 </span>
               </div>
               <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
+                <span className="font-bold text-slate-500">Render Pass:</span>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setRenderQualityMode("draft")}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                      renderQualityMode === "draft"
+                        ? "bg-sky-600 text-white"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    Fast Draft Pass
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRenderQualityMode("final")}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                      renderQualityMode === "final"
+                        ? "bg-orange-600 text-white"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    1080p Final
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                 <span className="font-bold text-slate-500">Quality:</span>
-                <span className="font-bold text-slate-700">1080p Full HD • Studio Audio Mastering</span>
+                <span className="font-bold text-slate-700">
+                  {renderQualityMode === "draft"
+                    ? "Fast Preview (No Grain/Blur Shaders)"
+                    : "1080p Full HD • 180° Motion Blur & Grain"}
+                </span>
               </div>
               <div className="flex items-center justify-between py-1 pt-2 text-sm">
                 <span className="font-black text-slate-900">Credits Required:</span>
                 <span className="font-mono font-black text-orange-600 bg-orange-100/80 px-2.5 py-0.5 rounded-lg border border-orange-200">
                   {calculatedCredits} Credit{calculatedCredits > 1 ? "s" : ""}
                 </span>
+              </div>
+              <div className="pt-2 border-t border-slate-200/70 space-y-1.5">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                  Sequential Worker Check-In
+                </div>
+                {[
+                  { label: "1. Voiceover Audio", ok: Boolean(audioPreviewUrl || audioDurationSec > 0), detail: audioDurationSec > 0 ? formatSec(audioDurationSec) : "Missing" },
+                  { label: "2. Background Music", ok: true, detail: isBgmActive && selectedBgmTrack !== "none" ? `${activeBgmVolume}% • Ducking ${autoDucking ? "On" : "Off"}` : "Muted" },
+                  { label: "3. Scenes & Captions", ok: sceneBlueprint.length > 0, detail: `${sceneBlueprint.length} scenes` },
+                  { label: "4. Images / B-Roll", ok: true, detail: `${Object.keys(brollUrls || {}).length} custom / auto` },
+                  { label: "5. Icons & Canvas", ok: true, detail: activeBackgroundTheme || "solid-white" },
+                  { label: "6. SFX Sync", ok: true, detail: facelessEnableSfx ? "Enabled" : "Off" },
+                  { label: "7. Final Check-In", ok: Boolean(audioPreviewUrl || audioDurationSec > 0) && sceneBlueprint.length > 0, detail: "Ready" },
+                ].map((w) => (
+                  <div key={w.label} className="flex items-center justify-between text-[11px]">
+                    <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                      <span className={`inline-block h-2 w-2 rounded-full ${w.ok ? "bg-emerald-500" : "bg-rose-500"}`} />
+                      {w.label}
+                    </span>
+                    <span className="font-mono text-slate-500">{w.detail}</span>
+                  </div>
+                ))}
               </div>
               {typeof remainingCredits === "number" && remainingCredits < calculatedCredits && (
                 <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
@@ -2474,6 +2792,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 </div>
               )}
             </div>
+
+            <label className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={storyboardApproved}
+                onChange={(e) => setStoryboardApproved(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-emerald-600 rounded cursor-pointer"
+              />
+              <span className="text-[11px] font-bold text-slate-800 leading-snug">
+                Approval Checkpoint: I reviewed the plan, frame-by-frame storyboard &amp; visual choices (ready to render).
+              </span>
+            </label>
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
@@ -2493,11 +2823,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               ) : (
                 <button
                   type="button"
+                  disabled={!storyboardApproved}
                   onClick={() => {
                     setShowPreRenderModal(false);
                     handleTriggerGenerate();
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   Create Video ({calculatedCredits} Cr)
                 </button>
@@ -2622,6 +2953,34 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         {st.label}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Edge Depth / 3D Bevel & Lighting Mood Controls */}
+                <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/80">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Depth &amp; Edge Style</label>
+                    <select
+                      value={editEdgeStyleInput}
+                      onChange={(e) => setEditEdgeStyleInput(e.target.value as "soft" | "elevated" | "bevel-3d")}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800"
+                    >
+                      <option value="soft">Soft Clean Edge</option>
+                      <option value="elevated">Elevated Shadow</option>
+                      <option value="bevel-3d">3D Bevel Edge</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Lighting &amp; Grade</label>
+                    <select
+                      value={editLightingInput}
+                      onChange={(e) => setEditLightingInput(e.target.value as "clean" | "studio-rim" | "warm-glow")}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800"
+                    >
+                      <option value="clean">Clean Natural</option>
+                      <option value="studio-rim">Studio Rim Contrast</option>
+                      <option value="warm-glow">Warm Editorial Glow</option>
+                    </select>
                   </div>
                 </div>
               </div>
