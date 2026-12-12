@@ -221,11 +221,17 @@ function getMaxSfxBudget(durationSec: number): number {
  * 3. Studio volume balancing (0.28-0.38) so sound effects are clearly perceptible above BGM.
  * 4. High-availability AWS S3 CDN streaming for Remotion Lambda.
  */
+export interface LibrosaSfxInsights {
+  energyPeaksSec?: number[];
+  silenceIntervalsSec?: Array<{ startSec: number; endSec: number }>;
+}
+
 export function generateSFXEvents(
   scenes: SceneSfxContext[],
   fps: number = DEFAULT_FPS,
   totalVideoDurationSec?: number,
-  aspectRatio: '16:9' | '9:16' = '9:16'
+  aspectRatio: '16:9' | '9:16' = '9:16',
+  librosaInsights?: LibrosaSfxInsights | null
 ): TimedSfxEvent[] {
   if (!scenes || scenes.length === 0) return [];
 
@@ -245,7 +251,15 @@ export function generateSFXEvents(
 
   let lastSfxFrame = -minGapFrames; // allow first scene (hook) to trigger at frame 0
   let cumulativeSeconds = 0;
-  const silenceWindows = detectIntentionalSilenceWindows(scenes);
+  const silenceWindows = [
+    ...detectIntentionalSilenceWindows(scenes),
+    ...(librosaInsights?.silenceIntervalsSec || []).map((s) => ({
+      startSec: s.startSec,
+      endSec: s.endSec,
+      duckDb: -28,
+    })),
+  ];
+  const librosaPeaks = librosaInsights?.energyPeaksSec || [];
 
   for (let idx = 0; idx < scenes.length; idx++) {
     if (events.length >= maxBudget) break;
@@ -282,7 +296,10 @@ export function generateSFXEvents(
       continue;
     }
 
-    const role = resolveSceneSfxRole(scene, idx);
+    const rawRole = resolveSceneSfxRole(scene, idx);
+    const isNearLibrosaPeak = librosaPeaks.some((p) => Math.abs(p - sceneTimeSec) <= 0.75);
+    const role: SfxRole | 'NONE' =
+      rawRole === 'UI_POP' && isNearLibrosaPeak ? 'ACCENT_STAT' : rawRole;
     if (role === 'NONE') continue;
 
     const asset = pickAssetWithRotation(role, recentNames, lastVariationByGroup);

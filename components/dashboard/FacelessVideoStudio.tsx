@@ -21,6 +21,10 @@ import {
   BrandMotionPresetsPanel,
   type BrandColorLockConfig,
 } from "@/components/creative-assets/BrandMotionPresetsPanel";
+import {
+  autoFixFacelessScenes,
+  runFacelessPreflightCheck,
+} from "@/services/ai/preRenderPreflightCheck";
 import type { BrandMotionPreset } from "@/lib/brandMotionPresets";
 import {
   loadSavedBrollLibrary,
@@ -2783,6 +2787,37 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   </div>
                 ))}
               </div>
+              {(() => {
+                const preflight = runFacelessPreflightCheck({
+                  scenes: sceneBlueprint,
+                  brollUrls,
+                  hasAudio: Boolean(audioPreviewUrl || audioDurationSec > 0),
+                });
+                if (preflight.blockers.length === 0 && preflight.warnings.length === 0) return null;
+                return (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1.5 text-[11px]">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-amber-900">Pre-Render Scene Check</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSceneBlueprint((prev) => autoFixFacelessScenes(prev));
+                          setStoryboardApproved(false);
+                        }}
+                        className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold cursor-pointer"
+                      >
+                        Auto-Fix Text &amp; Order
+                      </button>
+                    </div>
+                    {preflight.blockers.map((b) => (
+                      <div key={b.id} className="text-rose-700 font-bold">• {b.message}</div>
+                    ))}
+                    {preflight.warnings.map((w) => (
+                      <div key={w.id} className="text-amber-800 font-semibold">• {w.message}</div>
+                    ))}
+                  </div>
+                );
+              })()}
               {typeof remainingCredits === "number" && remainingCredits < calculatedCredits && (
                 <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
                   <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />

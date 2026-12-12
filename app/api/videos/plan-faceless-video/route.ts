@@ -13,6 +13,9 @@ import {
 } from '@/services/ai/transcriptAlignment';
 import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { rerankAssetsWithVoyage } from '@/services/ai/voyageAssetReranker';
+import { analyzeAudioWithLibrosa } from '@/services/ai/librosaAudioAnalyzer';
+import { applyAudioDrivenPacing } from '@/services/ai/audioDrivenPacing';
+import { generateSFXEvents } from '@/services/ai/sfxEngine';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
@@ -428,6 +431,18 @@ export async function POST(req: Request) {
       });
     }
 
+    const librosaInsights = await analyzeAudioWithLibrosa(
+      typeof body.audioUrl === 'string' ? body.audioUrl : undefined
+    );
+    const rhythmAlignedScenes = applyAudioDrivenPacing(contractResult.scenes as any[], librosaInsights);
+    const syncedSfxEvents = generateSFXEvents(
+      rhythmAlignedScenes as any,
+      30,
+      durationSeconds,
+      targetAspectRatio,
+      librosaInsights
+    );
+
     return NextResponse.json({
       ok: true,
       contractVersion: contractResult.contractVersion,
@@ -439,8 +454,10 @@ export async function POST(req: Request) {
       segments,
       words,
       durationSeconds,
-      sceneBlueprint: contractResult.scenes,
+      sceneBlueprint: rhythmAlignedScenes,
       brollUrls: cloudBrollUrls,
+      sfxEvents: syncedSfxEvents,
+      librosaInsights,
       creativeAssetsPlan,
       uploadedAssets: analyzedUploadedAssets,
       availableAssetsPool,
