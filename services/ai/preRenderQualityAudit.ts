@@ -13,8 +13,6 @@ import {
 import { deriveSceneComposition } from './compositionDeriver';
 import { matchStructuredMotionReference } from './structuredMotionReferences';
 import { planSceneCinematography } from './cinematographyPlanner';
-import { matchStructuredMotionReference } from './structuredMotionReferences';
-import { planSceneCinematography } from './cinematographyPlanner';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export interface PreRenderAuditOptions {

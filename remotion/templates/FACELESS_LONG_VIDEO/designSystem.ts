@@ -46,38 +46,6 @@ export function computeShutterBlurPx(
   return raw < 0.25 ? 0 : Math.min(maxBlurPx, Number(raw.toFixed(2)));
 }
 
-/**
- * Custom editorial motion curves — replaces flat linear interpolation
- * with natural acceleration/deceleration and selective subtle overshoot.
- */
-export const MOTION_CURVES = {
-  /** Snappy exponential deceleration for incoming slides, cards & UI elements */
-  easeOutExpo: Easing.bezier(0.16, 1, 0.3, 1),
-  /** Smooth acceleration + deceleration for camera pushes, dissolves & iris wipes */
-  easeInOutQuart: Easing.bezier(0.76, 0, 0.24, 1),
-  /** Gentle acceleration for outgoing scene exits */
-  easeInQuad: Easing.bezier(0.11, 0, 0.5, 0),
-  /** Selective subtle overshoot (scales slightly past 100% before settling) */
-  overshootOut: Easing.bezier(0.34, 1.56, 0.64, 1),
-} as const;
-
-export const DEFAULT_SHUTTER_ANGLE_DEGREES = 180;
-
-/**
- * Computes physical shutter-angle motion blur (px) from per-frame velocity
- * without 10x multi-pass frame rendering overhead on Cloud Run CPU workers.
- * 180° shutter angle = 0.5 frame exposure factor.
- */
-export function computeShutterBlurPx(
-  velocityDelta: number,
-  shutterAngleDegrees: number = DEFAULT_SHUTTER_ANGLE_DEGREES,
-  maxBlurPx: number = 14
-): number {
-  const shutterFactor = Math.max(0, Math.min(1, shutterAngleDegrees / 360));
-  const raw = Math.abs(velocityDelta) * shutterFactor * 0.65;
-  return raw < 0.25 ? 0 : Math.min(maxBlurPx, Number(raw.toFixed(2)));
-}
-
 export type AccentTone =
   | 'coral'
   | 'yellow'
