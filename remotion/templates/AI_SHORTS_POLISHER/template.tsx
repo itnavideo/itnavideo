@@ -13,13 +13,15 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { BrandWatermark } from '../../components/BrandWatermark';
+import { createBgmFadeVolume } from '@/Visual Library/engine/shared/audioFade';
+import { MOTION_CURVES } from '@/Visual Library/engine/16x9/designSystem';
 import { SUBTITLE_PRESETS } from '../../types/subtitles';
 import { NeonStatCallout } from './components/NeonStatCallout';
 import { BlackoutRetentionCard } from './components/BlackoutRetentionCard';
 import { CurvedArrowCallout } from './components/CurvedArrowCallout';
 import { EquationFormulaCard, type EquationStep } from './components/EquationFormulaCard';
 import { SideBySideComparisonBanner, type ComparisonSide } from './components/SideBySideComparisonBanner';
-import { KineticTypographyEngine } from '../../creative-assets/shared/overlays/KineticTypographyEngine';
+import { KineticTypographyEngine } from '@/Visual Library/engine/shared/overlays/KineticTypographyEngine';
 import {
   planAutonomousTypographyAndStyle,
   detectScreenSyncMoments,
@@ -153,7 +155,11 @@ export function AiShortsPolisher({
   kineticSegments,
 }: AiShortsPolisherProps) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const bgmVolumeCurve = React.useMemo(
+    () => createBgmFadeVolume(bgmVolume, fps, durationInFrames),
+    [bgmVolume, fps, durationInFrames]
+  );
 
   const currentSeconds = frame / fps;
 
@@ -194,7 +200,11 @@ export function AiShortsPolisher({
     config: { damping: 10, mass: 0.5, stiffness: 210 },
   });
   const pipScale = interpolate(pipSpring, [0, 1], [0.85, 1.0]);
-  const pipOpacity = interpolate(pipSpring, [0, 1], [0, 1]);
+  const pipOpacity = interpolate(pipSpring, [0, 1], [0, 1], {
+    easing: MOTION_CURVES.easeOutExpo,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   // 4. VERTICAL 9:16 KINETIC CAPTIONS
   const activeCaption = captions.find(
@@ -254,11 +264,11 @@ export function AiShortsPolisher({
           <Audio src={resolveAsset('assets/reusable/sfx/hit.mp3')} volume={0.26} />
         </Sequence>
       )}
-      {/* Background Music Loop (Ducked at 12% default) */}
+      {/* Background Music Loop (Ducked at 12% default, smooth 1s in / 2s out fade) */}
       {bgmUrl && bgmUrl !== 'none' && (
         <Audio
           src={resolveAsset(bgmUrl)}
-          volume={bgmVolume}
+          volume={bgmVolumeCurve}
           loop
         />
       )}
@@ -362,9 +372,9 @@ export function AiShortsPolisher({
               position: 'absolute',
               ...(activeOverlay.position === 'top-left'
                 ? { top: 140, left: 48 }
-                : activeOverlay.position === 'bottom-left'
+                : (activeOverlay.position as string) === 'bottom-left'
                 ? { bottom: 240, left: 48 }
-                : activeOverlay.position === 'bottom-right'
+                : (activeOverlay.position as string) === 'bottom-right'
                 ? { bottom: 240, right: 48 }
                 : activeOverlay.position === 'center'
                 ? { top: '50%', left: '50%', marginLeft: -190, marginTop: -120 }
@@ -645,7 +655,7 @@ export const AiShortsPolisherComposition = () => (
     }}
     calculateMetadata={({ props }) => {
       const p = props as AiShortsPolisherProps;
-      const rawDur = Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || 60;
+      const rawDur = Number(p.durationSeconds) || 60;
       const durationSeconds = Math.max(5, Math.min(90, rawDur));
       return {
         durationInFrames: Math.round(durationSeconds * 30),

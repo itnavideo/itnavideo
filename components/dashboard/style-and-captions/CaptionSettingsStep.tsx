@@ -4,7 +4,7 @@ import React from "react";
 import {
   VideoCaptionStylePicker,
   type VideoCaptionStylePickerProps,
-} from "@/components/creative-assets";
+} from "@/Visual Library/ui";
 import { STUDIO_SECONDARY_BUTTON } from "@/components/dashboard/shared/studioDesignSystem";
 
 export interface CaptionSettingsStepProps extends VideoCaptionStylePickerProps {

@@ -738,19 +738,42 @@ export function assertPreRenderQualityGate(params: {
     }
   }
 
-  // 3. Block inter-scene gaps (> 0.05s) and verify totalFrames >= audioFrames
+  // 3. Auto-snap minor inter-scene gaps/overlaps (<= 0.15s) and block only genuine large breaks
   for (let i = 0; i < healedScenes.length - 1; i++) {
-    const currEnd = Number(healedScenes[i].narrationSegment?.endSeconds ?? 0);
-    const nextStart = Number(healedScenes[i + 1].narrationSegment?.startSeconds ?? 0);
-    if (Math.abs(nextStart - currEnd) > 0.05) {
-      violations.push(`Timing gap/overlap (${(nextStart - currEnd).toFixed(3)}s) between scene ${i + 1} and ${i + 2}`);
+    const currSeg = healedScenes[i].narrationSegment;
+    const nextSeg = healedScenes[i + 1].narrationSegment;
+    const currEnd = Number(currSeg?.endSeconds ?? 0);
+    const nextStart = Number(nextSeg?.startSeconds ?? 0);
+    const diff = nextStart - currEnd;
+    if (Math.abs(diff) > 0 && Math.abs(diff) <= 0.15 && nextSeg) {
+      nextSeg.startSeconds = Number(currEnd.toFixed(3));
+      if (typeof nextSeg.endSeconds === 'number' && nextSeg.endSeconds > currEnd) {
+        healedScenes[i + 1].duration = Number(
+          Math.max(0.5, nextSeg.endSeconds - currEnd).toFixed(3)
+        );
+      }
+    } else if (Math.abs(diff) > 0.15) {
+      violations.push(`Timing gap/overlap (${diff.toFixed(3)}s) between scene ${i + 1} and ${i + 2}`);
     }
   }
 
   if (durationSeconds > 0) {
     const audioFrames = Math.ceil(durationSeconds * fps);
-    const sceneTotalSec = healedScenes.reduce((acc, s) => acc + Number(s.duration || 0), 0);
-    const sceneFrames = Math.ceil(sceneTotalSec * fps);
+    let sceneTotalSec = healedScenes.reduce((acc, s) => acc + Number(s.duration || 0), 0);
+    let sceneFrames = Math.ceil(sceneTotalSec * fps);
+    // Auto-pad up to 0.25s on final scene if rounding leaves scenes 1–8 frames shy of audioFrames
+    if (sceneFrames < audioFrames && audioFrames - sceneFrames <= 8) {
+      const last = healedScenes[healedScenes.length - 1];
+      const padSec = (audioFrames - sceneFrames + 1) / fps;
+      last.duration = Number((Number(last.duration || 0) + padSec).toFixed(3));
+      if (last.narrationSegment) {
+        last.narrationSegment.endSeconds = Number(
+          (Number(last.narrationSegment.endSeconds || 0) + padSec).toFixed(3)
+        );
+      }
+      sceneTotalSec += padSec;
+      sceneFrames = Math.ceil(sceneTotalSec * fps);
+    }
     if (sceneFrames + 1 < audioFrames) {
       violations.push(`Scene total frames (${sceneFrames}) is shorter than audio frames (${audioFrames})`);
     }

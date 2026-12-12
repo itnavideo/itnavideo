@@ -2,6 +2,8 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { getRenderProgress, renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
 import { isGcp16x9RendererEnabled, isLandscape16x9Composition, startGcp16x9Render } from '@/lib/gcp-renderer/client';
+import { resolveRenderTarget } from '@/services/render-routing/renderRouter';
+import { runPreRenderQualityCheck } from '@/services/video-pipeline/preRenderQualityCheck';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
@@ -522,15 +524,69 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
   const cleanRequest = { ...request };
   delete (cleanRequest as any).framesPerLambda;
 
-  // Route ALL 16:9 long-form compositions exclusively to Google Cloud Run (never AWS Lambda)
-  if (isLandscape16x9Composition(cleanRequest.composition, cleanRequest.inputProps as Record<string, unknown>)) {
+  // Centralized routing: AWS Lambda for all 9:16 short videos (<= 90s);
+  // Google Cloud Run for all 16:9 widescreen or longer (> 90s) videos.
+  const inputProps = (cleanRequest.inputProps || {}) as Record<string, unknown>;
+  const isLandscape = isLandscape16x9Composition(cleanRequest.composition, inputProps);
+  const hasExplicitFrameRange =
+    Array.isArray(frameRange) && typeof frameRange[0] === 'number' && typeof frameRange[1] === 'number';
+  const propDurationSec = Number(inputProps.durationSeconds);
+  const effectiveDurationSec = hasExplicitFrameRange
+    ? frameCount / 30
+    : Number.isFinite(propDurationSec) && propDurationSec > 0
+      ? propDurationSec
+      : frameCount / 30;
+  const routingDecision = resolveRenderTarget({
+    compositionId: cleanRequest.composition,
+    videoType: typeof inputProps.videoType === 'string' ? inputProps.videoType : undefined,
+    aspectRatio: isLandscape ? '16:9' : '9:16',
+    durationSec: effectiveDurationSec,
+  });
+
+  // Non-blocking pre-render quality check (logs warnings/issues without stopping valid renders)
+  try {
+    const qc = runPreRenderQualityCheck({
+      videoType: typeof inputProps.videoType === 'string' ? inputProps.videoType : cleanRequest.composition,
+      aspectRatio: isLandscape ? '16:9' : '9:16',
+      durationSeconds: effectiveDurationSec,
+      title: typeof inputProps.title === 'string' ? inputProps.title : undefined,
+      audioUrl:
+        typeof inputProps.audioUrl === 'string'
+          ? inputProps.audioUrl
+          : typeof inputProps.audioSrc === 'string'
+            ? inputProps.audioSrc
+            : undefined,
+      bgmUrl: typeof inputProps.bgmUrl === 'string' ? inputProps.bgmUrl : undefined,
+      bgmVolume: typeof inputProps.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
+      bookCoverUrl: typeof inputProps.bookCoverUrl === 'string' ? inputProps.bookCoverUrl : undefined,
+      scenes: Array.isArray(inputProps.scenes) ? inputProps.scenes : undefined,
+      captions: Array.isArray(inputProps.captions) ? inputProps.captions : undefined,
+    });
+    if (qc.issues.length > 0) {
+      console.warn(
+        `[PRE_RENDER_QC] ${cleanRequest.composition} (${isLandscape ? '16:9' : '9:16'}) score=${qc.score} errors=${qc.errorCount} warnings=${qc.warningCount}`,
+        qc.issues.map((i) => i.code)
+      );
+    }
+  } catch (qcErr) {
+    console.warn('[PRE_RENDER_QC] skipped due to error:', qcErr);
+  }
+
+  if (routingDecision.target === 'gcp-cloud-run') {
+    console.log(`[RENDER_ROUTE] -> gcp-cloud-run (${routingDecision.reason})`);
     if (!isGcp16x9RendererEnabled()) {
       throw new Error(
-        '16:9 rendering is routed exclusively to Google Cloud Run (set GCP_RENDER_JOB_NAME=itnavideo-16x9-renderer). AWS Lambda only renders 9:16 videos.'
+        `Google Cloud Run render required (${routingDecision.reason}). Set GCP_RENDER_JOB_NAME=itnavideo-16x9-renderer.`
       );
     }
     return await startGcp16x9Render(cleanRequest);
   }
+  if (!cleanRequest.functionName || !cleanRequest.serveUrl || !cleanRequest.region) {
+    throw new Error(
+      `Missing AWS Lambda render configuration for 9:16 job (${cleanRequest.composition}). Verify functionName, serveUrl, and region.`
+    );
+  }
+  console.log(`[RENDER_ROUTE] -> aws-lambda (${routingDecision.reason})`);
 
   // AWS us-east-1 unreserved account concurrency is 10; burst-invoking multiple workers
   // can trigger "Rate Exceeded" inside the orchestrator Lambda. Default to concurrency: 1
@@ -559,6 +615,7 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
       const result = await renderMediaOnLambda(attempts[index]);
       // Verify the orchestrator did not immediately hit an async Rate Exceeded when spawning workers
       await sleep(3000);
+      let fatalVerifyError: Error | null = null;
       try {
         const check = await getRenderProgress({
           renderId: result.renderId,
@@ -567,13 +624,24 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
           region: attempts[index].region,
         });
         const firstErrMsg = check.errors?.[0]?.message || '';
-        if (check.fatalErrorEncountered && isTemporaryRenderCapacityError(firstErrMsg)) {
-          throw new Error(firstErrMsg);
+        if (check.fatalErrorEncountered) {
+          if (isTemporaryRenderCapacityError(firstErrMsg)) {
+            throw new Error(firstErrMsg);
+          }
+          console.error('[RENDER_VERIFY_FATAL]', {
+            composition: attempts[index].composition,
+            renderId: result.renderId,
+            error: firstErrMsg || 'Fatal render error reported immediately after Lambda invoke.',
+          });
+          fatalVerifyError = new Error(firstErrMsg || 'Fatal render error reported by AWS Lambda.');
         }
       } catch (verifyErr) {
         if (isTemporaryRenderCapacityError(verifyErr)) {
           throw verifyErr;
         }
+      }
+      if (fatalVerifyError) {
+        throw fatalVerifyError;
       }
       return result;
     } catch (error) {

@@ -50,7 +50,7 @@ function getFontForLanguage(lang?: string): string {
   return 'Plus Jakarta Sans, sans-serif';
 }
 import { generateSFXEvents } from '@/services/ai/sfxEngine';
-import { BGM_CATALOG } from '@/remotion/creative-assets/audio/s3AudioCatalog';
+import { BGM_CATALOG } from '@/Media/audio/s3AudioCatalog';
 import { runFacelessSequentialCheckin } from '@/services/ai/facelessPipelineOrchestrator';
 import { detectChaptersFromTranscript } from '@/services/ai/chapterDetector';
 import { smartMatchUploadedImagesToScenes, planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
@@ -61,7 +61,7 @@ import {
   type RecordingSourceDevice,
   type ScreenRecordingCategory,
 } from '@/services/ai/screenRecordingCleaner';
-import { planCreativeAssetsForScenes, buildFacelessCreativeAssetsPlan } from '@/services/ai/creativeAssetsBridge';
+import { planCreativeAssetsForScenes, buildFacelessCreativeAssetsPlan } from '@/services/ai/visualLibraryBridge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -580,11 +580,14 @@ export async function POST(request: Request) {
     );
   }
   const templateName: ReelTemplateName = resolvedTemplateName;
-  const composition = (templateName === 'AUTO_CAPTION_GENERATOR' && body.aspectRatio === '16:9')
+  // Strict separation: autoCaption -> 9:16, youtubeSubtitleGenerator -> 16:9
+  const composition = mode === 'youtubeSubtitleGenerator'
     ? 'AUTO-CAPTION-GENERATOR-LANDSCAPE'
-    : (templateName === 'SCREEN_RECORDING' && body.aspectRatio === '9:16')
-      ? 'SCREEN-RECORDING-SHORTS'
-      : templateConfig.compositionId;
+    : mode === 'autoCaption'
+      ? 'AUTO-CAPTION-GENERATOR'
+      : (templateName === 'SCREEN_RECORDING' && body.aspectRatio === '9:16')
+        ? 'SCREEN-RECORDING-SHORTS'
+        : templateConfig.compositionId;
   const userId = readString(body.userId);
   const jobStartedAt = Date.now();
   const timings: Record<string, number> = {};
@@ -917,6 +920,7 @@ export async function POST(request: Request) {
     const inputProps: Record<string, unknown> = {
         mediaSrc: mediaUrl,
         mediaType,
+        aspectRatio: mode === 'youtubeSubtitleGenerator' ? '16:9' : '9:16',
         durationSeconds: finalDuration,
         sourceDurationSeconds: finalDuration,
         renderWindowSeconds: finalDuration,
@@ -3300,14 +3304,15 @@ export async function POST(request: Request) {
         })()
         : {}),
     };
-    if (facelessQualityGateViolations && facelessQualityGateViolations.length > 0) {
+    const qualityGateList = facelessQualityGateViolations as string[] | null;
+    if (Array.isArray(qualityGateList) && qualityGateList.length > 0) {
       return NextResponse.json(
         {
           ok: false,
           status: 'failed',
           reasonCode: 'QUALITY_GATE_FAILED',
-          violations: facelessQualityGateViolations,
-          error: `Scene quality validation failed: ${facelessQualityGateViolations.slice(0, 3).join('; ')}`,
+          violations: qualityGateList,
+          error: `Scene quality validation failed: ${qualityGateList.slice(0, 3).join('; ')}`,
         },
         { status: 422 },
       );

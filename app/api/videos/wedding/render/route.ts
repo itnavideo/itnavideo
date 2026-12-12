@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
-import { createClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isFeatureLockedForUser } from '@/lib/billing/freeTierAccess';
 import {
   buildFallbackBeatAnalysis,
@@ -10,12 +10,13 @@ import {
   type WeddingPacePreset,
 } from '@/services/wedding/beatSyncPlanner';
 import { DEFAULT_SFX_URLS } from '@/services/ai/cloudinarySfxCatalog';
+import { resolveRenderTarget } from '@/services/render-routing/renderRouter';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient();
+    const supabase = createSupabaseServerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
 
     if (
       isFeatureLockedForUser(
+        'weddingVideo',
         {
           active: Boolean(entitlement?.active),
           planId: entitlement?.plan_id,
@@ -39,7 +41,8 @@ export async function POST(req: NextRequest) {
           email: user.email,
           userId: user.id,
         },
-        'weddingVideo'
+        user.email,
+        user.id
       )
     ) {
       return NextResponse.json(
@@ -75,7 +78,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const aspectRatio = body.aspectRatio === '9:16' ? '9:16' : '16:9';
+    // Wedding Video is strictly 16:9 widescreen routed to Google Cloud Run.
+    const aspectRatio = '16:9' as const;
     const pace: WeddingPacePreset =
       body.pace === 'romantic' || body.pace === 'energetic' ? body.pace : 'balanced';
     const analysis = body.songAnalysis?.beatTimesSec?.length
@@ -96,25 +100,40 @@ export async function POST(req: NextRequest) {
             }))
         : [];
 
-    const workerUrl = (process.env.WEDDING_WORKER_URL || '').trim().replace(/\/+$/, '');
-    if (!workerUrl) {
+    const totalPlannedDurationSec = plannedClips.reduce(
+      (sum, c) => sum + (Number.isFinite(c.durationSec) ? c.durationSec : 0),
+      0
+    );
+    const routingDecision = resolveRenderTarget({
+      videoType: 'weddingVideo',
+      aspectRatio,
+      durationSec: totalPlannedDurationSec,
+    });
+
+    const targetWorkerUrl = (process.env.WEDDING_WORKER_URL || '').trim().replace(/\/+$/, '');
+    if (!targetWorkerUrl) {
       return NextResponse.json(
         {
           error:
-            'WEDDING_WORKER_URL is not configured yet. Deploy services/wedding-worker to Cloud Run and set WEDDING_WORKER_URL.',
+            'Wedding Video (16:9) routes exclusively to Google Cloud (WEDDING_WORKER_URL), which is not configured yet.',
+          code: 'WEDDING_WORKER_URL_MISSING',
           jobId,
+          aspectRatio,
+          renderTarget: routingDecision.target,
+          routingReason: routingDecision.reason,
           plannedClips,
         },
         { status: 503 }
       );
     }
 
-    const renderRes = await fetch(`${workerUrl}/render-wedding`, {
+    const renderRes = await fetch(`${targetWorkerUrl}/render-wedding`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         jobId,
         aspectRatio,
+        renderTarget: routingDecision.target,
         fps: 30,
         clips: plannedClips.map((c) => ({
           clipUrl: c.clipUrl,
@@ -136,7 +155,15 @@ export async function POST(req: NextRequest) {
 
     if (!renderRes.ok) {
       const detail = await renderRes.text().catch(() => 'Wedding FFmpeg render failed');
-      return NextResponse.json({ error: detail, jobId }, { status: 502 });
+      return NextResponse.json(
+        {
+          error: detail,
+          jobId,
+          renderTarget: routingDecision.target,
+          routingReason: routingDecision.reason,
+        },
+        { status: 502 }
+      );
     }
 
     const result = await renderRes.json();
@@ -145,6 +172,8 @@ export async function POST(req: NextRequest) {
       jobId,
       aspectRatio,
       pace,
+      renderTarget: routingDecision.target,
+      routingReason: routingDecision.reason,
       plannedClips,
       ...result,
     });

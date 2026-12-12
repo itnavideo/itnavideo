@@ -1,12 +1,10 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getOptimizedCloudinaryUrl } from '@/lib/utils';
 import {
-  Search,
-  X,
   ArrowRight,
   BookOpen,
   Sparkles,
@@ -22,6 +20,7 @@ import {
   UserX,
   Wand2,
   Zap,
+  Heart,
   type LucideIcon,
 } from 'lucide-react';
 import FormatSelectorModal, { type UnifiedToolModalData } from '@/components/dashboard/shared/FormatSelectorModal';
@@ -164,7 +163,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     description: 'Upload multiple desktop or mobile screen recordings — AI trims setup/idle screens, applies semantic smart zoom, and renders.',
     category: 'explainers',
     badge: 'Multi-Clip AI',
-    aspectRatio: '16:9 & 9:16',
+    aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png',
     icon: Scissors,
     iconBgClass: 'bg-orange-500/10 border border-orange-500/20',
@@ -327,7 +326,24 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     keywords: ['ai video generator', 'prompt to video', 'text to video', 'autonomous', 'generator'],
   },
 
-  // 15. AI Audio Cleaner (Utility)
+  // 15. Wedding Video (16:9 Google Cloud Run)
+  {
+    id: 'wedding-video',
+    title: 'Wedding Video',
+    description: 'Upload 15–20 wedding clips + 1 song. Beat-synced cuts, warm wedding LUT color grading, and smooth highlight pacing.',
+    category: 'cinema',
+    badge: '16:9 Wedding Film',
+    aspectRatio: '16:9',
+    imageCard: '/visuals/wedding-video-card.jpg',
+    icon: Heart,
+    iconBgClass: 'bg-rose-500/10 border border-rose-500/20',
+    iconColorClass: 'text-rose-600',
+    publicHref: '/dashboard/wedding-video',
+    singleHref: '/dashboard/wedding-video',
+    keywords: ['wedding', 'wedding video', '16:9', 'highlights', 'beat sync', 'lut', 'librosa'],
+  },
+
+  // 16. AI Audio Cleaner (Utility)
   {
     id: 'audio-cleaner',
     title: 'AI Audio Cleaner & Studio',
@@ -345,49 +361,14 @@ export const ALL_15_STUDIOS: StudioItem[] = [
   },
 ];
 
-const CATEGORY_TABS = [
-  { id: 'all', label: `All (${ALL_15_STUDIOS.length})`, icon: LayoutGrid, colorClass: 'text-orange-500' },
-  { id: 'popular', label: 'Popular', icon: Sparkles, colorClass: 'text-amber-500' },
-  { id: 'shorts', label: 'Social Shorts (9:16)', icon: Smartphone, colorClass: 'text-purple-500' },
-  { id: 'cinema', label: 'YouTube & Cinema (16:9)', icon: Monitor, colorClass: 'text-orange-500' },
-  { id: 'explainers', label: 'Explainers & Education', icon: PenTool, colorClass: 'text-emerald-500' },
-  { id: 'repurposing', label: 'Repurposing & Clips', icon: Scissors, colorClass: 'text-pink-500' },
-  { id: 'audio', label: 'Audio Studio', icon: Music2, colorClass: 'text-teal-500' },
-];
+const SHORTS_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio === '9:16');
+const WIDESCREEN_AND_CORE_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio !== '9:16');
+const SHORTS_COUNT = ALL_15_STUDIOS.filter((s) => s.aspectRatio.includes('9:16')).length;
+const WIDESCREEN_COUNT = ALL_15_STUDIOS.filter((s) => s.aspectRatio.includes('16:9')).length;
 
 export default function TenStudiosHubArchitecture() {
   const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedToolForModal, setSelectedToolForModal] = useState<UnifiedToolModalData | null>(null);
-
-  // Filter logic: category + search query
-  const filteredStudios = useMemo(() => {
-    return ALL_15_STUDIOS.filter((studio) => {
-      // Category filter
-      if (selectedCategory === 'popular') {
-        const popularIds = ['faceless-video', 'youtube-subtitles', 'long-video-clips', 'ai-video-generator', 'talking-head-shorts'];
-        if (!popularIds.includes(studio.id)) return false;
-      } else if (selectedCategory === 'shorts') {
-        if (studio.category !== 'shorts' && studio.aspectRatio !== '9:16 & 16:9') return false;
-      } else if (selectedCategory === 'cinema') {
-        if (studio.category !== 'cinema' && studio.aspectRatio !== '9:16 & 16:9') return false;
-      } else if (selectedCategory !== 'all') {
-        if (studio.category !== selectedCategory) return false;
-      }
-
-      // Search query filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesTitle = studio.title.toLowerCase().includes(query);
-        const matchesDesc = studio.description.toLowerCase().includes(query);
-        const matchesKeywords = studio.keywords.some((kw) => kw.toLowerCase().includes(query));
-        return matchesTitle || matchesDesc || matchesKeywords;
-      }
-
-      return true;
-    });
-  }, [selectedCategory, searchQuery]);
 
   const handleCardClick = (studio: StudioItem) => {
     if (studio.modalData) {
@@ -399,6 +380,99 @@ export default function TenStudiosHubArchitecture() {
       return;
     }
     router.push('/dashboard');
+  };
+
+  const renderStudioCard = (studio: StudioItem) => {
+    const Icon = studio.icon;
+    return (
+      <div
+        key={studio.id}
+        onClick={() => handleCardClick(studio)}
+        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-white hover:border-orange-500/40 hover:shadow-[0_20px_40px_-15px_rgba(249,115,22,0.14)] transition-all duration-300 hover:-translate-y-1.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] cursor-pointer text-left"
+      >
+        <div>
+          {/* Curated Preview Canvas */}
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 border-b border-zinc-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getOptimizedCloudinaryUrl(studio.imageCard, 640)}
+              alt={studio.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src =
+                  getOptimizedCloudinaryUrl('https://res.cloudinary.com/dhouh9idx/image/upload/v1792945592/file_000000004290821180a71f25ad75480e_nztpwe.png', 640);
+              }}
+            />
+
+            {/* Top Right Aspect / Feature Badge */}
+            <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md border ${
+                  studio.isFree
+                    ? 'bg-emerald-600/90 text-white border-emerald-400/30'
+                    : 'bg-zinc-950/80 text-white border-white/10'
+                }`}
+              >
+                {studio.badge || studio.aspectRatio}
+              </span>
+            </div>
+
+            {/* Aspect Ratio Indicator Pill */}
+            <div className="absolute bottom-2.5 left-2.5 z-10">
+              <span className="px-2 py-0.5 rounded-full bg-zinc-950/80 text-[10px] font-mono font-medium text-white border border-white/10 backdrop-blur-md">
+                {studio.aspectRatio}
+              </span>
+            </div>
+
+            {/* Subtle Hover Gradient Accent */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          </div>
+
+          {/* Studio Information Area */}
+          <div className="p-4 sm:p-5">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${studio.iconBgClass} ${studio.iconColorClass} shrink-0`}
+              >
+                <Icon size={16} />
+              </div>
+              <h3 className="text-base font-bold text-zinc-950 tracking-tight group-hover:text-orange-600 transition-colors line-clamp-1">
+                {studio.title}
+              </h3>
+            </div>
+
+            <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2 min-h-[34px]">
+              {studio.description}
+            </p>
+          </div>
+        </div>
+
+        {/* Clean Bottom Bar with Micro-Action */}
+        <div
+          className="px-4 pb-4 pt-3 border-t border-zinc-100 flex items-center justify-between gap-2"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Link
+            href={studio.publicHref}
+            title={`View ${studio.title} guide & specification`}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-600 hover:text-orange-600 transition-colors"
+          >
+            <BookOpen size={13} className="text-zinc-400 group-hover:text-orange-600" />
+            <span>What It Does</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => handleCardClick(studio)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-orange-600 text-zinc-700 hover:text-white transition-all duration-200 text-xs font-bold cursor-pointer group/btn"
+          >
+            <span>Create</span>
+            <ArrowRight size={13} className="transition-transform group-hover/btn:translate-x-0.5" />
+          </button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -427,218 +501,64 @@ export default function TenStudiosHubArchitecture() {
             </span>
           </h2>
           <p className="text-sm sm:text-base text-zinc-600 font-normal leading-relaxed max-w-2xl mx-auto">
-            Choose from 15 powerful video types and turn your ideas into stunning videos with AI.
+            Choose from {ALL_15_STUDIOS.length} specialized studios — split clearly into {WIDESCREEN_COUNT} widescreen (16:9) and {SHORTS_COUNT} vertical Shorts (9:16) workflows.
           </p>
         </div>
 
-        {/* Modern Search & Vibrant Category Filter Navigation */}
-        <div className="space-y-5 max-w-5xl mx-auto w-full">
-          
-          {/* Glowing Frosted Glass Search Input Bar */}
-          <div className="relative max-w-xl mx-auto w-full group">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-orange-500 transition-colors">
-              <Search size={18} />
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search for a video type, format, or use case..."
-              className="w-full pl-11 pr-11 py-3 rounded-full border border-zinc-200/90 bg-white/95 backdrop-blur-md text-zinc-900 placeholder:text-zinc-400 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-orange-500/15 focus:border-orange-500 transition-all shadow-[0_4px_20px_-4px_rgba(249,115,22,0.08)] group-hover:border-orange-300"
-            />
-            {searchQuery ? (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-orange-600 cursor-pointer transition-colors"
-                title="Clear search"
-              >
-                <X size={17} />
-              </button>
-            ) : (
-              <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-[10px] font-mono font-semibold text-zinc-500">
-                  Ctrl+K
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Vibrant Category Filter Pills with Icons */}
-          <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2 pt-1 px-1 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {CATEGORY_TABS.map((tab) => {
-              const isActive = selectedCategory === tab.id;
-              const TabIcon = tab.icon;
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(tab.id)}
-                  className={`group shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer select-none ${
-                    isActive
-                      ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-md shadow-orange-500/25 scale-102 border border-orange-500'
-                      : 'bg-white hover:bg-orange-50/60 text-zinc-700 hover:text-orange-700 border border-zinc-200/90 hover:border-orange-300/80 shadow-2xs hover:shadow-xs hover:-translate-y-0.5'
-                  }`}
-                >
-                  <TabIcon
-                    size={14}
-                    className={`transition-colors ${
-                      isActive ? 'text-white' : tab.colorClass
-                    }`}
-                  />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Active Search & Filter Indicator */}
-          {(searchQuery || selectedCategory !== 'all') && (
-            <div className="flex items-center justify-between text-xs text-zinc-600 px-3 pt-1">
-              <span>
-                Showing <strong className="text-zinc-950 font-bold">{filteredStudios.length}</strong> of{' '}
-                <strong className="text-zinc-950 font-bold">{ALL_15_STUDIOS.length}</strong> studios
-                {searchQuery && (
-                  <span>
-                    {' '}matching &ldquo;<span className="text-orange-600 font-semibold">{searchQuery}</span>&rdquo;
-                  </span>
-                )}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                }}
-                className="text-orange-600 hover:text-orange-700 font-bold cursor-pointer underline underline-offset-2"
-              >
-                Reset filters
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* 16:9 Video Studios Grid */}
-        {filteredStudios.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6 sm:gap-7">
-            {filteredStudios.map((studio) => {
-              const Icon = studio.icon;
-
-              return (
-                <div
-                  key={studio.id}
-                  onClick={() => handleCardClick(studio)}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-white hover:border-orange-500/40 hover:shadow-[0_20px_40px_-15px_rgba(249,115,22,0.14)] transition-all duration-300 hover:-translate-y-1.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] cursor-pointer text-left"
-                >
-                  <div>
-                    {/* 16:9 Curated Preview Canvas */}
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 border-b border-zinc-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={getOptimizedCloudinaryUrl(studio.imageCard, 640)}
-                        alt={studio.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            getOptimizedCloudinaryUrl('https://res.cloudinary.com/dhouh9idx/image/upload/v1792945592/file_000000004290821180a71f25ad75480e_nztpwe.png', 640);
-                        }}
-                      />
-
-                      {/* Top Right Aspect / Feature Badge */}
-                      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md border ${
-                            studio.isFree
-                              ? 'bg-emerald-600/90 text-white border-emerald-400/30'
-                              : 'bg-zinc-950/80 text-white border-white/10'
-                          }`}
-                        >
-                          {studio.badge || studio.aspectRatio}
-                        </span>
-                      </div>
-
-                      {/* Aspect Ratio Indicator Pill */}
-                      <div className="absolute bottom-2.5 left-2.5 z-10">
-                        <span className="px-2 py-0.5 rounded-full bg-zinc-950/80 text-[10px] font-mono font-medium text-white border border-white/10 backdrop-blur-md">
-                          {studio.aspectRatio}
-                        </span>
-                      </div>
-
-                      {/* Subtle Hover Gradient Accent */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                    </div>
-
-                    {/* Studio Information Area */}
-                    <div className="p-4 sm:p-5">
-                      <div className="flex items-center gap-2.5 mb-2">
-                        <div
-                          className={`flex h-8 w-8 items-center justify-center rounded-lg ${studio.iconBgClass} ${studio.iconColorClass} shrink-0`}
-                        >
-                          <Icon size={16} />
-                        </div>
-                        <h3 className="text-base font-bold text-zinc-950 tracking-tight group-hover:text-orange-600 transition-colors line-clamp-1">
-                          {studio.title}
-                        </h3>
-                      </div>
-
-                      <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2 min-h-[34px]">
-                        {studio.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Clean Bottom Bar with Micro-Action */}
-                  <div
-                    className="px-4 pb-4 pt-3 border-t border-zinc-100 flex items-center justify-between gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {/* What It Does (Dedicated Specification Link) */}
-                    <Link
-                      href={studio.publicHref}
-                      title={`View ${studio.title} guide & specification`}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-600 hover:text-orange-600 transition-colors"
-                    >
-                      <BookOpen size={13} className="text-zinc-400 group-hover:text-orange-600" />
-                      <span>What It Does</span>
-                    </Link>
-
-                    {/* Launch / Create Arrow Action */}
-                    <button
-                      type="button"
-                      onClick={() => handleCardClick(studio)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-orange-600 text-zinc-700 hover:text-white transition-all duration-200 text-xs font-bold cursor-pointer group/btn"
-                    >
-                      <span>Create</span>
-                      <ArrowRight size={13} className="transition-transform group-hover/btn:translate-x-0.5" />
-                    </button>
-                  </div>
+        {/* All 16 Studios Directly Visible in Normal Scroll (No Filter Tabs Required) */}
+        <div className="space-y-12">
+          {/* Group 1: 16:9 Widescreen, Dual-Format & Audio Studios */}
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-600">
+                  <Monitor size={16} />
                 </div>
-              );
-            })}
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
+                    16:9 Widescreen &amp; Cinema Studios
+                  </h3>
+                  <p className="text-xs text-zinc-500">
+                    YouTube videos, Wedding Highlights, Book Summaries &amp; dual-format tools
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
+                {WIDESCREEN_AND_CORE_STUDIOS.length} Studios
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+              {WIDESCREEN_AND_CORE_STUDIOS.map(renderStudioCard)}
+            </div>
           </div>
-        ) : (
-          /* Empty Search Results */
-          <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/50 max-w-lg mx-auto space-y-3">
-            <p className="text-sm font-semibold text-zinc-800">
-              No studios found matching &ldquo;{searchQuery}&rdquo;
-            </p>
-            <p className="text-xs text-zinc-500">
-              Try searching for &ldquo;faceless&rdquo;, &ldquo;captions&rdquo;, &ldquo;clips&rdquo;, or &ldquo;youtube&rdquo;.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('all');
-              }}
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-bold hover:bg-zinc-800 transition-colors cursor-pointer"
-            >
-              View All 15 Studios
-            </button>
+
+          {/* Group 2: 9:16 Vertical Shorts & Reels Studios */}
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600">
+                  <Smartphone size={16} />
+                </div>
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
+                    9:16 Vertical Shorts &amp; Reels Studios
+                  </h3>
+                  <p className="text-xs text-zinc-500">
+                    Built for YouTube Shorts, Instagram Reels &amp; TikTok
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700">
+                {SHORTS_STUDIOS.length} Studios
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+              {SHORTS_STUDIOS.map(renderStudioCard)}
+            </div>
           </div>
-        )}
+        </div>
 
         {/* Bottom Accent Banner (Ready to create something amazing?) */}
         <div className="relative overflow-hidden rounded-2xl border border-orange-200/80 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50/60 p-6 sm:p-8 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
@@ -652,7 +572,7 @@ export default function TenStudiosHubArchitecture() {
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
-              Start with any studio above or explore all 15 specialized video creators. No video editing timeline required.
+              Start with any studio above or explore all {ALL_15_STUDIOS.length} specialized video creators. No video editing timeline required.
             </p>
           </div>
 
@@ -671,7 +591,7 @@ export default function TenStudiosHubArchitecture() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white hover:bg-zinc-50 px-5 py-3 text-xs sm:text-sm font-semibold text-zinc-700 hover:text-zinc-950 shadow-xs active:scale-95 transition-all text-center"
             >
               <BookOpen size={14} />
-              <span>Explore All 15 Specs</span>
+              <span>Explore All {ALL_15_STUDIOS.length} Specs</span>
             </Link>
           </div>
         </div>

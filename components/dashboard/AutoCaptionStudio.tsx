@@ -49,20 +49,7 @@ function toValidHex(color: string, fallbackHex: string): string {
   return fallbackHex;
 }
 
-// Audio Spoken Language Options
-const AUDIO_SPOKEN_LANGUAGES = [
-  { id: "auto", label: "Auto Detect (Recommended)" },
-  { id: "hi", label: "Hindi / Hinglish (Spoken)" },
-  { id: "en", label: "English (Global / US / UK)" },
-  { id: "es", label: "Spanish (Español)" },
-  { id: "fr", label: "French (Français)" },
-  { id: "de", label: "German (Deutsch)" },
-  { id: "pt", label: "Portuguese (Português)" },
-  { id: "id", label: "Indonesian (Bahasa)" },
-  { id: "ar", label: "Arabic" },
-  { id: "ja", label: "Japanese" },
-  { id: "ru", label: "Russian" },
-];
+import { AUDIO_SPOKEN_LANGUAGES } from "@/Visual Library/engine/captions/captionLanguages";
 
 const SUBTITLE_OUTPUT_LANGUAGES = [
   { id: "same", label: "Same as Audio (Roman Hinglish / English)" },
@@ -151,7 +138,7 @@ import {
   isKineticCaptionStyle,
   KINETIC_DEMO_WORDS,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
 
 export interface StyleTemplateItem {
   id: string;

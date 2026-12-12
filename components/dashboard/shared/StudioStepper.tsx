@@ -210,13 +210,15 @@ export function StudioBottomBar({
       activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
   }, [currentStep]);
-  const isFirstStep = currentStep === 1;
-  const isLastStep = currentStep === totalSteps;
+  const firstStepNum = steps[0]?.step ?? 0;
+  const lastStepNum = steps[steps.length - 1]?.step ?? Math.max(0, totalSteps - 1);
+  const isFirstStep = currentStep <= firstStepNum;
+  const isLastStep = currentStep >= lastStepNum;
   const nextStep = steps.find((s) => s.step === currentStep + 1);
 
   return (
     <div
-      className={`shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-4 sm:px-8 lg:px-12 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.06)] ${className}`}
+      className={`shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-4 sm:px-8 lg:px-12 py-3 pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.06)] ${className}`}
     >
       {/* Left: context info (credit cost, file name, etc.) */}
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">

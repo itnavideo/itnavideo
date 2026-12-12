@@ -9,7 +9,7 @@ import {
 import { BrandWatermark } from '../../components/BrandWatermark';
 import {
   SmartScreenRecording,
-} from '../../creative-assets/shared/SmartScreenRecording';
+} from '@/Visual Library/engine/shared/SmartScreenRecording';
 import type {
   RecordingSourceDevice,
   ScreenRecordingCategory,
@@ -17,7 +17,7 @@ import type {
   ScreenTreatmentProfile,
   SmartZoomKeyframe,
 } from '../../../services/ai/screenRecordingCleaner';
-import type { AspectRatio } from '../../creative-assets/engine/types';
+import type { AspectRatio } from '@/Visual Library/engine/core/types';
 
 export interface ScreenRecordingClipInput {
   src: string;
@@ -66,14 +66,56 @@ export const ScreenRecordingTemplate: React.FC<ScreenRecordingProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: '#09090B',
-        padding: targetRatio === '9:16' ? '28px 20px' : '24px 32px',
+        backgroundColor: targetRatio === '16:9' ? '#0B0E17' : '#09090B',
+        padding: targetRatio === '9:16' ? '28px 20px' : '32px 48px',
         boxSizing: 'border-box',
       }}
     >
+      {/* Subtle studio dot-grid & warm ambient glow for 16:9 framing (9:16 untouched) */}
+      {targetRatio === '16:9' && (
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.06) 1.25px, transparent 1.25px)',
+              backgroundSize: '36px 36px',
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              top: '8%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '1400px',
+              height: '680px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(234,88,12,0.12) 0%, transparent 70%)',
+              pointerEvents: 'none',
+            }}
+          />
+        </>
+      )}
+
       {bgmUrl ? <Audio src={bgmUrl} volume={bgmVolume} loop /> : null}
 
-      <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          position: 'relative',
+          ...(targetRatio === '16:9'
+            ? {
+                borderRadius: '20px',
+                overflow: 'hidden',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                boxShadow: '0 28px 64px -16px rgba(0, 0, 0, 0.72)',
+              }
+            : {}),
+        }}
+      >
         {resolvedClips.length > 0 ? (
           <Series>
             {resolvedClips.map((clip, idx) => {

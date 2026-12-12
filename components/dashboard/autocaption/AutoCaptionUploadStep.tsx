@@ -20,31 +20,10 @@ import {
 } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
 
-// Audio Spoken Language Options
-const AUDIO_SPOKEN_LANGUAGES = [
-  { id: "auto", label: "Auto Detect (Recommended)" },
-  { id: "hi", label: "Hindi / Hinglish (Spoken)" },
-  { id: "en", label: "English (Global / US / UK)" },
-  { id: "es", label: "Spanish (Español)" },
-  { id: "fr", label: "French (Français)" },
-  { id: "de", label: "German (Deutsch)" },
-  { id: "pt", label: "Portuguese (Português)" },
-  { id: "id", label: "Indonesian (Bahasa)" },
-  { id: "ar", label: "Arabic" },
-  { id: "ja", label: "Japanese" },
-  { id: "ru", label: "Russian" },
-];
-
-const CAPTION_LANGUAGES = [
-  { id: "same", label: "Same as Audio (Roman Hinglish / English)" },
-  { id: "en", label: "English (Latin Script)" },
-  { id: "hi", label: "Hinglish (Roman Hindi - No Devanagari)" },
-  { id: "es", label: "Spanish (Español)" },
-  { id: "fr", label: "French (Français)" },
-  { id: "de", label: "German (Deutsch)" },
-  { id: "pt", label: "Portuguese (Português)" },
-  { id: "id", label: "Indonesian (Bahasa)" },
-];
+import {
+  AUDIO_SPOKEN_LANGUAGES,
+  CAPTION_LANGUAGES,
+} from "@/Visual Library/engine/captions/captionLanguages";
 
 export interface AutoCaptionUploadStepProps {
   selectedFile: File | null;

@@ -1,13 +1,13 @@
 import React from 'react';
 import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { useVideoDesignSystem, resolveDynamicImageBorder } from '../designSystem';
+import { VectorDrawingIcon } from '@/Visual Library/engine/shared/graphics/VectorDrawingIcon';
+import { useVideoDesignSystem, resolveDynamicImageBorder } from '@/Visual Library/engine/16x9/designSystem';
 import {
   SceneCanvas,
   SceneHeader,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 import { safeResolveMediaSrc } from '../../../utils/safeMedia';
 
 export interface ScreenshotSceneProps {

@@ -6,16 +6,16 @@ import {
   interpolate,
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { getBackgroundPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import { getBackgroundPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
-import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { useVideoDesignSystem, resolveDynamicImageBorder } from '../designSystem';
+import { VectorDrawingIcon } from '@/Visual Library/engine/shared/graphics/VectorDrawingIcon';
+import { useVideoDesignSystem, resolveDynamicImageBorder } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
-import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
+import { HandwritingHighlight } from '@/Visual Library/engine/shared/graphics/HandwritingHighlight';
 
 export interface CardConceptSceneProps {
   scene: SceneBlueprintItem;
@@ -279,7 +279,7 @@ export function CardConceptScene({
                 {headline.slice(0, highlightIndex)}
                 <HandwritingHighlight
                   text={headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
-                  color={resolvedPalette.highlightBg || '#FFE600'}
+                  color={(resolvedPalette as { highlightBg?: string }).highlightBg || '#FFE600'}
                   variant="marker_box"
                   delayFrames={8}
                   drawDurationFrames={14}

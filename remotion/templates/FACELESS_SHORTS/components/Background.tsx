@@ -1,1 +1,1 @@
-export { Background, type BackgroundProps } from '../../../creative-assets/backgrounds/Background';
+export { Background, type BackgroundProps } from '@/Visual Library/engine/backgrounds/Background';

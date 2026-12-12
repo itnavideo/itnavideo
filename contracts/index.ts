@@ -9,13 +9,13 @@ export {
   type RenderTarget,
   type VideoCompositionSpec,
   type CuratedConnectorSvgId,
-} from '../remotion/creative-assets/shared/contracts';
+} from '@/Visual Library/engine/shared/contracts';
 
 import {
   PRODUCTION_VIDEO_COMPOSITIONS,
   type RenderTarget,
   type VideoCompositionSpec,
-} from '../remotion/creative-assets/shared/contracts';
+} from '@/Visual Library/engine/shared/contracts';
 
 export function getCompositionsForTarget(target: RenderTarget): VideoCompositionSpec[] {
   return PRODUCTION_VIDEO_COMPOSITIONS.filter(

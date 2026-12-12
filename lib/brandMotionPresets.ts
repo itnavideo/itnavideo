@@ -6,8 +6,8 @@
  * across projects so creators never have to re-specify them per generation.
  */
 
-import type { CanvasTexture } from "@/remotion/creative-assets/backgrounds/backgroundColors";
-import type { SceneTransitionStyle } from "@/components/creative-assets/videoscenes";
+import type { CanvasTexture } from "@/Visual Library/engine/backgrounds/backgroundColors";
+import type { SceneTransitionStyle } from "@/Visual Library/ui/videoscenes";
 import type { ReferencePacingStyle } from "@/lib/tasteReferences";
 
 export interface BrandMotionPreset {

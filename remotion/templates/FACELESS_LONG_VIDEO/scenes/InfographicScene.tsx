@@ -6,8 +6,8 @@ import {
   HorizontalShelvesInfographic,
   ScorecardDashboardInfographic,
   TableOfContentsInfographic,
-} from '../../../creative-assets/shared/infographics';
-import { SceneCanvas } from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/shared/infographics';
+import { SceneCanvas } from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 import { CardConceptScene } from './CardConceptScene';
 
 export interface InfographicSceneProps {

@@ -127,8 +127,8 @@ export default function TransformationShowcaseSection() {
             href="#video-types"
             className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 px-6 sm:px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-95 transition-all"
           >
-            <span className="hidden sm:inline">Explore All 15 Purpose-Built AI Video Studios Below</span>
-            <span className="sm:hidden">Explore All 15 Video Studios</span>
+            <span className="hidden sm:inline">Explore All 16 Purpose-Built AI Video Studios Below</span>
+            <span className="sm:hidden">Explore All 16 Video Studios</span>
             <ArrowRight size={14} />
           </a>
           <span className="text-slate-300 hidden sm:inline">•</span>

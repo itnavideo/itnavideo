@@ -122,7 +122,6 @@ export default function AutoCaptionPage() {
   const [captionLanguage, setCaptionLanguage] = useState<string>("auto");
   const [wordClickSound, setWordClickSound] = useState<boolean>(true);
   const [captionEmphasisAnimation, setCaptionEmphasisAnimation] = useState<"bounce" | "glow" | "none">("bounce");
-  const [youtubeSubtitleCase, setYoutubeSubtitleCase] = useState<"natural" | "uppercase">("uppercase");
   const [highlightActiveWord, setHighlightActiveWord] = useState<boolean>(true);
   const [editedTranscript, setEditedTranscript] = useState<string>("");
   const [previewCaptions, setPreviewCaptions] = useState<Array<{ start: number; end: number; text: string; words?: any[] }> | null>(null);
@@ -175,11 +174,8 @@ export default function AutoCaptionPage() {
       await new Promise<void>((resolve) => {
         element.onloadedmetadata = () => {
           const d = element.duration || 8;
-          let aspect = "portrait";
-          if (isVideo) {
-            const v = element as HTMLVideoElement;
-            aspect = (v.videoWidth || 1080) > (v.videoHeight || 1920) ? "landscape" : "portrait";
-          }
+          // AutoCaption is strictly 9:16 portrait (16:9 belongs to YouTube Subtitles).
+          const aspect = "portrait";
           setMediaDurationSeconds(d);
           setMediaAspect(aspect);
           setTimelineDuration(d);
@@ -622,8 +618,9 @@ export default function AutoCaptionPage() {
           wordClickSound,
           captionEmphasisAnimation,
           previewCaptions: previewCaptions && previewCaptions.length > 0 ? previewCaptions : undefined,
-          durationSeconds: mediaDurationSeconds,
-          sourceDurationSeconds: mediaDurationSeconds,
+          aspectRatio: "9:16",
+          durationSeconds: Math.min(90, Math.max(0, mediaDurationSeconds)),
+          sourceDurationSeconds: Math.min(90, Math.max(0, mediaDurationSeconds)),
           mediaAspect: "portrait",
           removeAiWatermark: Boolean(removeAiWatermark),
           frameRange: mediaDurationSeconds > 0 ? [0, Math.min(2700, Math.round(mediaDurationSeconds * 30)) - 1] : undefined,

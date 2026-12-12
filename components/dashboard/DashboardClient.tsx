@@ -62,7 +62,7 @@ import {
   ThreeDCameraIcon,
   ThreeDClapperboardIcon,
   ThreeDCoinIcon,
-} from "@/components/creative-assets/ThreeDimensionalIcons";
+} from "@/Visual Library/ui/ThreeDimensionalIcons";
 
 /** Dynamic Cloudinary compression & WebP/AVIF sizing for instant page loading */
 function optimizeCloudinary(url: string, width = 600): string {
@@ -486,7 +486,6 @@ export default function DashboardClient() {
     );
   }, [searchQuery]);
 
-  const showUnifiedSection = false;
   const show916Section = (activeCategory === "all" || activeCategory === "social") && filtered916.length > 0;
   const show169Section = (activeCategory === "all" || activeCategory === "long") && filtered169.length > 0;
   const showUtilitySection = (activeCategory === "all" || activeCategory === "utility") && filteredUtility.length > 0;
@@ -499,53 +498,105 @@ export default function DashboardClient() {
     user?.id === "a50a8342-f362-4f49-adfe-fc7a9a4e14db"
   );
 
-  return (
-    <div className="min-h-screen bg-[#08080A] text-white selection:bg-orange-500/30 selection:text-white max-w-full overflow-x-clip relative font-sans">
-      {/* Lightweight Top Ambient Glow (non-fixed so scrolling never triggers full-viewport repaints) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] z-0 overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(ellipse 60% 55% at 20% 0%, rgba(255, 87, 34, 0.14), transparent 65%), radial-gradient(ellipse 50% 55% at 85% 15%, rgba(255, 160, 0, 0.1), transparent 70%)",
-        }}
-      />
+  const renderLauncherTile = (item: VideoToolCard) => {
+    const Icon = item.icon;
+    const isFreeBadge = Boolean(item.badge?.toUpperCase().includes("FREE"));
+    return (
+      <Link
+        key={item.id}
+        href={item.slug}
+        className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 hover:border-orange-400/70 hover:shadow-md hover:shadow-orange-500/10 hover:-translate-y-0.5 active:scale-[0.99] transition-all"
+      >
+        <div className="space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconBgClass} ${item.iconColorClass}`}>
+              <Icon size={18} />
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <span className="rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-700">
+                {item.aspectRatio}
+              </span>
+              {item.badge && (
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${
+                    isFreeBadge
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-orange-50 text-orange-700 border-orange-200/80"
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </div>
+          </div>
 
+          <div>
+            <h3 className="text-sm font-black text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+              {item.title}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+              {item.description}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+          <span className="text-slate-400 group-hover:text-slate-600 transition-colors">
+            1080p Cloud Studio
+          </span>
+          <span className="inline-flex items-center gap-1 text-orange-600 group-hover:translate-x-0.5 transition-transform">
+            <span>Open Studio</span>
+            <ArrowRight size={13} />
+          </span>
+        </div>
+      </Link>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50/70 text-slate-900 selection:bg-orange-500/20 selection:text-orange-950 max-w-full overflow-x-clip relative font-sans">
       <Suspense fallback={null}>
         <QueryRedirectHandler />
       </Suspense>
 
-      {/* Demo Modal */}
       <DemoPreviewModal
         isOpen={!!selectedDemoTool}
         onClose={() => setSelectedDemoTool(null)}
         tool={selectedDemoTool as any}
       />
 
-      {/* Format Selector Modal (Aspect Ratio Picker: 9:16 Shorts vs 16:9 Cinema) */}
       <FormatSelectorModal
         isOpen={Boolean(formatModalTool)}
         onClose={() => setFormatModalTool(null)}
         tool={formatModalTool}
       />
 
-      {/* Main Page Area (Full Width — No Left Sidebar) */}
+      {qrModalVideo && (
+        <PhoneQrDownloadModal
+          isOpen={Boolean(qrModalVideo)}
+          videoUrl={qrModalVideo.url}
+          title={qrModalVideo.title}
+          onClose={() => setQrModalVideo(null)}
+        />
+      )}
+
+      {/* Main Page Area */}
       <div className="flex flex-col min-h-screen relative z-10">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0C0C10] shadow-md shadow-black/30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            {/* Brand Logo + Navigation Pills */}
+        <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            {/* Brand Logo + Desktop Navigation Pills */}
             <div className="flex items-center gap-4">
-              <BrandLogo size="sm" showBadge={false} variant="dark" />
+              <BrandLogo size="sm" showBadge={false} variant="light" />
 
-              <nav className="hidden sm:flex items-center gap-1.5 bg-[#14141B] p-1 rounded-xl border border-white/10">
+              <nav className="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
                 <button
                   type="button"
                   onClick={() => setDashboardTab("studios")}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     dashboardTab === "studios"
-                      ? "bg-orange-600 text-white shadow-sm"
-                      : "text-zinc-400 hover:text-white hover:bg-white/5"
+                      ? "bg-white text-orange-600 shadow-xs border border-slate-200/80"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   <Home size={13} />
@@ -556,14 +607,14 @@ export default function DashboardClient() {
                   onClick={() => setDashboardTab("history")}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     dashboardTab === "history"
-                      ? "bg-orange-600 text-white shadow-sm"
-                      : "text-zinc-400 hover:text-white hover:bg-white/5"
+                      ? "bg-white text-orange-600 shadow-xs border border-slate-200/80"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   <Film size={13} />
                   <span>Generated Videos</span>
                   {recentRenders.length > 0 && (
-                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-white/15 text-[10px] font-black">
+                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-orange-100 text-orange-700 text-[10px] font-black">
                       {recentRenders.length}
                     </span>
                   )}
@@ -579,18 +630,18 @@ export default function DashboardClient() {
                 <>
                   <Link
                     href="/pricing"
-                    className="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-orange-500/10 border border-orange-500/40 hover:border-orange-500/70 transition-all text-xs font-bold text-orange-200 shadow-xs group cursor-pointer"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200 hover:border-orange-300 transition-all text-xs font-bold text-orange-700 shadow-2xs group cursor-pointer"
                   >
-                    <Zap className="w-3.5 h-3.5 text-orange-500 fill-orange-500 group-hover:scale-110 transition-transform" />
-                    <span className="text-orange-300 font-black">
+                    <Zap className="w-3.5 h-3.5 text-orange-600 fill-orange-500 group-hover:scale-110 transition-transform" />
+                    <span className="font-black">
                       {remainingCredits !== null ? `${remainingCredits} Credits` : (isFounder ? "999 Credits" : "...")}
                     </span>
                     {isFounder ? (
-                      <span className="inline-block rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-sm">
+                      <span className="inline-block rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider">
                         Founder
                       </span>
                     ) : (
-                      <span className="hidden sm:inline-block rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-sm">
+                      <span className="hidden sm:inline-block rounded-full bg-orange-600 text-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wider">
                         +Add
                       </span>
                     )}
@@ -599,10 +650,10 @@ export default function DashboardClient() {
                   {user && !isFounder && (
                     <Link
                       href="/pricing"
-                      className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white px-3.5 py-1.5 rounded-xl border border-white/10 bg-[#181820] hover:bg-[#20202A] transition shadow-xs"
+                      className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition shadow-2xs"
                     >
                       <span>Upgrade Plan</span>
-                      <ArrowUpRight size={13} className="text-orange-400" />
+                      <ArrowUpRight size={13} className="text-orange-600" />
                     </Link>
                   )}
                 </>
@@ -612,7 +663,7 @@ export default function DashboardClient() {
                   type="button"
                   onClick={logout}
                   title="Sign Out"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-[#181820] hover:bg-red-500/15 hover:border-red-500/40 text-zinc-400 hover:text-red-300 text-xs font-semibold transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
                 >
                   <LogOut size={13} />
                   <span className="hidden md:inline">Sign Out</span>
@@ -620,126 +671,197 @@ export default function DashboardClient() {
               ) : (
                 <Link
                   href="/login"
-                  className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white text-xs font-bold hover:brightness-110 transition shadow-md shadow-orange-500/20"
+                  className="px-4 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition shadow-xs"
                 >
                   Sign In
                 </Link>
               )}
             </div>
           </div>
+
+          {/* Mobile-Visible Studios / Generated Videos Switcher (< 640px) */}
+          <div className="sm:hidden border-t border-slate-100 bg-slate-50/90 px-4 py-2">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/70">
+              <button
+                type="button"
+                onClick={() => setDashboardTab("studios")}
+                className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  dashboardTab === "studios"
+                    ? "bg-white text-orange-600 shadow-xs"
+                    : "text-slate-600"
+                }`}
+              >
+                <Home size={13} />
+                <span>Studios</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDashboardTab("history")}
+                className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  dashboardTab === "history"
+                    ? "bg-white text-orange-600 shadow-xs"
+                    : "text-slate-600"
+                }`}
+              >
+                <Film size={13} />
+                <span>Generated Videos</span>
+                {recentRenders.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-orange-100 text-orange-700 text-[10px] font-black">
+                    {recentRenders.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
         </header>
 
         {/* Tab Content Display */}
-        <main className="flex-1 max-w-[1536px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {dashboardTab === "history" ? (
-            /* Generated Videos Library Tab */
-            <GeneratedVideosTab
-              renders={recentRenders.map((r) => ({
-                id: r.renderId,
-                templateName: r.title || r.mode?.replace(/([A-Z])/g, " $1"),
-                videoUrl: r.outputUrl || r.outputFile,
-                downloadUrl: r.outputUrl || r.outputFile,
-                createdAt: r.createdAt,
-                aspectRatio: r.aspectRatio,
-              }))}
-              onOpenStudio={() => setDashboardTab("studios")}
-            />
+            <div className="rounded-2xl bg-slate-950 p-4 sm:p-6">
+              <GeneratedVideosTab
+                renders={recentRenders.map((r) => ({
+                  id: r.renderId,
+                  templateName: r.title || r.mode?.replace(/([A-Z])/g, " $1"),
+                  videoUrl: r.outputUrl || r.outputFile,
+                  downloadUrl: r.outputUrl || r.outputFile,
+                  createdAt: r.createdAt,
+                  aspectRatio: r.aspectRatio,
+                }))}
+                onOpenStudio={() => setDashboardTab("studios")}
+              />
+            </div>
           ) : dashboardTab === "announcements" ? (
-            /* Changelog Tab */
             <AnnouncementsTab />
           ) : (
-            /* Default Studios Hub View */
-            <div className="space-y-10 animate-fadeIn">
+            <div className="space-y-8">
+              {/* 1. Action-First Quick Launch Header & Free Daily Spotlight */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1 text-[11px] font-bold text-orange-700 mb-2">
+                    <Sparkles size={12} />
+                    <span>Creator Launchpad · {ALL_TOOLS.length} Studios Ready</span>
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    Pick a Studio &amp; Start Creating
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                    Jump straight into any 16:9 widescreen or 9:16 vertical workflow — zero timeline editing required.
+                  </p>
+                </div>
 
-              {/*  1. Top Controls Bar: Category Pills & Search  */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                {/* Category Pills */}
-                <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#121217] border border-white/10 overflow-x-auto scrollbar-none shadow-xs">
+                {/* Free Daily Quick-Start Shortcuts */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                  <Link
+                    href="/dashboard/auto-caption"
+                    className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-800 transition"
+                  >
+                    <Captions size={14} className="text-emerald-600" />
+                    <span>Auto Caption (9:16) · FREE 5/Day</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                  <Link
+                    href="/dashboard/youtube-subtitles"
+                    className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-800 transition"
+                  >
+                    <Subtitles size={14} className="text-emerald-600" />
+                    <span>YouTube Subtitles (16:9) · FREE 5/Day</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
+
+              {/* 2. Top Filter Pills & Search */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white border border-slate-200 overflow-x-auto scrollbar-none shadow-2xs">
                   <button
+                    type="button"
                     onClick={() => setActiveCategory("all")}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                       activeCategory === "all"
-                        ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-md shadow-orange-500/25"
-                        : "text-zinc-400 hover:text-white hover:bg-white/5"
+                        ? "bg-orange-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                     All Studios ({UNIFIED_STUDIO_TOOLS.length})
+                    All Studios ({ALL_TOOLS.length})
                   </button>
                   <button
-                    onClick={() => setActiveCategory("social")}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                      activeCategory === "social"
-                        ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-md shadow-orange-500/25"
-                        : "text-zinc-400 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                     9:16 Vertical
-                  </button>
-                  <button
+                    type="button"
                     onClick={() => setActiveCategory("long")}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                       activeCategory === "long"
-                        ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-md shadow-orange-500/25"
-                        : "text-zinc-400 hover:text-white hover:bg-white/5"
+                        ? "bg-orange-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                     16:9 Cinema
+                    16:9 Widescreen ({DASHBOARD_169_TOOLS.length})
                   </button>
                   <button
-                    onClick={() => setActiveCategory("utility")}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                      activeCategory === "utility"
-                        ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-md shadow-orange-500/25"
-                        : "text-zinc-400 hover:text-white hover:bg-white/5"
+                    type="button"
+                    onClick={() => setActiveCategory("social")}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                      activeCategory === "social"
+                        ? "bg-orange-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                     }`}
                   >
-                     Audio Studio
+                    9:16 Vertical ({DASHBOARD_916_TOOLS.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategory("utility")}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                      activeCategory === "utility"
+                        ? "bg-orange-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    }`}
+                  >
+                    Audio Studio ({DASHBOARD_UTILITY_TOOLS.length})
                   </button>
                 </div>
 
-                {/* Search Input */}
-                <div className="relative flex-1 sm:w-64">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <div className="relative sm:w-72">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Search video studios..."
+                    placeholder="Search studios..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#121217] border border-white/10 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none text-xs text-white placeholder:text-zinc-500 transition-all font-medium shadow-xs"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 focus:outline-none text-xs text-slate-900 placeholder:text-slate-400 transition-all font-medium shadow-2xs"
                   />
                 </div>
               </div>
 
-
-              {/*  2. RECENT CLOUD RENDERS (48h Retention Lifecycle, Only Completed Renders)  */}
+              {/* 3. Recent Cloud Renders (48h Retention Lifecycle) */}
               {recentRenders.filter((r) => Boolean(r.outputUrl || r.outputFile)).length > 0 && searchQuery === "" && activeCategory === "all" && (
-                <div className="rounded-[32px] border border-white/10 bg-[#101014] p-5 sm:p-7 shadow-2xl shadow-black/60">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-white/10 pb-4">
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-slate-100 pb-3.5">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
+                        <h2 className="text-base font-black text-slate-900 tracking-tight">
                           Recent Cloud Renders
                         </h2>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
                           <CheckCircle2 size={11} />
-                          <span>Ready for Download</span>
+                          <span>Ready</span>
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        Preserved in cloud storage for 48 hours. Download your 1080p Full HD MP4 directly.
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Preserved in cloud storage for 48 hours. Download your 1080p MP4 directly.
                       </p>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => setDashboardTab("history")}
-                      className="self-start sm:self-auto inline-flex items-center gap-1 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer"
+                      className="self-start sm:self-auto inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700 transition cursor-pointer"
                     >
-                      <span>View All in Export Library</span>
+                      <span>View All in Generated Videos</span>
                       <ChevronRight size={14} />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     {recentRenders.filter((r) => Boolean(r.outputUrl || r.outputFile)).slice(0, 4).map((render) => {
                       const videoUrl = render.outputUrl || render.outputFile || "";
                       const displayTitle = render.title || "Itnavideo Project";
@@ -748,52 +870,52 @@ export default function DashboardClient() {
                       return (
                         <div
                           key={render.renderId}
-                          className="group relative flex flex-col justify-between rounded-2xl border border-white/10 p-4 bg-[#15151D] hover:bg-[#1C1C26] hover:border-orange-500/40 transition-all shadow-md"
+                          className="flex flex-col justify-between rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 hover:bg-white hover:border-orange-300 transition-all"
                         >
                           <div>
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-zinc-300">
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
                                 {render.aspectRatio || (render.mode?.toLowerCase().includes("faceless") || render.mode?.toLowerCase().includes("summary") ? "16:9" : "9:16")}
                               </span>
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-zinc-400">
-                                <Clock3 size={11} className="text-orange-400" />
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-slate-500">
+                                <Clock3 size={11} className="text-orange-500" />
                                 <span>48h Cloud</span>
                               </span>
                             </div>
 
-                            <h3 className="text-xs font-bold text-white line-clamp-1 group-hover:text-orange-400 transition-colors">
+                            <h3 className="text-xs font-bold text-slate-900 line-clamp-1">
                               {displayTitle}
                             </h3>
-                            <p className="text-[11px] text-zinc-400 mt-0.5">
-                              {render.createdAt ? new Date(render.createdAt).toLocaleDateString() : "Just now"}  1080p MP4
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              {render.createdAt ? new Date(render.createdAt).toLocaleDateString() : "Just now"} · 1080p MP4
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-2 pt-3 mt-3 border-t border-white/10">
+                          <div className="flex items-center gap-1.5 pt-3 mt-3 border-t border-slate-200/70">
                             <a
                               href={videoUrl}
                               download={filename}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 text-xs font-bold shadow-xs transition cursor-pointer"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-2.5 py-1.5 text-xs font-bold transition cursor-pointer"
                             >
-                              <Download size={13} />
+                              <Download size={12} />
                               <span>Download</span>
                             </a>
                             <button
                               type="button"
                               onClick={() => setQrModalVideo({ url: videoUrl, title: displayTitle })}
-                              className="inline-flex items-center justify-center p-2 rounded-xl border border-orange-500/30 bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 transition cursor-pointer"
+                              className="inline-flex items-center justify-center p-2 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 transition cursor-pointer"
                               title="Scan QR to download on phone"
                             >
-                              <Smartphone size={14} />
+                              <Smartphone size={13} />
                             </button>
                             <a
                               href={videoUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center justify-center p-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white transition"
+                              className="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition"
                               title="Preview in new tab"
                             >
-                              <ExternalLink size={14} />
+                              <ExternalLink size={13} />
                             </a>
                           </div>
                         </div>
@@ -803,397 +925,90 @@ export default function DashboardClient() {
                 </div>
               )}
 
-              {/* SECTION: UNIFIED VIDEO CREATION STUDIOS (ALL STUDIOS VIEW) */}
-              {showUnifiedSection && (
-                <div className="rounded-[24px] sm:rounded-[32px] border border-white/10 bg-[#101014] p-4 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden space-y-6">
-                  {/* Clean Spacious Header Banner */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-5">
+              {/* 4. Compact Action-Launcher Sections */}
+              {show169Section && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">
-                        <Sparkles size={13} className="text-orange-400" />
-                        <span>Unified Video Studios</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
-                        AI Video Creation Hub
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                        16:9 Widescreen &amp; Cinema Studios
                       </h2>
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                        Select a video type to start creating. Dual-format studios allow choosing between 9:16 vertical shorts and 16:9 widescreen cinema.
+                      <p className="text-xs text-slate-500">
+                        YouTube videos, Wedding Highlights, Book Summaries &amp; dual-format tools (1920×1080)
                       </p>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center text-xs font-mono font-bold">
-                      <Link
-                        href="/video-types"
-                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors"
-                      >
-                        <BookOpen size={13} />
-                        <span>Specs &amp; Guides</span>
-                        <ChevronRight size={13} />
-                      </Link>
-                    </div>
+                    <span className="rounded-full bg-orange-50 border border-orange-200 px-3 py-1 text-[11px] font-bold text-orange-700">
+                      {filtered169.length} Studios
+                    </span>
                   </div>
-
-                  {/* Unified Studio Cards Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-                    {filteredUnified
-                      .map((item, idx) => {
-                        const Icon = item.icon;
-                        const isDual = item.hasDualFormat;
-                        const numLabel = String(idx + 1).padStart(2, "0");
-
-                        const innerCard = (
-                          <>
-                            {/* Visual Image Preview Stage */}
-                            <div className="relative aspect-[16/9] w-full rounded-2xl bg-[#0B0B0E] mb-3.5 border border-white/10 overflow-hidden shadow-inner flex items-center justify-center group-hover:border-orange-500/40 transition-colors">
-                              <img
-                                src={optimizeCloudinary(item.imageCard, 600)}
-                                alt={item.title}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-
-                              {/* Stylish Number Badge (Top Left) */}
-                              <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
-                                <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-                                  {numLabel}
-                                </span>
-                                <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M5 12h14" />
-                                  <path d="m13 6 6 6-6 6" />
-                                </svg>
-                              </div>
-
-                              {/* 3D Clapperboard Floating Badge for Faceless Video */}
-                              {item.id === "faceless-video" && (
-                                <div className="absolute bottom-2.5 right-2.5 z-10 filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)] transform group-hover:scale-110 group-hover:-translate-y-1 transition-all duration-300 pointer-events-none">
-                                  <ThreeDClapperboardIcon size={34} />
-                                </div>
-                              )}
-
-                              {/* Center Hover Play Icon */}
-                              <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/45">
-                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xl shadow-orange-500/40 scale-90 group-hover:scale-100 transition-transform">
-                                  <Play size={18} className="fill-current text-white ml-0.5" />
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Card Content Info */}
-                            <div className="flex flex-col flex-1 justify-between">
-                              <div>
-                                <div className="flex items-center gap-2 mb-1.5">
-                                  <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBgClass} ${item.iconColorClass}`}>
-                                    {item.id === "faceless-video" ? (
-                                      <ThreeDCameraIcon size={20} className="filter drop-shadow-xs" />
-                                    ) : (
-                                      <Icon size={14} />
-                                    )}
-                                  </div>
-                                  <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-1">
-                                    <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
-                                    {item.title}
-                                  </h3>
-                                </div>
-
-                                <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed mb-3">
-                                  {item.description}
-                                </p>
-                              </div>
-
-                              {/* Clean Card Footer CTA */}
-                              <div className="pt-2.5 border-t border-white/10 flex items-center justify-end text-xs">
-                                <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
-                                  <span>{isDual ? "Select Format" : "Create"}</span>
-                                  <ChevronRight size={13} />
-                                </span>
-                              </div>
-                            </div>
-                          </>
-                        );
-
-                        if (isDual) {
-                          return (
-                            <div
-                              key={item.id}
-                              onClick={() => setFormatModalTool(item.modalData!)}
-                              className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
-                            >
-                              {innerCard}
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <Link
-                            key={item.id}
-                            href={item.singleHref!}
-                            className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
-                          >
-                            {innerCard}
-                          </Link>
-                        );
-                      })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    {filtered169.map(renderLauncherTile)}
                   </div>
-                </div>
+                </section>
               )}
 
               {show916Section && (
-                <div className="rounded-[24px] sm:rounded-[32px] border border-white/10 bg-[#101014] p-4 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden space-y-6">
-                  
-                  {/* Clean Spacious Header Banner */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-5">
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">
-                        <Sparkles size={13} className="text-orange-400" />
-                        <span>9:16 Vertical Shorts &amp; Reels</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
-                        Shorts, Reels &amp; TikTok Studios
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                        9:16 Vertical Shorts &amp; Reels Studios
                       </h2>
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                        Create viral vertical videos with auto captions, kinetic motion text, whiteboard animations, and teaser promos up to 90 seconds.
+                      <p className="text-xs text-slate-500">
+                        YouTube Shorts, Instagram Reels &amp; TikTok up to 90s (1080×1920)
                       </p>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center text-xs font-mono font-bold">
-                      <Link
-                        href="/video-types"
-                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors mr-1"
-                      >
-                        <BookOpen size={13} />
-                        <span>Specs &amp; Guides</span>
-                        <ChevronRight size={13} />
-                      </Link>
-                      <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300">
-                        1080×1920 Full HD
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                        {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Video • Max 90s"}
-                      </span>
-                    </div>
+                    <span className="rounded-full bg-purple-50 border border-purple-200 px-3 py-1 text-[11px] font-bold text-purple-700">
+                      {filtered916.length} Studios
+                    </span>
                   </div>
-
-                  {/* Cards Gallery Grid: 4 Columns on Large Screens */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-                    {filtered916.map((item, idx) => {
-                      const Icon = item.icon;
-                      const numLabel = String(idx + 1).padStart(2, "0");
-
-                      return (
-                        <Link
-                          key={item.id}
-                          href={item.slug}
-                          className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
-                        >
-                          {/* Featured Vertical Preview Stage */}
-                          <div className="relative aspect-[9/16] w-full rounded-2xl bg-[#0B0B0E] mb-3.5 border border-white/10 overflow-hidden shadow-inner flex flex-col items-center justify-center group-hover:border-orange-500/40 transition-colors">
-                            {/* Ambient Blurred Background Glow Layer */}
-                            <img
-                              src={optimizeCloudinary(item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png", 120)}
-                              alt=""
-                              aria-hidden="true"
-                              className="absolute inset-0 h-full w-full object-cover scale-110 opacity-15 pointer-events-none"
-                            />
-
-                            {/* Full Uncropped Foreground Image (Zero Cropping) */}
-                            <img
-                              src={optimizeCloudinary(item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png", 500)}
-                              alt={item.title}
-                              loading="lazy"
-                              decoding="async"
-                              className="relative z-10 h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-102"
-                            />
-
-                            {/* Stylish Number Badge (Top Left) */}
-                            <div className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
-                              <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-                                {numLabel}
-                              </span>
-                              <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M5 12h14" />
-                                <path d="m13 6 6 6-6 6" />
-                              </svg>
-                            </div>
-
-                            {/* Center Play Button on Hover */}
-                            <div className="absolute inset-0 z-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/35">
-                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xl shadow-orange-500/40 scale-90 group-hover:scale-100 transition-transform">
-                                <Play size={18} className="fill-current text-white ml-0.5" />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Card Content Info */}
-                          <div className="flex flex-col flex-1 justify-between">
-                            <div>
-                              <div className="flex items-center gap-2 mb-1.5">
-                                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBgClass} ${item.iconColorClass}`}>
-                                  <Icon size={14} />
-                                </div>
-                                <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-2">
-                                  <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
-                                  {item.title}
-                                </h3>
-                              </div>
-
-                              <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed mb-3">
-                                {item.description}
-                              </p>
-                            </div>
-
-                            {/* Clean Card Footer CTA */}
-                            <div className="pt-2.5 border-t border-white/10 flex items-center justify-end text-xs">
-                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
-                                <span>Create</span>
-                                <ChevronRight size={13} />
-                              </span>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    {filtered916.map(renderLauncherTile)}
                   </div>
-
-                </div>
+                </section>
               )}
 
-              {show169Section && (
-                <div className="rounded-[24px] sm:rounded-[32px] border border-white/10 bg-[#101014] p-4 sm:p-8 shadow-lg shadow-black/30 relative overflow-hidden space-y-6">
-                  
-                  {/* Clean Spacious Header Banner */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-5">
+              {showUtilitySection && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-bold text-orange-400 uppercase tracking-wider mb-2">
-                        <Sparkles size={13} className="text-orange-400" />
-                        <span>16:9 Widescreen Cinema Studios</span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-sans">
-                        YouTube &amp; Long-Form Video Studios
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                        Audio Studio Utility
                       </h2>
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                        Full HD 1080p horizontal videos for YouTube channels, documentary explainers, presentations, and chapter book summaries.
+                      <p className="text-xs text-slate-500">
+                        Clean voice recordings and remove background noise
                       </p>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center text-xs font-mono font-bold">
-                      <Link
-                        href="/video-types"
-                        className="inline-flex items-center gap-1 font-sans text-xs font-bold text-orange-400 hover:text-orange-300 transition-colors mr-1"
-                      >
-                        <BookOpen size={13} />
-                        <span>Specs &amp; Guides</span>
-                        <ChevronRight size={13} />
-                      </Link>
-                      <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300">
-                        1920×1080 Full HD
-                      </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-400">
-                        {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? "Free • 2 Downloads/Day" : "1 Credit / Min • Max 5 min"}
-                      </span>
-                    </div>
+                    <span className="rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold text-teal-700">
+                      {filteredUtility.length} Studio
+                    </span>
                   </div>
-
-                  {/* 16:9 Cards Gallery Grid: Responsive 4-Columns */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                    {filtered169.map((item, idx) => {
-                      const Icon = item.icon;
-                      const numLabel = String(idx + 1).padStart(2, "0");
-                      return (
-                        <Link
-                          key={item.id}
-                          href={item.slug}
-                          className="group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[#15151D] p-4.5 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-orange-500/50 hover:bg-[#1C1C26] active:scale-[0.98] cursor-pointer shadow-md"
-                        >
-                          {/* Featured Widescreen Image Stage */}
-                          <div className="relative aspect-[16/9] w-full rounded-2xl bg-[#0B0B0E] mb-4 border border-white/10 overflow-hidden shadow-inner flex items-center justify-center group-hover:border-orange-500/40 transition-colors">
-                            <img
-                              src={optimizeCloudinary(item.imageCard || "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945592/file_000000004290821180a71f25ad75480e_nztpwe.png", 600)}
-                              alt={item.title}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-
-                            {/* Stylish Number Badge (Top Left) */}
-                            <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-orange-500/40 px-2.5 py-1 shadow-lg">
-                              <span className="font-['Caveat',cursive] text-xl leading-none font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-                                {numLabel}
-                              </span>
-                              <svg className="w-3.5 h-3.5 text-orange-400/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M5 12h14" />
-                                <path d="m13 6 6 6-6 6" />
-                              </svg>
-                            </div>
-
-                            {/* Center Play Button on Hover */}
-                            <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/45">
-                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xl shadow-orange-500/40 scale-90 group-hover:scale-100 transition-transform">
-                                <Play size={18} className="fill-current text-white ml-0.5" />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Card Content Info */}
-                          <div className="flex flex-col flex-1 justify-between">
-                            <div>
-                              <div className="flex items-center gap-2.5 mb-1.5">
-                                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBgClass} ${item.iconColorClass}`}>
-                                  <Icon size={15} />
-                                </div>
-                                <h3 className="text-sm font-extrabold text-white tracking-tight group-hover:text-orange-400 transition-colors line-clamp-2">
-                                  <span className="text-orange-400 font-mono mr-1">{numLabel} –</span>
-                                  {item.title}
-                                </h3>
-                              </div>
-
-                              <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed mb-4">
-                                {item.description}
-                              </p>
-                            </div>
-
-                            {/* Clean Card Footer CTA */}
-                            <div className="pt-3 border-t border-white/10 flex items-center justify-end text-xs">
-                              <span className="inline-flex items-center gap-1 font-bold text-white text-[11px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-3.5 py-1.5 rounded-xl shadow-md shadow-orange-500/25 group-hover:translate-x-0.5 transition-all">
-                                <span>Create</span>
-                                <ChevronRight size={13} />
-                              </span>
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    {filteredUtility.map(renderLauncherTile)}
                   </div>
-
-                </div>
+                </section>
               )}
 
-              {/*  */}
-              {/* SECTION 3: 9:16 ALL VIDEO CLIPS / SHORTS */}
-              {/*  */}
-                            {/* Empty Search Result */}
-              {!showUnifiedSection && !show916Section && !show169Section && (
-                <div className="text-center py-16 border border-dashed border-white/15 rounded-[32px] bg-[#0E1526]/80">
-                  <Search className="w-10 h-10 text-zinc-500 mx-auto mb-3" />
-                  <p className="text-sm text-zinc-300 font-bold">
-                    No video studios match &ldquo;{searchQuery}&rdquo;
+              {!show916Section && !show169Section && !showUtilitySection && (
+                <div className="text-center py-14 border border-dashed border-slate-300 rounded-2xl bg-white">
+                  <Search className="w-8 h-8 text-slate-400 mx-auto mb-2.5" />
+                  <p className="text-sm text-slate-800 font-bold">
+                    No studios match &ldquo;{searchQuery}&rdquo;
                   </p>
                   <button
+                    type="button"
                     onClick={() => {
                       setSearchQuery("");
                       setActiveCategory("all");
                     }}
-                    className="mt-3 text-xs text-orange-400 font-bold hover:underline cursor-pointer"
+                    className="mt-2.5 text-xs text-orange-600 font-bold hover:underline cursor-pointer"
                   >
                     Clear filters
                   </button>
                 </div>
               )}
 
-              {/* Bottom Spacing */}
-              <div className="pb-12 sm:pb-16" />
+              <div className="pb-10" />
             </div>
           )}
         </main>

@@ -1,12 +1,12 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { FACELESS_DESIGN_TOKENS } from '../facelessTokens';
-import { useVideoDesignSystem } from '../designSystem';
+import { FACELESS_DESIGN_TOKENS } from '@/Visual Library/engine/16x9/facelessTokens';
+import { useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface QuoteSceneProps {
   scene: SceneBlueprintItem;

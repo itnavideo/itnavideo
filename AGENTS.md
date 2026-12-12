@@ -172,28 +172,21 @@ itnavideo-project/
 
 ---
 
-## 6. Zero Local Heavy Compute Policy (4GB RAM Safeguards)
+## 6. Local Desktop Environment & Cloud Execution Policy
 
-> [!CAUTION]
-> **Developer Laptop Environment**: The development machine has **4GB RAM and a mechanical HDD**. Running local rendering jobs or unconstrained Node processes causes disk paging (thrashing) and completely freezes the system.
+> [!NOTE]
+> **Developer Desktop Environment**: Development has moved off the old 4GB RAM laptop to a **high-capacity desktop computer with ample RAM, storage, and performance**. The old 4GB RAM safeguards and memory-cap restrictions no longer apply.
 
-### 6.1 Strictly Forbidden on Local Machine
-- ❌ **No Local Video Rendering**: Never run `npx remotion render`, `npm run reel:render`, or local Chromium headless rendering.
-- ❌ **No Local Heavy FFmpeg Media Jobs**: Never execute heavy local transcoding, complex multi-pass audio filters, or batch media conversions locally.
-- ❌ **No Local ML Models**: Never run local Whisper models, PyTorch, or local LLMs on this machine.
-- ❌ **No Unchecked Background Daemons**: Do not leave `remotion studio` or memory-heavy dev watchers running in the background.
-
-### 6.2 Mandatory Cloud-Only Execution
-- ☁️ **Web Hosting & API Execution**: Google Cloud Run (`itnavideo-web` in `us-central1`).
-- ☁️ **Video Rendering**: AWS Lambda Remotion Cloud (`remotionlambda-useast1-2zq6twaok1` in `us-east-1`).
+### 6.1 Cloud Rendering Infrastructure Routing
+- ☁️ **9:16 Short / Lightweight Videos (Reels / Shorts)**: Route to **AWS Lambda** (`remotionlambda-useast1-2zq6twaok1` in `us-east-1`).
+- ☁️ **16:9, Longer (~5 min), Multi-Scene, or AI-Heavy Videos**: Route to **Google Cloud Run** (`itnavideo-web` / `itnavideo-16x9-renderer` in `us-central1`).
 - ☁️ **Transcription**: Groq Whisper Cloud API (with Google Gemini 2.0 Flash fallback).
 - ☁️ **Media Asset Delivery**: Cloudinary CDN (`itnavideo12345`) and AWS S3 (`itnavideo-media-assets`).
 
-### 6.3 Permitted Local Operations
-- ✅ Code editing, static code analysis, and git version control.
-- ⚠️ **Static type checking (`npx tsc --noEmit`) — On-Demand Only**: Do **NOT** run `npx tsc --noEmit` repeatedly or automatically after every edit. Only run it when the user explicitly asks or when strictly necessary, because the 4GB RAM + HDD laptop can slow down or freeze.
-- ✅ Memory-guarded script execution: `NODE_OPTIONS="--max-old-space-size=1024" node <script>`.
-- ✅ Direct deployment to Google Cloud Run via `gcloud run deploy` using the machine's local disk space.
+### 6.2 Local Operations
+- ✅ Full code editing, static analysis, ESLint, and TypeScript checking (`npx tsc --noEmit`) may be run directly without artificial 4GB RAM memory caps.
+- ✅ Keep heavy production video/audio renders routed to AWS/GCP cloud infrastructure per Section 6.1.
+- ✅ Direct deployment to Google Cloud Run via `gcloud run deploy` when explicitly requested by the user.
 
 ---
 

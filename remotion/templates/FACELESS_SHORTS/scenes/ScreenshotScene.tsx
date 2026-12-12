@@ -1,9 +1,9 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { BrowserMockupFrame } from '../components/BrowserMockupFrame';
-import { DecodingCardMockup } from '../components/DecodingCardMockup';
+import { BrowserMockupFrame } from '@/Visual Library/engine/9x16/components/BrowserMockupFrame';
+import { DecodingCardMockup } from '@/Visual Library/engine/shared/graphics/MockupFrames';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export interface ScreenshotSceneProps {
   scene: SceneBlueprintItem;
@@ -30,7 +30,7 @@ export function ScreenshotScene({
   const s = Math.min(width, height) / 1080;
   const isDark = palette?.isDark ?? true;
 
-  const bg = isDark ? (palette?.background || '#090D16') : '#FFFFFF';
+  const bg = isDark ? (palette?.bg || '#090D16') : '#FFFFFF';
 
   const entrance = spring({
     frame: currentFrame,

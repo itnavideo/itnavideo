@@ -200,6 +200,7 @@ export type SceneBlueprintItem = {
   bodyText?: string;
   imagePlacement?: 'right-half' | 'left-half' | 'full' | 'top-half';
   imageEffect?: 'zoom' | 'pan' | 'parallax' | 'focus-zoom' | 'mask-iris' | 'wipe-left' | 'match-cut';
+  cameraZoomScale?: number;
   timelineSteps?: string[];
   checklistItems?: string[];
   chartValuePercent?: number;

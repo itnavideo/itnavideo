@@ -42,11 +42,12 @@ import {
 } from 'lucide-react';
 import { BorderBeam } from '@/components/dashboard/BorderBeam';
 import { WatermarkRemoverToggle } from '@/components/dashboard/WatermarkRemoverToggle';
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { VideoCaptionStylePicker } from "@/components/creative-assets/VideoCaptionStylePicker";
+import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { VideoCaptionStylePicker } from "@/Visual Library/ui/VideoCaptionStylePicker";
 import {
   AiVideoGeneratorPlan,
   AiVideoGeneratorScene,
@@ -54,12 +55,14 @@ import {
 } from '@/services/ai/aiVideoGeneratorPlanner';
 import {
   AWS_BGM_TRACKS,
+  getBgmTrackAudioUrl,
+  type LibraryBgmTrack,
+} from '@/Visual Library/ui/BackgroundMusic';
+import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
-  getBgmTrackAudioUrl,
-  LibraryBgmTrack,
-  CaptionStyleItem,
-} from '@/components/dashboard/ImageToVideoStudio';
+} from '@/Visual Library/ui/CaptionPreviewWords';
+import type { CaptionStyleItem } from '@/Visual Library/engine/captions/captionStyles';
 
 export const AI_VIDEO_STEPS = [
   { step: 0, id: 'overview', title: 'Overview', desc: 'Process & Time' },
@@ -73,32 +76,7 @@ interface AiVideoGeneratorStudioProps {
   isRendering?: boolean;
 }
 
-const STARTER_PROMPTS = [
-  {
-    title: 'The Psychology of High Achievers',
-    prompt: 'A cinematic documentary on how top 1% thinkers structure their mornings, manage cognitive energy, and avoid burnout.',
-    style: 'Documentary',
-    duration: 45,
-  },
-  {
-    title: 'The Future of AI Automation in 2026',
-    prompt: 'A punchy, modern explainer showing how autonomous agent workflows and serverless cloud systems replace repetitive manual tasks.',
-    style: 'Modern Tech',
-    duration: 60,
-  },
-  {
-    title: 'Why Most Startups Fail at Scaling',
-    prompt: 'An analytical deep dive into unit economics, customer acquisition bottlenecks, and why premature scaling destroys promising tech companies.',
-    style: 'Case Study',
-    duration: 45,
-  },
-  {
-    title: 'Building Unshakable Mental Focus',
-    prompt: 'A calm, inspiring guide on eliminating digital distractions, entering deep work flow states, and mastering attention.',
-    style: 'Minimalist',
-    duration: 30,
-  },
-];
+import { STARTER_PROMPTS } from "@/Visual Library/engine/16x9/catalogs/aiVideoPrompts";
 
 export default function AiVideoGeneratorStudio({
   onStartRender,
@@ -514,17 +492,25 @@ export default function AiVideoGeneratorStudio({
   };
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden text-slate-800">
-      {/* ── ROW 1: GUIDED STEPPER BAR (Unified Creative Dashboard Stepper) ── */}
-      <StudioStepperRow
-        steps={[...AI_VIDEO_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
+    <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
+      <StudioHeader
+        studioName="AI Video Generator"
+        badgeLabel="Google Cloud Run"
+        aspectRatioLabel="16:9"
+        isWorking={isRendering}
       />
 
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={AI_VIDEO_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
+
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-28">
         <div className="max-w-5xl mx-auto space-y-6">
 
           {/* STEP 0: OVERVIEW */}
@@ -889,6 +875,22 @@ export default function AiVideoGeneratorStudio({
           )}
         </div>
       </div>
+
+      <StudioBottomBar
+        steps={AI_VIDEO_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(AI_VIDEO_STEPS.length - 1, currentStep + 1))}
+        onGenerate={handleTriggerCloudRender}
+        generateLabel={`Render 1080p Video (${Math.ceil((plan?.durationSeconds || 60) / 60)} Credit)`}
+        generateDisabled={isRendering}
+        isGenerating={isRendering}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            16:9 AI Video · Google Cloud Run
+          </span>
+        }
+      />
     </div>
   );
 }

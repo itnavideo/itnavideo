@@ -1,14 +1,14 @@
 import React from 'react';
 import { interpolate, spring } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { type AccentTone, useVideoDesignSystem } from '../designSystem';
+import { type AccentTone, useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   RelationshipArrow,
   SceneCanvas,
   SceneHeader,
   StepNumberBadge,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface WorkflowSceneProps {
   scene: SceneBlueprintItem;

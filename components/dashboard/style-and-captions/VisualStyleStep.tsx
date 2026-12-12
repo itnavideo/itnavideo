@@ -8,7 +8,7 @@ import {
   type VideoBackgroundColorPickerProps,
   type VideoFontPickerProps,
   type VideoAnimationPickerProps,
-} from "@/components/creative-assets";
+} from "@/Visual Library/ui";
 import { STUDIO_SECONDARY_BUTTON } from "@/components/dashboard/shared/studioDesignSystem";
 
 export interface VisualStyleStepProps {

@@ -65,7 +65,7 @@ export async function planVideo(request: VideoPlanRequest): Promise<VideoBluepri
         globalMood: 'curious' as const,
         intents: transcriptSegments.map((seg) => ({
           sceneIndex: seg.sceneIndex,
-          narrativeBeat: 'insight' as const,
+          narrativeBeat: 'setup' as const,
           emotion: 'curious' as const,
           pacing: profile.defaultPacing,
           visualIntent: 'concept' as const,

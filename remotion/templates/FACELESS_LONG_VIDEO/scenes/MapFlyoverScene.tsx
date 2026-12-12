@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
 import { evolvePath, getPointAtLength, getLength } from '@remotion/paths';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export interface MapFlyoverSceneProps {
   heading?: string;

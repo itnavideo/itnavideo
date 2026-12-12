@@ -1,58 +1,22 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import {
-  Sparkles,
-  Upload,
-  UploadCloud,
-  Volume2,
-  Check,
-  CheckCircle2,
-  Trash2,
-  Play,
-  Pause,
-  AlertCircle,
-  RefreshCw,
-  Tv,
-  X,
-  FileText,
-  RotateCcw,
-  Tag,
-  Music,
-  Sliders,
-  Layers,
-  Zap,
-  Film,
-  Eye,
-  Video,
-  Image as ImageIcon,
-  CheckCheck,
-  Edit3,
-  Lock,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Split,
-  User,
-  ArrowRight,
-  Search,
-} from "lucide-react";
+  Sparkles, Upload, UploadCloud, Volume2, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, RefreshCw, Tv, X, FileText, RotateCcw, Tag, Music, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, ChevronLeft, ChevronRight, Plus, Split, User, ArrowRight, Search, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { SoundEffects } from "@/components/creative-assets/SoundEffects";
-import { VideoCaptionStylePicker } from "@/components/creative-assets/VideoCaptionStylePicker";
-import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
-  renderPreviewCaptionWords,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
+import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
+import { VideoCaptionStylePicker } from "@/Visual Library/ui/VideoCaptionStylePicker";
+import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
 export const SPLIT_STEPS = [
@@ -236,17 +200,25 @@ export function SplitScreenExplainerStudio({
   const isReadyToRender = hasCreatorVideo && hasVisuals;
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden text-slate-800">
-      {/* ── ROW 1: GUIDED STEPPER BAR (Unified Creative Dashboard Stepper) ── */}
-      <StudioStepperRow
-        steps={[...SPLIT_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
+    <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
+      <StudioHeader
+        studioName="Split-Screen Explainer"
+        badgeLabel="AWS Lambda"
+        aspectRatioLabel="9:16"
+        isWorking={isGenerating}
       />
 
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={SPLIT_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
+
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-28">
         <div className="max-w-5xl mx-auto space-y-6">
 
           {/* STEP 0: OVERVIEW */}
@@ -537,6 +509,13 @@ export function SplitScreenExplainerStudio({
                 customBgmUrl={customBgmUrl}
               />
 
+              <StudioSfxToggle
+                enabled={enableSfx}
+                onChange={onEnableSfxChange}
+                title="Dynamic 50/50 Split SFX"
+                subtitle="Syncs subtle whooshes and pops to top-panel visual switches"
+              />
+
               <SoundEffects
                 enabled={enableSfx}
                 onToggle={onEnableSfxChange}
@@ -783,7 +762,7 @@ export function SplitScreenExplainerStudio({
                         I have reviewed this 50/50 dual-zone layout and approve cloud rendering
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        AWS Remotion Lambda will render a 1080×1920 30 FPS MP4 with ducked background music and animated captions.
+                        AWS Cloud Renderer will render a 1080×1920 30 FPS MP4 with ducked background music and animated captions.
                       </p>
                     </div>
                   </label>
@@ -825,6 +804,22 @@ export function SplitScreenExplainerStudio({
 
         </div>
       </div>
+
+      <StudioBottomBar
+        steps={SPLIT_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(SPLIT_STEPS.length - 1, currentStep + 1))}
+        onGenerate={onGenerate}
+        generateLabel="Render Split-Screen Video (1 Credit)"
+        generateDisabled={!isReadyToRender || isGenerating}
+        isGenerating={isGenerating}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            9:16 Split-Screen · {explanationItems.length} visuals · AWS Lambda
+          </span>
+        }
+      />
     </div>
   );
 }

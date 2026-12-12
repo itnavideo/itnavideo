@@ -2,81 +2,41 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import {
+  BackgroundMusic,
+  AWS_BGM_TRACKS,
+  getBgmTrackAudioUrl,
+  type LibraryBgmTrack,
+} from "@/Visual Library/ui/BackgroundMusic";
+import { VisualSourceSelector } from "@/Visual Library/ui/VisualSourceSelector";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import type { PlayerRef } from "@remotion/player";
 import type { SafeZonePlatform } from "@/components/dashboard/PlatformSafeZoneOverlay";
 import {
-  Sparkles,
-  Upload,
-  UploadCloud,
-  Volume2,
-  Check,
-  CheckCircle2,
-  Trash2,
-  Play,
-  Pause,
-  AlertCircle,
-  AlertTriangle,
-  RefreshCw,
-  Tv,
-  X,
-  FileText,
-  RotateCcw,
-  Tag,
-  Music,
-  Sliders,
-  Layers,
-  Zap,
-  Film,
-  Eye,
-  Video,
-  Image as ImageIcon,
-  CheckCheck,
-  Edit3,
-  Lock,
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  ArrowRight,
-  ArrowLeft,
-  Search,
-  Wand2,
-  Bookmark,
-  BookmarkCheck,
-  Star,
-  SlidersHorizontal,
-  ShieldCheck,
-  Mic,
-} from "lucide-react";
+  Sparkles, Upload, UploadCloud, Volume2, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, AlertTriangle, RefreshCw, Tv, X, FileText, RotateCcw, Tag, Music, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, Clock, ChevronLeft, ChevronRight, Plus, ArrowRight, ArrowLeft, Search, Wand2, Bookmark, BookmarkCheck, Star, SlidersHorizontal, ShieldCheck, Mic, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { SoundEffects } from "@/components/creative-assets/SoundEffects";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
-import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
-  renderPreviewCaptionWords,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
-import type { DynamicTextLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerTextOverlay";
-import type { DynamicImageLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerImageOverlay";
-import type { DynamicSvgLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerSvgOverlay";
-import type { DynamicEffectLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerEffectsOverlay";
-import type { DynamicAdjustmentLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerAdjustmentOverlay";
-import type { DynamicTransitionEvent } from "@/remotion/creative-assets/shared/overlays/MultiLayerTransitionOverlay";
-import type { DynamicMaskLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerMaskOverlay";
-import type { DynamicPatternLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerPatternOverlay";
-import type { DynamicCalloutLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerCalloutOverlay";
-import type { DynamicIsometricLayer } from "@/remotion/creative-assets/shared/overlays/IsometricPerspectiveOverlay";
-import type { DynamicGaugeLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerGaugeOverlay";
-import type { DynamicAudioVisualizerLayer } from "@/remotion/creative-assets/shared/overlays/MultiLayerAudioVisualizerOverlay";
-import type { VirtualCameraConfig } from "@/remotion/creative-assets/shared/overlays/VirtualCameraLayer";
+import type { DynamicTextLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay";
+import type { DynamicImageLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay";
+import type { DynamicSvgLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay";
+import type { DynamicEffectLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerEffectsOverlay";
+import type { DynamicAdjustmentLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerAdjustmentOverlay";
+import type { DynamicTransitionEvent } from "@/Visual Library/engine/shared/overlays/MultiLayerTransitionOverlay";
+import type { DynamicMaskLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerMaskOverlay";
+import type { DynamicPatternLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerPatternOverlay";
+import type { DynamicCalloutLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerCalloutOverlay";
+import type { DynamicIsometricLayer } from "@/Visual Library/engine/shared/overlays/IsometricPerspectiveOverlay";
+import type { DynamicGaugeLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerGaugeOverlay";
+import type { DynamicAudioVisualizerLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerAudioVisualizerOverlay";
+import type { VirtualCameraConfig } from "@/Visual Library/engine/shared/overlays/VirtualCameraLayer";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
 export const SHORTS_STEPS = [
@@ -86,133 +46,13 @@ export const SHORTS_STEPS = [
   { step: 3, title: "Style", desc: "Captions & Pacing" },
 ] as const;
 
-// Legacy export aliases for backward compatibility
-export const AWS_SHORTS_BGM_TRACKS = AWS_BGM_TRACKS;
-export const TWENTY_SHORTS_CAPTION_STYLES = THIRTY_TWO_CAPTION_STYLES;
-
-export interface FacelessBrandKit {
-  id: string;
-  name: string;
-  creatorHandle: string;
-  subtitleStyle: string;
-  captionPosition: "bottom" | "center" | "top";
-  captionAnimationStyle: "mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt";
-  backgroundTheme: string;
-  selectedBgmId: string;
-  bgmVolume: number;
-  enableSfx: boolean;
-  denoiseVoice: boolean;
-  isDefault?: boolean;
-}
-
-export const PREBUILT_BRAND_KITS: FacelessBrandKit[] = [
-  {
-    id: "kit-viral-beast",
-    name: "Viral Beast",
-    creatorHandle: "@creator",
-    subtitleStyle: "mrbeast",
-    captionPosition: "bottom",
-    captionAnimationStyle: "bouncy",
-    backgroundTheme: "solid-slate",
-    selectedBgmId: "parasail",
-    bgmVolume: 0.12,
-    enableSfx: true,
-    denoiseVoice: true,
-    isDefault: false,
-  },
-  {
-    id: "kit-docu-essay",
-    name: "Docu Essay",
-    creatorHandle: "@documentary",
-    subtitleStyle: "vox-docu",
-    captionPosition: "bottom",
-    captionAnimationStyle: "smooth",
-    backgroundTheme: "solid-cream",
-    selectedBgmId: "19th-floor",
-    bgmVolume: 0.10,
-    enableSfx: true,
-    denoiseVoice: true,
-    isDefault: false,
-  },
-  {
-    id: "kit-tech-glow",
-    name: "Tech Alpha",
-    creatorHandle: "@tech_insider",
-    subtitleStyle: "neon-pulse",
-    captionPosition: "bottom",
-    captionAnimationStyle: "smooth",
-    backgroundTheme: "neon-twilight",
-    selectedBgmId: "dutty-vibe",
-    bgmVolume: 0.14,
-    enableSfx: true,
-    denoiseVoice: true,
-    isDefault: false,
-  },
-];
-
-export interface FacelessCanvasTheme {
-  id: string;
-  name: string;
-  tag: string;
-  niche: string;
-  description: string;
-  bgHex: string;
-  textColor: string;
-  accentColor: string;
-  isDark: boolean;
-  borderPreview: string;
-}
-
-export const FACELESS_CANVAS_THEMES: FacelessCanvasTheme[] = [
-  {
-    id: "solid-white",
-    name: "Light",
-    tag: "Clean Studio",
-    niche: "Productivity, Habits, Mindset & Health",
-    description: "Crisp studio white (#FAFAFA) with subtle micro-dot grid. Clean, bright, and effortless reading.",
-    bgHex: "#FAFAFA",
-    textColor: "#0F172A",
-    accentColor: "#FF5722",
-    isDark: false,
-    borderPreview: "border-slate-300",
-  },
-  {
-    id: "solid-slate",
-    name: "Dark",
-    tag: "Obsidian Slate",
-    niche: "Finance, Crypto, Crime & Mystery",
-    description: "Deep obsidian slate (#0F172A) with crisp white text. Serious, cinematic, and authoritative high contrast.",
-    bgHex: "#0F172A",
-    textColor: "#FFFFFF",
-    accentColor: "#10B981",
-    isDark: true,
-    borderPreview: "border-slate-800",
-  },
-  {
-    id: "neon-twilight",
-    name: "Neon",
-    tag: "Cyber Glow",
-    niche: "Tech, AI, Coding & Viral Trends",
-    description: "Cyberpunk abyss with electric cyan & violet ambient glow. High energy aesthetic for modern hooks.",
-    bgHex: "#05050A",
-    textColor: "#FFFFFF",
-    accentColor: "#06B6D4",
-    isDark: true,
-    borderPreview: "border-cyan-500/40",
-  },
-  {
-    id: "solid-cream",
-    name: "Paper",
-    tag: "Vintage Kraft",
-    niche: "Books, History & Storytelling",
-    description: "Warm textured parchment (#FAF8F5) with deep charcoal ink. Editorial magazine storytelling look.",
-    bgHex: "#FAF8F5",
-    textColor: "#1C1917",
-    accentColor: "#B45309",
-    isDark: false,
-    borderPreview: "border-amber-200",
-  },
-];
+import {
+  PREBUILT_BRAND_KITS,
+  FACELESS_CANVAS_THEMES,
+  type FacelessBrandKit,
+  type FacelessCanvasTheme,
+} from "@/Visual Library/engine/9x16/facelessShortsCatalog";
+export { PREBUILT_BRAND_KITS, FACELESS_CANVAS_THEMES, type FacelessBrandKit, type FacelessCanvasTheme };
 
 export interface FacelessShortsStudioProps {
   selectedFile: File | null;
@@ -823,18 +663,57 @@ export function FacelessShortsStudio({
   const canProceedToMusic = Boolean(selectedFile) && !audioError;
   const totalAssetsCount = uploadedImageFiles.length + (uploadedVideoFiles ? uploadedVideoFiles.length : 0);
 
+  const triggerGenerate = () =>
+    onGenerate({
+      topicTitle,
+      creatorHandle,
+      denoiseVoice,
+      subtitleStyle,
+      captionPosition,
+      captionAnimationStyle,
+      backgroundTheme,
+      selectedBgmPath:
+        selectedTrackObj.id !== "none" ? getBgmTrackAudioUrl(selectedTrackObj.path) : undefined,
+      facelessBgmVolume,
+      facelessEnableSfx,
+      enableKineticEmojis: true,
+      textLayers: customTextLayers,
+      imageLayers: customImageLayers,
+      svgLayers: customSvgLayers,
+      effectsLayers: customEffectLayers,
+      adjustmentLayers: customAdjustmentLayers,
+      transitionEvents: customTransitionEvents,
+      maskLayers: customMaskLayers,
+      patternLayers: customPatternLayers,
+      calloutLayers: customCalloutLayers,
+      isometricLayers: customIsometricLayers,
+      gaugeLayers: customGaugeLayers,
+      audioVisualizerLayers: customAudioVisualizerLayers,
+      cameraConfig: customCameraConfig,
+      customBgmFile,
+      durationSeconds: audioDuration,
+    });
+
   return (
-    <div className="w-full flex-1 flex flex-col min-h-0 bg-slate-50/50">
-      {/* Unified Creative Dashboard Stepper Bar */}
-      <StudioStepperRow
-        steps={[...SHORTS_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
+    <div className="w-full flex-1 flex flex-col min-h-0 bg-slate-50/70">
+      <StudioHeader
+        studioName="Faceless Shorts"
+        badgeLabel="AWS Lambda"
+        aspectRatioLabel="9:16"
+        isWorking={isGenerating}
       />
 
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-8 pt-4">
+        <StudioStepper
+          steps={SHORTS_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
+
       {/* Main Studio Body */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 pb-28">
         <div className="max-w-5xl mx-auto space-y-6">
 
           {/* STEP 0: OVERVIEW */}
@@ -1209,35 +1088,10 @@ export function FacelessShortsStudio({
                 </div>
 
                 {/* Visual Source Selector: Itnavideo Assets / My Uploads / Both (Mix) */}
-                <div className="flex flex-col gap-2">
-                  <span className="text-[11px] font-black text-slate-500 uppercase tracking-wider">
-                    Visual Source
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {([
-                      { id: "library", label: "Itnavideo Assets", desc: "Curated library" },
-                      { id: "upload", label: "My Uploads", desc: "Your media only" },
-                      { id: "mix", label: "Both (Mix)", desc: "Uploads + library" },
-                    ] as const).map((opt) => {
-                      const active = assetSourceMode === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => onAssetSourceModeChange(opt.id)}
-                          className={`flex flex-col items-start gap-0.5 rounded-xl border p-2.5 text-left transition ${
-                            active
-                              ? "border-orange-500 bg-orange-50 text-slate-900 shadow-xs"
-                              : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          <span className="text-[11px] font-black">{opt.label}</span>
-                          <span className="text-[10px] text-slate-500">{opt.desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <VisualSourceSelector
+                  value={assetSourceMode}
+                  onChange={onAssetSourceModeChange}
+                />
 
                 {totalAssetsCount === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
@@ -1355,6 +1209,13 @@ export function FacelessShortsStudio({
                 selectedBgmTrack={selectedBgmId || "parasail"}
                 bgmSourceMode={bgmSourceMode}
                 customBgmUrl={customBgmUrl}
+              />
+
+              <StudioSfxToggle
+                enabled={Boolean(facelessEnableSfx)}
+                onChange={(val) => onEnableSfxChange && onEnableSfxChange(val)}
+                title="Dynamic 9:16 Sound Effects (SFX)"
+                subtitle="Syncs subtle whooshes, pops, and impact hits to scene cuts"
               />
 
               <SoundEffects
@@ -1475,6 +1336,22 @@ export function FacelessShortsStudio({
 
 </div>
       </div>
+
+      <StudioBottomBar
+        steps={SHORTS_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(SHORTS_STEPS.length - 1, currentStep + 1))}
+        onGenerate={triggerGenerate}
+        generateLabel="Render 9:16 Cloud Short"
+        generateDisabled={isGenerating || !selectedFile || Boolean(audioError)}
+        isGenerating={isGenerating}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            9:16 Short · {selectedFile ? `~${Math.min(90, Math.round(audioDuration || 0))}s` : "No audio"} · AWS Lambda
+          </span>
+        }
+      />
     </div>
   );
 }

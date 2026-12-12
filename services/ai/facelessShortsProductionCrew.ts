@@ -92,11 +92,11 @@ export function executeHookSpecialist(
   if (scenes.length === 0) return scenes;
 
   const firstScene = { ...scenes[0] };
+  firstScene.sceneType = 'hook';
   firstScene.layoutType = 'hook';
   firstScene.categoryPill = 'KEY TAKEAWAY';
   firstScene.heading = topicTitle.trim() || firstScene.heading || 'THE SECRET TO 10X GROWTH';
   firstScene.supportingText = firstScene.supportingText || 'Watch till the end to see the full breakdown';
-  firstScene.isHookScene = true;
 
   return [firstScene, ...scenes.slice(1)];
 }
@@ -126,9 +126,9 @@ export function executeSentenceSplitter(
 
   return fallbackTimeline.map((item) => ({
     text: item.text,
-    start: item.startSeconds,
-    end: item.endSeconds,
-    words: words.filter((w) => w.start >= item.startSeconds - 0.08 && w.end <= item.endSeconds + 0.08),
+    start: item.start,
+    end: item.end,
+    words: words.filter((w) => w.start >= item.start - 0.08 && w.end <= item.end + 0.08),
   }));
 }
 
@@ -198,7 +198,7 @@ export function executeMediaPlacer(
         filledSet.add(idx);
         return {
           ...scene,
-          layoutType: 'full_bleed_visual',
+          layoutType: 'full_bleed_visual' as SceneBlueprintItem['layoutType'],
           visualAssetRequirement: isVideo ? 'User Video B-Roll' : 'User Image B-Roll',
           brollUrl: mediaUrl,
           kenBurnsScale: 1.06,
@@ -696,25 +696,37 @@ export async function runFacelessShortsProductionCrew(
   let scenes: SceneBlueprintItem[] = chunks.map((chunk, idx) => {
     const analysis = semanticAnalyses[idx];
     const existing = rawScenes[idx];
+    const duration = Math.max(0.5, chunk.end - chunk.start);
 
     return {
       sceneNumber: idx + 1,
-      startSec: chunk.start,
-      endSec: chunk.end,
-      durationSec: chunk.end - chunk.start,
-      narrationText: chunk.text,
-      sceneType: idx === 0 ? 'hook' : 'core_point',
-      layoutType: analysis?.layoutType || (idx === 0 ? 'hook' : 'vector_concept'),
-      heading: analysis?.heading || (existing?.heading) || (idx === 0 ? (input.topicTitle || 'KEY LESSON') : `POINT #${idx + 1}`),
+      sceneType: idx === 0 ? 'hook' : 'explanation',
+      layoutType: (analysis?.layoutType || (idx === 0 ? 'hook' : 'vector_concept')) as SceneBlueprintItem['layoutType'],
+      duration,
+      narrationSegment: {
+        text: chunk.text,
+        startSeconds: chunk.start,
+        endSeconds: chunk.end,
+      },
+      heading: analysis?.heading || existing?.heading || (idx === 0 ? (input.topicTitle || 'KEY LESSON') : `POINT #${idx + 1}`),
       supportingText: analysis?.supportingText || chunk.text,
+      highlightedWords: existing?.highlightedWords || [],
+      visualAssetRequirement: existing?.visualAssetRequirement || (analysis?.matchedS3ImageUrl ? 'image' : 'none'),
+      background: existing?.background || 'solid-white',
+      fontHierarchy: existing?.fontHierarchy || {
+        headingFont: 'Montserrat',
+        bodyFont: 'Plus Jakarta Sans',
+      },
+      animation: existing?.animation || 'pop_in',
+      SFX: existing?.SFX || 'whoosh',
+      transition: existing?.transition || 'cut',
       categoryPill: analysis?.categoryPill || (idx === 0 ? 'KEY TAKEAWAY' : 'ACTION STEP'),
       statValue: analysis?.statValue,
       statLabel: analysis?.statLabel,
       comparisonItems: analysis?.comparisonItems,
-      listItems: analysis?.listItems,
+      checklistItems: analysis?.listItems,
       vectorDrawingId: analysis?.matchedSvgId,
       brollUrl: analysis?.matchedS3ImageUrl,
-      cameraZoomScale: analysis?.cameraZoomScale || 1.0,
     };
   });
 

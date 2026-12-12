@@ -13,26 +13,28 @@ import {
 } from 'remotion';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
-import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../creative-assets/shared/overlays/MultiLayerTextOverlay';
-import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../creative-assets/shared/overlays/MultiLayerImageOverlay';
-import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '../../creative-assets/shared/overlays/MultiLayerSvgOverlay';
-import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '../../creative-assets/shared/overlays/MultiLayerEffectsOverlay';
-import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '../../creative-assets/shared/overlays/MultiLayerAdjustmentOverlay';
-import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '../../creative-assets/shared/overlays/MultiLayerTransitionOverlay';
-import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '../../creative-assets/shared/overlays/MultiLayerMaskOverlay';
-import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '../../creative-assets/shared/overlays/MultiLayerPatternOverlay';
-import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '../../creative-assets/shared/overlays/MultiLayerCalloutOverlay';
-import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '../../creative-assets/shared/overlays/IsometricPerspectiveOverlay';
-import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '../../creative-assets/shared/overlays/MultiLayerGaugeOverlay';
-import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioVisualizerOverlay';
-import { VirtualCameraLayer, type VirtualCameraConfig } from '../../creative-assets/shared/overlays/VirtualCameraLayer';
+import { createBgmFadeVolume } from '@/Visual Library/engine/shared/audioFade';
+import { VideoCaptions, type CaptionChunk } from '@/Visual Library/engine/captions/videocaptions';
+import { MultiLayerTextOverlay, type DynamicTextLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay';
+import { MultiLayerImageOverlay, type DynamicImageLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay';
+import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay';
+import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerEffectsOverlay';
+import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAdjustmentOverlay';
+import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '@/Visual Library/engine/shared/overlays/MultiLayerTransitionOverlay';
+import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerMaskOverlay';
+import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerPatternOverlay';
+import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerCalloutOverlay';
+import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '@/Visual Library/engine/shared/overlays/IsometricPerspectiveOverlay';
+import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerGaugeOverlay';
+import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioVisualizerOverlay';
+import { VirtualCameraLayer, type VirtualCameraConfig } from '@/Visual Library/engine/shared/overlays/VirtualCameraLayer';
 import { VideoVisualThemeProvider, useVideoVisualTheme, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
 
 export interface SplitScreenExplainerProps {
   mediaSrc?: string;
   creatorVideoUrl?: string;
   watermark?: boolean;
+  removeAiWatermark?: boolean;
   audioSrc?: string;
   audioUrl?: string;
   bgmUrl?: string;
@@ -141,6 +143,7 @@ const SubtleAmbientBackground: React.FC<{ frame: number; fps: number }> = ({ fra
 export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> = ({
   mediaSrc = '',
   creatorVideoUrl = '',
+  removeAiWatermark = false,
   audioSrc = '',
   audioUrl = '',
   bgmUrl = '',
@@ -172,7 +175,16 @@ export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> =
   watermark = false,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
+  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const bgmVolumeCurve = React.useMemo(
+    () =>
+      createBgmFadeVolume(
+        typeof bgmVolume === 'number' ? bgmVolume : 0.12,
+        fps,
+        durationInFrames
+      ),
+    [bgmVolume, fps, durationInFrames]
+  );
 
   // Active Spoken Media & Creator Facecam Video
   const rawCreatorMedia = resolveUrl(creatorVideoUrl || mediaSrc);
@@ -515,18 +527,18 @@ export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> =
           />
         )}
 
-        {/* 8. BACKGROUND MUSIC (12% Default Volume) */}
+        {/* 8. BACKGROUND MUSIC (12% Default Volume, smooth 1s in / 2s out fade) */}
         {finalBgmUrl && finalBgmUrl !== 'none' && (
           <Audio
             src={finalBgmUrl}
-            volume={Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12))}
+            volume={bgmVolumeCurve}
             loop
           />
         )}
         {!finalBgmUrl && bgmUrl !== 'none' && (
           <Audio
             src={resolveUrl('assets/reusable/music/parasail-silent-partner.mp3')}
-            volume={Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12))}
+            volume={bgmVolumeCurve}
             loop
           />
         )}

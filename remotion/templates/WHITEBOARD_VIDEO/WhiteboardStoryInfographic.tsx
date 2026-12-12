@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { loadFont as loadKalam } from '@remotion/google-fonts/Kalam';
 import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans';
-import { Whiteboard2DIcon } from '../../creative-assets/shared/graphics/Whiteboard2DIcon';
-import { WhiteboardHand } from '../../creative-assets/shared/graphics/WhiteboardHand';
+import { Whiteboard2DIcon } from '@/Visual Library/engine/shared/graphics/Whiteboard2DIcon';
+import { WhiteboardHand } from '@/Visual Library/engine/shared/graphics/WhiteboardHand';
 
 const { fontFamily: KALAM_FONT } = loadKalam();
 const { fontFamily: JAKARTA_FONT } = loadJakarta();

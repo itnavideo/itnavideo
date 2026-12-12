@@ -12,12 +12,13 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { NeonStatCallout } from './components/NeonStatCallout';
-import { BlackoutRetentionCard } from './components/BlackoutRetentionCard';
-import { CurvedArrowCallout } from './components/CurvedArrowCallout';
-import { EquationFormulaCard, type EquationStep } from './components/EquationFormulaCard';
-import { SideBySideComparisonBanner, type ComparisonSide } from './components/SideBySideComparisonBanner';
-import { KineticTypographyEngine } from '../../creative-assets/shared/overlays/KineticTypographyEngine';
+import { NeonStatCallout } from '@/Visual Library/engine/16x9/polisher-callouts/NeonStatCallout';
+import { BlackoutRetentionCard } from '@/Visual Library/engine/16x9/polisher-callouts/BlackoutRetentionCard';
+import { CurvedArrowCallout } from '@/Visual Library/engine/16x9/polisher-callouts/CurvedArrowCallout';
+import { EquationFormulaCard, type EquationStep } from '@/Visual Library/engine/16x9/polisher-callouts/EquationFormulaCard';
+import { SideBySideComparisonBanner, type ComparisonSide } from '@/Visual Library/engine/16x9/polisher-callouts/SideBySideComparisonBanner';
+import { KineticTypographyEngine } from '@/Visual Library/engine/shared/overlays/KineticTypographyEngine';
+import { MOTION_CURVES } from '@/Visual Library/engine/16x9/designSystem';
 import {
   planAutonomousTypographyAndStyle,
   detectScreenSyncMoments,
@@ -199,7 +200,11 @@ export function AiVideoPolisher({
     config: { damping: 13, mass: 0.7 },
   });
   const pipScale = interpolate(pipSpring, [0, 1], [0.85, 1.0]);
-  const pipOpacity = interpolate(pipSpring, [0, 1], [0, 1]);
+  const pipOpacity = interpolate(pipSpring, [0, 1], [0, 1], {
+    easing: MOTION_CURVES.easeOutExpo,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   // 4. AUTONOMOUS KINETIC TYPOGRAPHY (25 Kinetic Animations with Dynamic Duration)
   const allKineticSegments = React.useMemo(() => {
@@ -318,19 +323,33 @@ export function AiVideoPolisher({
               <div
                 style={{
                   position: 'absolute',
-                  bottom: 40,
-                  left: 40,
-                  padding: '8px 18px',
-                  background: 'rgba(0, 0, 0, 0.85)',
+                  bottom: 44,
+                  left: 56,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '10px 20px',
+                  background: 'rgba(11, 14, 23, 0.86)',
+                  border: '1px solid rgba(255, 255, 255, 0.16)',
                   color: '#FFFFFF',
-                  borderRadius: 12,
-                  fontFamily: 'Plus Jakarta Sans, sans-serif',
+                  borderRadius: 14,
+                  fontFamily: 'Inter, "Plus Jakarta Sans", system-ui, sans-serif',
                   fontSize: 16,
-                  fontWeight: 800,
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)',
+                  fontWeight: 700,
+                  letterSpacing: '-0.01em',
+                  boxShadow: '0 14px 32px rgba(0, 0, 0, 0.45)',
                 }}
               >
-                {activeOverlay.title}
+                <span
+                  style={{
+                    width: 4,
+                    height: 18,
+                    borderRadius: 2,
+                    backgroundColor: '#EA580C',
+                    flexShrink: 0,
+                  }}
+                />
+                <span>{activeOverlay.title}</span>
               </div>
             )}
           </div>
@@ -341,7 +360,7 @@ export function AiVideoPolisher({
               position: 'absolute',
               ...(activeOverlay.position === 'top-left'
                 ? { top: 48, left: 56 }
-                : activeOverlay.position === 'bottom-left'
+                : (activeOverlay.position as string) === 'bottom-left'
                 ? { bottom: 100, left: 56 }
                 : activeOverlay.position === 'bottom-right'
                 ? { bottom: 100, right: 56 }
@@ -352,8 +371,8 @@ export function AiVideoPolisher({
               height: 250,
               borderRadius: 20,
               overflow: 'hidden',
-              border: '2.5px solid rgba(255, 255, 255, 0.35)',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 20px rgba(255, 87, 34, 0.35)',
+              border: '1.5px solid rgba(255, 255, 255, 0.28)',
+              boxShadow: '0 24px 52px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(234, 88, 12, 0.2)',
               backgroundColor: '#0F172A',
               opacity: pipOpacity,
               transform: `scale(${pipScale})`,
@@ -383,9 +402,10 @@ export function AiVideoPolisher({
                   padding: '8px 14px',
                   background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 100%)',
                   color: '#FFFFFF',
-                  fontFamily: 'Plus Jakarta Sans, sans-serif',
+                  fontFamily: 'Inter, "Plus Jakarta Sans", system-ui, sans-serif',
                   fontSize: 13,
                   fontWeight: 700,
+                  letterSpacing: '-0.01em',
                 }}
               >
                 {activeOverlay.title}
@@ -581,7 +601,7 @@ export const AiVideoPolisherComposition = () => (
     }}
     calculateMetadata={({ props }) => {
       const p = props as AiVideoPolisherProps;
-      const rawDur = Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || 60;
+      const rawDur = Number(p.durationSeconds) || 60;
       const durationSeconds = Math.max(5, Math.min(300, rawDur));
       return {
         durationInFrames: Math.round(durationSeconds * 30),

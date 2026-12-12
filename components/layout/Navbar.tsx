@@ -496,8 +496,15 @@ export default function Navbar() {
             <div className="py-1">
               <button
                 type="button"
+                aria-expanded={mobileSection === 'products'}
                 onClick={() => setMobileSection((s) => (s === 'products' ? null : 'products'))}
-                className="w-full flex items-center justify-between py-3.5 text-base font-bold tracking-tight cursor-pointer"
+                className={`w-full min-h-[48px] flex items-center justify-between py-3.5 px-2 rounded-xl text-base font-bold tracking-tight cursor-pointer transition ${
+                  mobileSection === 'products'
+                    ? 'text-orange-600 bg-orange-500/10'
+                    : isLightPage
+                      ? 'active:bg-slate-100'
+                      : 'active:bg-white/10'
+                }`}
               >
                 <span>Products</span>
                 <ChevronDown
@@ -609,8 +616,15 @@ export default function Navbar() {
             <div className="py-1">
               <button
                 type="button"
+                aria-expanded={mobileSection === 'resources'}
                 onClick={() => setMobileSection((s) => (s === 'resources' ? null : 'resources'))}
-                className="w-full flex items-center justify-between py-3.5 text-base font-bold tracking-tight cursor-pointer"
+                className={`w-full min-h-[48px] flex items-center justify-between py-3.5 px-2 rounded-xl text-base font-bold tracking-tight cursor-pointer transition ${
+                  mobileSection === 'resources'
+                    ? 'text-orange-600 bg-orange-500/10'
+                    : isLightPage
+                      ? 'active:bg-slate-100'
+                      : 'active:bg-white/10'
+                }`}
               >
                 <span>Resources</span>
                 <ChevronDown

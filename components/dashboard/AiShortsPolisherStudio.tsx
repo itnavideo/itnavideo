@@ -1,53 +1,18 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import {
-  Sparkles,
-  Upload,
-  Video,
-  Smartphone,
-  Check,
-  Loader2,
-  Play,
-  Pause,
-  Layers,
-  Music,
-  Volume2,
-  VolumeX,
-  FileText,
-  Eye,
-  X,
-  Wand2,
-  Scissors,
-  ZoomIn,
-  Plus,
-  ArrowUp,
-  ArrowDown,
-  Sliders,
-  Activity,
-  CornerDownLeft,
-  Calculator,
-  Columns,
-  Clock,
-  Search,
-  ShieldCheck,
-  Maximize2,
-  Minimize2,
-  Zap,
-  ArrowRight,
-  Tv,
-} from "lucide-react";
+  Sparkles, Upload, Video, Smartphone, Check, Loader2, Play, Pause, Layers, Music, Volume2, VolumeX, FileText, Eye, X, Wand2, Scissors, ZoomIn, Plus, ArrowUp, ArrowDown, Sliders, Activity, CornerDownLeft, Calculator, Columns, Clock, Search, ShieldCheck, Maximize2, Minimize2, Zap, ArrowRight, Tv, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
-import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
-  renderPreviewCaptionWords,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
+import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
 
 export const SHORTS_POLISHER_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -348,17 +313,25 @@ export function AiShortsPolisherStudio({
   const hasPrimaryMedia = primaryMediaList.length > 0;
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden text-slate-800">
-      {/* ── ROW 1: GUIDED STEPPER BAR (Unified Creative Dashboard Stepper) ── */}
-      <StudioStepperRow
-        steps={[...SHORTS_POLISHER_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
+    <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
+      <StudioHeader
+        studioName="AI Shorts Polisher"
+        badgeLabel="AWS Lambda"
+        aspectRatioLabel="9:16"
+        isWorking={isGenerating}
       />
 
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={SHORTS_POLISHER_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
+
       {/* ── ROW 2: STEP CONTENT (SCROLLABLE WORKSPACE) ── */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-28">
         <div className="max-w-5xl mx-auto space-y-6">
 
           {/* STEP 0: OVERVIEW */}
@@ -524,7 +497,7 @@ export function AiShortsPolisherStudio({
               {/* Editorial Paragraph Transcript Reader & Editor */}
               <EditorialTranscriptPanel
                 transcript={editorialTranscript}
-                onTranscriptChange={(next) => onEditorialTranscriptChange(next)}
+                onTranscriptChange={(next: string) => onEditorialTranscriptChange(next)}
                 title="Talking Head Shorts Transcript"
                 subtitle="Read paragraph by paragraph and edit any words before polishing"
               />
@@ -626,6 +599,13 @@ export function AiShortsPolisherStudio({
                 />
               </div>
 
+              <StudioSfxToggle
+                enabled={enableSfx}
+                onChange={onEnableSfxChange}
+                title="Dynamic Punch-In & Transition SFX"
+                subtitle="Syncs subtle whooshes, ticks, and impacts with jump cuts and overlays"
+              />
+
               {/* Cloud Render Action Bar */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-100">
                 <button
@@ -670,6 +650,22 @@ export function AiShortsPolisherStudio({
 
         </div>
       </div>
+
+      <StudioBottomBar
+        steps={SHORTS_POLISHER_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(SHORTS_POLISHER_STEPS.length - 1, currentStep + 1))}
+        onGenerate={onGenerate}
+        generateLabel="Render Polished Shorts (1 Credit)"
+        generateDisabled={!hasPrimaryMedia || isGenerating}
+        isGenerating={isGenerating}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            9:16 AI Shorts Polisher · AWS Lambda
+          </span>
+        }
+      />
     </div>
   );
 }

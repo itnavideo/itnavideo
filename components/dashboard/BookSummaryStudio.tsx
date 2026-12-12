@@ -47,19 +47,22 @@ import {
   Download,
 } from 'lucide-react';
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { VideoCaptionStylePicker } from "@/components/creative-assets/VideoCaptionStylePicker";
+import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { VideoCaptionStylePicker } from "@/Visual Library/ui/VideoCaptionStylePicker";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
+  type LibraryBgmTrack,
+} from "@/Visual Library/ui/BackgroundMusic";
+import {
   THIRTY_TWO_CAPTION_STYLES,
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
+} from "@/Visual Library/ui/CaptionPreviewWords";
 import { BookSummaryPlan, BookSummaryScene } from '@/services/ai/bookSummaryPlanner';
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
@@ -75,13 +78,11 @@ interface BookSummaryStudioProps {
   onVisualThemeChange?: (themeId: string) => void;
 }
 
-const TOPIC_PRESETS = [
-  { label: '📚 Wealth & Compounding', value: 'wealth' },
-  { label: '⚡ Habits & Productivity', value: 'habits' },
-  { label: '🧠 Mindset & Psychology', value: 'psychology' },
-  { label: '🚀 Business & Leadership', value: 'business' },
-  { label: '🎯 Philosophy & Focus', value: 'philosophy' },
-];
+import { TOPIC_PRESETS } from "@/Visual Library/engine/16x9/catalogs/bookSummaryCatalog";
+import {
+  DEFAULT_16X9_BOOK_COVER_URL,
+  DEFAULT_16X9_DEMO_AUDIO_PATH,
+} from "@/Media/defaults16x9";
 
 export const BOOK_SUMMARY_STEPS = [
   { step: 0, title: 'Overview', desc: 'Process & Time' },
@@ -90,11 +91,7 @@ export const BOOK_SUMMARY_STEPS = [
   { step: 3, title: 'Style', desc: 'Captions & Theme' },
 ] as const;
 
-// 32 Sound Wave visualizer bars
-const WAVE_BARS = [
-  25, 45, 65, 30, 85, 95, 40, 70, 55, 80, 100, 60, 45, 90, 75, 35,
-  60, 85, 50, 95, 70, 40, 65, 80, 55, 90, 45, 70, 85, 35, 60, 40
-];
+import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
 
 export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
   onStartRender,
@@ -201,12 +198,12 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
     setBookTitle('Atomic Habits');
     setAuthorName('James Clear');
     setSelectedTopic('habits');
-    setAudioUrl('/assets/reusable/testing1.mp3');
-    setAudioPreviewUrl('/assets/reusable/testing1.mp3');
+    setAudioUrl(DEFAULT_16X9_DEMO_AUDIO_PATH);
+    setAudioPreviewUrl(DEFAULT_16X9_DEMO_AUDIO_PATH);
     setAudioFileName('atomic-habits-narration-sample.mp3');
     setAudioDuration(45);
     setDurationSeconds(45);
-    setBookCoverUrl('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80');
+    setBookCoverUrl(DEFAULT_16X9_BOOK_COVER_URL);
     setInputError(null);
   };
 
@@ -373,7 +370,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
           audioUrl,
           bookTitle: bookTitle || 'Keynote Book Summary',
           authorName,
-          bookCoverUrl: bookCoverUrl || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80',
+          bookCoverUrl: bookCoverUrl || DEFAULT_16X9_BOOK_COVER_URL,
           authorPortraitUrl,
           referenceImages,
           topic: selectedTopic,
@@ -466,7 +463,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
       durationSeconds: audioDuration || durationSeconds || 60,
       bookTitle: bookTitle || 'Book Summary',
       authorName,
-      bookCoverUrl: bookCoverUrl || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80',
+      bookCoverUrl: bookCoverUrl || DEFAULT_16X9_BOOK_COVER_URL,
       authorPortraitUrl,
       referenceImages,
       scenes: currentScenes,
@@ -498,7 +495,13 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-white text-slate-900 select-text font-sans">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-900 select-text font-sans">
+      <StudioHeader
+        studioName="Book Summary"
+        badgeLabel="Google Cloud Run"
+        aspectRatioLabel="16:9"
+        isWorking={isUploadingAudio}
+      />
       {/* Hidden Audio Players */}
       {audioPreviewUrl && (
         <audio
@@ -532,12 +535,14 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
       {/* ========================================================================= */}
       {/* ROW 1: 4-STEP GUIDED STEPPER BAR (Unified Creative Dashboard Stepper)     */}
       {/* ========================================================================= */}
-      <StudioStepperRow
-        steps={[...BOOK_SUMMARY_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
-      />
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={BOOK_SUMMARY_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
 
       {/* ========================================================================= */}
       {/* ROW 2: ACTIVE STEP CONTENT REGION (Internal scroll with smooth clearance)  */}
@@ -829,7 +834,7 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
                     <EditorialTranscriptPanel
                       transcript={editableTranscript}
                       onTranscriptChange={(next) => setEditableTranscript(next)}
-                      isLoading={isTranscribing}
+                      isLoading={isUploadingAudio}
                       loadingMessage="Transcribing book narration into clean paragraphs..."
                       title="Book Transcript & Dialogue Review"
                       subtitle="Read paragraph by paragraph and fix book quotes or author names before AI builds your summary"
@@ -1461,6 +1466,22 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
           </div>
         )}
       </main>
+
+      <StudioBottomBar
+        steps={BOOK_SUMMARY_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(BOOK_SUMMARY_STEPS.length, currentStep + 1))}
+        onGenerate={handleSubmitRender}
+        generateLabel={`Create Book Summary Video (${calculatedCredits} Cr)`}
+        generateDisabled={isUploadingAudio}
+        isGenerating={false}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            16:9 Book Summary · {calculatedCredits} Cr · Google Cloud Run
+          </span>
+        }
+      />
     </div>
   );
 };

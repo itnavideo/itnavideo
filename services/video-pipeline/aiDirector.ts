@@ -1,6 +1,6 @@
 import { getGroqApiKeys, fetchGroqWithFailover } from '@/services/ai/groqKeyPool';
 import { callVertexGemini } from '@/services/ai/googleCloudService';
-import type { CreativeAssetIntent, NarrativeBeat } from '../../remotion/creative-assets/engine/types';
+import type { CreativeAssetIntent, NarrativeBeat } from '@/Visual Library/engine/core/types';
 import type {
   DirectorSceneIntent,
   VideoEmotion,
@@ -48,13 +48,10 @@ const VALID_INTENTS = new Set<CreativeAssetIntent>([
 ]);
 
 const VALID_BEATS = new Set<NarrativeBeat>([
-  'hook',
-  'context',
-  'conflict',
-  'insight',
-  'proof',
-  'takeaway',
-  'cta',
+  'setup',
+  'escalation',
+  'climax',
+  'resolution',
 ]);
 
 function normalizeEmotion(val: unknown, fallback: VideoEmotion = 'curious'): VideoEmotion {
@@ -75,9 +72,9 @@ function normalizeVisualIntent(val: unknown, fallback: CreativeAssetIntent = 'co
 function normalizeBeat(val: unknown, idx: number, total: number): NarrativeBeat {
   const s = String(val || '').trim().toLowerCase() as NarrativeBeat;
   if (VALID_BEATS.has(s)) return s;
-  if (idx === 0) return 'hook';
-  if (idx === total - 1) return 'cta';
-  return 'insight';
+  if (idx === 0) return 'setup';
+  if (idx === total - 1) return 'resolution';
+  return idx >= Math.floor(total * 0.6) ? 'climax' : 'escalation';
 }
 
 function buildDeterministicIntent(
@@ -128,7 +125,7 @@ function buildDeterministicIntent(
     visualIntent,
     headingHint: headingWords || `SCENE ${seg.sceneIndex + 1}`,
     visualSearchQuery: words.slice(0, 4).join(' ') || 'modern business concept',
-    needsPhoto: visualIntent === 'concept' || visualIntent === 'story' || visualIntent === 'hook',
+    needsPhoto: visualIntent === 'concept' || visualIntent === 'hook',
     needsVideoClip: false,
     needsGraphicOrChart: graphicTypeHint !== 'none',
     graphicTypeHint,

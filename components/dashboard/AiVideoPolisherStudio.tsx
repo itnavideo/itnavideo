@@ -47,19 +47,23 @@ import {
   Film as FilmIcon,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { SoundEffects } from "@/components/creative-assets/SoundEffects";
+import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
+  type LibraryBgmTrack,
+} from "@/Visual Library/ui/BackgroundMusic";
+import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
+} from "@/Visual Library/ui/CaptionPreviewWords";
 
 export const POLISHER_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -444,17 +448,25 @@ export function AiVideoPolisherStudio({
   const canProceedToPreview = true;
 
   return (
-    <div className="w-full flex-1 flex flex-col min-h-0 bg-slate-50/50">
-      {/* Unified Creative Dashboard Stepper Bar */}
-      <StudioStepperRow
-        steps={[...POLISHER_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
+    <div className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-50/70 text-slate-800">
+      <StudioHeader
+        studioName="AI Video Polisher"
+        badgeLabel="Google Cloud Run"
+        aspectRatioLabel="16:9"
+        isWorking={Boolean(isGenerating)}
       />
 
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={POLISHER_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
+
       {/* Main Studio Body */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 pb-28">
         <div className="max-w-5xl mx-auto space-y-6">
 
           {/* STEP 0: OVERVIEW */}
@@ -819,6 +831,11 @@ export function AiVideoPolisherStudio({
                 customBgmUrl={customBgmUrl}
               />
 
+              <StudioSfxToggle
+                enabled={enableSfx}
+                onChange={onEnableSfxChange}
+              />
+
               <SoundEffects
                 enabled={enableSfx}
                 onToggle={onEnableSfxChange}
@@ -868,6 +885,22 @@ export function AiVideoPolisherStudio({
 
 </div>
       </div>
+
+      <StudioBottomBar
+        steps={POLISHER_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(POLISHER_STEPS.length - 1, currentStep + 1))}
+        onGenerate={onGenerate}
+        generateLabel="Render 1080p Cloud Video"
+        generateDisabled={Boolean(isGenerating) || primaryMediaList.length === 0}
+        isGenerating={Boolean(isGenerating)}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            16:9 AI Video Polisher · Google Cloud Run
+          </span>
+        }
+      />
     </div>
   );
 }

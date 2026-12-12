@@ -1,13 +1,13 @@
 import React from 'react';
 import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { type AccentTone, useVideoDesignSystem } from '../designSystem';
+import { type AccentTone, useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   SceneHeader,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface GoalTargetSceneProps {
   scene: SceneBlueprintItem;
@@ -50,7 +50,7 @@ export function GoalTargetScene({
       return scene.chartItems.slice(0, 4).map((item, idx) => ({
         label: item.label,
         percent: Math.min(100, Math.max(10, item.value)),
-        display: item.displayValue || `${item.value}%`,
+        display: item.formattedValue || `${item.value}%`,
         tone: BUCKET_TONES[idx % BUCKET_TONES.length],
       }));
     }

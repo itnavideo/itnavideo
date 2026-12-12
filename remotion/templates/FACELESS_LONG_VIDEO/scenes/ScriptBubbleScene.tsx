@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { FACELESS_DESIGN_TOKENS } from '../facelessTokens';
+import { FACELESS_DESIGN_TOKENS } from '@/Visual Library/engine/16x9/facelessTokens';
 
 export interface ScriptBubbleSceneProps {
   scene: SceneBlueprintItem;

@@ -283,6 +283,7 @@ export default function LongVideoClipsPage() {
           editorialTranscript: editorialTranscript.trim() || undefined,
           enableCaptions: enableClipsCaptions,
           captionStyle,
+          aspectRatio: "9:16",
           clipsAspectRatio: "9:16",
           clipsHookStrategy,
           durationSeconds: mediaDurationSeconds || 300,

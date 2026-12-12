@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { DualPhoneShowcase } from '../components/DualPhoneShowcase';
+import { DualPhoneShowcase } from '@/Visual Library/engine/9x16/components/DualPhoneShowcase';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export interface ComparisonSceneProps {
   scene: SceneBlueprintItem;
@@ -58,7 +58,7 @@ export function ComparisonScene({
   const s = Math.min(width, height) / 1080;
   const isDark = palette?.isDark ?? false;
 
-  const bg = isDark ? (palette?.background || '#090D16') : '#FFFFFF';
+  const bg = isDark ? (palette?.bg || '#090D16') : '#FFFFFF';
   const textPrimary = isDark ? '#FFFFFF' : '#0F172A';
   const textSecondary = isDark ? '#94A3B8' : '#475569';
   const cardBg = isDark ? 'rgba(15, 23, 42, 0.95)' : '#FFFFFF';

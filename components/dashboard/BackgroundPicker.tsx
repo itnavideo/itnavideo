@@ -21,7 +21,7 @@ import {
   type CreatorCoreColor,
   type BackgroundCategory,
   type BackgroundItem,
-} from "@/remotion/creative-assets/backgrounds/BackgroundCatalog";
+} from "@/Visual Library/engine/backgrounds/BackgroundCatalog";
 
 export interface BackgroundPickerProps {
   selectedTheme: string;

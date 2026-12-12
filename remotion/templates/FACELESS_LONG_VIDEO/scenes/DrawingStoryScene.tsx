@@ -1,14 +1,14 @@
 import React from 'react';
 import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
-import { useVideoDesignSystem } from '../designSystem';
+import { VectorDrawingIcon } from '@/Visual Library/engine/shared/graphics/VectorDrawingIcon';
+import { HandwritingHighlight } from '@/Visual Library/engine/shared/graphics/HandwritingHighlight';
+import { useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface DrawingStorySceneProps {
   scene: SceneBlueprintItem;
@@ -203,14 +203,12 @@ export function DrawingStoryScene({
               <>
                 {headline.slice(0, highlightIndex)}
                 <HandwritingHighlight
+                  text={headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
                   color="#FFE600"
-                  textColor="#0F172A"
+                  variant="marker_box"
                   delayFrames={8}
-                  durationFrames={15}
-                  type="highlighter"
-                >
-                  {headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
-                </HandwritingHighlight>
+                  drawDurationFrames={15}
+                />
                 {headline.slice(highlightIndex + highlightWord.length)}
               </>
             ) : (

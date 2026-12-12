@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export interface EcosystemSceneProps {
   scene: SceneBlueprintItem;
@@ -452,7 +452,7 @@ export function EcosystemScene({
                 flexShrink: 0,
               }}
             >
-              {renderEcosystemIcon(i, px(L.f.icon), isDark ? '#FFFFFF' : accentText)}
+              {renderEcosystemIcon(i, Number.parseFloat(px(L.f.icon)), isDark ? '#FFFFFF' : accentText)}
             </div>
 
             <div style={{ minWidth: 0 }}>

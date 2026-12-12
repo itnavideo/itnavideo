@@ -80,7 +80,7 @@ export function ResponsiveTypography({
           <span
             style={{
               fontFamily: resolvedFont,
-              fontSize: `${layout.statData?.labelFontSize || 28}px`,
+              fontSize: `${28}px`,
               fontWeight: 600,
               lineHeight: 1.35,
               color,
@@ -122,7 +122,7 @@ export function ResponsiveTypography({
             textShadow: '0 4px 20px rgba(0,0,0,0.5)',
           }}
         >
-          &ldquo;{layout.lines.join(' ')}&rdquo;
+          &ldquo;{text}&rdquo;
         </blockquote>
         {(quoteAuthor || layout.quoteAuthor) && (
           <div
@@ -162,7 +162,7 @@ export function ResponsiveTypography({
         style={{
           fontFamily: resolvedFont,
           fontSize: `${layout.fontSize}px`,
-          fontWeight: layout.layoutMode === 'headline' ? 900 : layout.layoutMode === 'short_sentence' ? 800 : 600,
+          fontWeight: layout.layoutMode === 'headline' ? 900 : 600,
           lineHeight: layout.lineHeight,
           letterSpacing: layout.letterSpacing,
           color,
@@ -173,7 +173,7 @@ export function ResponsiveTypography({
           gap: `${Math.round(layout.fontSize * 0.15)}px`,
         }}
       >
-        {layout.lines.map((line, idx) => (
+        {text.split(/\n+/).filter(Boolean).map((line: string, idx: number) => (
           <span key={idx} style={{ display: 'block', maxWidth: '100%' }}>
             {line}
           </span>

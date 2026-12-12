@@ -1,14 +1,14 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
-import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { useVideoDesignSystem } from '../designSystem';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import { VectorDrawingIcon } from '@/Visual Library/engine/shared/graphics/VectorDrawingIcon';
+import { useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
-import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
+import { HandwritingHighlight } from '@/Visual Library/engine/shared/graphics/HandwritingHighlight';
 
 export interface ConclusionSceneProps {
   scene: SceneBlueprintItem;
@@ -105,14 +105,12 @@ export function ConclusionScene({
               <>
                 {headline.slice(0, highlightIndex)}
                 <HandwritingHighlight
+                  text={headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
                   color="#FFE600"
-                  textColor="#0F172A"
+                  variant="marker_box"
                   delayFrames={8}
-                  durationFrames={14}
-                  type="highlighter"
-                >
-                  {headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
-                </HandwritingHighlight>
+                  drawDurationFrames={14}
+                />
                 {headline.slice(highlightIndex + highlightWord.length)}
               </>
             ) : (

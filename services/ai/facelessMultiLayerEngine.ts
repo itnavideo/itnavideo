@@ -13,11 +13,11 @@
  * 5. Image & Video Layers: Simultaneous multiple images and video clips with full transform & cropping
  */
 
-import type { DynamicTextLayer } from '@/remotion/creative-assets/shared/overlays/MultiLayerTextOverlay';
-import type { DynamicBackgroundLayer } from '@/remotion/creative-assets/shared/overlays/MultiLayerBackgroundOverlay';
-import type { DynamicAudioLayer } from '@/remotion/creative-assets/shared/overlays/MultiLayerAudioOverlay';
-import type { DynamicImageLayer } from '@/remotion/creative-assets/shared/overlays/MultiLayerImageOverlay';
-import type { DynamicSvgLayer } from '@/remotion/creative-assets/shared/overlays/MultiLayerSvgOverlay';
+import type { DynamicTextLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay';
+import type { DynamicBackgroundLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerBackgroundOverlay';
+import type { DynamicAudioLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioOverlay';
+import type { DynamicImageLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay';
+import type { DynamicSvgLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay';
 import type { SceneBlueprintItem } from './sceneBlueprintTypes';
 
 export interface MultiLayerSceneComposition {

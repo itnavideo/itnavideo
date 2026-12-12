@@ -1,13 +1,13 @@
 import React from 'react';
 import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { type AccentTone, useVideoDesignSystem } from '../designSystem';
+import { type AccentTone, useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   SceneHeader,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface ChartSceneProps {
   scene: SceneBlueprintItem;
@@ -42,7 +42,7 @@ export function ChartScene({
       const maxVal = Math.max(1, ...scene.chartItems.map((c) => Math.abs(c.value || 10)));
       return scene.chartItems.slice(0, 5).map((item, idx) => ({
         label: item.label || `Point ${idx + 1}`,
-        displayValue: item.displayValue || `${item.value}`,
+        displayValue: item.formattedValue || `${item.value}`,
         heightPercent: Math.min(100, Math.max(18, Math.round((Math.abs(item.value || 10) / maxVal) * 100))),
         tone: BAR_TONES[idx % BAR_TONES.length],
       }));

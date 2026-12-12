@@ -1,13 +1,13 @@
 import React from 'react';
 import { interpolate, spring } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { useVideoDesignSystem } from '../designSystem';
+import { useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   SceneHeader,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface ComparisonSceneProps {
   scene: SceneBlueprintItem;

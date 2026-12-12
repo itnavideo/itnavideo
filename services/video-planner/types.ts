@@ -15,7 +15,8 @@ export type VideoTypeId =
   | 'aiVideoPolisher'
   | 'aiShortsPolisher'
   | 'aiVideoGenerator'
-  | 'screenRecording';
+  | 'screenRecording'
+  | 'weddingVideo';
 
 export interface VideoTypeProfile {
   id: VideoTypeId;

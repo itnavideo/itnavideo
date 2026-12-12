@@ -1,13 +1,13 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { type AccentTone, useVideoDesignSystem } from '../designSystem';
+import { type AccentTone, useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   SceneHeader,
   StepNumberBadge,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface EcosystemSceneProps {
   scene: SceneBlueprintItem;

@@ -2,18 +2,18 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 
 // Direct suite imports for 100% deterministic, zero-circularity resolution
-import * as Charts from '../creative-assets/16x9/library/charts';
-import * as Diagrams from '../creative-assets/16x9/library/diagrams';
-import * as Timelines from '../creative-assets/16x9/library/timelines';
-import * as Comparisons from '../creative-assets/16x9/library/comparisons';
-import * as Radial from '../creative-assets/16x9/library/radial';
-import * as Business from '../creative-assets/16x9/library/business';
-import * as Network from '../creative-assets/16x9/library/network';
-import * as Statistics from '../creative-assets/16x9/library/statistics';
-import * as UiMockups from '../creative-assets/16x9/library/ui-mockups';
-import * as Graphics from '../creative-assets/16x9/library/graphics';
-import * as Editorial from '../creative-assets/16x9/library/editorial';
-import { REMOTION_COMPONENT_REGISTRY } from '../creative-assets/16x9/library/registry';
+import * as Charts from '@/Visual Library/engine/16x9/library/charts';
+import * as Diagrams from '@/Visual Library/engine/16x9/library/diagrams';
+import * as Timelines from '@/Visual Library/engine/16x9/library/timelines';
+import * as Comparisons from '@/Visual Library/engine/16x9/library/comparisons';
+import * as Radial from '@/Visual Library/engine/16x9/library/radial';
+import * as Business from '@/Visual Library/engine/16x9/library/business';
+import * as Network from '@/Visual Library/engine/16x9/library/network';
+import * as Statistics from '@/Visual Library/engine/16x9/library/statistics';
+import * as UiMockups from '@/Visual Library/engine/16x9/library/ui-mockups';
+import * as Graphics from '@/Visual Library/engine/16x9/library/graphics';
+import * as Editorial from '@/Visual Library/engine/16x9/library/editorial';
+import { REMOTION_COMPONENT_REGISTRY } from '@/Visual Library/engine/16x9/library/registry';
 
 export interface DynamicLibraryHostProps {
   componentId: string;

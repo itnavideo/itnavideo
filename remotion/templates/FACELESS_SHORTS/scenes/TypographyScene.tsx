@@ -4,7 +4,7 @@ import { ResponsiveTypography } from '../components/ResponsiveTypography';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import { resolveFont } from '../../../utils/fonts';
 
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export interface TypographySceneProps {
   scene: SceneBlueprintItem;
@@ -75,7 +75,15 @@ export function TypographyScene({
         {/* Responsive Typography Engine handles dynamic font scale, balance & line wrap */}
         <ResponsiveTypography
           text={headline}
-          mode={scene.typographyTreatment}
+          mode={
+            scene.typographyTreatment === 'short_sentence'
+              ? 'body'
+              : scene.typographyTreatment === 'paragraph'
+                ? 'body'
+                : scene.typographyTreatment === 'split'
+                  ? 'headline'
+                  : scene.typographyTreatment
+          }
           fontFamily={headingFont}
           color={textColor}
           accentColor={accentColor}

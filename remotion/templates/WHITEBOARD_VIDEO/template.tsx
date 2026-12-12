@@ -16,10 +16,11 @@ import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans'
 import { loadFont as loadInter } from '@remotion/google-fonts/Inter';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
+import { createBgmFadeVolume } from '@/Visual Library/engine/shared/audioFade';
 import { safeResolveMediaSrc } from '../../utils/safeMedia';
 import { WHITEBOARD_VECTOR_DRAWINGS, resolveVectorDrawing } from '../../../lib/whiteboard/vectorDrawings';
-import { Whiteboard2DIcon } from '../../creative-assets/shared/graphics/Whiteboard2DIcon';
-import { WhiteboardHand } from '../../creative-assets/shared/graphics/WhiteboardHand';
+import { Whiteboard2DIcon } from '@/Visual Library/engine/shared/graphics/Whiteboard2DIcon';
+import { WhiteboardHand } from '@/Visual Library/engine/shared/graphics/WhiteboardHand';
 import { WhiteboardStoryInfographic, WhiteboardStoryInfographicProps } from './WhiteboardStoryInfographic';
 import { DynamicWhiteboardSceneDirector, getWhiteboardFont } from './DynamicWhiteboardSceneDirector';
 import type { WhiteboardScene } from '../../../services/ai/whiteboardPlanner';
@@ -200,7 +201,7 @@ function wrapWhiteboardText(
 // ── Light CSS Whiteboard Canvas Component ────────────────────────
 
 function ProceduralWhiteboardCanvas() {
-  const { theme } = useVideoVisualTheme();
+  const theme = useVideoVisualTheme();
   const isDark = theme?.colors?.mode === 'dark';
   const canvasBg = isDark ? '#0F172A' : '#FFFFFF';
   const borderColor = isDark ? '#334155' : '#E2E8F0';
@@ -1054,7 +1055,7 @@ function WhiteboardVideoContent({
   if (scenes && scenes.length > 0) {
     const whiteboardSwipeSfxUrl = safeResolveMediaSrc('assets/reusable/sound-effects/swipe-right.wav', '9:16');
     const sceneTransitionFrames = scenes
-      .map((s, idx) => (idx === 0 ? null : Math.max(0, Math.round(s.startSeconds * fps) - 4)))
+      .map((s, idx) => (idx === 0 ? null : Math.max(0, Math.round((s.startTime ?? 0) * fps) - 4)))
       .filter((startFrame): startFrame is number => startFrame !== null && startFrame < durationInFrames);
 
     return (
@@ -1101,11 +1102,11 @@ function WhiteboardVideoContent({
           </Sequence>
         ))}
 
-        {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%) ── */}
+        {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%, smooth 1s in / 2s out fade) ── */}
         {bgmUrl && bgmUrl !== 'none' && (
           <Audio
             src={resolveAsset(bgmUrl)}
-            volume={bgmVolume ?? 0.12}
+            volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
             loop
           />
         )}
@@ -1138,11 +1139,11 @@ function WhiteboardVideoContent({
           />
         )}
 
-        {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%) ── */}
+        {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%, smooth 1s in / 2s out fade) ── */}
         {bgmUrl && bgmUrl !== 'none' && (
           <Audio
             src={resolveAsset(bgmUrl)}
-            volume={bgmVolume ?? 0.12}
+            volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
             loop
           />
         )}
@@ -1273,11 +1274,11 @@ function WhiteboardVideoContent({
           startFrom={Math.round(mediaTrimStartSeconds * fps)}
         />
       )}
-      {/* Background Music Score (Default 12% Volume) */}
+      {/* Background Music Score (Default 12% Volume, smooth 1s in / 2s out fade) */}
       {bgmUrl && bgmUrl !== 'none' && (
         <Audio
           src={resolveAsset(bgmUrl)}
-          volume={bgmVolume ?? 0.12}
+          volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
           loop
         />
       )}

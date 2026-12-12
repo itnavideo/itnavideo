@@ -76,7 +76,7 @@ function main() {
   };
 
   // Preserve any existing translations if master-metadata.json already exists
-  const outPath = path.join(root, 'remotion', 'creative-assets', 'master-metadata.json');
+  const outPath = path.join(root, 'Visual Library', 'engine', 'master-metadata.json');
   const existingTranslations = new Map();
   if (fs.existsSync(outPath)) {
     try {
@@ -116,9 +116,9 @@ function main() {
     }
   }
 
-  // 2. Curated Connector SVGs (remotion/creative-assets/shared/contracts.ts)
+  // 2. Curated Connector SVGs (Visual Library/engine/shared/contracts.ts)
   const contractsSrc = fs.readFileSync(
-    path.join(root, 'remotion', 'creative-assets', 'shared', 'contracts.ts'),
+    path.join(root, 'Visual Library', 'engine', 'shared', 'contracts.ts'),
     'utf8'
   );
   const svgIds = [...contractsSrc.matchAll(/'((?:arrow|highlight|curve|divider|connector)_[a-z0-9_]+)'/g)].map(
@@ -135,13 +135,13 @@ function main() {
       category: 'SVG',
       keywords: svgId.split('_'),
       description: `Curated vector connector/highlight graphic (${svgId}).`,
-      filePath: `remotion/creative-assets/shared/graphics/curatedConnectorSvgs.ts#${svgId}`,
+      filePath: `Visual Library/engine/shared/graphics/curatedConnectorSvgs.ts#${svgId}`,
     });
   }
 
-  // 3. Vector Icons (remotion/creative-assets/shared/icons/VectorIconRegistry.tsx)
+  // 3. Vector Icons (Visual Library/engine/shared/icons/VectorIconRegistry.tsx)
   const iconSrc = fs.readFileSync(
-    path.join(root, 'remotion', 'creative-assets', 'shared', 'icons', 'VectorIconRegistry.tsx'),
+    path.join(root, 'Visual Library', 'engine', 'shared', 'icons', 'VectorIconRegistry.tsx'),
     'utf8'
   );
   const iconMatches = [...iconSrc.matchAll(/^\s*(?:'([a-z0-9-]+)'|([a-z0-9]+)):\s*([A-Za-z0-9_()]+),/gm)];
@@ -157,13 +157,13 @@ function main() {
       category: 'Icon',
       keywords: key.split('-'),
       description: `Crisp Lucide vector icon (${m[3]}).`,
-      filePath: `remotion/creative-assets/shared/icons/VectorIconRegistry.tsx#${key}`,
+      filePath: `Visual Library/engine/shared/icons/VectorIconRegistry.tsx#${key}`,
     });
   }
 
-  // 4. Audio (SFX & BGM from remotion/creative-assets/audio/s3AudioCatalog.ts)
+  // 4. Audio (SFX & BGM from Visual Library/engine/audio/s3AudioCatalog.ts)
   const audioSrc = fs.readFileSync(
-    path.join(root, 'remotion', 'creative-assets', 'audio', 's3AudioCatalog.ts'),
+    path.join(root, 'Visual Library', 'engine', 'audio', 's3AudioCatalog.ts'),
     'utf8'
   );
   const audioMatches = [
@@ -182,13 +182,13 @@ function main() {
       category: 'Audio',
       keywords: [kind, ...tags],
       description: `${kind === 'sound-effect' ? 'Sound effect' : 'Background music track'}: ${title}.`,
-      filePath: `remotion/creative-assets/audio/s3AudioCatalog.ts#${id}`,
+      filePath: `Visual Library/engine/audio/s3AudioCatalog.ts#${id}`,
     });
   }
 
-  // 5. Fonts (remotion/creative-assets/fonts/fontCatalog.ts)
+  // 5. Fonts (Visual Library/engine/fonts/fontCatalog.ts)
   const fontSrc = fs.readFileSync(
-    path.join(root, 'remotion', 'creative-assets', 'fonts', 'fontCatalog.ts'),
+    path.join(root, 'Visual Library', 'engine', 'fonts', 'fontCatalog.ts'),
     'utf8'
   );
   const fontMatches = [...fontSrc.matchAll(/id:\s*'([^']+)',\s*name:\s*'([^']+)'/g)];
@@ -207,7 +207,7 @@ function main() {
       category: 'Font',
       keywords: ['font', 'typography', id.toLowerCase()],
       description: `Studio typography font family: ${name}.`,
-      filePath: `remotion/creative-assets/fonts/fontCatalog.ts#${id}`,
+      filePath: `Visual Library/engine/fonts/fontCatalog.ts#${id}`,
     });
   }
 

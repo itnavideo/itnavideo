@@ -1,9 +1,25 @@
 import {GetObjectCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 
-export const TEMP_MEDIA_UPLOAD_PREFIX = 'uploads/raw/';
-export const TEMP_MEDIA_RENDER_PREFIX = 'renders/final/';
-export const TEMP_MEDIA_EXPIRATION_DAYS = 2;
+import {
+  TEMP_MEDIA_EXPIRATION_DAYS,
+  TEMP_MEDIA_RENDER_PREFIX,
+  TEMP_MEDIA_UPLOAD_PREFIX,
+  buildUserUploadPrefix,
+  classifyStorageKeyOrigin,
+  type AssetOrigin,
+  type UserUploadCategory,
+} from '@/lib/assets/assetBoundary';
+
+export {
+  TEMP_MEDIA_EXPIRATION_DAYS,
+  TEMP_MEDIA_RENDER_PREFIX,
+  TEMP_MEDIA_UPLOAD_PREFIX,
+  buildUserUploadPrefix,
+  classifyStorageKeyOrigin,
+  type AssetOrigin,
+  type UserUploadCategory,
+};
 
 export function getAwsRegion() {
   return clean(process.env.REMOTION_AWS_REGION || process.env.AWS_REGION) || 'us-east-1';

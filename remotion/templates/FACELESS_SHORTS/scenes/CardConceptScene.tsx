@@ -9,8 +9,8 @@ import {
   useVideoConfig,
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { HighlightText } from '../components/HighlightText';
-import { getBackgroundPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import { HighlightText } from '@/Visual Library/engine/9x16/components/HighlightText';
+import { getBackgroundPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
 import { SVGFullBleedScene } from './SVGFullBleedScene';
 

@@ -12,7 +12,12 @@ import {
 } from 'remotion';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
+import { VideoCaptions, type CaptionChunk } from '@/Visual Library/engine/captions/videocaptions';
+import { MOTION_CURVES } from '@/Visual Library/engine/16x9/designSystem';
+import {
+  DEFAULT_16X9_BGM_PATH,
+  DEFAULT_16X9_SFX,
+} from '@/Media/defaults16x9';
 
 export interface ImageToVideoScene {
   id: string;
@@ -123,11 +128,13 @@ const SceneRenderer: React.FC<{
       if (scene.storyBeat === 'climax' || scene.speechEnergy === 'high-energy') {
         // High energy speech / climax: dramatic dynamic punch-in zoom
         scale = interpolate(progress, [0, 1], [1.02, 1.15], {
+          easing: MOTION_CURVES.easeInOutQuart,
           extrapolateRight: 'clamp',
           extrapolateLeft: 'clamp',
         });
       } else {
         scale = interpolate(progress, [0, 1], [1.02, 1.07], {
+          easing: MOTION_CURVES.easeInOutQuart,
           extrapolateRight: 'clamp',
           extrapolateLeft: 'clamp',
         });
@@ -138,17 +145,20 @@ const SceneRenderer: React.FC<{
       if (scene.storyBeat === 'hook') {
         // Hook: energetic initial presence pulling out to reveal full scene
         scale = interpolate(progress, [0, 1], [1.12, 1.03], {
+          easing: MOTION_CURVES.easeInOutQuart,
           extrapolateRight: 'clamp',
           extrapolateLeft: 'clamp',
         });
       } else if (scene.storyBeat === 'resolution' || scene.speechEnergy === 'ambient-pause') {
         // Resolution / ambient pause: gentle settling drift
         scale = interpolate(progress, [0, 1], [1.05, 1.01], {
+          easing: MOTION_CURVES.easeInOutQuart,
           extrapolateRight: 'clamp',
           extrapolateLeft: 'clamp',
         });
       } else {
         scale = interpolate(progress, [0, 1], [1.08, 1.02], {
+          easing: MOTION_CURVES.easeInOutQuart,
           extrapolateRight: 'clamp',
           extrapolateLeft: 'clamp',
         });
@@ -158,6 +168,7 @@ const SceneRenderer: React.FC<{
       // Gentle, slow panoramic glide during narrative explanation
       scale = scene.speechEnergy === 'high-energy' ? 1.09 : 1.06;
       translateX = interpolate(progress, [0, 1], [1.6, -1.6], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
@@ -165,6 +176,7 @@ const SceneRenderer: React.FC<{
     case 'pan-right':
       scale = scene.speechEnergy === 'high-energy' ? 1.09 : 1.06;
       translateX = interpolate(progress, [0, 1], [-1.6, 1.6], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
@@ -172,6 +184,7 @@ const SceneRenderer: React.FC<{
     case 'pan-up':
       scale = 1.08;
       translateY = interpolate(progress, [0, 1], [1.5, -1.5], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
@@ -179,52 +192,62 @@ const SceneRenderer: React.FC<{
     case 'pan-down':
       scale = 1.08;
       translateY = interpolate(progress, [0, 1], [-1.5, 1.5], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       break;
     case 'diagonal-tl-br':
       scale = interpolate(progress, [0, 1], [1.04, 1.09], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       translateX = interpolate(progress, [0, 1], [-1.2, 1.2], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       translateY = interpolate(progress, [0, 1], [-1.0, 1.0], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       break;
     case 'diagonal-br-tl':
       scale = interpolate(progress, [0, 1], [1.09, 1.04], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       translateX = interpolate(progress, [0, 1], [1.2, -1.2], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       translateY = interpolate(progress, [0, 1], [1.0, -1.0], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       break;
     case 'push-in':
       scale = interpolate(progress, [0, 1], [1.02, 1.10], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       break;
     case 'pull-back':
       scale = interpolate(progress, [0, 1], [1.10, 1.02], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
       break;
     default:
       scale = interpolate(progress, [0, 1], [1.02, 1.08], {
+        easing: MOTION_CURVES.easeInOutQuart,
         extrapolateRight: 'clamp',
         extrapolateLeft: 'clamp',
       });
@@ -240,6 +263,7 @@ const SceneRenderer: React.FC<{
   let opacity = 1;
   if (scene.transition !== 'hard-cut' && transitionFrames > 0) {
     opacity = interpolate(frame, [0, transitionFrames], [0, 1], {
+      easing: MOTION_CURVES.easeOutExpo,
       extrapolateRight: 'clamp',
     });
   }
@@ -288,11 +312,12 @@ const SceneRenderer: React.FC<{
               }}
             />
           </div>
-          {/* Centered Contained Subject */}
+          {/* Centered Contained Subject with clean editorial gallery framing */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
+              padding: '44px 72px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -303,9 +328,12 @@ const SceneRenderer: React.FC<{
             <Img
               src={resolvedImage}
               style={{
-                width: '100%',
-                height: '100%',
+                maxWidth: '100%',
+                maxHeight: '100%',
                 objectFit: 'contain',
+                borderRadius: '18px',
+                boxShadow: '0 28px 64px rgba(15, 23, 42, 0.36)',
+                border: '1px solid rgba(255, 255, 255, 0.24)',
               }}
             />
           </div>
@@ -333,6 +361,72 @@ const SceneRenderer: React.FC<{
           />
         </div>
       )}
+
+      {/* Subtle bottom scrim for crisp caption legibility on bright/busy user photos */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(180deg, rgba(15,23,42,0.22) 0%, rgba(15,23,42,0) 20%, rgba(15,23,42,0) 64%, rgba(15,23,42,0.48) 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Subtle editorial title cue when scene title/beat label is provided */}
+      {(scene.storyBeatTitle || scene.title) && (() => {
+        const label = String(scene.storyBeatTitle || scene.title || '').trim();
+        if (!label) return null;
+        const cueIn = interpolate(frame, [4, 20], [0, 1], {
+          easing: MOTION_CURVES.easeOutExpo,
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+        const cueOut =
+          sceneDurationFrames > 36
+            ? interpolate(frame, [sceneDurationFrames - 12, sceneDurationFrames - 2], [1, 0], {
+                easing: MOTION_CURVES.easeInQuad,
+                extrapolateLeft: 'clamp',
+                extrapolateRight: 'clamp',
+              })
+            : 1;
+        return (
+          <div
+            style={{
+              position: 'absolute',
+              top: '52px',
+              left: '64px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              opacity: cueIn * cueOut,
+              transform: `translateY(${interpolate(cueIn, [0, 1], [12, 0])}px)`,
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: '4px',
+                height: '30px',
+                borderRadius: '2px',
+                backgroundColor: '#EA580C',
+              }}
+            />
+            <span
+              style={{
+                fontFamily: 'Lora, "Playfair Display", Georgia, serif',
+                fontSize: '26px',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                color: '#FFFFFF',
+                textShadow: '0 3px 16px rgba(15,23,42,0.55)',
+              }}
+            >
+              {label}
+            </span>
+          </div>
+        );
+      })()}
     </AbsoluteFill>
   );
 };
@@ -359,18 +453,18 @@ const SubtleAmbientBackground: React.FC<{ frame: number; fps: number }> = ({ fra
         }}
       />
 
-      {/* 2. Soft Warm Orange & Amber Ambient Bloom (Top-Left) */}
+      {/* 2. Soft Warm Orange & Amber Ambient Bloom (pure radial gradient, no per-frame blur overhead) */}
       <div
         style={{
           position: 'absolute',
-          top: '-15%',
-          left: '10%',
-          width: '55%',
-          height: '55%',
+          top: '-18%',
+          left: '8%',
+          width: '62%',
+          height: '62%',
           borderRadius: '50%',
-          background: `radial-gradient(circle, rgba(255, 87, 34, ${pulseOpacity}) 0%, rgba(255, 160, 0, 0.02) 60%, transparent 80%)`,
-          filter: 'blur(100px)',
+          background: `radial-gradient(circle, rgba(234, 88, 12, ${pulseOpacity}) 0%, rgba(245, 158, 11, 0.025) 48%, transparent 72%)`,
           transform: `rotate(${gradientAngle}deg) scale(${1 + Math.sin(t * 0.4) * 0.04})`,
+          pointerEvents: 'none',
         }}
       />
 
@@ -378,13 +472,13 @@ const SubtleAmbientBackground: React.FC<{ frame: number; fps: number }> = ({ fra
       <div
         style={{
           position: 'absolute',
-          bottom: '-15%',
-          right: '10%',
-          width: '50%',
-          height: '50%',
+          bottom: '-18%',
+          right: '8%',
+          width: '58%',
+          height: '58%',
           borderRadius: '50%',
-          background: `radial-gradient(circle, rgba(255, 143, 0, 0.04) 0%, rgba(241, 245, 249, 0.6) 50%, transparent 80%)`,
-          filter: 'blur(90px)',
+          background: 'radial-gradient(circle, rgba(245, 158, 11, 0.05) 0%, rgba(241, 245, 249, 0.45) 48%, transparent 72%)',
+          pointerEvents: 'none',
         }}
       />
     </AbsoluteFill>
@@ -410,7 +504,24 @@ export const ImageToVideoAiTemplate: React.FC<ImageToVideoAiProps> = ({
   watermark = false,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const targetBgmVolume = Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12));
+  const bgmVolumeCurve = (f: number) => {
+    const fadeIn = interpolate(f, [0, Math.max(1, fps)], [0, targetBgmVolume], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const fadeOut = interpolate(
+      f,
+      [Math.max(0, durationInFrames - fps * 2), Math.max(1, durationInFrames)],
+      [targetBgmVolume, 0],
+      {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      }
+    );
+    return Math.min(fadeIn, fadeOut);
+  };
 
   const finalAudioUrl = resolveUrl(audioUrl || audioSrc || mediaSrc);
   const finalBgmUrl = resolveUrl(bgmUrl);
@@ -450,7 +561,7 @@ export const ImageToVideoAiTemplate: React.FC<ImageToVideoAiProps> = ({
       {/* 3. SCENE TRANSITION SFX EVENTS */}
       {validScenes.map((s, idx) => {
         const startFrame = Math.max(0, Math.floor(s.startSeconds * fps));
-        const sfxFile = idx === 0 ? 'assets/reusable/sfx/chime.mp3' : 'assets/reusable/sfx/pop.mp3';
+        const sfxFile = idx === 0 ? DEFAULT_16X9_SFX.chime : DEFAULT_16X9_SFX.pop;
         return (
           <Sequence key={`sfx-${s.id || idx}`} from={startFrame} durationInFrames={Math.round(fps * 1.5)}>
             <Audio src={resolveUrl(sfxFile)} volume={0.22} />
@@ -475,18 +586,18 @@ export const ImageToVideoAiTemplate: React.FC<ImageToVideoAiProps> = ({
         />
       )}
 
-      {/* 6. BACKGROUND MUSIC (12% Default, user adjustable) */}
+      {/* 6. BACKGROUND MUSIC (12% Default, smooth fade-in/fade-out) */}
       {isValidAudioUrl(finalBgmUrl) && finalBgmUrl !== 'none' && (
         <Audio
           src={finalBgmUrl}
-          volume={Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12))}
+          volume={bgmVolumeCurve}
           loop
         />
       )}
       {!finalBgmUrl && bgmUrl !== 'none' && (
         <Audio
-          src={resolveUrl('assets/reusable/music/parasail-silent-partner.mp3')}
-          volume={Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12))}
+          src={resolveUrl(DEFAULT_16X9_BGM_PATH)}
+          volume={bgmVolumeCurve}
           loop
         />
       )}

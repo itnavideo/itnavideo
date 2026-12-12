@@ -7,9 +7,9 @@
   },
   "scripts": {
     "dev": "next dev -H 0.0.0.0 --turbopack",
-    "prebuild": "node scripts/assets/generate-creative-assets-inventory.mjs",
+    "prebuild": "node scripts/assets/generate-visual-library-inventory.mjs",
     "build": "next build",
-    "creative-assets:sync": "node scripts/assets/generate-creative-assets-inventory.mjs",
+    "visual-library:sync": "node scripts/assets/generate-visual-library-inventory.mjs",
     "video-types:sync": "node scripts/assets/sync-video-types-docs.mjs",
     "postbuild": "node scripts/deploy/sync-next-standalone-files.mjs",
     "web-start": "node .next/standalone/server.js",

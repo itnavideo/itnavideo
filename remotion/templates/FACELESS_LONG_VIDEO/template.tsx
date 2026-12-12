@@ -15,24 +15,24 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { VideoCaptions, splitCaptionChunksToShortPills, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
-import { FilmGrainEffect, PaperTextureOverlay } from '../../creative-assets/animations/videoeffects';
-import { UniversalLowerThird, type ChapterCardEvent } from '../../creative-assets/shared/overlays/UniversalLowerThird';
-import { UniversalStickerLayer, type StickerEvent } from '../../creative-assets/shared/overlays/UniversalStickerLayer';
-import { VectorDrawingIcon } from '../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { AudioWaveformProgress } from '../../creative-assets/shared/graphics/AudioWaveformProgress';
-import { MapFlyover } from '../../creative-assets/shared/graphics/MapFlyover';
-import { RotatingGlobe } from '../../creative-assets/shared/graphics/RotatingGlobe';
-import { WatercolorMap } from '../../creative-assets/shared/graphics/WatercolorMap';
-import { NewsArticleHighlight } from '../../creative-assets/shared/graphics/NewsArticleHighlight';
-import { SpinningTextWheel } from '../../creative-assets/shared/graphics/SpinningTextWheel';
+import { VideoCaptions, splitCaptionChunksToShortPills, type CaptionChunk } from '@/Visual Library/engine/captions/videocaptions';
+import { FilmGrainEffect, PaperTextureOverlay } from '@/Visual Library/engine/animations/videoeffects';
+import { UniversalLowerThird, type ChapterCardEvent } from '@/Visual Library/engine/shared/overlays/UniversalLowerThird';
+import { UniversalStickerLayer, type StickerEvent } from '@/Visual Library/engine/shared/overlays/UniversalStickerLayer';
+import { VectorDrawingIcon } from '@/Visual Library/engine/shared/graphics/VectorDrawingIcon';
+import { AudioWaveformProgress } from '@/Visual Library/engine/shared/graphics/AudioWaveformProgress';
+import { MapFlyover } from '@/Visual Library/engine/shared/graphics/MapFlyover';
+import { RotatingGlobe } from '@/Visual Library/engine/shared/graphics/RotatingGlobe';
+import { WatercolorMap } from '@/Visual Library/engine/shared/graphics/WatercolorMap';
+import { NewsArticleHighlight } from '@/Visual Library/engine/shared/graphics/NewsArticleHighlight';
+import { SpinningTextWheel } from '@/Visual Library/engine/shared/graphics/SpinningTextWheel';
 import {
   AnimatedLineChart,
   BrowserWindowFrame,
   ProgressRingKPI,
   SoftBlurReveal,
   TerminalSimulator,
-} from '../../creative-assets/shared/graphics/RemocnPack';
+} from '@/Visual Library/engine/shared/graphics/RemocnPack';
 import { HelloZoom } from '../../../components/snap-cn/hello-zoom';
 import { TextReveal } from '../../../components/snap-cn/text-reveal';
 import { TextHighlight } from '../../../components/snap-cn/text-highlight';
@@ -44,40 +44,40 @@ import { AnswerHighlight } from '../../../components/snap-cn/answer-highlight';
 import { AgentSteps } from '../../../components/snap-cn/agent-steps';
 import { CountGrid } from '../../../components/snap-cn/count-grid';
 import { SnapCnUIProvider } from '../../../lib/snap-cn-ui';
-import { KineticEmojiLayer, type KineticEmojiEvent } from '../../creative-assets/shared/overlays/KineticEmojiLayer';
-import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../creative-assets/shared/overlays/MultiLayerTextOverlay';
-import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../creative-assets/shared/overlays/MultiLayerImageOverlay';
-import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '../../creative-assets/shared/overlays/MultiLayerSvgOverlay';
-import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '../../creative-assets/shared/overlays/MultiLayerEffectsOverlay';
-import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '../../creative-assets/shared/overlays/MultiLayerAdjustmentOverlay';
-import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '../../creative-assets/shared/overlays/MultiLayerTransitionOverlay';
-import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '../../creative-assets/shared/overlays/MultiLayerMaskOverlay';
-import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '../../creative-assets/shared/overlays/MultiLayerPatternOverlay';
-import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '../../creative-assets/shared/overlays/MultiLayerCalloutOverlay';
-import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '../../creative-assets/shared/overlays/IsometricPerspectiveOverlay';
-import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '../../creative-assets/shared/overlays/MultiLayerGaugeOverlay';
-import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioVisualizerOverlay';
-import { MultiLayerBackgroundOverlay, type DynamicBackgroundLayer } from '../../creative-assets/shared/overlays/MultiLayerBackgroundOverlay';
-import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioOverlay';
+import { KineticEmojiLayer, type KineticEmojiEvent } from '@/Visual Library/engine/shared/overlays/KineticEmojiLayer';
+import { MultiLayerTextOverlay, type DynamicTextLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay';
+import { MultiLayerImageOverlay, type DynamicImageLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay';
+import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay';
+import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerEffectsOverlay';
+import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAdjustmentOverlay';
+import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '@/Visual Library/engine/shared/overlays/MultiLayerTransitionOverlay';
+import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerMaskOverlay';
+import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerPatternOverlay';
+import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerCalloutOverlay';
+import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '@/Visual Library/engine/shared/overlays/IsometricPerspectiveOverlay';
+import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerGaugeOverlay';
+import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioVisualizerOverlay';
+import { MultiLayerBackgroundOverlay, type DynamicBackgroundLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerBackgroundOverlay';
+import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioOverlay';
 import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMultiLayerEngine';
 import { detectIntentionalSilenceWindows } from '../../../services/ai/sfxEngine';
-import { VirtualCameraLayer, type VirtualCameraConfig } from '../../creative-assets/shared/overlays/VirtualCameraLayer';
+import { VirtualCameraLayer, type VirtualCameraConfig } from '@/Visual Library/engine/shared/overlays/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
-import { DEFAULT_SHUTTER_ANGLE_DEGREES, MOTION_CURVES, computeShutterBlurPx } from './designSystem';
-import { CanvasGraphicsLayer } from '../../creative-assets/shared/layers/CanvasGraphicsLayer';
-import { CreativeSceneRenderer, canRenderCreativePlan } from '../../creative-assets';
-import type { CreativeAssetsVideoPlan } from '../../../services/ai/creativeAssetsBridge';
+import { DEFAULT_SHUTTER_ANGLE_DEGREES, MOTION_CURVES, computeShutterBlurPx } from '@/Visual Library/engine/16x9/designSystem';
+import { CanvasGraphicsLayer } from '@/Visual Library/engine/shared/layers/CanvasGraphicsLayer';
+import { CreativeSceneRenderer, canRenderCreativePlan } from '@/Visual Library/engine';
+import type { CreativeAssetsVideoPlan } from '../../../services/ai/visualLibraryBridge';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../../utils/safeMedia';
 
-import { Background } from './components/Background';
-import { getBackgroundPalette, type BackgroundColorPalette } from '../../creative-assets/backgrounds/BackgroundCatalog';
+import { Background } from '@/Visual Library/engine/backgrounds/Background';
+import { getBackgroundPalette, type BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import { HookScene } from './scenes/HookScene';
 import { HookTypographyScene } from './scenes/HookTypographyScene';
 import { OutroScene } from './scenes/OutroScene';
 import { TypographyScene } from './scenes/TypographyScene';
-import { SplitScreenLayout } from './components/SplitScreenLayout';
+import { SplitScreenLayout } from '@/Visual Library/engine/16x9/components/SplitScreenLayout';
 import { StatScene } from './scenes/StatScene';
 import { ImageTextScene } from './scenes/ImageTextScene';
 import { ComparisonScene } from './scenes/ComparisonScene';
@@ -111,9 +111,9 @@ import { AnimatedCodeDiffScene } from './scenes/AnimatedCodeDiffScene';
 import { ThreeGlobeScene } from './scenes/ThreeGlobeScene';
 import { MapFlyoverScene } from './scenes/MapFlyoverScene';
 import { KineticKitScene } from './scenes/KineticKitScene';
-import { FACELESS_DESIGN_TOKENS } from './facelessTokens';
+import { FACELESS_DESIGN_TOKENS } from '@/Visual Library/engine/16x9/facelessTokens';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { loadGoogleFontStylesheet, resolveCreativeFontStack } from '../../creative-assets/fonts/fontCatalog';
+import { loadGoogleFontStylesheet, resolveCreativeFontStack } from '@/Visual Library/engine/fonts/fontCatalog';
 import { DynamicLibraryHost } from '../../components/DynamicLibraryHost';
 import {
   GithubRemotionCaption,
@@ -121,11 +121,11 @@ import {
 } from '../../captions/github-remotion-styles/GithubRemotionCaption';
 // These components are used inside renderModularScene (fallback path only).
 // Primary rendering goes through Creative Assets — these remain for backward compatibility.
-import { AdaptiveCard } from '../../creative-assets/shared/graphics/AdaptiveCard';
-import { TypingSearchBar } from '../../creative-assets/shared/graphics/MockupFrames';
-import { AnimatedBarChart, DonutBreakdown } from '../../creative-assets/shared/graphics/DataCharts';
-import { StickyNoteCard, NumberedStepsCard } from '../../creative-assets/shared/graphics/EditorialCards';
-import { SocialPostMockup, ChatConversation } from '../../creative-assets/shared/graphics/StorytellingFrames';
+import { AdaptiveCard } from '@/Visual Library/engine/shared/graphics/AdaptiveCard';
+import { TypingSearchBar } from '@/Visual Library/engine/shared/graphics/MockupFrames';
+import { AnimatedBarChart, DonutBreakdown } from '@/Visual Library/engine/shared/graphics/DataCharts';
+import { StickyNoteCard, NumberedStepsCard } from '@/Visual Library/engine/shared/graphics/EditorialCards';
+import { SocialPostMockup, ChatConversation } from '@/Visual Library/engine/shared/graphics/StorytellingFrames';
 import {
   IPhoneNotificationCard,
   VsBattleCard,
@@ -134,7 +134,7 @@ import {
   StampBadge,
   VerticalRoadmapDiagram,
   SupportingNoteCard,
-} from '../../creative-assets/shared/graphics/ViralMotionCards';
+} from '@/Visual Library/engine/shared/graphics/ViralMotionCards';
 
 // Reusable image visuals and transparent PNGs enabled
 const FACELESS_IMAGE_VISUALS_ENABLED = true;
@@ -1689,10 +1689,12 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       return (
         <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
           <TextHighlight
-            text={scene.heading || scene.narrationSegment?.text || ''}
-            highlight={hlTarget}
-            mode={snapMode}
-            theme={snapTheme}
+            {...({
+              text: scene.heading || scene.narrationSegment?.text || '',
+              highlight: hlTarget,
+              mode: snapMode,
+              theme: snapTheme,
+            } as React.ComponentProps<typeof TextHighlight>)}
           />
         </SnapCnUIProvider>
       );
@@ -1702,10 +1704,12 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       return (
         <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
           <TextSwap
-            from={scene.heading || 'Old Way'}
-            to={scene.supportingText || 'New System'}
-            mode={snapMode}
-            theme={snapTheme}
+            {...({
+              from: scene.heading || 'Old Way',
+              to: scene.supportingText || 'New System',
+              mode: snapMode,
+              theme: snapTheme,
+            } as unknown as React.ComponentProps<typeof TextSwap>)}
           />
         </SnapCnUIProvider>
       );
@@ -1724,11 +1728,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       return (
         <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
           <AnnounceTitle
-            title={scene.heading || 'Announcement'}
-            subtitle={scene.supportingText}
-            paperColor={palette.bg}
-            titleColor={palette.textPrimary}
-            voidColor={palette.accent || '#EA580C'}
+            {...({
+              title: scene.heading || 'Announcement',
+              subtitle: scene.supportingText,
+              paperColor: palette.bg,
+              titleColor: palette.textPrimary,
+              voidColor: palette.accent || '#EA580C',
+            } as React.ComponentProps<typeof AnnounceTitle>)}
           />
         </SnapCnUIProvider>
       );
@@ -1738,9 +1744,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       return (
         <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
           <SpecSweep
-            text={scene.heading || scene.supportingText || 'Core Specification'}
-            mode={snapMode}
-            theme={snapTheme}
+            {...({
+              text: scene.heading || scene.supportingText || 'Core Specification',
+              mode: snapMode,
+              theme: snapTheme,
+            } as React.ComponentProps<typeof SpecSweep>)}
           />
         </SnapCnUIProvider>
       );
@@ -1750,10 +1758,12 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       return (
         <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
           <AnswerHighlight
-            answer={scene.supportingText || scene.narrationSegment?.text || scene.heading || ''}
-            highlight={scene.highlightedWords?.[0] || ''}
-            mode={snapMode}
-            theme={snapTheme}
+            {...({
+              answer: scene.supportingText || scene.narrationSegment?.text || scene.heading || '',
+              highlight: scene.highlightedWords?.[0] || '',
+              mode: snapMode,
+              theme: snapTheme,
+            } as React.ComponentProps<typeof AnswerHighlight>)}
           />
         </SnapCnUIProvider>
       );
@@ -1775,7 +1785,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         <SnapCnUIProvider theme={snapTheme} mode={snapMode}>
           <CountGrid
             noun={scene.statLabel || scene.heading || 'Items'}
-            to={Number(String(scene.statValue || '100').replace(/[^0-9]/g, '')) || 100}
+            to={String(Number(String(scene.statValue || '100').replace(/[^0-9]/g, '')) || 100)}
             mode={snapMode}
             theme={snapTheme}
           />
@@ -3247,7 +3257,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
               position={props.captionPosition || 'bottom'}
               fontFamily={`${typographyFont}, "Noto Sans Devanagari", sans-serif`}
               isLightCanvas={isLightBackground}
-              enabled={showCaptions !== false}
+              enabled={Boolean(showCaptions)}
             />
           );
         })()}

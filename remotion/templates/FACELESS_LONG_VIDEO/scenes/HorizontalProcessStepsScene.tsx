@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { interpolate, spring } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
-import { useVideoDesignSystem, type AccentTone } from '../designSystem';
-import { SceneCanvas, SceneHeader, StudioCard, RelationshipArrow } from '../components/DesignSystemPrimitives';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import { useVideoDesignSystem, type AccentTone } from '@/Visual Library/engine/16x9/designSystem';
+import { SceneCanvas, SceneHeader, StudioCard, RelationshipArrow } from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface HorizontalProcessStepsSceneProps {
   scene: SceneBlueprintItem;

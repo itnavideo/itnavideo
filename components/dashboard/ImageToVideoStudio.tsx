@@ -2,8 +2,12 @@
 import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepsBar } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
+import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
+import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
+import { DEFAULT_16X9_BGM_PATH } from "@/Media/defaults16x9";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Mic,
@@ -64,7 +68,7 @@ import {
   ITNAVIDEO_LIBRARY_BGM,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/components/creative-assets/BackgroundMusic";
+} from "@/Visual Library/ui/BackgroundMusic";
 
 export interface CaptionTrackItem {
   id: string;
@@ -74,41 +78,18 @@ export interface CaptionTrackItem {
   text: string;
 }
 
-export {
-  AWS_BGM_TRACKS,
-  ITNAVIDEO_LIBRARY_BGM,
-  getBgmTrackAudioUrl,
-  type LibraryBgmTrack,
-};
-
 import {
   THIRTY_TWO_CAPTION_STYLES,
   TWENTY_CAPTION_STYLES,
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
   type CaptionStyleItem,
-} from '@/remotion/creative-assets/captions/captionStyles';
+} from '@/Visual Library/engine/captions/captionStyles';
 
-export {
-  THIRTY_TWO_CAPTION_STYLES,
-  TWENTY_CAPTION_STYLES,
-  STYLE_PREVIEW_WORDS,
-  renderPreviewCaptionWords,
-  type CaptionStyleItem,
-};
-
-export const DEFAULT_STUDIO_SCENE_URLS = [
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793807678/itnavideo12345/blog_podcaster_new_york.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793807713/itnavideo12345/blog_video_producer_studio.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793807603/itnavideo12345/blog_youtube_creator_usa.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793807944/itnavideo12345/blog_captions_creator_usa.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793807751/itnavideo12345/blog_batch_video_creator.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793807974/itnavideo12345/blog_youtube_shorts_creator.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793808113/itnavideo12345/blog_finance_creator.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_900/v1793808080/itnavideo12345/blog_ai_tools_upgrade.png",
-];
-
-export const CAPTION_PREVIEW_CREATOR_IMAGE = "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_600/v1793807678/itnavideo12345/blog_podcaster_new_york.png";
+import {
+  DEFAULT_STUDIO_SCENE_URLS,
+  CAPTION_PREVIEW_CREATOR_IMAGE,
+} from "@/Visual Library/engine/16x9/catalogs/studioPreviewMedia";
 
 export const STUDIO_STEPS = [
   { step: 0, title: 'Overview', desc: 'Process & Time' },
@@ -176,7 +157,7 @@ export interface ImageToVideoStudioProps {
   [key: string]: any;
 }
 
-// STYLE_PREVIEW_WORDS & renderPreviewCaptionWords moved to remotion/creative-assets/captions/captionStyles.tsx
+// STYLE_PREVIEW_WORDS & renderPreviewCaptionWords moved to Visual Library/engine/captions/captionStyles.tsx
 
 /**
  * Splits speech segments into punchy, single-line phrases of max 5–7 words.
@@ -259,7 +240,7 @@ export function ImageToVideoStudio({
   onToggleSubtitles,
   subtitleStyle = "pop-word",
   onChangeSubtitleStyle,
-  selectedLibraryBgmUrl = "assets/reusable/music/parasail-silent-partner.mp3",
+  selectedLibraryBgmUrl = DEFAULT_16X9_BGM_PATH,
   onChangeSelectedLibraryBgmUrl,
   bgmFile = null,
   onSelectBgm,
@@ -700,14 +681,6 @@ export function ImageToVideoStudio({
   }, [imageFiles]);
 
 
-  // 36 Aesthetic Waveform Bar Heights (%) for voiceover visualizer
-  const WAVE_BARS = useMemo(() => [
-    25, 40, 70, 50, 85, 100, 65, 45, 90, 80,
-    35, 20, 60, 75, 95, 100, 70, 45, 30, 55,
-    75, 90, 60, 40, 85, 95, 65, 50, 30, 60,
-    80, 100, 70, 45, 30, 20
-  ], []);
-
   const formatAudioTime = (seconds: number) => {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const mins = Math.floor(seconds / 60);
@@ -1137,100 +1110,22 @@ export function ImageToVideoStudio({
   const canProceedToStep2 = Boolean(selectedAudio && imageFiles.length > 0);
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-white text-slate-900 select-text">
-      {/* ========================================================================= */}
-      {/* ROW 1: HEADER & STEPPER NAVIGATION BAR (Fixed height, no page scroll)     */}
-      {/* ========================================================================= */}
-      <header className="shrink-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5 z-20">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-800 select-text">
+      <StudioHeader
+        studioName="Image to Video AI"
+        badgeLabel="Google Cloud Run"
+        aspectRatioLabel="16:9"
+        isWorking={Boolean(isRendering)}
+      />
 
-          {/* Left: Studio Branding & Title */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white shadow-md shadow-orange-500/20">
-              <Film size={20} className="stroke-[2.5]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight font-sans">
-                  Image to Video <span className="bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">AI Studio</span>
-                </h1>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-mono font-bold uppercase tracking-wider">
-                  16:9 Cinema
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 hidden md:block">
-                4-Step Guided Video Studio · Spoken narration, photos, music &amp; kinetic subtitles
-              </p>
-            </div>
-          </div>
-
-          {/* Center: Desktop Stepper (>=1024px) */}
-          <StudioStepsBar
-            steps={[...STUDIO_STEPS]}
-            currentStep={currentStep}
-            onStepClick={setCurrentStep}
-            allowJumpAhead
-            className="hidden lg:flex"
-          />
-
-          {/* Right: Render Rate & Credits */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="rounded-xl border border-orange-500/30 bg-orange-50/70 px-3 py-1.5 text-right shadow-2xs">
-              <span className="block text-[9px] font-bold uppercase tracking-wider text-orange-600">
-                1 Min = 1 Cr
-              </span>
-              <span className="text-xs sm:text-sm font-black text-orange-600">
-                {calculatedCredits} Credit{calculatedCredits > 1 ? 's' : ''}
-              </span>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Tablet & Mobile Stepper Bar (<1024px): Compact Segmented Progress Bar */}
-        <div className="lg:hidden mt-3 pt-2.5 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5 font-black text-slate-900 truncate">
-              <span className="text-orange-600 shrink-0">Step {currentStep} of 4:</span>
-              <span className="truncate">{STUDIO_STEPS[currentStep - 1].title}</span>
-              <span className="text-slate-400 font-normal hidden sm:inline">· {STUDIO_STEPS[currentStep - 1].desc}</span>
-            </div>
-            {currentStep > 1 && (
-              <button
-                type="button"
-                onClick={() => setCurrentStep((prev) => (Math.max(1, prev - 1)))}
-                className="text-[11px] font-bold text-orange-600 hover:text-orange-700 cursor-pointer shrink-0 ml-2"
-              >
-                ← Back
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 w-full">
-            {STUDIO_STEPS.map((s) => {
-              const isDone = s.step < currentStep;
-              const isCurrent = s.step === currentStep;
-              const isBackClickable = true;
-              return (
-                <div
-                  key={s.step}
-                  onClick={() => {
-                    if (isBackClickable) setCurrentStep(s.step);
-                  }}
-                  className={`h-1.5 flex-1 rounded-full transition-all ${isBackClickable ? 'cursor-pointer hover:opacity-80' : ''
-                    } ${isDone
-                      ? 'bg-emerald-500 shadow-xs'
-                      : isCurrent
-                        ? 'bg-gradient-to-r from-orange-500 to-amber-500'
-                        : 'bg-slate-200'
-                    }`}
-                  title={`Step ${s.step}: ${s.title}`}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </header>
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={STUDIO_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
 
       {/* ========================================================================= */}
       {/* ROW 2: ACTIVE STEP CONTENT REGION (Internal scroll with smooth clearance)  */}
@@ -1583,7 +1478,7 @@ export function ImageToVideoStudio({
                 {selectedAudio && (
                   <EditorialTranscriptPanel
                     transcript={editableTranscript}
-                    onTranscriptChange={(next) => setEditableTranscript(next)}
+                    onTranscriptChange={(next: string) => setEditableTranscript(next)}
                     isLoading={transcribeState === 'transcribing'}
                     loadingMessage="Transcribing your narration into clean paragraphs..."
                     error={transcribeState === 'error' ? (transcribeError || 'Speech transcription could not be completed.') : null}
@@ -3147,103 +3042,45 @@ export function ImageToVideoStudio({
             />
           </div>
         )}</main>
-      {/* ========================================================================= */}
-      {/* ROW 3: STICKY ACTION BAR (Back on left, primary Next/Render on right)      */}
-      {/* ========================================================================= */}
-      <footer className="shrink-0 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 pb-[max(12px,env(safe-area-inset-bottom))] z-20">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-4">
-
-          {/* Left: Back Button */}
-          <div className={currentStep === 1 ? 'hidden sm:block' : ''}>
-            {currentStep > 1 ? (
-              <button
-                type="button"
-                onClick={() => setCurrentStep((prev) => (Math.max(1, prev - 1)))}
-                className="inline-flex items-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 transition cursor-pointer shadow-xs active:scale-98 min-h-[42px]"
-              >
-                <ChevronLeft size={16} />
-                <span>Back</span>
-              </button>
-            ) : (
-              <div className="text-xs text-slate-400 font-medium hidden sm:block">
-                Step 1 of 4 · Upload Narration &amp; Photos
-              </div>
-            )}
-          </div>
-
-          {/* Center: Live Status / Guidance */}
-          <div className="text-center hidden md:block">
+      <StudioBottomBar
+        steps={STUDIO_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep((prev) => Math.max(0, prev - 1))}
+        onNext={() => setCurrentStep((prev) => Math.min(STUDIO_STEPS.length - 1, prev + 1))}
+        onGenerate={() => onStartRender && onStartRender()}
+        generateLabel={`Render 1080p Video (${calculatedCredits} Credit${calculatedCredits > 1 ? 's' : ''})`}
+        generateDisabled={isRendering || !canRender}
+        isGenerating={Boolean(isRendering)}
+        leftContent={
+          <div className="flex items-center gap-2 text-xs">
             {currentStep === 1 && !canProceedToStep2 && (
-              <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-3.5 py-1.5 rounded-full border border-amber-200">
+              <span className="font-semibold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
                 {!selectedAudio ? '🎙 Upload narration audio to continue' : '🖼 Add at least 1 scene photo to continue'}
               </span>
             )}
             {currentStep === 1 && canProceedToStep2 && (
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200">
+              <span className="font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 ✓ {detectedAudioDuration}s Audio · {imageFiles.length} Photos ready
               </span>
             )}
             {currentStep === 2 && (
-              <span className="text-xs font-medium text-slate-600">
+              <span className="font-medium text-slate-600">
                 Soundtrack: <strong className="text-slate-900">{currentBgmObj.label}</strong> ({bgmEnabled ? `${Math.round(bgmVolume * 100)}% Volume` : 'Disabled'})
               </span>
             )}
             {currentStep === 3 && (
-              <span className="text-xs font-medium text-slate-600">
+              <span className="font-medium text-slate-600">
                 Caption Style: <strong className="text-orange-600">{currentCaptionObj.name}</strong> · Motion: <strong className="text-slate-900">{cameraMotionPreset === 'ken-burns' ? 'Ken Burns' : 'Static'}</strong>
               </span>
             )}
-            {currentStep === STUDIO_STEPS.length && (
-              <span className="text-xs font-medium text-slate-600">
-                Ready to Render: <strong className="text-orange-600 font-mono font-bold">{calculatedCredits} Credit{calculatedCredits > 1 ? 's' : ''}</strong> (1080p Full HD)
+            {currentStep === 0 && (
+              <span className="font-bold text-slate-600">
+                16:9 Image to Video AI · Google Cloud Run ({calculatedCredits} Cr)
               </span>
             )}
           </div>
-
-          {/* Right: Next / Render Button */}
-          <div className={`flex items-center gap-2 ${currentStep === 1 ? 'w-full sm:w-auto justify-end' : 'flex-1 sm:flex-initial justify-end'}`}>
-            {currentStep < STUDIO_STEPS.length ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentStep((prev) => Math.min(STUDIO_STEPS.length, prev + 1));
-                }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all shadow-md shadow-orange-500/25 bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white active:scale-98 cursor-pointer min-h-[42px]"
-              >
-                <span>
-                  {currentStep === 1
-                    ? 'Next: Choose Music'
-                    : currentStep === 2
-                      ? 'Next: Choose Style'
-                      : 'Next: Preview Video'}
-                </span>
-                <ChevronRight size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onStartRender && onStartRender()}
-                disabled={isRendering || !canRender}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all shadow-md shadow-orange-500/25 bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white active:scale-98 cursor-pointer min-h-[42px] disabled:opacity-50"
-              >
-                {isRendering ? (
-                  <>
-                    <Film size={16} className="animate-spin" />
-                    <span>Rendering...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={16} />
-                    <span>Render 1080p Video ({calculatedCredits} Cr)</span>
-                    <ArrowRight size={16} />
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-
-        </div>
-      </footer>
+        }
+      />
 
     </div>
   );

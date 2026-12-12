@@ -1,92 +1,30 @@
 "use client";
 
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, STYLE_PREVIEW_WORDS, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
-  Search,
-  Film,
-  Sparkles,
-  ChevronDown,
-  ChevronRight,
-  Upload,
-  Check,
-  Play,
-  Pause,
-  RotateCcw,
-  FileVideo,
-  CheckCircle2,
-  Globe,
-  Mic,
-  Volume2,
-  VolumeX,
-  Music,
-  Sliders,
-  SlidersHorizontal,
-  Flame,
-  Zap,
-  Download,
-  ArrowRight,
-  Clock,
-  Settings2,
-  Maximize2,
-  Minimize2,
-  ShieldCheck,
-  Type,
-  Eye,
-  Layers,
-  ArrowLeft,
-  FileAudio,
-  Headphones,
-  UploadCloud,
-  X,
-} from "lucide-react";
+  Search, Film, Sparkles, ChevronDown, ChevronRight, Upload, Check, Play, Pause, RotateCcw, FileVideo, CheckCircle2, Globe, Mic, Volume2, VolumeX, Music, Sliders, SlidersHorizontal, Flame, Zap, Download, ArrowRight, Clock, Settings2, Maximize2, Minimize2, ShieldCheck, Type, Eye, Layers, ArrowLeft, FileAudio, Headphones, UploadCloud, X, } from "lucide-react";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
-  KINETIC_STYLES,
-  getKineticStyle,
-  isKineticCaptionStyle,
-  type KineticStyleDefinition,
-} from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
+  KINETIC_STYLES, getKineticStyle, isKineticCaptionStyle, type KineticStyleDefinition, } from "@/lib/captions/kineticStyles";
+import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
 import { AutoCaptionTimeline, CaptionWordItem } from "@/components/dashboard/AutoCaptionTimeline";
+import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
+import type { CaptionStyleItem } from "@/Visual Library/engine/captions/captionStyles";
+
 import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
-  STYLE_PREVIEW_WORDS,
-  renderPreviewCaptionWords,
-  type CaptionStyleItem,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
-
-// ── Audio Spoken Language Options ──
-export const AUDIO_SPOKEN_LANGUAGES = [
-  { id: "auto", label: "Auto Detect (Recommended)" },
-  { id: "hi", label: "Hindi / Hinglish (Spoken)" },
-  { id: "en", label: "English (Global / US / UK)" },
-  { id: "es", label: "Spanish (Español)" },
-  { id: "fr", label: "French (Français)" },
-  { id: "de", label: "German (Deutsch)" },
-  { id: "pt", label: "Portuguese (Português)" },
-  { id: "id", label: "Indonesian (Bahasa)" },
-  { id: "ar", label: "Arabic" },
-  { id: "ja", label: "Japanese" },
-  { id: "ru", label: "Russian" },
-];
-
-export const CAPTION_LANGUAGES = [
-  { id: "same", label: "Same as Audio (Roman Hinglish / English)" },
-  { id: "en", label: "English (Latin Script)" },
-  { id: "hi", label: "Hinglish (Roman Hindi - No Devanagari)" },
-  { id: "es", label: "Spanish (Español)" },
-  { id: "fr", label: "French (Français)" },
-  { id: "de", label: "German (Deutsch)" },
-  { id: "pt", label: "Portuguese (Português)" },
-  { id: "id", label: "Indonesian (Bahasa)" },
-];
+  AUDIO_SPOKEN_LANGUAGES,
+  CAPTION_LANGUAGES,
+  type CaptionLanguageOption,
+} from "@/Visual Library/engine/captions/captionLanguages";
+export { AUDIO_SPOKEN_LANGUAGES, CAPTION_LANGUAGES, type CaptionLanguageOption };
 
 // ── 4-Step Guided Video Studio Roadmap ──
 export const AUTO_CAPTION_STEPS = [
@@ -97,11 +35,7 @@ export const AUTO_CAPTION_STEPS = [
   { step: 4, title: "Preview", desc: "Studio Monitor & Timeline" },
 ] as const;
 
-// 32 Sound Wave visualizer bars
-const WAVE_BARS = [
-  25, 45, 65, 30, 85, 95, 40, 70, 55, 80, 100, 60, 45, 90, 75, 35,
-  60, 85, 50, 95, 70, 40, 65, 80, 55, 90, 45, 70, 85, 35, 60, 40
-];
+import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
 
 function generateSrt(words: Array<{ word?: string; text?: string; start: number; end: number }>): string {
   if (!words || words.length === 0) return '';
@@ -479,7 +413,14 @@ export function AutoCaptionDualTabStudio({
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-white text-slate-900 select-text font-sans">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-900 select-text font-sans">
+      <StudioHeader
+        studioName="Auto Caption"
+        badgeLabel="AWS Lambda"
+        aspectRatioLabel="9:16"
+        alternateFormat={{ label: "16:9 YouTube Subtitles", href: "/dashboard/youtube-subtitles" }}
+        isWorking={isWorking}
+      />
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* P0 AUDIT: 90-SECOND SEGMENT SELECTION MODAL                            */}
@@ -1010,11 +951,11 @@ export function AutoCaptionDualTabStudio({
                   )}
 
                   {/* Editorial Paragraph Transcript Reader & Editor */}
-                  {(editedTranscript || previewCaptions.length > 0) && (
+                  {(editedTranscript || (previewCaptions && previewCaptions.length > 0)) && (
                     <EditorialTranscriptPanel
                       transcript={editedTranscript}
                       onTranscriptChange={(next) => onEditedTranscriptChange?.(next)}
-                      segments={previewCaptions}
+                      segments={previewCaptions ?? undefined}
                       title="Spoken Transcript"
                       subtitle="Read paragraph by paragraph and fix any words or Hinglish names before rendering"
                     />
@@ -1280,23 +1221,12 @@ export function AutoCaptionDualTabStudio({
 
             {/* Word Pop SFX & Audio Cleaning Toggles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-slate-200 p-4 bg-white flex items-center justify-between gap-3 shadow-2xs">
-                <div>
-                  <p className="text-xs font-black text-slate-900">Word Click Pop Sound</p>
-                  <p className="text-[11px] text-slate-500 font-medium">Subtle pop sound effect on word changes</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWordClickSound(!wordClickSound)}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${wordClickSound ? "bg-[#FF5722]" : "bg-slate-300"
-                    }`}
-                >
-                  <div
-                    className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${wordClickSound ? "translate-x-6" : "translate-x-1"
-                      }`}
-                  />
-                </button>
-              </div>
+              <StudioSfxToggle
+                enabled={wordClickSound}
+                onChange={setWordClickSound}
+                title="Word Click Pop Sound"
+                subtitle="Subtle pop sound effect on word changes"
+              />
 
               <div className="rounded-2xl border border-slate-200 p-4 bg-white flex items-center justify-between gap-3 shadow-2xs">
                 <div>

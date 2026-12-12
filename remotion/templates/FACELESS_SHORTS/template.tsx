@@ -13,38 +13,38 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
-import { FilmGrainEffect } from '../../creative-assets/animations/videoeffects';
-import { UniversalLowerThird, type ChapterCardEvent } from '../../creative-assets/shared/overlays/UniversalLowerThird';
-import { UniversalStickerLayer, type StickerEvent } from '../../creative-assets/shared/overlays/UniversalStickerLayer';
-import { KineticEmojiLayer, type KineticEmojiEvent } from '../../creative-assets/shared/overlays/KineticEmojiLayer';
-import { MultiLayerTextOverlay, type DynamicTextLayer } from '../../creative-assets/shared/overlays/MultiLayerTextOverlay';
-import { MultiLayerImageOverlay, type DynamicImageLayer } from '../../creative-assets/shared/overlays/MultiLayerImageOverlay';
-import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '../../creative-assets/shared/overlays/MultiLayerSvgOverlay';
-import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '../../creative-assets/shared/overlays/MultiLayerEffectsOverlay';
-import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '../../creative-assets/shared/overlays/MultiLayerAdjustmentOverlay';
-import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '../../creative-assets/shared/overlays/MultiLayerTransitionOverlay';
-import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '../../creative-assets/shared/overlays/MultiLayerMaskOverlay';
-import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '../../creative-assets/shared/overlays/MultiLayerPatternOverlay';
-import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '../../creative-assets/shared/overlays/MultiLayerCalloutOverlay';
-import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '../../creative-assets/shared/overlays/IsometricPerspectiveOverlay';
-import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '../../creative-assets/shared/overlays/MultiLayerGaugeOverlay';
-import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioVisualizerOverlay';
-import { MultiLayerBackgroundOverlay, type DynamicBackgroundLayer } from '../../creative-assets/shared/overlays/MultiLayerBackgroundOverlay';
-import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '../../creative-assets/shared/overlays/MultiLayerAudioOverlay';
+import { VideoCaptions, type CaptionChunk } from '@/Visual Library/engine/captions/videocaptions';
+import { FilmGrainEffect } from '@/Visual Library/engine/animations/videoeffects';
+import { UniversalLowerThird, type ChapterCardEvent } from '@/Visual Library/engine/shared/overlays/UniversalLowerThird';
+import { UniversalStickerLayer, type StickerEvent } from '@/Visual Library/engine/shared/overlays/UniversalStickerLayer';
+import { KineticEmojiLayer, type KineticEmojiEvent } from '@/Visual Library/engine/shared/overlays/KineticEmojiLayer';
+import { MultiLayerTextOverlay, type DynamicTextLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay';
+import { MultiLayerImageOverlay, type DynamicImageLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay';
+import { MultiLayerSvgOverlay, type DynamicSvgLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay';
+import { MultiLayerEffectsOverlay, type DynamicEffectLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerEffectsOverlay';
+import { MultiLayerAdjustmentOverlay, type DynamicAdjustmentLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAdjustmentOverlay';
+import { MultiLayerTransitionOverlay, type DynamicTransitionEvent } from '@/Visual Library/engine/shared/overlays/MultiLayerTransitionOverlay';
+import { MultiLayerMaskOverlay, type DynamicMaskLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerMaskOverlay';
+import { MultiLayerPatternOverlay, type DynamicPatternLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerPatternOverlay';
+import { MultiLayerCalloutOverlay, type DynamicCalloutLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerCalloutOverlay';
+import { IsometricPerspectiveOverlay, type DynamicIsometricLayer } from '@/Visual Library/engine/shared/overlays/IsometricPerspectiveOverlay';
+import { MultiLayerGaugeOverlay, type DynamicGaugeLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerGaugeOverlay';
+import { MultiLayerAudioVisualizerOverlay, type DynamicAudioVisualizerLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioVisualizerOverlay';
+import { MultiLayerBackgroundOverlay, type DynamicBackgroundLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerBackgroundOverlay';
+import { MultiLayerAudioOverlay, type DynamicAudioLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioOverlay';
 import { composeMultiLayerVideoBlueprint } from '../../../services/ai/facelessMultiLayerEngine';
-import { VirtualCameraLayer, type VirtualCameraConfig } from '../../creative-assets/shared/overlays/VirtualCameraLayer';
+import { VirtualCameraLayer, type VirtualCameraConfig } from '@/Visual Library/engine/shared/overlays/VirtualCameraLayer';
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../../theme/VideoVisualTheme';
-import { CanvasGraphicsLayer } from '../../creative-assets/shared/layers/CanvasGraphicsLayer';
+import { CanvasGraphicsLayer } from '@/Visual Library/engine/shared/layers/CanvasGraphicsLayer';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../../utils/safeMedia';
 
 import { Background } from './components/Background';
-import { getBackgroundPalette, type BackgroundColorPalette } from '../../creative-assets/backgrounds/BackgroundCatalog';
+import { getBackgroundPalette, type BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import { HookScene } from './scenes/HookScene';
 import { TypographyScene } from './scenes/TypographyScene';
-import { SplitScreenLayout } from './components/SplitScreenLayout';
+import { SplitScreenLayout } from '@/Visual Library/engine/9x16/components/SplitScreenLayout';
 import { StatScene } from './scenes/StatScene';
 import { ImageTextScene } from './scenes/ImageTextScene';
 import { ComparisonScene } from './scenes/ComparisonScene';
@@ -68,7 +68,8 @@ import { MilestoneLadderScene } from './scenes/MilestoneLadderScene';
 import { ScriptBubbleScene } from './scenes/ScriptBubbleScene';
 import { FACELESS_DESIGN_TOKENS } from './facelessTokens';
 import { BrandWatermark } from '../../components/BrandWatermark';
-import { loadGoogleFontStylesheet } from '../../creative-assets/fonts/fontCatalog';
+import { createBgmFadeVolume } from '@/Visual Library/engine/shared/audioFade';
+import { loadGoogleFontStylesheet } from '@/Visual Library/engine/fonts/fontCatalog';
 import { DynamicLibraryHost } from '../../components/DynamicLibraryHost';
 import {
   AdaptiveCard,
@@ -87,7 +88,7 @@ import {
   StampBadge,
   VerticalRoadmapDiagram,
   SupportingNoteCard,
-} from '../../creative-assets/shared/graphics';
+} from '@/Visual Library/engine/shared/graphics';
 
 // Temporary editorial setting: faceless videos use typography and native SVG graphics instead of stock or uploaded images.
 const FACELESS_IMAGE_VISUALS_ENABLED = true;
@@ -172,6 +173,7 @@ export interface FacelessShortsProps {
     caption?: string;
   }>;
   assetTimeline?: Record<number, { type: string; url: string }>;
+  removeAiWatermark?: boolean;
   sceneBlueprint?: SceneBlueprintItem[];
 }
 
@@ -193,6 +195,7 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
     subtitleChunks = [],
     durationSeconds = 60,
     mediaTrimStartSeconds = 0,
+    removeAiWatermark = false,
     sourceAudioVolume = 1.0,
     title = '',
     creatorHandle = '',
@@ -1568,7 +1571,7 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
           {resolvedMusicSrc && (
             <Audio
               src={resolvedMusicSrc}
-              volume={dynamicMusicVolume}
+              volume={createBgmFadeVolume(dynamicMusicVolume, fps, durationInFrames)}
               loop
             />
           )}
@@ -1773,7 +1776,7 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
             position={props.captionPosition || 'bottom'}
             fontFamily={typographyFont}
             isLightCanvas={!palette.isDark}
-            enabled={showCaptions !== false}
+            enabled={Boolean(showCaptions)}
           />
         );
       })()}

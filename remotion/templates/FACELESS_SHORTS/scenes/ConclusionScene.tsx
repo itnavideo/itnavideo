@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
-import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import { HandwritingHighlight } from '@/Visual Library/engine/shared/graphics/HandwritingHighlight';
 
 export interface ConclusionSceneProps {
   scene: SceneBlueprintItem;
@@ -26,10 +26,10 @@ export function ConclusionScene({
   const isPortrait = height > width;
   const isDark = palette?.isDark ?? false;
 
-  const bg = isDark ? (palette?.background || '#090D16') : '#FFFFFF';
+  const bg = isDark ? (palette?.bg || '#090D16') : '#FFFFFF';
   const textPrimary = isDark ? '#F8FAFC' : '#0F172A';
   const textSecondary = isDark ? '#94A3B8' : '#475569';
-  const accentColor = palette?.primary || '#10B981';
+  const accentColor = palette?.accent || '#10B981';
 
   // Responsive scale factor (authored around 1080)
   const s = Math.min(width, height) / 1080;

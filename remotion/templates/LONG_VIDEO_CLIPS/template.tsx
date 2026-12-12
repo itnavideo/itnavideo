@@ -16,6 +16,7 @@ import type {CaptionSegment, SubtitleConfig} from '../../types/subtitles';
 import {SUBTITLE_PRESETS} from '../../types/subtitles';
 import {DEFAULT_FPS, secondsToFrames} from '../../constants';
 import {BrandWatermark} from '../../components/BrandWatermark';
+import {createBgmFadeVolume} from '@/Visual Library/engine/shared/audioFade';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -408,7 +409,7 @@ function LongVideoClips({
       {bgmUrl && bgmUrl !== 'none' && (
         <Audio
           src={resolveAsset(bgmUrl)}
-          volume={bgmVolume ?? 0.12}
+          volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
           loop
         />
       )}

@@ -1,12 +1,12 @@
 import React from 'react';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { type AccentTone, useVideoDesignSystem } from '../designSystem';
+import { type AccentTone, useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   SceneCanvas,
   SceneHeader,
   StepNumberBadge,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface RoadmapSceneProps {
   scene: SceneBlueprintItem;
@@ -44,13 +44,19 @@ export function RoadmapScene({
 
   const steps: MilestoneStep[] = React.useMemo(() => {
     if (scene.timelineSteps && scene.timelineSteps.length >= 2) {
-      return scene.timelineSteps.slice(0, 4).map((step, i) => ({
-        number: String(i + 1).padStart(2, '0'),
-        title: step.title || `Phase ${i + 1}`,
-        detail: step.detail || step.title,
-        badge: i === scene.timelineSteps!.length - 1 ? 'FINAL GOAL' : `PHASE ${i + 1}`,
-        tone: STEP_TONES[i % STEP_TONES.length],
-      }));
+      return scene.timelineSteps.slice(0, 4).map((step, i) => {
+        const raw = String(step || '').trim();
+        const parts = raw.split(/[:•–-]/);
+        const title = (parts[0] || `Phase ${i + 1}`).trim();
+        const detail = (parts.slice(1).join(' ').trim() || title).trim();
+        return {
+          number: String(i + 1).padStart(2, '0'),
+          title,
+          detail,
+          badge: i === scene.timelineSteps!.length - 1 ? 'FINAL GOAL' : `PHASE ${i + 1}`,
+          tone: STEP_TONES[i % STEP_TONES.length],
+        };
+      });
     }
     if (scene.listItems && scene.listItems.length >= 2) {
       return scene.listItems.slice(0, 4).map((item, i) => {

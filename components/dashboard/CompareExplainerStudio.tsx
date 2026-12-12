@@ -1,58 +1,18 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import {
-  Sparkles,
-  Columns,
-  Upload,
-  UploadCloud,
-  Check,
-  CheckCircle2,
-  Trash2,
-  Play,
-  Pause,
-  AlertCircle,
-  RefreshCw,
-  Tv,
-  X,
-  FileText,
-  Volume2,
-  VolumeX,
-  Sliders,
-  Layers,
-  Zap,
-  Film,
-  Eye,
-  Video,
-  Image as ImageIcon,
-  CheckCheck,
-  Edit3,
-  Save,
-  Lock,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Trophy,
-  Swords,
-  Tag,
-  Music,
-  ArrowRight,
-  Search,
-  Type,
-  User,
-} from "lucide-react";
+  Sparkles, Columns, Upload, UploadCloud, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, RefreshCw, Tv, X, FileText, Volume2, VolumeX, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Save, Lock, ChevronLeft, ChevronRight, Plus, Trophy, Swords, Tag, Music, ArrowRight, Search, Type, User, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import {
-  AWS_BGM_TRACKS,
-  getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
-  renderPreviewCaptionWords,
-  type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
+import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
 
 export const COMPARE_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -62,55 +22,13 @@ export const COMPARE_STEPS = [
   { step: 4, title: "Character", desc: "Presenter & Theme" },
 ] as const;
 
-// 32 Sound Wave visualizer bars
-const WAVE_BARS = [
-  25, 45, 65, 30, 85, 95, 40, 70, 55, 80, 100, 60, 45, 90, 75, 35,
-  60, 85, 50, 95, 70, 40, 65, 80, 55, 90, 45, 70, 85, 35, 60, 40
-];
+import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
 
-// Curated Presenter Characters
-export const COMPARE_CHARACTERS = [
-  {
-    id: "3d-presenter-man",
-    name: "3D Presenter Pro",
-    category: "3D Avatar",
-    desc: "Photorealistic 3D educator with 6 animated poses",
-    badge: "Popular",
-    avatar: "/brand/itnavideo-logo-mark.png",
-  },
-  {
-    id: "2d-presenter-man",
-    name: "2D Teacher Pro",
-    category: "2D Flat",
-    desc: "Modern vector explainer teacher with clean gestures",
-    badge: "Clean",
-    avatar: "/brand/itnavideo-logo-mark.png",
-  },
-  {
-    id: "character-1",
-    name: "Stickman Pro",
-    category: "Stickman",
-    desc: "Viral sketch stickman with energetic reactions",
-    badge: "Viral",
-    avatar: "/brand/itnavideo-logo-mark.png",
-  },
-  {
-    id: "character-2",
-    name: "Sketch Artist",
-    category: "Hand-Drawn",
-    desc: "Handmade pencil doodle character with witty expressions",
-    badge: "Artistic",
-    avatar: "/brand/itnavideo-logo-mark.png",
-  },
-  {
-    id: "character-4",
-    name: "Doodle Explainer",
-    category: "Doodle",
-    desc: "Comic-style animated mascot with thumbs up",
-    badge: "Fun",
-    avatar: "/brand/itnavideo-logo-mark.png",
-  },
-];
+import {
+  COMPARE_CHARACTERS,
+  type CompareCharacterItem,
+} from "@/Visual Library/engine/9x16/compareCharacters";
+export { COMPARE_CHARACTERS, type CompareCharacterItem };
 
 export interface CompareExplainerStudioProps {
   // Dual comparison images
@@ -395,7 +313,13 @@ export function CompareExplainerStudio({
   };
 
   return (
-    <div className="flex-1 w-full flex flex-col overflow-hidden bg-white">
+    <div className="flex-1 w-full flex flex-col overflow-hidden bg-slate-50/70">
+      <StudioHeader
+        studioName="Compare Explainer"
+        badgeLabel="AWS Lambda"
+        aspectRatioLabel="9:16"
+        isWorking={isGenerating}
+      />
       {/* Hidden Audio Elements */}
       <audio
         ref={audioPlayerRef}
@@ -409,12 +333,14 @@ export function CompareExplainerStudio({
         onEnded={() => setPlayingTrackId(null)}
       />
 
-      {/* ── ROW 1: Flexible Studio Stepper ── */}
-      <StudioStepperRow
-        steps={COMPARE_STEPS}
-        currentStep={currentStep}
-        onStepClick={(step) => setCurrentStep(step)}
-      />
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-3 shrink-0">
+        <StudioStepper
+          steps={COMPARE_STEPS}
+          currentStep={currentStep}
+          onStepClick={(step) => setCurrentStep(step)}
+        />
+      </div>
 
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6">
@@ -904,27 +830,12 @@ export function CompareExplainerStudio({
                     </div>
                   </div>
 
-                  <div
-                    onClick={() => onEnableSfxChange?.(!enableSfx)}
-                    className={`rounded-2xl border p-4 flex items-center justify-between gap-3 cursor-pointer transition ${enableSfx ? "border-orange-500 bg-orange-50/40" : "border-slate-200 bg-slate-50/50"
-                      }`}
-                  >
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Versus Sound Effects (SFX)</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Versus badge slam, whooshes, point chimes, and winner crown reveal
-                      </p>
-                    </div>
-                    <div
-                      className={`h-5 w-9 rounded-full transition-colors relative ${enableSfx ? "bg-orange-500" : "bg-slate-300"
-                        }`}
-                    >
-                      <div
-                        className={`h-4 w-4 rounded-full bg-white transition-transform absolute top-0.5 ${enableSfx ? "left-4.5" : "left-0.5"
-                          }`}
-                      />
-                    </div>
-                  </div>
+                  <StudioSfxToggle
+                    enabled={enableSfx}
+                    onChange={(val) => onEnableSfxChange?.(val)}
+                    title="Versus Sound Effects (SFX)"
+                    subtitle="Versus badge slam, whooshes, point chimes, and winner crown reveal"
+                  />
                 </div>
 
                 {/* Curated AWS S3 Music Tracks */}
@@ -1299,55 +1210,30 @@ export function CompareExplainerStudio({
         </div>
       </div>
 
-      {/* ── ROW 3: Sticky Bottom Action Bar ── */}
-      <div className="shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-4 sm:px-8 lg:px-12 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Battle:</span>
-            <span className="text-xs font-black text-slate-900 max-w-[200px] truncate">
+      <StudioBottomBar
+        steps={COMPARE_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() =>
+          setCurrentStep(
+            Math.min(COMPARE_STEPS[COMPARE_STEPS.length - 1].step, currentStep + 1)
+          )
+        }
+        onGenerate={onGenerate}
+        generateLabel="Create Compare Explainer"
+        generateDisabled={isGenerating || !selectedFile || comparisonFiles.length < 2}
+        isGenerating={isGenerating}
+        leftContent={
+          <div className="flex items-center gap-2.5 text-xs">
+            <span className="hidden sm:inline font-black text-slate-900 max-w-[200px] truncate">
               {compareLeftTitle} vs {compareRightTitle}
             </span>
+            <span className="font-bold text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200">
+              1 Credit · 9:16 AWS Lambda
+            </span>
           </div>
-          <span className="hidden sm:inline text-slate-300">•</span>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 bg-orange-50 px-3 py-1 rounded-full border border-orange-200">
-            <Zap size={13} className="fill-orange-500 text-orange-500" />
-            <span>Cost: 1 Credit Flat (9:16 Shorts)</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
-          {currentStep > 1 && (
-            <button
-              type="button"
-              onClick={() => setCurrentStep((currentStep - 1))}
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer"
-            >
-              Back
-            </button>
-          )}
-
-          {currentStep < COMPARE_STEPS[COMPARE_STEPS.length - 1].step ? (
-            <button
-              type="button"
-              onClick={() => setCurrentStep((currentStep + 1))}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition cursor-pointer shadow-sm shadow-orange-500/20 active:scale-95"
-            >
-              <span>Next: {COMPARE_STEPS.find(s => s.step === currentStep + 1)?.title ?? "Next"}</span>
-              <ArrowRight size={14} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onGenerate}
-              disabled={isGenerating || !selectedFile || comparisonFiles.length < 2}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black transition cursor-pointer shadow-md shadow-orange-500/25 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
-            >
-              <Sparkles size={14} />
-              <span>Create Compare Explainer</span>
-            </button>
-          )}
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }

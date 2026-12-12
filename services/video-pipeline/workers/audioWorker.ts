@@ -1,7 +1,7 @@
 import {
   pickS3BgmForMood,
   pickS3SfxForIntent,
-} from '../../../remotion/creative-assets/audio/s3AudioCatalog';
+} from '@/Media/audio/s3AudioCatalog';
 import type {
   DirectorSceneIntent,
   PlacedMusicTrack,

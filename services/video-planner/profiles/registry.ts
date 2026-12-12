@@ -65,6 +65,15 @@ export const VIDEO_TYPE_PROFILES: Record<VideoTypeId, VideoTypeProfile> = {
     requiresTranscription: true,
     supportsBrollAssets: false,
   },
+  weddingVideo: {
+    id: 'weddingVideo',
+    compositionId: 'WEDDING-VIDEO',
+    aspectRatio: '16:9',
+    renderTarget: 'gcp-cloud-run',
+    maxDurationSeconds: 300,
+    requiresTranscription: false,
+    supportsBrollAssets: false,
+  },
 
   // ── 9:16 Vertical (AWS Lambda) ──────────────────────────────────────────────
   facelessShorts: {

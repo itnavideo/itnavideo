@@ -3,7 +3,7 @@ import type {
   CreativeAssetIntent,
   NarrativeBeat,
   SceneCompositionPlan,
-} from '../../remotion/creative-assets/engine/types';
+} from '@/Visual Library/engine/core/types';
 
 export type VideoMode =
   | 'facelessVideo'
@@ -164,7 +164,7 @@ export interface PlacedTextLayer {
 export interface PlacedVisualLayer {
   kind: 'image' | 'video' | 'none';
   url?: string;
-  source?: 'creative-assets' | 'user-upload' | 'none';
+  source?: 'visual-library' | 'platform-media' | 'user-upload' | 'none';
   region: 'full' | 'left-half' | 'right-half' | 'top-half' | 'none';
   effect: 'zoom' | 'pan' | 'parallax' | 'focus-zoom' | 'wipe-left' | 'crossfade';
 }

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import {
   Sparkles,
   Upload,
@@ -39,47 +40,23 @@ import {
   Download,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { SoundEffects } from "@/components/creative-assets/SoundEffects";
-import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/components/creative-assets/BackgroundMusic";
+import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
+import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/Visual Library/ui/BackgroundMusic";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
-// Derived from Central Creative Assets Audio Catalog (`remotion/creative-assets/audio/s3AudioCatalog.ts`)
-export const AWS_WHITEBOARD_BGM_TRACKS = AWS_BGM_TRACKS;
-
-export const WHITEBOARD_FONTS_CATALOG = [
-  { id: "balsamiq", name: "Balsamiq Sans (Default)", desc: "Clean, hand-drawn comic look", badge: "Default", sample: "The 1% Rule Explained", cssFamily: "'Balsamiq Sans', cursive, sans-serif" },
-  { id: "permanent-marker", name: "Permanent Marker", desc: "Bold, natural whiteboard marker", badge: "Bold", sample: "THE 1% RULE EXPLAINED", cssFamily: "'Permanent Marker', cursive, sans-serif" },
-  { id: "kids-hand", name: "Kids Hand (Gochi)", desc: "Casual playful script handwriting", badge: "Playful", sample: "The 1% Rule Explained", cssFamily: "'Gochi Hand', cursive, sans-serif" },
-  { id: "comic-neue", name: "Comic Neue", desc: "Crisp and friendly rounded type", badge: "Friendly", sample: "The 1% Rule Explained", cssFamily: "'Comic Neue', cursive, sans-serif" },
-  { id: "caveat", name: "Caveat", desc: "Quick cursive handwritten notes", badge: "Cursive", sample: "The 1% Rule Explained", cssFamily: "'Caveat', cursive, sans-serif" },
-  { id: "kalam", name: "Kalam Handwriting", desc: "Authentic marker pen strokes", badge: "Authentic", sample: "The 1% Rule Explained", cssFamily: "'Kalam', cursive, sans-serif" },
-  { id: "architect", name: "Architects Daughter", desc: "Architectural blueprint lettering", badge: "Design", sample: "The 1% Rule Explained", cssFamily: "'Architects Daughter', cursive, sans-serif" },
-  { id: "handlee", name: "Handlee", desc: "Sweet, personal handwriting font", badge: "Personal", sample: "The 1% Rule Explained", cssFamily: "'Handlee', cursive, sans-serif" },
-  { id: "shadows", name: "Shadows Into Light", desc: "Neat modern condensed hand", badge: "Clean", sample: "The 1% Rule Explained", cssFamily: "'Shadows Into Light', cursive, sans-serif" },
-  { id: "schoolbell", name: "Schoolbell", desc: "Classroom chalkboard style", badge: "Classic", sample: "The 1% Rule Explained", cssFamily: "'Schoolbell', cursive, sans-serif" },
-  { id: "indie-flower", name: "Indie Flower", desc: "Bubbly casual handwritten script", badge: "Casual", sample: "The 1% Rule Explained", cssFamily: "'Indie Flower', cursive, sans-serif" },
-  { id: "comic-relief", name: "Comic Relief", desc: "Fun, vibrant cartoon lettering", badge: "Vibrant", sample: "The 1% Rule Explained", cssFamily: "'Comic Neue', cursive, sans-serif" },
-];
-
-export const MARKER_COLOR_PALETTE = [
-  { id: "auto", name: "Dynamic Colorful", hex: "#2563EB", ringHex: "#3B82F6", desc: "Contrasting marker colors per scene" },
-  { id: "charcoal", name: "Classic Charcoal", hex: "#0F172A", ringHex: "#334155", desc: "Dry-erase black marker" },
-  { id: "blue", name: "Royal Blue", hex: "#2563EB", ringHex: "#60A5FA", desc: "Professional explainer blue" },
-  { id: "crimson", name: "Crimson Red", hex: "#DC2626", ringHex: "#F87171", desc: "High-contrast hook & urgency" },
-  { id: "emerald", name: "Emerald Green", hex: "#059669", ringHex: "#34D399", desc: "Growth & positive milestones" },
-  { id: "amber", name: "Sunset Amber", hex: "#D97706", ringHex: "#FBBF24", desc: "Spotlight gold" },
-];
-
-export const HAND_DRAWING_STYLES = [
-  { id: "right", name: "Right Hand", desc: "Natural drawing hand", icon: "✋", badge: "Default" },
-  { id: "left", name: "Left Hand", desc: "Left-handed drawing stroke", icon: "🤚", badge: "Mirrored" },
-  { id: "none", name: "Pure Draw", desc: "Direct vector stroke animation", icon: "⚡", badge: "Fast" },
-];
+import {
+  WHITEBOARD_FONTS_CATALOG,
+  MARKER_COLOR_PALETTE,
+  HAND_DRAWING_STYLES,
+} from "@/Visual Library/engine/9x16/whiteboardCatalog";
+export { WHITEBOARD_FONTS_CATALOG, MARKER_COLOR_PALETTE, HAND_DRAWING_STYLES };
 
 export const WHITEBOARD_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -88,11 +65,7 @@ export const WHITEBOARD_STEPS = [
   { step: 3, title: "Style", desc: "Hand, Marker & Fonts" },
 ] as const;
 
-// 32 Sound Wave visualizer bars
-const WAVE_BARS = [
-  25, 45, 65, 30, 85, 95, 40, 70, 55, 80, 100, 60, 45, 90, 75, 35,
-  60, 85, 50, 95, 70, 40, 65, 80, 55, 90, 45, 70, 85, 35, 60, 40
-];
+import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
 
 export interface WhiteboardStudioProps {
   selectedFile: File | null;
@@ -297,7 +270,7 @@ export function WhiteboardStudio({
 
   // Filtered BGM tracks
   const filteredBgmTracks = useMemo(() => {
-    return AWS_WHITEBOARD_BGM_TRACKS.filter((t) => {
+    return AWS_BGM_TRACKS.filter((t) => {
       if (bgmCategory !== "All" && t.category !== bgmCategory) return false;
       return true;
     });
@@ -406,7 +379,13 @@ export function WhiteboardStudio({
   const isReadyToCreate = Boolean(selectedFile);
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-white text-slate-900 select-text font-sans">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-900 select-text font-sans">
+      <StudioHeader
+        studioName="Whiteboard Video"
+        badgeLabel="AWS Lambda"
+        aspectRatioLabel="9:16"
+        isWorking={isGenerating}
+      />
       {/* Hidden Voiceover Audio Element */}
       {voiceoverAudioUrl && (
         <audio
@@ -436,12 +415,14 @@ export function WhiteboardStudio({
       {/* ========================================================================= */}
       {/* ROW 1: GUIDED STEPPER NAVIGATION BAR (Unified Creative Dashboard Stepper) */}
       {/* ========================================================================= */}
-      <StudioStepperRow
-        steps={[...WHITEBOARD_STEPS]}
-        currentStep={currentStep}
-        onStepClick={setCurrentStep}
-        allowJumpAhead
-      />
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 shrink-0">
+        <StudioStepper
+          steps={WHITEBOARD_STEPS}
+          currentStep={currentStep}
+          onStepClick={setCurrentStep}
+        />
+      </div>
 
       {/* ========================================================================= */}
       {/* ROW 2: ACTIVE STEP CONTENT REGION (Internal scroll with smooth clearance)  */}
@@ -741,8 +722,8 @@ export function WhiteboardStudio({
                   {selectedFile && (
                     <EditorialTranscriptPanel
                       transcript={editorialTranscript}
-                      onTranscriptChange={(next) => onEditorialTranscriptChange(next, true)}
-                      isLoading={isTranscribing}
+                      onTranscriptChange={(next: string) => onEditorialTranscriptChange(next, true)}
+                      isLoading={transcribeState === "transcribing"}
                       loadingMessage="Transcribing voiceover into clean paragraphs for whiteboard scenes..."
                       title="Transcript & Scene Dialogue Review"
                       subtitle="Read paragraph by paragraph and edit any sentence before AI builds your whiteboard scenes"
@@ -855,6 +836,13 @@ export function WhiteboardStudio({
               selectedBgmTrack={bgmTrackId || "parasail"}
               bgmSourceMode={bgmSourceMode}
               customBgmUrl={customBgmUrl}
+            />
+
+            <StudioSfxToggle
+              enabled={enableSfx}
+              onChange={onEnableSfxChange}
+              title="Dynamic Drawing & Whoosh SFX"
+              subtitle="Syncs subtle marker strokes, pops, and swipe transitions to scenes"
             />
 
             <SoundEffects
@@ -1384,6 +1372,22 @@ export function WhiteboardStudio({
           </div>
         )}
       </main>
+
+      <StudioBottomBar
+        steps={WHITEBOARD_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(WHITEBOARD_STEPS.length, currentStep + 1))}
+        onGenerate={() => onGenerate(generatedScenes)}
+        generateLabel="Create Whiteboard Video (1 Cr)"
+        generateDisabled={!isReadyToCreate || isGenerating}
+        isGenerating={isGenerating}
+        leftContent={
+          <span className="text-xs font-bold text-slate-600">
+            9:16 Whiteboard · {handStyle} · AWS Lambda
+          </span>
+        }
+      />
     </div>
   );
 }

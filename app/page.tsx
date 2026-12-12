@@ -19,7 +19,7 @@ const HomepagePricing = nextDynamic(() => import('@/components/landing/PricingSe
 const FAQSection = nextDynamic(() => import('@/components/landing/FAQSection'), { ssr: true });
 
 export const metadata: Metadata = {
-  title: 'Free AI Video Generator & Maker | 15 AI Studios',
+  title: 'Free AI Video Generator & Maker | 16 AI Studios',
   description: `The all-in-one AI Video Generator. Create 16:9 YouTube videos (up to 5 min) and 9:16 Shorts with automated B-roll visuals, voiceovers, kinetic captions, and clips.`,
   keywords: [
     'faceless video generator',
@@ -97,7 +97,7 @@ const jsonLd = [
         name: 'What is Itnavideo AI Video Generator?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Itnavideo is an all-in-one AI video generator with 15 specialized video studios. Each studio has its own dedicated pipeline, controls, and 1080p Full HD output format.',
+          text: 'Itnavideo is an all-in-one AI video generator with 16 specialized video studios. Each studio has its own dedicated pipeline, controls, and 1080p Full HD output format.',
         },
       },
       {

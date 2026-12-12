@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { buildFallbackBeatAnalysis } from '@/services/wedding/beatSyncPlanner';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient();
+    const supabase = createSupabaseServerClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -28,11 +27,15 @@ export async function POST(req: NextRequest) {
 
     const workerUrl = (process.env.WEDDING_WORKER_URL || '').trim().replace(/\/+$/, '');
     if (!workerUrl) {
-      return NextResponse.json({
-        ok: true,
-        source: 'deterministic-fallback',
-        ...buildFallbackBeatAnalysis(Number(body.durationSec) || 60, 112),
-      });
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            'Librosa beat analysis worker (WEDDING_WORKER_URL) is not configured. Real beat analysis is unavailable.',
+          code: 'LIBROSA_WORKER_UNAVAILABLE',
+        },
+        { status: 503 }
+      );
     }
 
     const res = await fetch(`${workerUrl}/analyze-audio`, {

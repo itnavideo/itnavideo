@@ -4,7 +4,7 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 
 const SvgAssetPicker = dynamic(
-  () => import('@/components/creative-assets/svg-library/SvgAssetPicker').then((m) => m.SvgAssetPicker),
+  () => import('@/Visual Library/ui/svg-library/SvgAssetPicker').then((m) => m.SvgAssetPicker),
   { ssr: false }
 );
 

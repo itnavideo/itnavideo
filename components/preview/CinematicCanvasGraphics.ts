@@ -144,34 +144,67 @@ export function drawCanvasCleanLowerThird(
   opts: { title: string; subtitle?: string }
 ) {
   const enter = easeOutExpo(Math.min(1, progress / 0.25));
-  const boxX = w * 0.06;
-  const boxY = h * 0.75;
-  const boxW = w * 0.44 * enter;
-  const boxH = h * 0.14;
+  const leftX = w * 0.06;
+  const baseY = h * 0.84;
 
   ctx.save();
-  ctx.fillStyle = palette.surfaceHex;
-  ctx.globalAlpha = 0.92 * enter;
-  ctx.beginPath();
-  ctx.roundRect(boxX, boxY, Math.max(12, boxW), boxH, 12);
-  ctx.fill();
+  // Borderless documentary bottom scrim (no boxed "website card")
+  const scrim = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  scrim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  scrim.addColorStop(1, 'rgba(0, 0, 0, 0.72)');
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, h * 0.62, w, h * 0.38);
 
-  // 10% Accent Vertical Bar
+  // Thin 3px vertical semantic accent marker
+  const barH = h * 0.095 * enter;
   ctx.fillStyle = palette.accentHex;
-  ctx.globalAlpha = enter;
-  ctx.fillRect(boxX, boxY + 10, 6, boxH - 20);
+  ctx.fillRect(leftX, baseY - barH, 3, barH);
 
-  if (enter > 0.35) {
-    ctx.fillStyle = palette.textHex;
-    ctx.textAlign = 'left';
-    ctx.font = `800 ${Math.round(h * 0.04)}px Inter, sans-serif`;
-    ctx.fillText(opts.title.slice(0, 36), boxX + 22, boxY + boxH * 0.42);
-    if (opts.subtitle) {
-      ctx.globalAlpha = 0.75 * enter;
-      ctx.font = `600 ${Math.round(h * 0.026)}px Inter, sans-serif`;
-      ctx.fillText(opts.subtitle.slice(0, 48), boxX + 22, boxY + boxH * 0.74);
-    }
+  ctx.globalAlpha = enter;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 ${Math.round(h * 0.044)}px Inter, sans-serif`;
+  ctx.fillText(opts.title.slice(0, 42), leftX + 18, baseY - h * 0.048);
+  if (opts.subtitle) {
+    ctx.globalAlpha = 0.82 * enter;
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = `500 ${Math.round(h * 0.028)}px Inter, sans-serif`;
+    ctx.fillText(opts.subtitle.slice(0, 62), leftX + 18, baseY - h * 0.01);
   }
+  ctx.restore();
+}
+
+export function drawCanvasSplitComparison(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  progress: number,
+  palette: CanvasPalette,
+  opts: { leftLabel: string; rightLabel: string; leftColor?: string; rightColor?: string }
+) {
+  const p = easeOutExpo(Math.min(1, progress / 0.35));
+  const midX = w / 2;
+  ctx.save();
+
+  // Left half (neutral / risk)
+  ctx.fillStyle = opts.leftColor || '#DC262622';
+  ctx.fillRect(0, 0, midX * p, h);
+
+  // Right half (growth / recommended)
+  ctx.fillStyle = opts.rightColor || '#10B98122';
+  ctx.fillRect(w - midX * p, 0, midX * p, h);
+
+  // Clean center divider line (3px fixed design token)
+  ctx.fillStyle = palette.accentHex;
+  ctx.fillRect(midX - 1.5, h * 0.14, 3, h * 0.72 * p);
+
+  ctx.globalAlpha = p;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 ${Math.round(h * 0.052)}px Inter, sans-serif`;
+  ctx.fillStyle = palette.textHex;
+  ctx.fillText(opts.leftLabel.slice(0, 26), midX * 0.5, h * 0.48);
+  ctx.fillText(opts.rightLabel.slice(0, 26), midX * 1.5, h * 0.48);
   ctx.restore();
 }
 

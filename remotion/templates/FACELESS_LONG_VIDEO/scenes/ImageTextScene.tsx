@@ -1,11 +1,11 @@
 import React from 'react';
 import { Img, Loop, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { ResponsiveTypography } from '../components/ResponsiveTypography';
-import { HighlightText } from '../components/HighlightText';
-import { getSlideAnimation } from '../animations/Slide';
+import { ResponsiveTypography } from '@/Visual Library/engine/16x9/components/ResponsiveTypography';
+import { HighlightText } from '@/Visual Library/engine/16x9/components/HighlightText';
+import { getSlideAnimation } from '@/Visual Library/engine/16x9/animations/Slide';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
-import { resolveDynamicImageBorder } from '../designSystem';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import { resolveDynamicImageBorder } from '@/Visual Library/engine/16x9/designSystem';
 
 export interface ImageTextSceneProps {
   scene: SceneBlueprintItem;
@@ -67,7 +67,7 @@ export function ImageTextScene({
         <div style={{ flex: 1, paddingRight: '48px', maxWidth: '720px' }}>
           <ResponsiveTypography
             text={scene.heading || 'VISUAL BREAKDOWN'}
-            mode="split"
+            mode="body"
             fontFamily={headingFont}
             color="#FFFFFF"
             accentColor="#38BDF8"

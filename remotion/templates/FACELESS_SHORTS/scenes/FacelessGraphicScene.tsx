@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { FacelessGraphicItem, SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export type Props = {
   scene: SceneBlueprintItem;
@@ -588,7 +588,7 @@ export function FacelessGraphicScene({
           <AllocationChart
             items={items} maxValue={maxValue} draw={draw}
             localFrame={localFrame} fps={fps}
-            ink={ink} muted={muted} hairline={hairline}
+            ink={ink} hairline={hairline}
             headingFont={headingFont} bodyFont={bodyFont} id={id}
           />
         )}
@@ -597,7 +597,7 @@ export function FacelessGraphicScene({
           <ComparisonCards
             items={items} draw={draw}
             localFrame={localFrame} fps={fps}
-            ink={ink} muted={muted} hairline={hairline} surface={surface}
+            ink={ink} hairline={hairline} surface={surface}
             headingFont={headingFont} bodyFont={bodyFont}
           />
         )}

@@ -219,6 +219,8 @@ export async function runFacelessPlannerAdapter(
   }));
 
   const resolvedPrimaryFont = String(req.fontFamily || req.headingFont || req.bodyFont || req.subheadingFont || 'Montserrat').trim();
+  const plannerVideoType: 'facelessVideo' | 'facelessShorts' =
+    profile.aspectRatio === '9:16' ? 'facelessShorts' : 'facelessVideo';
   const blueprint = await generateStructuredSceneBlueprint(transcriptChunks, {
     title: String(req.topicTitle || '').trim() || 'Faceless Video',
     fontFamily: resolvedPrimaryFont,
@@ -228,7 +230,7 @@ export async function runFacelessPlannerAdapter(
     creatorStyle: String(req.creatorStyle || '').trim() || undefined,
     backgroundTheme: req.backgroundTheme || 'studio-white',
     aspectRatio: profile.aspectRatio,
-    videoType: profile.id,
+    videoType: plannerVideoType,
     englishSemanticTranscript,
   });
 

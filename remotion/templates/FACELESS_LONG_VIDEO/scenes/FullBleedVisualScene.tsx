@@ -8,11 +8,11 @@ import {
   useVideoConfig,
 } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
+import { HandwritingHighlight } from '@/Visual Library/engine/shared/graphics/HandwritingHighlight';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '../../../utils/safeMedia';
-import { VectorDrawingIcon } from '../../../creative-assets/shared/graphics/VectorDrawingIcon';
-import { resolveDynamicImageBorder } from '../designSystem';
+import { VectorDrawingIcon } from '@/Visual Library/engine/shared/graphics/VectorDrawingIcon';
+import { resolveDynamicImageBorder } from '@/Visual Library/engine/16x9/designSystem';
 
 export interface FullBleedVisualSceneProps {
   scene: SceneBlueprintItem;

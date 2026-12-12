@@ -251,6 +251,10 @@ export default function WhiteboardVideoPage() {
           visualTheme,
           aspectRatio: "9:16",
           mediaAspect: "portrait",
+          durationSeconds:
+            customScenes && Array.isArray(customScenes) && customScenes.length > 0
+              ? Math.min(90, Math.max(5, Math.round(customScenes[customScenes.length - 1]?.endTime || 60)))
+              : 60,
           bgmTrackId,
           bgmVolume,
           customBgmUrl,

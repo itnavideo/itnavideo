@@ -19,11 +19,11 @@ import {
   CaptionStylePreviewConfig,
   PresetOption,
   CaptionScriptChunk,
-} from "@/components/creative-assets/SubtitleStylePicker";
+} from "@/Visual Library/ui/SubtitleStylePicker";
 import { getWhiteStairTemplate, type WhiteStairCard } from "@/lib/captions/whiteStairTemplates";
-import { WhiteStairCaptionRenderer } from "@/components/creative-assets/WhiteStairCaptionRenderer";
+import { WhiteStairCaptionRenderer } from "@/Visual Library/ui/WhiteStairCaptionRenderer";
 import { isKineticCaptionStyle, KINETIC_DEMO_WORDS } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
 import { segmentTranscriptIntoPhrases } from "@/lib/captions/phraseSegmenter";
 import type { TranscriptWordItem } from "@/lib/captions/types";
 import {

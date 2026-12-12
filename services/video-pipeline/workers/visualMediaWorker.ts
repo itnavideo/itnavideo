@@ -1,6 +1,6 @@
-import { pickS3Image16x9 } from '../../../remotion/creative-assets/16x9/images/s3Images';
-import { pickS3Image9x16 } from '../../../remotion/creative-assets/9x16/images/s3Images';
-import type { AspectRatio } from '../../../remotion/creative-assets/engine/types';
+import { pickS3Image16x9 } from '@/Media/images/s3Images16x9';
+import { pickS3Image9x16 } from '@/Media/images/s3Images9x16';
+import type { AspectRatio } from '@/Visual Library/engine/core/types';
 import type { DirectorSceneIntent, PlacedVisualLayer } from '../types';
 
 /**
@@ -36,15 +36,15 @@ export function runVisualMediaEmployee(params: {
   const query = intent.visualSearchQuery || intent.headingHint || 'concept';
   const picked =
     aspectRatio === '9:16'
-      ? pickS3Image9x16(query, intent.visualIntent, usedUrls)
-      : pickS3Image16x9(query, intent.visualIntent, usedUrls);
+      ? pickS3Image9x16(query, undefined, intent.sceneIndex, Array.from(usedUrls)[0])
+      : pickS3Image16x9(query, undefined, intent.sceneIndex, usedUrls);
 
   if (picked?.url) {
     usedUrls.add(picked.url);
     return {
       kind: 'image',
       url: picked.url,
-      source: 'creative-assets',
+      source: 'visual-library',
       region:
         intent.visualIntent === 'hook'
           ? 'full'

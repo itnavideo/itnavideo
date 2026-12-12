@@ -1,8 +1,8 @@
 import {
   planCreativeAssetsForScenes,
   type BridgeSceneInput,
-} from '@/services/ai/creativeAssetsBridge';
-import type { AspectRatio, SceneCompositionPlan } from '../../../remotion/creative-assets/engine/types';
+} from '@/services/ai/visualLibraryBridge';
+import type { AspectRatio, SceneCompositionPlan } from '@/Visual Library/engine/core/types';
 import type {
   DirectorSceneIntent,
   PlacedGraphicLayer,
@@ -27,9 +27,13 @@ function chooseMotionForScene(
     hook: 'zoom',
     chapter: 'wipe',
     stat: 'cut',
+    metric: 'cut',
     comparison: 'slide',
     process: 'slide',
     quote: 'fade',
+    editorial: 'fade',
+    context: 'fade',
+    kicker: 'cut',
     concept: 'fade',
     story: 'fade',
     tech: 'cut',

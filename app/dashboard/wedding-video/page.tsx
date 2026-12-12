@@ -54,15 +54,17 @@ export default function WeddingVideoPage() {
   }
 
   const isLocked = isFeatureLockedForUser(
+    "weddingVideo",
     entitlement || { email: user?.email, userId: user?.id },
-    "weddingVideo"
+    user?.email ?? undefined,
+    user?.id ?? undefined
   );
 
   if (isLocked) {
     return (
       <FeaturePaywall
         featureName="Wedding Video Studio"
-        featureDescription="Create beat-synced wedding highlight films using Librosa audio analysis and fast Direct FFmpeg rendering."
+        description="Create beat-synced wedding highlight films using Librosa audio analysis and fast Direct FFmpeg rendering."
       />
     );
   }

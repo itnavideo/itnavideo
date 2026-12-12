@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   AbsoluteFill,
   Audio,
@@ -14,6 +15,7 @@ import { PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock } from '
 import { PremiumVisualTreatment, type PremiumVisualStyleLock } from '../../components/PremiumVisualTreatment';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import { BrandWatermark } from '../../components/BrandWatermark';
+import { createBgmFadeVolume } from '@/Visual Library/engine/shared/audioFade';
 
 // Self-hosted fonts (Lambda-safe). Title uses a bold clean sans; badges/CTA use a heavy display face.
 const resolveFont = (fontFamily: string) => fontFamily;
@@ -71,6 +73,7 @@ export type LongVideoPromoProps = {
   mediaType?: string;
   chips?: string[];
   watermark?: boolean;
+  removeAiWatermark?: boolean;
 };
 
 /** Clamps title text to max 2 lines worth of characters */
@@ -205,7 +208,11 @@ export function LongVideoPromo({
   captionStyle = 'Pop Word',
 }: LongVideoPromoProps) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const bgmVolumeCurve = useMemo(
+    () => createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames),
+    [bgmVolume, fps, durationInFrames]
+  );
 
   const isAudioMedia = /\.(mp3|wav|m4a|aac|ogg|flac)(\?|$)/i.test(mediaSrc || '');
   const hasPromoClip = Boolean(mediaSrc) && !isAudioMedia;
@@ -345,11 +352,11 @@ export function LongVideoPromo({
         />
       )}
 
-      {/* Background Music Loop */}
+      {/* Background Music Loop (smooth 1s in / 2s out fade) */}
       {bgmUrl && bgmUrl !== 'none' && (
         <Audio
           src={resolveAsset(bgmUrl)}
-          volume={bgmVolume}
+          volume={bgmVolumeCurve}
           loop
         />
       )}

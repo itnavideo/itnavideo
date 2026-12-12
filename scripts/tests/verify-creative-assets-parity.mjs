@@ -15,11 +15,11 @@ function ok(msg) {
 
 // 1. Check CURATED_CONNECTOR_SVG_IDS parity between contracts.ts and curatedConnectorSvgs.ts
 const contractsSrc = fs.readFileSync(
-  path.join(root, 'remotion/creative-assets/shared/contracts.ts'),
+  path.join(root, 'Visual Library/engine/shared/contracts.ts'),
   'utf8'
 );
 const svgSrc = fs.readFileSync(
-  path.join(root, 'remotion/creative-assets/shared/graphics/curatedConnectorSvgs.ts'),
+  path.join(root, 'Visual Library/engine/shared/graphics/curatedConnectorSvgs.ts'),
   'utf8'
 );
 
@@ -41,7 +41,7 @@ if (missingInImpl.length || missingInContracts.length) {
 
 // 2. Check Lucide imports in VectorIconRegistry.tsx exist in lucide-react
 const iconRegSrc = fs.readFileSync(
-  path.join(root, 'remotion/creative-assets/shared/icons/VectorIconRegistry.tsx'),
+  path.join(root, 'Visual Library/engine/shared/icons/VectorIconRegistry.tsx'),
   'utf8'
 );
 const importBlock = iconRegSrc.match(/import\s*\{([\s\S]*?)\}\s*from\s*'lucide-react'/)?.[1] || '';

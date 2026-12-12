@@ -13,9 +13,9 @@ import { loadFont as loadGochiHand } from '@remotion/google-fonts/GochiHand';
 import { loadFont as loadKalam } from '@remotion/google-fonts/Kalam';
 import { loadFont as loadArchitectsDaughter } from '@remotion/google-fonts/ArchitectsDaughter';
 import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans';
-import { Whiteboard2DIcon } from '../../creative-assets/shared/graphics/Whiteboard2DIcon';
-import { WhiteboardHand } from '../../creative-assets/shared/graphics/WhiteboardHand';
-import { WhiteboardFlowArrow } from '../../creative-assets/shared/graphics/WhiteboardFlowArrow';
+import { Whiteboard2DIcon } from '@/Visual Library/engine/shared/graphics/Whiteboard2DIcon';
+import { WhiteboardHand } from '@/Visual Library/engine/shared/graphics/WhiteboardHand';
+import { WhiteboardFlowArrow } from '@/Visual Library/engine/shared/graphics/WhiteboardFlowArrow';
 import type { WhiteboardScene, WhiteboardExplanationLine } from '@/services/ai/whiteboardPlanner';
 import { useVideoVisualTheme } from '../../theme/VideoVisualTheme';
 import type { VideoVisualTheme } from '@/services/design/visualDesignSystem';
@@ -118,7 +118,7 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentTime = frame / fps;
-  const { theme } = useVideoVisualTheme();
+  const theme = useVideoVisualTheme();
 
   // 1. Identify active scene
   const safeScenes = Array.isArray(scenes) ? scenes : [];

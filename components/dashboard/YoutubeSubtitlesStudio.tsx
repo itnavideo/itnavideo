@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import {
   Sparkles,
   Upload,
@@ -35,18 +36,26 @@ import {
   Zap,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepperRow } from "@/components/dashboard";
+import StudioHeader from "@/components/dashboard/shared/StudioHeader";
+import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
+import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
-  THIRTY_TWO_CAPTION_STYLES,
-  renderPreviewCaptionWords,
   type LibraryBgmTrack,
-} from "@/components/dashboard/ImageToVideoStudio";
-import { UniversalCaptionLiveRenderer } from "@/components/creative-assets/UniversalCaptionLiveRenderer";
+} from "@/Visual Library/ui/BackgroundMusic";
+import { renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+import { UniversalCaptionLiveRenderer } from "@/Visual Library/ui/UniversalCaptionLiveRenderer";
+
+import {
+  YOUTUBE_SUBTITLE_STYLES,
+  CLOUDINARY_SAMPLE_VIDEOS,
+  type YoutubeSubtitleStylePreset,
+  type CloudinarySampleVideo,
+} from "@/Visual Library/engine/16x9/catalogs/youtubeSubtitlesCatalog";
+export { YOUTUBE_SUBTITLE_STYLES, CLOUDINARY_SAMPLE_VIDEOS, type YoutubeSubtitleStylePreset, type CloudinarySampleVideo };
 
 export const YOUTUBE_SUBTITLES_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -56,79 +65,8 @@ export const YOUTUBE_SUBTITLES_STEPS = [
   { step: 4, title: "Preview", desc: "16:9 Cinema Monitor" },
 ] as const;
 
-// 32 Sound Wave visualizer bars
-const WAVE_BARS = [
-  25, 45, 65, 30, 85, 95, 40, 70, 55, 80, 100, 60, 45, 90, 75, 35,
-  60, 85, 50, 95, 70, 40, 65, 80, 55, 90, 45, 70, 85, 35, 60, 40
-];
+import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
 
-export interface CloudinarySampleVideo {
-  id: string;
-  name: string;
-  category: string;
-  videoUrl: string;
-  posterUrl: string;
-  durationSeconds: number;
-  sampleTranscript: string;
-  sampleCaptions: Array<{ start: number; end: number; text: string }>;
-}
-
-export const CLOUDINARY_SAMPLE_VIDEOS: CloudinarySampleVideo[] = [
-  {
-    id: "podcast-interview",
-    name: "Tech & Podcast Interview",
-    category: "Podcast",
-    videoUrl:
-      "https://res.cloudinary.com/dhouh9idx/video/upload/v1790440433/itnavideo-assets/youtube-subtitles/youtube_subtitle_preview.mp4",
-    posterUrl:
-      "https://res.cloudinary.com/dhouh9idx/video/upload/v1790440433/itnavideo-assets/youtube-subtitles/youtube_subtitle_preview.jpg",
-    durationSeconds: 18,
-    sampleTranscript:
-      "The mystery behind quantum computing is that particles can exist in multiple states simultaneously.",
-    sampleCaptions: [
-      { start: 0, end: 4.5, text: "The mystery behind quantum computing..." },
-      { start: 4.5, end: 9.8, text: "particles can exist in multiple states simultaneously" },
-      { start: 9.8, end: 14.5, text: "which completely revolutionizes computational power" },
-      { start: 14.5, end: 18.0, text: "and unlocks answers to previously unsolvable problems." },
-    ],
-  },
-  {
-    id: "cinematic-documentary",
-    name: "Cinematic Parallax Story",
-    category: "Cinematic",
-    videoUrl:
-      "https://res.cloudinary.com/dhouh9idx/video/upload/v1791489914/InShot_20261009_011644112_vtrkhq.mp4",
-    posterUrl:
-      "https://res.cloudinary.com/dhouh9idx/video/upload/so_3/v1791489914/InShot_20261009_011644112_vtrkhq.jpg",
-    durationSeconds: 22,
-    sampleTranscript:
-      "In the heart of the ancient ruins, archaeologists uncovered a secret that rewritten history.",
-    sampleCaptions: [
-      { start: 0, end: 5.0, text: "In the heart of the ancient ruins..." },
-      { start: 5.0, end: 11.0, text: "archaeologists uncovered a secret that rewritten history" },
-      { start: 11.0, end: 16.5, text: "a lost civilization powered by mysterious energy" },
-      { start: 16.5, end: 22.0, text: "buried deep beneath the golden sands." },
-    ],
-  },
-  {
-    id: "creator-explainer",
-    name: "Creator Studio Explainer",
-    category: "Explainer",
-    videoUrl:
-      "https://res.cloudinary.com/dhouh9idx/video/upload/v1791489914/InShot_20261009_011245820_oqja39.mp4",
-    posterUrl:
-      "https://res.cloudinary.com/dhouh9idx/video/upload/so_3/v1791489914/InShot_20261009_011245820_oqja39.jpg",
-    durationSeconds: 20,
-    sampleTranscript:
-      "Every top YouTube creator knows that retaining viewers requires high-contrast motion subtitles.",
-    sampleCaptions: [
-      { start: 0, end: 4.8, text: "Every top YouTube creator knows the secret..." },
-      { start: 4.8, end: 10.2, text: "retaining viewers requires high-contrast motion subtitles" },
-      { start: 10.2, end: 15.0, text: "keeping audience engagement above 70 percent" },
-      { start: 15.0, end: 20.0, text: "throughout the entire 10-minute broadcast." },
-    ],
-  },
-];
 
 export interface YoutubeSubtitlesStudioProps {
   selectedFile: File | null;
@@ -402,8 +340,8 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
     }
   };
 
-  // Filter 32 caption styles
-  const filteredCaptionStyles = THIRTY_TWO_CAPTION_STYLES.filter((s) => {
+  // Filter isolated 16:9 YouTube subtitle styles (never mixes 9:16 AutoCaption presets)
+  const filteredCaptionStyles = YOUTUBE_SUBTITLE_STYLES.filter((s) => {
     const matchesCategory = captionFilter === "all" || (s.category && s.category.toLowerCase() === captionFilter.toLowerCase());
     const matchesSearch =
       !captionSearchQuery.trim() ||
@@ -461,7 +399,7 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
   };
 
   return (
-    <div className="flex-1 w-full flex flex-col overflow-hidden bg-white">
+    <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-800">
       {/* Hidden BGM Audio for Auditioning */}
       <audio
         ref={bgmPreviewAudioRef}
@@ -469,15 +407,24 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
         onEnded={() => setPlayingBgmPreview(null)}
       />
 
-      {/* ── ROW 1: Flexible Studio Stepper ── */}
-      <StudioStepperRow
-        steps={[...YOUTUBE_SUBTITLES_STEPS]}
-        currentStep={currentStep}
-        onStepClick={(step) => setCurrentStep(step)}
+      <StudioHeader
+        studioName="YouTube Subtitles"
+        badgeLabel="Google Cloud Run"
+        aspectRatioLabel="16:9"
+        isWorking={Boolean(isGenerating)}
       />
 
+      {/* Unified Shared Studio Stepper */}
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-3 shrink-0">
+        <StudioStepper
+          steps={YOUTUBE_SUBTITLES_STEPS}
+          currentStep={currentStep}
+          onStepClick={(step) => setCurrentStep(step)}
+        />
+      </div>
+
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-6 pb-28">
         <div className="max-w-6xl mx-auto space-y-6">
 
           {/* STEP 0: OVERVIEW */}
@@ -690,11 +637,11 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
               {/* Editorial Paragraph Transcript Reader & Editor */}
               <EditorialTranscriptPanel
                 transcript={localTranscript}
-                onTranscriptChange={(next) => {
+                onTranscriptChange={(next: string) => {
                   setLocalTranscript(next);
                   onEditedTranscriptChange?.(next);
                 }}
-                segments={previewCaptions}
+                segments={previewCaptions ?? undefined}
                 isLoading={isTranscribing}
                 loadingMessage="Transcribing spoken audio with Groq Whisper & creating word timestamps..."
                 title="Spoken Narration Transcript"
@@ -1000,7 +947,7 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                     ))}
                   </div>
 
-                  {/* 32 Caption Cards Grid with Live Word Previews */}
+                  {/* Isolated 16:9 YouTube Subtitle Styles Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {filteredCaptionStyles.map((theme) => {
                       const isSelected = captionStyle.toLowerCase().trim() === theme.id.toLowerCase().trim();
@@ -1266,7 +1213,7 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={!localTranscript.trim() && previewCaptions.length === 0}
+                      disabled={!localTranscript.trim() && (!previewCaptions || previewCaptions.length === 0)}
                       onClick={() => handleDownloadSubtitleFile("srt")}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 px-3.5 py-2 text-xs font-bold text-slate-800 transition cursor-pointer"
                     >
@@ -1275,7 +1222,7 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                     </button>
                     <button
                       type="button"
-                      disabled={!localTranscript.trim() && previewCaptions.length === 0}
+                      disabled={!localTranscript.trim() && (!previewCaptions || previewCaptions.length === 0)}
                       onClick={() => handleDownloadSubtitleFile("vtt")}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 px-3.5 py-2 text-xs font-bold text-slate-800 transition cursor-pointer"
                     >
@@ -1300,65 +1247,42 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
         </div>
       </div>
 
-      {/* ── ROW 3: Sticky Bottom Action Bar ── */}
-      <div className="shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-4 sm:px-8 lg:px-12 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Video:</span>
-            <span className="text-xs font-black text-slate-900 max-w-[200px] truncate">
-              {selectedFile?.name || activeSampleVideo.name}
-            </span>
+      {/* ── ROW 3: Unified Sticky Bottom Action Bar ── */}
+      <StudioBottomBar
+        steps={YOUTUBE_SUBTITLES_STEPS}
+        currentStep={currentStep}
+        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+        onNext={() => setCurrentStep(Math.min(YOUTUBE_SUBTITLES_STEPS.length - 1, currentStep + 1))}
+        onGenerate={() => onGenerate({
+          captionStyle,
+          captionPosition,
+          captionFontSize,
+          youtubeSubtitleSafeZone,
+          youtubeSubtitleCase,
+          bgmTrackId: selectedBgmTrack,
+          bgmVolume: activeBgmVolume / 100,
+          durationSeconds: videoDuration,
+          removeAiWatermark,
+        })}
+        generateLabel="Generate Subtitled Video"
+        generateDisabled={isGenerating || !selectedFile}
+        isGenerating={Boolean(isGenerating)}
+        leftContent={
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500">Video:</span>
+              <span className="text-xs font-black text-slate-900 max-w-[200px] truncate">
+                {selectedFile?.name || activeSampleVideo.name}
+              </span>
+            </div>
+            <span className="hidden sm:inline text-slate-300">•</span>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+              <CheckCircle2 size={13} className="text-emerald-600" />
+              <span>FREE • 5 Daily Videos (0 Credits)</span>
+            </div>
           </div>
-          <span className="hidden sm:inline text-slate-300">•</span>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-            <CheckCircle2 size={13} className="text-emerald-600" />
-            <span>FREE • 5 Daily Videos (0 Credits)</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
-          {currentStep > 1 && (
-            <button
-              type="button"
-              onClick={() => setCurrentStep((currentStep - 1))}
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer"
-            >
-              Back
-            </button>
-          )}
-
-          {currentStep < YOUTUBE_SUBTITLES_STEPS[YOUTUBE_SUBTITLES_STEPS.length - 1].step ? (
-            <button
-              type="button"
-              onClick={() => setCurrentStep((currentStep + 1))}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition cursor-pointer shadow-sm shadow-orange-500/20 active:scale-95"
-            >
-              <span>Next: {YOUTUBE_SUBTITLES_STEPS.find(s => s.step === currentStep + 1)?.title ?? "Next"}</span>
-              <ArrowRight size={14} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onGenerate({
-                captionStyle,
-                captionPosition,
-                captionFontSize,
-                youtubeSubtitleSafeZone,
-                youtubeSubtitleCase,
-                bgmTrackId: selectedBgmTrack,
-                bgmVolume: activeBgmVolume / 100,
-                durationSeconds: videoDuration,
-                removeAiWatermark,
-              })}
-              disabled={isGenerating || !selectedFile}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black transition cursor-pointer shadow-md shadow-orange-500/25 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
-            >
-              <Sparkles size={14} />
-              <span>Generate Subtitled Video</span>
-            </button>
-          )}
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 };

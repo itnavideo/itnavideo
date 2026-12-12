@@ -1,26 +1,26 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { VideoBackgroundColorPicker } from "@/components/creative-assets/VideoBackgroundColorPicker";
+import { VideoBackgroundColorPicker } from "@/Visual Library/ui/VideoBackgroundColorPicker";
 import {
   BackgroundMusic,
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
-} from "@/components/creative-assets/BackgroundMusic";
-import { AudioDucking } from "@/components/creative-assets/AudioDucking";
-import { SoundEffects } from "@/components/creative-assets/SoundEffects";
+} from "@/Visual Library/ui/BackgroundMusic";
+import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
 import {
   VideoCaptionStylePicker,
   ALL_VIDEO_CAPTION_STYLES,
-} from "@/components/creative-assets/VideoCaptionStylePicker";
-import { VideoFontPicker } from "@/components/creative-assets/VideoFontPicker";
-import { VideoScenes, type SceneTransitionStyle } from "@/components/creative-assets/videoscenes";
-import { TasteReferenceBoard } from "@/components/creative-assets/TasteReferenceBoard";
-import { FrameByFramePreviewPanel } from "@/components/creative-assets/FrameByFramePreviewPanel";
+} from "@/Visual Library/ui/VideoCaptionStylePicker";
+import { VideoFontPicker } from "@/Visual Library/ui/VideoFontPicker";
+import { VideoScenes, type SceneTransitionStyle } from "@/Visual Library/ui/videoscenes";
+import { TasteReferenceBoard } from "@/Visual Library/ui/TasteReferenceBoard";
+import { FrameByFramePreviewPanel } from "@/Visual Library/ui/FrameByFramePreviewPanel";
 import {
   BrandMotionPresetsPanel,
   type BrandColorLockConfig,
-} from "@/components/creative-assets/BrandMotionPresetsPanel";
+} from "@/Visual Library/ui/BrandMotionPresetsPanel";
 import {
   autoFixFacelessScenes,
   runFacelessPreflightCheck,
@@ -32,8 +32,8 @@ import {
   saveBrollClipToLibrary,
   type SavedBrollItem,
 } from "@/lib/brollLibrary";
-import { VideoNarrationInput } from "@/components/creative-assets/VideoNarrationInput";
-import type { CanvasTexture } from "@/remotion/creative-assets/backgrounds/backgroundColors";
+import { VideoNarrationInput } from "@/Visual Library/ui/VideoNarrationInput";
+import type { CanvasTexture } from "@/Visual Library/engine/backgrounds/backgroundColors";
 import {
   Sparkles,
   Upload,
@@ -84,17 +84,18 @@ import { StudioStepsBar as StudioStepper, StudioStepperRow } from "@/components/
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@remotion/player";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
-import { splitCaptionChunksToShortPills } from "@/remotion/creative-assets/captions/videocaptions";
-import { THIRTY_TWO_CAPTION_STYLES } from "@/remotion/creative-assets/captions/captionStyles";
+import { splitCaptionChunksToShortPills } from "@/Visual Library/engine/captions/videocaptions";
+import { THIRTY_TWO_CAPTION_STYLES } from "@/Visual Library/engine/captions/captionStyles";
 import {
   ThreeDClapperboardIcon,
-} from "@/components/creative-assets/ThreeDimensionalIcons";
+} from "@/Visual Library/ui/ThreeDimensionalIcons";
 import {
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-} from "@/components/dashboard/ImageToVideoStudio";
+} from "@/Visual Library/ui/CaptionPreviewWords";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
-import { buildFacelessCreativeAssetsPlan } from "@/services/ai/creativeAssetsBridge";
+import { buildFacelessCreativeAssetsPlan } from "@/services/ai/visualLibraryBridge";
+import { runPreRenderQualityCheck } from "@/services/video-pipeline/preRenderQualityCheck";
 
 export const FACELESS_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -111,136 +112,22 @@ import {
   POPULAR_STUDIO_FONTS,
   POPULAR_ACCENT_FONTS,
   type StudioFontOption,
-} from "@/remotion/creative-assets/fonts/fontCatalog";
+} from "@/Visual Library/engine/fonts/fontCatalog";
 
 export { POPULAR_STUDIO_FONTS, POPULAR_ACCENT_FONTS, type StudioFontOption };
-export const POPULAR_HEADING_FONTS = POPULAR_STUDIO_FONTS;
-export const POPULAR_BODY_FONTS = POPULAR_STUDIO_FONTS;
 
-// ── 1-Click Creator-Inspired Style Bundles (Font + Background + Subtitle only) ──
-// Each bundle applies ONLY: fontFamily, backgroundTheme, subtitleStyle (if captions are on).
-// Everything else (pacing, SFX, BGM, transitions, animations) stays on the standard workflow.
-export interface CreatorStyleBundle {
-  id: string;
-  name: string;
-  inspiredBy: string;
-  creatorHandle?: string;
-  avatarUrl?: string;
-  featured?: boolean;
-  tag: string;
-  desc: string;
-  /** Font family applied to the video titles and body text */
-  fontFamily: string;
-  /** Background theme / hex color for the canvas */
-  backgroundTheme: string;
-  /** Subtitle pill style — applied ONLY when the user has captions enabled */
-  subtitleStyle: string;
-  previewBg: string;
-  previewText: string;
-  previewAccent: string;
-  accentColors: [string, string, string];
-  previewHeadline: string;
-  previewSubline: string;
-  previewCallout: string;
-}
+import {
+  CREATOR_STYLE_BUNDLES,
+  GITHUB_REMOTION_CAPTION_STYLES,
+  type CreatorStyleBundle,
+} from "@/Visual Library/engine/16x9/catalogs/facelessVideoCatalog";
+export { CREATOR_STYLE_BUNDLES, type CreatorStyleBundle };
 
-export const CREATOR_STYLE_BUNDLES: CreatorStyleBundle[] = [
-  {
-    id: "ali-abdaal",
-    name: "Ali Abdaal",
-    inspiredBy: "YouTube Creator",
-    creatorHandle: "@aliabdaal",
-    avatarUrl: "https://res.cloudinary.com/dhouh9idx/image/upload/v1795673159/ali_abdaal_uodbfo.jpg",
-    featured: true,
-    tag: "",
-    desc: "",
-    fontFamily: "Lora",
-    backgroundTheme: "solid-white",
-    subtitleStyle: "clean-minimal-pill",
-    previewBg: "#FAF6F2",
-    previewText: "#141414",
-    previewAccent: "#FB923C",
-    accentColors: ["#FAF6F2", "#FB923C", "#141414"],
-    previewHeadline: "Corporate restructuring",
-    previewSubline: "AI automates your job",
-    previewCallout: "Reason 1",
-  },
-  {
-    id: "sara-finance",
-    name: "Sara Finance",
-    inspiredBy: "YouTube Creator",
-    creatorHandle: "@sarafinance",
-    avatarUrl: "https://res.cloudinary.com/dhouh9idx/image/upload/v1795673158/sara_finance_d52i6w.jpg",
-    featured: true,
-    tag: "",
-    desc: "",
-    fontFamily: "Montserrat",
-    backgroundTheme: "#4F46E5",
-    subtitleStyle: "box-highlight",
-    previewBg: "#3B1FD4",
-    previewText: "#FFFFFF",
-    previewAccent: "#FFF000",
-    accentColors: ["#3B1FD4", "#FFF000", "#FFFFFF"],
-    previewHeadline: "INTERACTIVE SPREADSHEETS",
-    previewSubline: "HELP PEOPLE SOLVE EVERYDAY",
-    previewCallout: "",
-  },
-];
-
-  // Background palettes, swatches, and luminance helpers centralized in:
-// remotion/creative-assets/backgrounds/backgroundColors.ts
-// UI picker component: components/creative-assets/VideoBackgroundColorPicker.tsx
-
-/**
- * Modern tactile on/off switch component (Clean iOS / Linear standard)
- */
-export function ModernToggleSwitch({
-  checked,
-  onChange,
-  activeColor = "orange",
-  size = "md",
-}: {
-  checked: boolean;
-  onChange: (val: boolean) => void;
-  activeColor?: "orange" | "emerald" | "violet";
-  size?: "sm" | "md";
-}) {
-  const isSm = size === "sm";
-  const wClass = isSm ? "w-11 h-6" : "w-[48px] h-7";
-  const knobSize = isSm ? "w-4 h-4" : "w-5 h-5";
-  const translateClass = checked ? (isSm ? "translate-x-5" : "translate-x-[23px]") : "translate-x-1";
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={(e) => {
-        e.stopPropagation();
-        onChange(!checked);
-      }}
-      className={`relative inline-flex items-center ${wClass} rounded-full transition-all duration-200 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 select-none shrink-0 ${
-        checked
-          ? activeColor === "emerald"
-            ? "bg-gradient-to-r from-emerald-500 to-teal-500 shadow-sm shadow-emerald-500/25 ring-2 ring-emerald-500/20"
-            : activeColor === "violet"
-            ? "bg-gradient-to-r from-violet-600 to-indigo-600 shadow-sm shadow-violet-500/25 ring-2 ring-violet-500/20"
-            : "bg-gradient-to-r from-orange-500 to-amber-500 shadow-sm shadow-orange-500/25 ring-2 ring-orange-500/20"
-          : "bg-slate-200 border border-slate-300/80 shadow-inner"
-      }`}
-    >
-      <span
-        className={`inline-flex items-center justify-center ${knobSize} rounded-full bg-white shadow-md shadow-black/15 transition-transform duration-200 ease-out transform ${translateClass}`}
-      >
-        {checked ? (
-          <Check size={isSm ? 10 : 12} strokeWidth={3} className={activeColor === "emerald" ? "text-emerald-600" : activeColor === "violet" ? "text-violet-600" : "text-orange-600"} />
-        ) : (
-          <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-        )}
-      </span>
-    </button>
-  );
-}
+import {
+  ModernToggleSwitch,
+  type ModernToggleSwitchProps,
+} from "@/Visual Library/ui/ModernToggleSwitch";
+export { ModernToggleSwitch, type ModernToggleSwitchProps };
 
 export interface FacelessVideoStudioProps {
   selectedFile: File | null;
@@ -331,14 +218,6 @@ export interface FacelessVideoStudioProps {
   onRemoveAiWatermarkChange?: (enabled: boolean) => void;
 }
 
-const GITHUB_REMOTION_CAPTION_STYLES = [
-  { id: 'Flame Gradient', name: 'Flame Gradient', color: '#ff5722', fontFamily: 'Inter, system-ui, sans-serif', category: 'Kinetic', badge: 'GitHub Pro', desc: 'Animated fiery gradient sweep with warm drop glow' },
-  { id: 'Spectrum Shift', name: 'Spectrum Shift', color: '#06b6d4', fontFamily: 'Inter, system-ui, sans-serif', category: 'Modern', badge: 'GitHub Pro', desc: 'Continuous HSL spectrum shift with crisp neon shadow' },
-  { id: 'Chromatic Depth', name: 'Chromatic Depth', color: '#ff3158', fontFamily: 'Inter, system-ui, sans-serif', category: 'Viral', badge: 'GitHub Pro', desc: 'RGB chromatic split depth effect for high retention' },
-  { id: 'Typewriter Reveal', name: 'Typewriter Reveal', color: '#facc15', fontFamily: 'ui-monospace, SFMono-Regular, monospace', category: 'Creative', badge: 'GitHub Pro', desc: 'Smooth clip-path monospace typewriter reveal' },
-  { id: 'Letter Wave', name: 'Letter Wave', color: '#8b5cf6', fontFamily: 'Inter, system-ui, sans-serif', category: 'Kinetic', badge: 'GitHub Pro', desc: 'Fluid per-character sine wave bounce animation' },
-  { id: 'Soft Focus', name: 'Soft Focus', color: '#e2e8f0', fontFamily: 'Georgia, serif', category: 'Editorial', badge: 'GitHub Pro', desc: 'Cinematic editorial serif with focus-pull reveal' },
-];
 
 const ALL_FACELESS_CAPTION_STYLES = [...THIRTY_TWO_CAPTION_STYLES, ...GITHUB_REMOTION_CAPTION_STYLES];
 
@@ -438,6 +317,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     };
   }, []);
 
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
+
   useEffect(() => {
     if (!audioPreviewUrl && sceneBlueprint.length === 0) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -460,7 +341,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   }, [initialBrollUrls]);
   const [audioDurationSec, setAudioDurationSec] = useState<number>(0);
-  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
 
   // Waveform Audio Player
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -563,7 +443,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
     // ── Pacing & Transition style so motion matches the creator preset ───────
     const bundlePacing = bundle.id === "sara-finance" ? "dynamic" : "clean";
-    const bundleTransition: SceneTransitionStyle = bundle.id === "sara-finance" ? "cut" : "crossfade";
+    const bundleTransition: SceneTransitionStyle = bundle.id === "sara-finance" ? "hard-cut" : "crossfade";
     onPacingStyleChange?.(bundlePacing);
     setSceneTransitionStyle(bundleTransition);
 
@@ -753,6 +633,16 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   };
 
+  // Scene B-roll / Custom Image Management State
+  const [selectedSceneForAssetSwap, setSelectedSceneForAssetSwap] = useState<number | null>(null);
+  const [savedBrollLibrary, setSavedBrollLibrary] = useState<SavedBrollItem[]>([]);
+  const [brollSaveDraft, setBrollSaveDraft] = useState<{
+    sceneNum: number;
+    url: string;
+    label: string;
+    tagsText: string;
+  } | null>(null);
+
   // Studio Speed Shortcuts (Step 7 Storyboard: Space Play/Pause, J/Left Prev, L/Right Next, E Edit)
   useEffect(() => {
     if (currentStep !== 7 || sceneBlueprint.length === 0) return;
@@ -798,16 +688,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [currentStep, sceneBlueprint, selectedSceneForAssetSwap, editSceneIndex, showPreRenderModal, brollSaveDraft]);
-
-  // Scene B-roll / Custom Image Management State
-  const [selectedSceneForAssetSwap, setSelectedSceneForAssetSwap] = useState<number | null>(null);
-  const [savedBrollLibrary, setSavedBrollLibrary] = useState<SavedBrollItem[]>([]);
-  const [brollSaveDraft, setBrollSaveDraft] = useState<{
-    sceneNum: number;
-    url: string;
-    label: string;
-    tagsText: string;
-  } | null>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -1985,17 +1865,27 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveCreatorBundleId(null);
-                      setCurrentStep(3);
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer shrink-0 self-start sm:self-center"
-                  >
-                    <span>Skip</span>
-                    <ArrowRight size={13} />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep(7)}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition cursor-pointer"
+                    >
+                      <span>Skip Styling &amp; Go to Preview</span>
+                      <ArrowRight size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCreatorBundleId(null);
+                        setCurrentStep(3);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer"
+                    >
+                      <span>Skip</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Clean Scalable Creator Style Grid (Ready for 20+ Creators) */}
@@ -2083,11 +1973,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           {currentStep === 3 && (
             <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-200">
               {/* Clear 3-Tab Audio Section Switcher */}
-              <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 max-w-2xl mx-auto">
+              <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 sm:p-1.5 rounded-2xl bg-slate-100 border border-slate-200 max-w-2xl mx-auto">
                 <button
                   type="button"
                   onClick={() => setAudioSectionTab("music")}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer ${
                     audioSectionTab === "music"
                       ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
                       : "text-slate-600 hover:text-slate-900"
@@ -2099,7 +1989,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setAudioSectionTab("ducking")}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer ${
                     audioSectionTab === "ducking"
                       ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
                       : "text-slate-600 hover:text-slate-900"
@@ -2111,7 +2001,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setAudioSectionTab("sfx")}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer ${
                     audioSectionTab === "sfx"
                       ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
                       : "text-slate-600 hover:text-slate-900"
@@ -2711,6 +2601,37 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               </button>
             </div>
 
+            {/* Non-blocking Pre-Render Quality Check Warnings */}
+            {(() => {
+              const qc = runPreRenderQualityCheck({
+                videoType: "facelessVideo",
+                aspectRatio: "16:9",
+                durationSeconds: Math.max(5, audioDurationSec || totalSceneDurationSec || 60),
+                title: topicTitle || "Faceless Video",
+                bgmUrl: selectedBgmTrackId === "none" ? "none" : undefined,
+                bgmVolume: facelessBgmVolume,
+                scenes: sceneBlueprint.map((s) => ({
+                  id: String(s.sceneNumber || ""),
+                  title: s.heading,
+                  mediaUrl: s.brollUrl || s.assetUrl || "",
+                })),
+              });
+              if (qc.issues.length === 0) return null;
+              return (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-1.5 text-xs text-amber-900">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <AlertCircle size={14} className="text-amber-600 shrink-0" />
+                    <span>Pre-Render Check ({qc.issues.length} note{qc.issues.length > 1 ? "s" : ""})</span>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-800">
+                    {qc.issues.slice(0, 3).map((issue, idx) => (
+                      <li key={idx}>{issue.message}</li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
+
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 text-xs">
               <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                 <span className="font-bold text-slate-500">Topic:</span>
@@ -3056,7 +2977,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       )}
 
       {/* ── ROW 3: Sticky Bottom Action Bar ── */}
-      <div className="shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-3 sm:px-8 lg:px-12 py-2.5 sm:py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-lg">
+      <div className="shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-3 sm:px-8 lg:px-12 py-2.5 sm:py-3.5 pb-[max(12px,env(safe-area-inset-bottom))] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-lg">
         {/* Left Side: Back button + Step info */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {currentStep > 0 && (

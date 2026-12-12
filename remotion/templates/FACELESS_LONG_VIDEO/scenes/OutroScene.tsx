@@ -1,14 +1,14 @@
 import React from 'react';
 import { interpolate, spring } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
-import { useVideoDesignSystem } from '../designSystem';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import { useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
-import { SubscribeBellAsset } from '../../../creative-assets/shared/overlays/SubscribeBellAsset';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
+import { SubscribeBellAsset } from '@/Visual Library/engine/shared/overlays/SubscribeBellAsset';
 
 export interface OutroSceneProps {
   scene: SceneBlueprintItem;

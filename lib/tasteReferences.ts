@@ -7,7 +7,7 @@
  * pacing/transitions from another, typography/texture from another).
  */
 
-import type { CanvasTexture } from "@/remotion/creative-assets/backgrounds/backgroundColors";
+import type { CanvasTexture } from "@/Visual Library/engine/backgrounds/backgroundColors";
 
 export type ReferencePlatform =
   | "instagram"

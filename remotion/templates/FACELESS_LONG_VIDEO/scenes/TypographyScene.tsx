@@ -2,14 +2,14 @@ import React from 'react';
 import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintTypes';
 import { resolveFont } from '../../../utils/fonts';
-import type { BackgroundColorPalette } from '../../../creative-assets/backgrounds/BackgroundCatalog';
-import { HandwritingHighlight } from '../../../creative-assets/shared/graphics/HandwritingHighlight';
-import { useVideoDesignSystem } from '../designSystem';
+import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import { HandwritingHighlight } from '@/Visual Library/engine/shared/graphics/HandwritingHighlight';
+import { useVideoDesignSystem } from '@/Visual Library/engine/16x9/designSystem';
 import {
   EyebrowPill,
   SceneCanvas,
   StudioCard,
-} from '../components/DesignSystemPrimitives';
+} from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
 
 export interface TypographySceneProps {
   scene: SceneBlueprintItem;
@@ -105,14 +105,12 @@ export function TypographyScene({
             <>
               {headline.slice(0, highlightIndex)}
               <HandwritingHighlight
+                text={headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
                 color="#FFE600"
-                textColor="#0F172A"
+                variant="marker_box"
                 delayFrames={8}
-                durationFrames={15}
-                type="highlighter"
-              >
-                {headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
-              </HandwritingHighlight>
+                drawDurationFrames={15}
+              />
               {headline.slice(highlightIndex + highlightWord.length)}
             </>
           ) : (

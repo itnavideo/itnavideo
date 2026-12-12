@@ -580,9 +580,13 @@ export default function FacelessVideoPageClient() {
       startPolling(renderId, bucketName, plannedTitle, startedAt);
     } catch (err: any) {
       renderRequestInFlightRef.current = false;
+      const rawMsg = String(err?.message || "");
+      const friendlyMsg = /failed to fetch|load failed|networkerror|network request failed/i.test(rawMsg)
+        ? "Network connection was interrupted while submitting your video. Your uploaded files are still selected — please tap Retry."
+        : rawMsg || "Failed to submit faceless video job. Please tap Retry.";
       setJobStatus({
         state: "error",
-        message: err?.message || "Failed to submit faceless video job.",
+        message: friendlyMsg,
       });
     }
   };
@@ -592,7 +596,9 @@ export default function FacelessVideoPageClient() {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
 
     let attempts = 0;
+    let consecutivePollErrors = 0;
     const MAX_ATTEMPTS = 600;
+    const MAX_TRANSIENT_POLL_ERRORS = 4;
 
     pollIntervalRef.current = setInterval(async () => {
       attempts++;
@@ -621,6 +627,12 @@ export default function FacelessVideoPageClient() {
         const statusPayload = await statusRes.json().catch(() => ({}));
 
         if (!statusRes.ok || !statusPayload.ok) {
+          const isTransientHttp = statusRes.status >= 500 || statusRes.status === 429;
+          if (isTransientHttp && consecutivePollErrors < MAX_TRANSIENT_POLL_ERRORS) {
+            consecutivePollErrors++;
+            console.warn(`[FacelessVideo] Transient poll status ${statusRes.status} (${consecutivePollErrors}/${MAX_TRANSIENT_POLL_ERRORS})`);
+            return;
+          }
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
           renderRequestInFlightRef.current = false;
           localStorage.removeItem("itnavideo_faceless_active_job");
@@ -630,6 +642,7 @@ export default function FacelessVideoPageClient() {
           });
           return;
         }
+        consecutivePollErrors = 0;
 
         if (statusPayload.state === "cancelled") {
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -718,7 +731,7 @@ export default function FacelessVideoPageClient() {
           setJobStatus((prev) => ({
             ...prev,
             state: "rendering",
-            message: statusPayload.message || "Remotion is rendering 1080p Full HD video frames...",
+            message: statusPayload.message || "Cloud engine is rendering 1080p Full HD video frames...",
             progress: typeof statusPayload.progress === "number" ? statusPayload.progress : 0.45,
           }));
         }

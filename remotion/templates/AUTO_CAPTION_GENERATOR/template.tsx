@@ -28,6 +28,7 @@ import { planCaptionEvents } from '../../../lib/captions/eventPlanner';
 import { createTranscriptDocument } from '../../../lib/captions/transcriptAlignment';
 import { mapCaptionStyle, getCaptionFont, CAPTION_STYLE_MAP } from '../../utils/captionStyleMap';
 import { BrandWatermark } from '../../components/BrandWatermark';
+import { createBgmFadeVolume } from '@/Visual Library/engine/shared/audioFade';
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 
 export type AutoCaptionScene = {
@@ -141,7 +142,16 @@ export function AutoCaptionGenerator({
   youtubeSubtitleCase = 'natural',
   removeAiWatermark = false,
 }: AutoCaptionGeneratorProps) {
-  const { width, height } = useVideoConfig();
+  const { width, height, fps, durationInFrames } = useVideoConfig();
+  const bgmVolumeCurve = React.useMemo(
+    () =>
+      createBgmFadeVolume(
+        typeof bgmVolume === 'number' ? bgmVolume : 0.12,
+        fps,
+        durationInFrames
+      ),
+    [bgmVolume, fps, durationInFrames]
+  );
   const resolvedSrc = resolveMediaSrc(mediaSrc);
   const normalizedCaptions = normalizeCaptions(captions, subtitleChunks, youtubeSubtitleCase);
   const activeHighlight = highlightColor || activeWordColor;
@@ -320,11 +330,11 @@ export function AutoCaptionGenerator({
         ))
         : null}
 
-      {/* ── AUDIO TRACK A3: Background Music Score (Looped, Ducked) ── */}
+      {/* ── AUDIO TRACK A3: Background Music Score (Looped, Ducked, smooth 1s in / 2s out fade) ── */}
       {bgmUrl && bgmUrl !== 'none' && (
         <Audio
           src={bgmUrl.startsWith('http') ? bgmUrl : staticFile(bgmUrl.replace(/^\/+/, ''))}
-          volume={Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12))}
+          volume={bgmVolumeCurve}
           loop
         />
       )}

@@ -13,7 +13,7 @@ import {
   ChevronDown,
   Sparkles,
 } from "lucide-react";
-import { AWS_WHITEBOARD_BGM_TRACKS } from "@/components/dashboard/WhiteboardStudio";
+import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
 
 interface WhiteboardMusicDrawerProps {
   selectedTrackId: string;
@@ -36,22 +36,22 @@ export function WhiteboardMusicDrawer({
 
   const selectedTrack = useMemo(() => {
     return (
-      AWS_WHITEBOARD_BGM_TRACKS.find((t) => t.id === selectedTrackId) ||
-      AWS_WHITEBOARD_BGM_TRACKS[0]
+      AWS_BGM_TRACKS.find((t) => t.id === selectedTrackId) ||
+      AWS_BGM_TRACKS[0]
     );
   }, [selectedTrackId]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
     cats.add("All");
-    AWS_WHITEBOARD_BGM_TRACKS.forEach((t) => {
+    AWS_BGM_TRACKS.forEach((t) => {
       if (t.category && t.id !== "none") cats.add(t.category);
     });
     return Array.from(cats);
   }, []);
 
   const filteredTracks = useMemo(() => {
-    return AWS_WHITEBOARD_BGM_TRACKS.filter((track) => {
+    return AWS_BGM_TRACKS.filter((track) => {
       const matchesSearch =
         track.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
         track.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -62,7 +62,7 @@ export function WhiteboardMusicDrawer({
     });
   }, [searchQuery, selectedCategory]);
 
-  const handleToggleAudition = (track: (typeof AWS_WHITEBOARD_BGM_TRACKS)[0]) => {
+  const handleToggleAudition = (track: (typeof AWS_BGM_TRACKS)[0]) => {
     if (track.path === "none") {
       if (audioRef.current) {
         audioRef.current.pause();

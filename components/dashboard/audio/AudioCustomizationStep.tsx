@@ -8,7 +8,7 @@ import {
   type BackgroundMusicProps,
   type AudioDuckingProps,
   type SoundEffectsProps,
-} from "@/components/creative-assets";
+} from "@/Visual Library/ui";
 import { STUDIO_SECONDARY_BUTTON } from "@/components/dashboard/shared/studioDesignSystem";
 
 export interface AudioCustomizationStepProps {

@@ -13,6 +13,7 @@ import {
 import {PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock} from '../../components/PremiumAudioLayer';
 import {PremiumVisualTreatment, type PremiumVisualStyleLock} from '../../components/PremiumVisualTreatment';
 import {BrandWatermark} from '../../components/BrandWatermark';
+import {createBgmFadeVolume} from '@/Visual Library/engine/shared/audioFade';
 import {resolveFont} from '../../utils/fonts';
 import {DEFAULT_FPS, secondsToFrames} from '../../constants';
 
@@ -443,6 +444,7 @@ const VisualBox = ({
   isActive = false,
   isOppositeActive = false,
   imageStyle = 'rounded',
+  removeAiWatermark = false,
 }: {
   image: string;
   side: 'left' | 'right';
@@ -451,11 +453,12 @@ const VisualBox = ({
   isActive?: boolean;
   isOppositeActive?: boolean;
   imageStyle?: string;
+  removeAiWatermark?: boolean;
 }) => {
   const src = resolveAsset(image);
   const frame = useCurrentFrame();
   const baseZoom = 1 + Math.sin(frame / 120 + (side === 'right' ? 1.5 : 0)) * 0.015;
-  const imgZoom = (typeof removeAiWatermark !== 'undefined' && removeAiWatermark) ? baseZoom * 1.07 : baseZoom;
+  const imgZoom = removeAiWatermark ? baseZoom * 1.07 : baseZoom;
   const glowOpacity = isActive ? 0.22 + Math.sin(frame / 18) * 0.08 : 0;
   const activeScale = isActive ? 1.04 : isOppositeActive ? 0.98 : 1;
   const activeOpacity = isOppositeActive ? 0.74 : 1;
@@ -1130,7 +1133,7 @@ const OpeningCard = ({
   opacity: number;
 }) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, durationInFrames} = useVideoConfig();
   const pop = spring({frame, fps, config: {damping: 12, mass: 0.4, stiffness: 150}, from: 0.86, to: 1});
   const leftSize = getHookTitleFontSize(leftTitle);
   const rightSize = getHookTitleFontSize(rightTitle);
@@ -1252,7 +1255,7 @@ const ClosingCard = ({
   opacity: number;
 }) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, durationInFrames} = useVideoConfig();
   const pop = spring({frame, fps, config: {damping: 13, mass: 0.4, stiffness: 150}, from: 0.9, to: 1});
   const winnerTitle = winner === 'left' ? leftTitle : winner === 'right' ? rightTitle : '';
   const winnerColor = winner === 'right' ? rightColor : leftColor;
@@ -1318,7 +1321,7 @@ const ClosingCard = ({
 
 export const CompareExplainer = (props: CompareProps) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, durationInFrames} = useVideoConfig();
 
   const uploadedImages = (props.comparisonImageUrls && props.comparisonImageUrls.length)
     ? props.comparisonImageUrls
@@ -1425,7 +1428,11 @@ export const CompareExplainer = (props: CompareProps) => {
 
       {audioUrl ? <Audio src={resolveAsset(audioUrl)} volume={1} /> : null}
       {props.bgmUrl && props.bgmUrl !== 'none' ? (
-        <Audio src={resolveAsset(props.bgmUrl)} volume={props.bgmVolume ?? 0.12} loop />
+        <Audio
+          src={resolveAsset(props.bgmUrl)}
+          volume={createBgmFadeVolume(props.bgmVolume ?? 0.12, fps, durationInFrames)}
+          loop
+        />
       ) : null}
       <PremiumAudioLayer
         enabled={props.premiumEditing !== false}

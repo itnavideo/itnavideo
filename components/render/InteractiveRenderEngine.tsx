@@ -700,8 +700,17 @@ export default function InteractiveRenderEngine({
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
+              onClick={onRetry}
+              className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-orange-600/25"
+            >
+              <RotateCcw size={15} />
+              <span>Retry Render</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onReset}
-              className="w-full sm:w-auto px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-xl font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <ArrowLeft size={15} />
               <span>Back to Editor</span>
@@ -712,9 +721,8 @@ export default function InteractiveRenderEngine({
               onClick={() => {
                 if (typeof window !== 'undefined') window.location.reload();
               }}
-              className="w-full sm:w-auto px-5 py-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/10 text-zinc-300 font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RotateCcw size={15} />
               <span>Refresh Page</span>
             </button>
           </div>

@@ -15,12 +15,11 @@ import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { rerankAssetsWithVoyage } from '@/services/ai/voyageAssetReranker';
 import { analyzeAudioWithLibrosa } from '@/services/ai/librosaAudioAnalyzer';
 import { applyAudioDrivenPacing } from '@/services/ai/audioDrivenPacing';
-import { generateSFXEvents } from '@/services/ai/sfxEngine';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 import { planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningContract';
 import { cleanAndRomanizeTranscriptWithAI } from '@/services/ai/hinglishTranscript';
-import { buildFacelessCreativeAssetsPlan } from '@/services/ai/creativeAssetsBridge';
+import { buildFacelessCreativeAssetsPlan } from '@/services/ai/visualLibraryBridge';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export const runtime = 'nodejs';
@@ -456,7 +455,6 @@ export async function POST(req: Request) {
       durationSeconds,
       sceneBlueprint: rhythmAlignedScenes,
       brollUrls: cloudBrollUrls,
-      sfxEvents: syncedSfxEvents,
       librosaInsights,
       creativeAssetsPlan,
       uploadedAssets: analyzedUploadedAssets,

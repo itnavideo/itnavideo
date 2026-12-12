@@ -20,7 +20,7 @@ import {
   KineticCaptionWord,
   KINETIC_DEMO_WORDS,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/components/creative-assets/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
 import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
 import {
   ALL_STYLES_MASTER,

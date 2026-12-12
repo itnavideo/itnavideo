@@ -11,11 +11,16 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { VideoCaptions, type CaptionChunk } from '../../creative-assets/captions/videocaptions';
+import { VideoCaptions, type CaptionChunk } from '@/Visual Library/engine/captions/videocaptions';
 import { BrandWatermark } from '../../components/BrandWatermark';
 import { BookSummaryScene } from '../../../services/ai/bookSummaryPlanner';
 import { VideoVisualThemeProvider, useVideoVisualTheme } from '../../theme/VideoVisualTheme';
 import type { VideoVisualTheme } from '../../../services/design/visualDesignSystem';
+import { MOTION_CURVES } from '@/Visual Library/engine/16x9/designSystem';
+import {
+  DEFAULT_16X9_BGM_PATH,
+  DEFAULT_16X9_SFX,
+} from '@/Media/defaults16x9';
 
 export interface BookSummaryTemplateProps {
   audioSrc?: string;
@@ -87,18 +92,18 @@ const SubtleAmbientBackground: React.FC<{ frame: number; fps: number }> = ({ fra
         }}
       />
 
-      {/* 2. Soft Warm Flame Orange & Amber Ambient Bloom (Top-Left) */}
+      {/* 2. Soft Warm Coral & Amber Ambient Bloom (pure radial gradient, no per-frame blur overhead) */}
       <div
         style={{
           position: 'absolute',
-          top: '-15%',
-          left: '10%',
-          width: '55%',
-          height: '55%',
+          top: '-18%',
+          left: '8%',
+          width: '62%',
+          height: '62%',
           borderRadius: '50%',
-          background: `radial-gradient(circle, rgba(255, 87, 34, ${pulseOpacity}) 0%, rgba(255, 160, 0, 0.02) 60%, transparent 80%)`,
-          filter: 'blur(100px)',
+          background: `radial-gradient(circle, rgba(234, 88, 12, ${pulseOpacity}) 0%, rgba(245, 158, 11, 0.025) 48%, transparent 72%)`,
           transform: `rotate(${gradientAngle}deg) scale(${1 + Math.sin(t * 0.4) * 0.04})`,
+          pointerEvents: 'none',
         }}
       />
 
@@ -106,13 +111,13 @@ const SubtleAmbientBackground: React.FC<{ frame: number; fps: number }> = ({ fra
       <div
         style={{
           position: 'absolute',
-          bottom: '-15%',
-          right: '10%',
-          width: '50%',
-          height: '50%',
+          bottom: '-18%',
+          right: '8%',
+          width: '58%',
+          height: '58%',
           borderRadius: '50%',
-          background: `radial-gradient(circle, rgba(255, 143, 0, 0.04) 0%, rgba(241, 245, 249, 0.6) 50%, transparent 80%)`,
-          filter: 'blur(90px)',
+          background: 'radial-gradient(circle, rgba(245, 158, 11, 0.05) 0%, rgba(241, 245, 249, 0.45) 48%, transparent 72%)',
+          pointerEvents: 'none',
         }}
       />
     </AbsoluteFill>
@@ -141,9 +146,16 @@ const BookCoverSceneCard: React.FC<{
     config: { damping: 14, stiffness: 100 },
   });
 
-  const scale = interpolate(cardSpring, [0, 1], [0.93, 1]);
-  const opacity = interpolate(cardSpring, [0, 1], [0, 1]);
-  const imageZoom = interpolate(frame, [0, 300], [1.0, 1.04], { extrapolateRight: 'clamp' });
+  const scale = interpolate(cardSpring, [0, 1], [0.94, 1]);
+  const opacity = interpolate(cardSpring, [0, 1], [0, 1], {
+    easing: MOTION_CURVES.easeOutExpo,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const imageZoom = interpolate(frame, [0, 300], [1.0, 1.045], {
+    easing: MOTION_CURVES.easeInOutQuart,
+    extrapolateRight: 'clamp',
+  });
 
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: '60px 80px' }}>
@@ -217,31 +229,29 @@ const BookCoverSceneCard: React.FC<{
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '10px',
-              backgroundColor: '#FFEDD5',
-              border: '1px solid rgba(234, 88, 12, 0.3)',
-              borderRadius: '999px',
-              padding: '8px 22px',
+              gap: '12px',
               width: 'fit-content',
-              fontSize: '16px',
+              fontFamily: 'Inter, "Plus Jakarta Sans", system-ui, sans-serif',
+              fontSize: '15px',
               fontWeight: 800,
               color: '#EA580C',
               textTransform: 'uppercase',
-              letterSpacing: '1.2px',
+              letterSpacing: '0.16em',
             }}
           >
-            <span>📖 Master Book Summary</span>
+            <span style={{ width: '28px', height: '3px', borderRadius: '2px', backgroundColor: '#EA580C' }} />
+            <span>Master Book Summary</span>
           </div>
 
           <h1
             style={{
-              fontSize: '54px',
-              fontWeight: 900,
+              fontSize: '56px',
+              fontWeight: 700,
               color: '#0F172A',
-              lineHeight: 1.15,
+              lineHeight: 1.14,
               margin: 0,
-              fontFamily: 'Inter, "Plus Jakarta Sans", system-ui, sans-serif',
-              letterSpacing: '-1.5px',
+              fontFamily: 'Lora, "Playfair Display", Georgia, serif',
+              letterSpacing: '-0.025em',
             }}
           >
             {title}
@@ -312,30 +322,29 @@ const LessonTitleSceneCard: React.FC<{ scene: BookSummaryScene; fps: number }> =
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '10px',
-            backgroundColor: '#FFEDD5',
-            border: '1px solid rgba(234, 88, 12, 0.35)',
-            borderRadius: '999px',
-            padding: '10px 28px',
-            fontSize: '18px',
-            fontWeight: 900,
+            gap: '12px',
+            fontFamily: 'Inter, "Plus Jakarta Sans", system-ui, sans-serif',
+            fontSize: '16px',
+            fontWeight: 800,
             color: '#EA580C',
-            letterSpacing: '1.5px',
+            letterSpacing: '0.16em',
             textTransform: 'uppercase',
           }}
         >
-          <span>💡 {scene.subtitle || `Lesson #${scene.lessonNumber || 1}`}</span>
+          <span style={{ width: '24px', height: '3px', borderRadius: '2px', backgroundColor: '#EA580C' }} />
+          <span>{scene.subtitle || `Lesson #${scene.lessonNumber || 1}`}</span>
+          <span style={{ width: '24px', height: '3px', borderRadius: '2px', backgroundColor: '#EA580C' }} />
         </div>
 
         <h2
           style={{
             fontSize: '58px',
-            fontWeight: 900,
-            lineHeight: 1.18,
+            fontWeight: 700,
+            lineHeight: 1.16,
             margin: 0,
             color: '#0F172A',
-            fontFamily: 'Inter, "Plus Jakarta Sans", system-ui, sans-serif',
-            letterSpacing: '-1.5px',
+            fontFamily: 'Lora, "Playfair Display", Georgia, serif',
+            letterSpacing: '-0.025em',
           }}
         >
           {scene.text}
@@ -358,10 +367,17 @@ const KeyIdeaSceneCard: React.FC<{ scene: BookSummaryScene; fps: number }> = ({ 
     config: { damping: 14, stiffness: 110 },
   });
 
-  const scale = interpolate(cardSpring, [0, 1], [0.94, 1]);
-  const opacity = interpolate(cardSpring, [0, 1], [0, 1]);
+  const scale = interpolate(cardSpring, [0, 1], [0.95, 1]);
+  const opacity = interpolate(cardSpring, [0, 1], [0, 1], {
+    easing: MOTION_CURVES.easeOutExpo,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
   const hasAsset = Boolean(scene.assetUrl);
-  const imageZoom = interpolate(frame, [0, 300], [1.0, 1.04], { extrapolateRight: 'clamp' });
+  const imageZoom = interpolate(frame, [0, 300], [1.0, 1.045], {
+    easing: MOTION_CURVES.easeInOutQuart,
+    extrapolateRight: 'clamp',
+  });
 
   return (
     <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: '0 80px' }}>
@@ -1053,10 +1069,28 @@ const BookSummaryTemplateInner: React.FC<BookSummaryTemplateProps> = ({
   bookCoverUrl,
   authorPortraitUrl,
   captionThemeId = 'glow-viral',
+  watermark = false,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const currentTime = frame / fps;
+  const targetBgmVolume = Math.max(0, Math.min(1, typeof bgmVolume === 'number' ? bgmVolume : 0.12));
+  const bgmVolumeCurve = (f: number) => {
+    const fadeIn = interpolate(f, [0, Math.max(1, fps)], [0, targetBgmVolume], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const fadeOut = interpolate(
+      f,
+      [Math.max(0, durationInFrames - fps * 2), Math.max(1, durationInFrames)],
+      [targetBgmVolume, 0],
+      {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      }
+    );
+    return Math.min(fadeIn, fadeOut);
+  };
 
   const activeAudioUrl = audioUrl || audioSrc;
   const activeBgmUrl = bgmUrl || bgmSrc;
@@ -1075,11 +1109,11 @@ const BookSummaryTemplateInner: React.FC<BookSummaryTemplateProps> = ({
       {/* 1. Main Spoken Audio Track */}
       {activeAudioUrl && <Audio src={resolveUrl(activeAudioUrl)} volume={1.0} />}
 
-      {/* 2. Background Music Track (User selectable with default 12% volume) */}
+      {/* 2. Background Music Track (smooth fade-in/fade-out, default 12% volume) */}
       {activeBgmUrl !== 'none' && (
         <Audio
-          src={resolveUrl(activeBgmUrl || 'assets/reusable/music/parasail-silent-partner.mp3')}
-          volume={typeof bgmVolume === 'number' ? bgmVolume : 0.12}
+          src={resolveUrl(activeBgmUrl || DEFAULT_16X9_BGM_PATH)}
+          volume={bgmVolumeCurve}
           loop
         />
       )}
@@ -1090,10 +1124,10 @@ const BookSummaryTemplateInner: React.FC<BookSummaryTemplateProps> = ({
         if (startFrame < 0) return null;
         const sfxFile =
           s.type === 'BOOK_COVER' || s.type === 'LESSON_TITLE'
-            ? 'assets/reusable/sfx/chime.mp3'
+            ? DEFAULT_16X9_SFX.chime
             : s.type === 'KEY_IDEA' || s.type === 'STAT_INSIGHT'
-              ? 'assets/reusable/sfx/ding.mp3'
-              : 'assets/reusable/sfx/pop.mp3';
+              ? DEFAULT_16X9_SFX.ding
+              : DEFAULT_16X9_SFX.pop;
 
         return (
           <Sequence key={`sfx-${s.id || idx}`} from={startFrame} durationInFrames={Math.round(fps * 1.5)}>
@@ -1153,7 +1187,7 @@ const BookSummaryTemplateInner: React.FC<BookSummaryTemplateProps> = ({
           enabled={showBottomCaptions}
         />
       )}
-      <BrandWatermark watermark={props.watermark} isLandscape />
+      <BrandWatermark watermark={watermark} isLandscape />
     </AbsoluteFill>
   );
 };
