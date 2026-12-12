@@ -54,6 +54,8 @@ export async function POST(req: NextRequest) {
       colorGrade?: 'warm-wedding' | 'clean-cinematic' | 'moody-film' | 'none';
       enableCameraMotion?: boolean;
       enableSfx?: boolean;
+      coupleTitle?: string;
+      weddingDate?: string;
       songUrl?: string;
       songVolume?: number;
       songAnalysis?: SongBeatAnalysis;
@@ -126,6 +128,8 @@ export async function POST(req: NextRequest) {
         songVolume: Number.isFinite(Number(body.songVolume)) ? Number(body.songVolume) : 0.92,
         colorGrade: body.colorGrade || 'warm-wedding',
         enableCameraMotion: body.enableCameraMotion !== false,
+        coupleTitle: body.coupleTitle ? String(body.coupleTitle).slice(0, 60) : undefined,
+        weddingDate: body.weddingDate ? String(body.weddingDate).slice(0, 40) : undefined,
         sfxCues,
       }),
     });

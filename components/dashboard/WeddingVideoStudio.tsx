@@ -47,6 +47,8 @@ export function WeddingVideoStudio() {
   const [colorGrade, setColorGrade] = useState<"warm-wedding" | "clean-cinematic" | "moody-film" | "none">("warm-wedding");
   const [enableCameraMotion, setEnableCameraMotion] = useState<boolean>(true);
   const [enableSfx, setEnableSfx] = useState<boolean>(true);
+  const [coupleTitle, setCoupleTitle] = useState<string>("");
+  const [weddingDate, setWeddingDate] = useState<string>("");
 
   const [clips, setClips] = useState<UploadedClipItem[]>([]);
   const [songUrl, setSongUrl] = useState<string>("");
@@ -174,6 +176,8 @@ export function WeddingVideoStudio() {
           colorGrade,
           enableCameraMotion,
           enableSfx,
+          coupleTitle,
+          weddingDate,
           songUrl,
           songAnalysis,
           clips: readyClips.map((c) => ({
@@ -381,6 +385,30 @@ export function WeddingVideoStudio() {
               </label>
             </div>
 
+            {/* Couple Name & Wedding Date Title Card */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Couple Title (Intro Card)</label>
+                <input
+                  type="text"
+                  value={coupleTitle}
+                  onChange={(e) => setCoupleTitle(e.target.value)}
+                  placeholder="e.g. Aarav & Meera"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Wedding Date (Optional)</label>
+                <input
+                  type="text"
+                  value={weddingDate}
+                  onChange={(e) => setWeddingDate(e.target.value)}
+                  placeholder="e.g. 12 December 2026"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+
             <button
               type="button"
               disabled={!songUrl || isAnalyzing}
@@ -419,6 +447,43 @@ export function WeddingVideoStudio() {
               </div>
             )}
           </div>
+
+          {/* Visual Song Beat & Chorus Peak Strip */}
+          {songAnalysis && songAnalysis.durationSec > 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-black text-slate-800">Visual Beat &amp; Chorus Timeline</span>
+                <span className="font-mono text-slate-500">
+                  Orange = Beats · Violet = Chorus Peaks · Sky = Slow-Mo Drops
+                </span>
+              </div>
+              <div className="relative h-6 w-full rounded-lg bg-slate-900 overflow-hidden">
+                {songAnalysis.beatTimesSec.slice(0, 140).map((b, i) => (
+                  <span
+                    key={`b-${i}`}
+                    style={{ left: `${Math.min(99, (b / songAnalysis.durationSec) * 100)}%` }}
+                    className="absolute top-2 bottom-2 w-0.5 bg-orange-400/70"
+                  />
+                ))}
+                {(songAnalysis.energyPeaksSec || []).map((p, i) => (
+                  <span
+                    key={`p-${i}`}
+                    style={{ left: `${Math.min(99, (p / songAnalysis.durationSec) * 100)}%` }}
+                    className="absolute top-0.5 bottom-0.5 w-1.5 rounded-full bg-violet-500"
+                    title={`Chorus Peak @ ${p}s`}
+                  />
+                ))}
+                {(songAnalysis.energyDropsSec || []).map((d, i) => (
+                  <span
+                    key={`d-${i}`}
+                    style={{ left: `${Math.min(99, (d / songAnalysis.durationSec) * 100)}%` }}
+                    className="absolute top-0.5 bottom-0.5 w-1.5 rounded-full bg-sky-400"
+                    title={`Slow-Mo Drop @ ${d}s`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto">
             {plannedTimeline.map((item, idx) => (

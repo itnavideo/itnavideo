@@ -181,6 +181,19 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
     badge: "Cinema Chapters",
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1792946358/book_summary_video_zbs4em.png",
   },
+  {
+    id: "wedding-video",
+    title: "Wedding Video Studio",
+    slug: "/dashboard/wedding-video",
+    category: "long",
+    aspectRatio: "16:9",
+    icon: Film,
+    iconBgClass: "bg-orange-500/15 border border-orange-500/30",
+    iconColorClass: "text-orange-600",
+    description: "Beat-synced wedding highlight films powered by Librosa song analysis & Direct FFmpeg.",
+    badge: "Beat-Sync Highlight",
+    imageCard: "/visuals/wedding-video-card.jpg",
+  },
 ];
 
 export const DASHBOARD_916_TOOLS: VideoToolCard[] = [
@@ -336,6 +349,8 @@ const ROUTE_MAP: Record<string, string> = {
   "long-video-promo": "/dashboard/long-video-promo",
   "long-video-clips": "/dashboard/long-video-clips",
   "faceless-video": "/dashboard/faceless-video", "faceless-shorts": "/dashboard/faceless-shorts",
+  "wedding-video": "/dashboard/wedding-video",
+  "weddingVideo": "/dashboard/wedding-video",
   "talking-head-video": "/dashboard/talking-head-video",
   "talkingHeadVideo": "/dashboard/talking-head-video",
   "talking-head-shorts": "/dashboard/talking-head-shorts",

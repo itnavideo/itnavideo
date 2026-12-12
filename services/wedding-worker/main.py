@@ -48,6 +48,8 @@ class RenderWeddingRequest(BaseModel):
     songVolume: float = 0.92
     colorGrade: Literal["warm-wedding", "clean-cinematic", "moody-film", "none"] = "warm-wedding"
     enableCameraMotion: bool = True
+    coupleTitle: Optional[str] = None
+    weddingDate: Optional[str] = None
     sfxCues: List[SfxCueSpec] = Field(default_factory=list)
     keepClipAudio: bool = False
     outputBucket: Optional[str] = None
@@ -150,6 +152,25 @@ def render_wedding(req: RenderWeddingRequest):
             )
             current_v = out_v
             cumulative = offset + c.durationSec
+
+        if req.coupleTitle and req.coupleTitle.strip():
+            safe_title = req.coupleTitle.strip().replace(":", "\\:").replace("'", "")
+            safe_date = (req.weddingDate or "").strip().replace(":", "\\:").replace("'", "")
+            title_y = int(height * 0.44)
+            date_y = int(height * 0.53)
+            drawtext_chain = (
+                f"drawtext=text='{safe_title}':fontcolor=white:fontsize={int(height * 0.068)}:"
+                f"x=(w-text_w)/2:y={title_y}:shadowcolor=black@0.55:shadowx=2:shadowy=3:"
+                f"alpha='if(lt(t,0.4),t/0.4,if(lt(t,2.8),1,max(0,1-(t-2.8)/0.6)))'"
+            )
+            if safe_date:
+                drawtext_chain += (
+                    f",drawtext=text='{safe_date}':fontcolor=#FDE68A:fontsize={int(height * 0.032)}:"
+                    f"x=(w-text_w)/2:y={date_y}:shadowcolor=black@0.5:shadowx=1:shadowy=2:"
+                    f"alpha='if(lt(t,0.6),t/0.6,if(lt(t,2.8),1,max(0,1-(t-2.8)/0.6)))'"
+                )
+            filter_parts.append(f"{current_v}{drawtext_chain}[vtitled]")
+            current_v = "[vtitled]"
 
         audio_streams = ["[song_bed]"]
         filter_parts.append(
