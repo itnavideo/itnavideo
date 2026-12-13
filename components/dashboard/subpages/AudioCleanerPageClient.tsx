@@ -5,7 +5,6 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import {
   AudioCleanStudio,
@@ -13,8 +12,7 @@ import {
   type AudioCleanStudioOptions,
   type AudioCleanStudioResult,
 } from "@/components/dashboard/AudioCleanStudio";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 import {
   ArrowLeft,
   Sparkles,
@@ -24,18 +22,6 @@ import {
 } from "lucide-react";
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -175,7 +161,13 @@ function saveRecentRenders(renders: RecentRender[]): void {
 
 export default function AudioCleanerPageClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+  } = useMainPipeline({ mode: "audioClean" });
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [audioCleanOptions, setAudioCleanOptions] = useState<AudioCleanStudioOptions>({
@@ -195,44 +187,8 @@ export default function AudioCleanerPageClient() {
   const [isCleaning, setIsCleaning] = useState(false);
 
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
 
   const isUploadingOrAnalyzingRef = useRef(false);
-
-  // Authentication Guard
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/audio-cleaner");
-    }
-  }, [user, authLoading, router]);
-
-  // Billing Entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            expiresAt: ent.expiresAt,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Handle Automatic Cloud Upload & Transcription Analysis upon file selection
   useEffect(() => {
@@ -249,7 +205,7 @@ export default function AudioCleanerPageClient() {
       setJobStatus({ state: "uploading", message: "Uploading audio to cloud stream...", progress: 0.1 });
 
       try {
-        const mediaKey = await uploadFileViaPresign(selectedFile, "audioClean", user.id);
+        const mediaKey = (await uploadMedia(selectedFile)).key;
 
         if (!isSubscribed) return;
 
@@ -323,7 +279,7 @@ export default function AudioCleanerPageClient() {
     try {
       let mediaKey = audioCleanAnalysis?.mediaKey;
       if (!mediaKey) {
-        mediaKey = await uploadFileViaPresign(selectedFile, "audioClean", user.id);
+        mediaKey = (await uploadMedia(selectedFile)).key;
       }
 
       setJobStatus({
@@ -514,7 +470,7 @@ export default function AudioCleanerPageClient() {
 
       {/* Main Studio Viewport */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("audioClean", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="AI Audio Cleaner" description="Remove silences, retakes and background noise from voice recordings. Upgrade to access Audio Cleaner." />
         ) : isError ? (
           <div className="max-w-2xl mx-auto my-auto p-8 rounded-2xl border border-rose-200 bg-rose-50/60 text-center space-y-4 shadow-sm">

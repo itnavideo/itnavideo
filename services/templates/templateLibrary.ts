@@ -14,7 +14,18 @@ export interface CaptionThemePreset {
     backgroundColor?: string;
     borderRadius?: number;
     padding?: string;
-    animation: 'glow' | 'pill' | 'neon' | 'slide-up';
+    animation:
+      | 'glow'
+      | 'pill'
+      | 'neon'
+      | 'slide-up'
+      | 'marker'
+      | 'pop'
+      | 'smooth'
+      | 'typewriter'
+      | 'highlighter'
+      | 'bouncy'
+      | 'handwriting';
   };
 }
 

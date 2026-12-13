@@ -6,9 +6,9 @@ import {
 export interface S3CreativeImageItem {
   id: string;
   title: string;
-  category: 'all' | 'business' | 'tech' | 'workspace' | 'lifestyle';
+  category: 'all' | 'business' | 'tech' | 'workspace' | 'lifestyle' | 'finance' | 'character';
   url: string;
-  style: 'realistic' | '2d' | '3d';
+  style: 'realistic' | '2d' | '3d' | 'modern';
   /** True for 2D/3D transparent cutouts; false for normal opaque photos */
   hasAlpha: boolean;
   tags: string[];

@@ -7,6 +7,8 @@ import {
   KINETIC_STYLES,
   type KineticCaptionWord,
 } from "@/lib/captions/kineticStyles";
+import { computeKineticWordState } from "@/Visual Library/engine/core/motionTimeline";
+import type { MainPipelineVisualContext } from "@/Visual Library/engine/core/mainPipelineBridge";
 
 export type { KineticCaptionWord };
 
@@ -16,6 +18,8 @@ export interface KineticCaptionLiveRendererProps {
   playbackTime: number;
   isPlaying: boolean;
   accentColor?: string;
+  animationStyle?: "mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt";
+  visualContext?: MainPipelineVisualContext;
   className?: string;
 }
 
@@ -24,9 +28,14 @@ export function KineticCaptionLiveRenderer({
   words,
   playbackTime,
   isPlaying,
-  accentColor = "#ffe14d",
+  accentColor,
+  animationStyle,
+  visualContext,
   className = "",
 }: KineticCaptionLiveRendererProps) {
+  const resolvedAccent = accentColor || visualContext?.palette.accent || "#ffe14d";
+  const resolvedAnimationStyle =
+    animationStyle || visualContext?.captions.captionAnimationStyle || "smooth";
   const styleDef = getKineticStyle(styleName) || KINETIC_STYLES[0];
   const { index: cur, layout: L, chunk: n, flags: f } = styleDef;
 
@@ -49,6 +58,14 @@ export function KineticCaptionLiveRenderer({
   }
 
   const activeWord = words[activeIndex];
+  const activeKineticState = activeWord
+    ? computeKineticWordState(
+        activeWord.start,
+        activeWord.end,
+        playbackTime,
+        resolvedAnimationStyle
+      )
+    : null;
   if (!activeWord) return null;
 
   // Helper: group of words
@@ -72,7 +89,7 @@ export function KineticCaptionLiveRenderer({
       className={`relative select-none text-center pointer-events-none ${className}`}
       style={
         {
-          "--a": accentColor,
+          "--a": resolvedAccent,
           width: "94%",
           maxWidth: "380px",
           margin: "0 auto",
@@ -118,6 +135,14 @@ export function KineticCaptionLiveRenderer({
           <span
             key={`w-${activeIndex}`}
             className={`w on ${activeWord.isKeyword ? "k" : ""}`}
+            style={
+              activeKineticState
+                ? {
+                    opacity: activeKineticState.opacity,
+                    transform: `translateY(${activeKineticState.translateY.toFixed(1)}px) scale(${activeKineticState.scale.toFixed(3)})`,
+                  }
+                : undefined
+            }
           >
             {activeWord.word}
           </span>

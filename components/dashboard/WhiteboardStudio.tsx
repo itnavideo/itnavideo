@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { transcribeViaMainPipeline } from "@/lib/main-pipeline";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import {
   Sparkles,
@@ -201,23 +202,18 @@ export function WhiteboardStudio({
     setTranscribeError(null);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("fileName", file.name);
-      formData.append("maxSeconds", "90");
-
-      const res = await fetch("/api/videos/transcribe", {
-        method: "POST",
-        body: formData,
+      const data = await transcribeViaMainPipeline({
+        file,
+        fileName: file.name,
+        maxSeconds: 90,
+        mode: "whiteboardVideo",
       });
-
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok && data.transcript) {
+      if (data.transcript) {
         onEditorialTranscriptChange(data.transcript, false);
         setTranscribeState("ready");
       } else {
         setTranscribeState("error");
-        setTranscribeError(data.error || "Could not transcribe audio. You can type or paste script manually.");
+        setTranscribeError("Could not transcribe audio. You can type or paste script manually.");
       }
     } catch (err: any) {
       setTranscribeState("error");

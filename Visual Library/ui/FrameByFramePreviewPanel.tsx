@@ -4,6 +4,12 @@ import React, { useMemo, useState } from "react";
 import { AlertTriangle, Clock, Eye, Film, Palette, Volume2 } from "lucide-react";
 import type { CanvasTexture } from "@/Visual Library/engine/backgrounds/backgroundColors";
 import type { SceneTransitionStyle } from "@/Visual Library/ui/videoscenes";
+import { MicroTemplateRenderer } from "@/Visual Library";
+import {
+  buildMainPipelineMicroTemplateBeat,
+  createDefaultMainPipelineCaptionConfig,
+  createDefaultMainPipelineVisualStyleConfig,
+} from "@/lib/main-pipeline";
 import {
   buildFrameByFramePlan,
   type StyleDirectionOption,
@@ -27,6 +33,8 @@ export interface FrameByFramePreviewPanelProps {
   sfxEvents?: Array<{ startFrame: number; sfxType?: string }>;
   selectedSceneNum: number | null;
   currentBackgroundTheme: string;
+  fontFamily?: string;
+  aspectRatio?: "16:9" | "9:16";
   fps?: number;
   onSeekToFrame: (frame: number, sceneNum?: number) => void;
   onTestStyleDirection: (direction: {
@@ -42,22 +50,67 @@ export function FrameByFramePreviewPanel({
   sfxEvents = [],
   selectedSceneNum,
   currentBackgroundTheme,
+  fontFamily = "Montserrat",
+  aspectRatio = "16:9",
   fps = 30,
   onSeekToFrame,
   onTestStyleDirection,
 }: FrameByFramePreviewPanelProps) {
   const [activeDirectionId, setActiveDirectionId] = useState<string | null>(null);
   const [showAllScenes, setShowAllScenes] = useState(false);
+  const [beatTimeSec, setBeatTimeSec] = useState<number>(1.2);
 
   const plan = useMemo(
     () => buildFrameByFramePlan(scenes, fps, sfxEvents, currentBackgroundTheme),
     [scenes, fps, sfxEvents, currentBackgroundTheme]
   );
 
-  if (scenes.length === 0) return null;
-
   const targetSceneNum = selectedSceneNum || Number(scenes[0]?.sceneNumber || 1);
   const activeScene = scenes.find((s, i) => Number(s.sceneNumber || i + 1) === targetSceneNum) || scenes[0];
+
+  const activeItems = useMemo(() => {
+    const rawList = activeScene?.bulletItems?.length
+      ? activeScene.bulletItems
+      : activeScene?.steps?.length
+        ? activeScene.steps
+        : [];
+    return rawList
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          const rec = item as Record<string, unknown>;
+          return String(rec.title ?? rec.text ?? rec.label ?? "").trim();
+        }
+        return "";
+      })
+      .filter(Boolean);
+  }, [activeScene]);
+
+  const beatPreview = useMemo(() => {
+    if (!activeScene) return null;
+    const durationSec = Math.max(1.5, Number(activeScene.duration || 3.5));
+    const text =
+      (activeScene.heading || activeScene.narrationSegment?.text || "Key Visual Beat").trim();
+    return buildMainPipelineMicroTemplateBeat({
+      aspectRatio,
+      creativeConfig: {
+        visualStyle: createDefaultMainPipelineVisualStyleConfig(aspectRatio, {
+          fontFamily,
+          backgroundTheme: currentBackgroundTheme || "dark-studio",
+        }),
+        captions: createDefaultMainPipelineCaptionConfig(aspectRatio),
+      },
+      text,
+      items: activeItems.length > 0 ? activeItems : undefined,
+      timeSeconds: Math.min(durationSec, Math.max(0, beatTimeSec)),
+      durationSeconds: durationSec,
+      stepNumber: targetSceneNum,
+      totalSteps: Math.max(1, scenes.length),
+      beatIndex: Math.max(0, targetSceneNum - 1),
+    });
+  }, [activeItems, activeScene, aspectRatio, beatTimeSec, currentBackgroundTheme, fontFamily, scenes.length, targetSceneNum]);
+
+  if (scenes.length === 0) return null;
   const reservedZoneLabel = activeScene?.graphicZonePlan?.reservedSlot
     ? activeScene.graphicZonePlan.reservedSlot.replace(/-/g, " ")
     : "center hero clean";
@@ -187,6 +240,41 @@ export function FrameByFramePreviewPanel({
           ))}
         </div>
       </div>
+
+      {/* Live 16:9 Micro-Template Beat Preview */}
+      {beatPreview && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-black text-slate-900">
+              Scene {targetSceneNum} Live Micro-Template ({beatPreview.template.name})
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+              <span>{aspectRatio}</span>
+              <span>·</span>
+              <span>{beatTimeSec.toFixed(1)}s</span>
+              <input
+                type="range"
+                min={0}
+                max={beatPreview.renderProps.durationSeconds ?? 3.5}
+                step={0.05}
+                value={beatTimeSec}
+                onChange={(e) => setBeatTimeSec(Number(e.target.value))}
+                aria-label="Scrub scene micro-template preview"
+                className="w-28 accent-orange-600"
+              />
+            </div>
+          </div>
+          <div
+            className="w-full max-w-[540px] mx-auto rounded-xl overflow-hidden border border-slate-200 shadow-sm"
+            style={{
+              aspectRatio: aspectRatio === "16:9" ? "16 / 9" : "9 / 16",
+              backgroundColor: beatPreview.visualContext.palette.bg,
+            }}
+          >
+            <MicroTemplateRenderer {...beatPreview.renderProps} />
+          </div>
+        </div>
+      )}
 
       {/* Test 3 Style Directions */}
       <div className="space-y-2.5 pt-2 border-t border-slate-100">

@@ -65,7 +65,11 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
     seenPaths.add(normPath);
 
     const style: 'realistic' | '2d' | '3d' | 'svg' =
-      src.endsWith('.svg') ? 'svg' : item.style || 'realistic';
+      src.endsWith('.svg')
+        ? 'svg'
+        : item.style === 'modern'
+          ? '2d'
+          : item.style || 'realistic';
 
     list.push({
       id: item.id,

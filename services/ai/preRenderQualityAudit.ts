@@ -398,7 +398,7 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       currentLayout === 'comparison' ||
       currentLayout === 'before_after_transformation' ||
       currentLayout === 'data_visualization' ||
-      currentLayout === 'data_dashboard' ||
+      String(currentLayout) === 'data_dashboard' ||
       currentLayout === 'horizontal_process' ||
       scene.imagePlacement === 'full';
     let resolvedConceptSticker = manualSticker;
@@ -437,7 +437,7 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
         : composition?.canvasLayout === 'split_screen_right_media'
           ? 'left-text-right-media'
           : currentLayout === 'data_visualization' ||
-              currentLayout === 'data_dashboard' ||
+              String(currentLayout) === 'data_dashboard' ||
               currentLayout === 'horizontal_process' ||
               currentLayout === 'workflow'
             ? 'top-header-bottom-visual'
@@ -506,7 +506,6 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       statValue,
       statLabel,
       comparisonItems,
-      listItems,
       timelineSteps: listItems,
       checklistItems: listItems,
       vectorDrawingId: resolvedDrawingId,
@@ -708,7 +707,7 @@ export function assertPreRenderQualityGate(params: {
   for (let i = 0; i < healedScenes.length; i++) {
     const curr = healedScenes[i];
     const currKey = normHeadingKey(curr.heading || '');
-    if (currKey && seenHeadings.has(currKey) && curr.layoutType !== 'chapter_title' && curr.sceneType !== 'cta') {
+    if (currKey && seenHeadings.has(currKey) && curr.layoutType !== 'chapter_title' && String(curr.sceneType) !== 'cta') {
       const nextWords = String(curr.narrationSegment?.text || curr.supportingText || '')
         .normalize('NFC')
         .replace(/[^\p{L}\p{M}\p{N}\s%$₹]/gu, ' ')

@@ -95,17 +95,44 @@ export async function POST(request: Request) {
   }
 
   const userEmail = readString(body.userEmail || body.email);
+  const authenticatedUserId =
+    sessionUserId || (userId && userId !== 'guest_user' && !userId.startsWith('guest_') ? userId : '');
+
+  // Pre-upload sign-in & credit gate for audio/video uploads so transcription/render spend is never wasted
+  const requiresPreUploadGate = uploadMode === 'audio' || (uploadMode === 'video' && Boolean(workflowMode));
+  if (requiresPreUploadGate && !authenticatedUserId) {
+    return NextResponse.json(
+      { ok: false, error: 'Please sign in or create an account before uploading audio.' },
+      { status: 401 },
+    );
+  }
 
   try {
-    let access = { allowed: true, planId: "free", planName: "Guest", activePaidPlan: false, used: 0, limit: 10, remaining: 10 };
-    if (effectiveUserId !== "guest_user") {
-      access = await getRenderAccessForUser(effectiveUserId, {
-        mode: (videoTypeMode === 'autoCaption' || videoTypeMode === 'captionStudio') ? 'autoCaption' : undefined,
+    let access = { allowed: true, planId: "free", planName: "Guest", activePaidPlan: false, used: 0, limit: 10, remaining: 10, reason: "" };
+    if (authenticatedUserId) {
+      const resolvedAccess = await getRenderAccessForUser(authenticatedUserId, {
+        mode:
+          videoTypeMode === 'autoCaption' ||
+          videoTypeMode === 'captionStudio' ||
+          videoTypeMode === 'youtubeSubtitleGenerator'
+            ? 'autoCaption'
+            : undefined,
         userEmail: userEmail || undefined,
       });
+      access = { ...resolvedAccess, reason: resolvedAccess.reason || '' };
+      if (requiresPreUploadGate && !access.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: access.reason || 'Available credits or an active plan are required before uploading audio.',
+            access,
+          },
+          { status: 402 },
+        );
+      }
     }
 
-    const upload = await createUploadUrl({contentType, fileName, mode: uploadMode, userId: effectiveUserId});
+    const upload = await createUploadUrl({contentType, fileName, mode: uploadMode, userId: authenticatedUserId || effectiveUserId});
     return NextResponse.json({
       ok: true,
       ...upload,

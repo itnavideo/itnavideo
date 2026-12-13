@@ -21,6 +21,7 @@ import {
   ExternalLink,
   Info,
   Clock,
+  Film,
 } from 'lucide-react';
 
 export type StudioCategory = 'all' | 'widescreen' | 'vertical' | 'audio' | 'upcoming';

@@ -8,27 +8,14 @@ import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { YoutubeSubtitlesStudio } from "@/components/dashboard/YoutubeSubtitlesStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { useAuth } from "@/components/auth/AuthContext";
+import { MainPipelineCancelModal, MainPipelineDraftBanner, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
-import { useProjectDraft, type DraftPayload } from "@/lib/hooks/useProjectDraft";
-import { ProjectDraftBanner } from "@/components/dashboard/shared/ProjectDraftBanner";
+import type { DraftPayload } from "@/lib/hooks/useProjectDraft";
 import {
   DurationWindowModal,
   probeLocalMediaDurationSeconds,
 } from "@/components/dashboard/shared/DurationWindowModal";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -51,7 +38,6 @@ type RecentRender = {
 
 export default function YoutubeSubtitlesPageClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
   const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
 
   // Studio configuration states
@@ -80,16 +66,8 @@ export default function YoutubeSubtitlesPageClient() {
     setSelectedFile(file);
   };
   const [topicTitle, setTopicTitle] = useState("");
-  const [captionStyle, setCaptionStyle] = useState<string>("glow-viral");
-  const [captionPosition, setCaptionPosition] = useState<"top" | "center" | "bottom">("bottom");
-  const [captionFontSize, setCaptionFontSize] = useState<"small" | "medium" | "large" | "xlarge">("large");
   const [youtubeSubtitleSafeZone, setYoutubeSubtitleSafeZone] = useState<"standard" | "scrubber" | "high">("scrubber");
   const [youtubeSubtitleCase, setYoutubeSubtitleCase] = useState<"natural" | "uppercase">("natural");
-
-  // BGM states
-  const [selectedBgmTrackId, setSelectedBgmTrackId] = useState<string>("none");
-  const [selectedBgmUrl, setSelectedBgmUrl] = useState<string>("");
-  const [bgmVolume, setBgmVolume] = useState<number>(0);
 
   // Job, billing and render history
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
@@ -108,96 +86,70 @@ export default function YoutubeSubtitlesPageClient() {
   };
 
   const {
-    pendingDraft,
-    saveStatus,
-    lastSavedAt,
-    dismissDraftPrompt,
-    clearDraft,
-  } = useProjectDraft<YoutubeDraftState>({
-    studioKey: "youtube-subtitles",
-    step: 1,
-    title: topicTitle || undefined,
-    enabled: !authLoading && jobStatus.state === "idle",
-    state: {
-      topicTitle,
-      captionStyle,
-      captionPosition,
-      captionFontSize,
-      youtubeSubtitleSafeZone,
-      youtubeSubtitleCase,
-      selectedBgmTrackId,
-      selectedBgmUrl,
-      bgmVolume,
-      removeAiWatermark,
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    uploadMedia,
+    transcribeMedia,
+    computeFileFingerprint,
+    draft,
+    audio,
+    updateAudio,
+    captions,
+    updateCaptions,
+    showCancelModal,
+    setShowCancelModal,
+    isCancelling,
+    confirmCancelRender,
+  } = useMainPipeline<YoutubeDraftState>({
+    mode: "youtubeSubtitleGenerator",
+    initialAudio: { bgmTrackId: "none", bgmUrl: "", bgmVolume: 0 },
+    initialCaptions: { captionStyle: "glow-viral", captionPosition: "bottom", captionFontSize: "large" },
+    draft: {
+      step: 1,
+      title: topicTitle || undefined,
+      enabled: jobStatus.state === "idle",
+      state: {
+        topicTitle,
+        captionStyle: "glow-viral",
+        captionPosition: "bottom",
+        captionFontSize: "large",
+        youtubeSubtitleSafeZone,
+        youtubeSubtitleCase,
+        selectedBgmTrackId: "none",
+        selectedBgmUrl: "",
+        bgmVolume: 0,
+        removeAiWatermark,
+      },
     },
   });
+  const { captionStyle, captionPosition, captionFontSize } = captions;
+  const { bgmTrackId: selectedBgmTrackId, bgmUrl: selectedBgmUrl, bgmVolume } = audio;
 
-  const handleRestoreDraft = (draft: DraftPayload<YoutubeDraftState>) => {
-    const s = draft.state;
+  const handleRestoreDraft = (d: DraftPayload<YoutubeDraftState>) => {
+    const s = d.state;
     if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
-    if (typeof s.captionStyle === "string") setCaptionStyle(s.captionStyle);
-    if (s.captionPosition) setCaptionPosition(s.captionPosition);
-    if (s.captionFontSize) setCaptionFontSize(s.captionFontSize);
+    if (typeof s.captionStyle === "string") updateCaptions({ captionStyle: s.captionStyle });
+    if (s.captionPosition) updateCaptions({ captionPosition: s.captionPosition });
+    if (s.captionFontSize) updateCaptions({ captionFontSize: s.captionFontSize });
     if (s.youtubeSubtitleSafeZone) setYoutubeSubtitleSafeZone(s.youtubeSubtitleSafeZone);
     if (s.youtubeSubtitleCase) setYoutubeSubtitleCase(s.youtubeSubtitleCase);
-    if (typeof s.selectedBgmTrackId === "string") setSelectedBgmTrackId(s.selectedBgmTrackId);
-    if (typeof s.selectedBgmUrl === "string") setSelectedBgmUrl(s.selectedBgmUrl);
-    if (typeof s.bgmVolume === "number") setBgmVolume(s.bgmVolume);
+    if (typeof s.selectedBgmTrackId === "string") updateAudio({ bgmTrackId: s.selectedBgmTrackId });
+    if (typeof s.selectedBgmUrl === "string") updateAudio({ bgmUrl: s.selectedBgmUrl });
+    if (typeof s.bgmVolume === "number") updateAudio({ bgmVolume: s.bgmVolume });
     if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
-    dismissDraftPrompt();
+    draft.dismissDraftPrompt();
   };
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
-  const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
-
   // Transcription states
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [editedTranscript, setEditedTranscript] = useState<string>("");
   const [previewCaptions, setPreviewCaptions] = useState<Array<{ start: number; end: number; text: string }> | null>(null);
 
-  // Cancel Confirmation Modal State
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
-
   const renderRequestInFlightRef = useRef(false);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // 1. Auth check
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/youtube-subtitles");
-    }
-  }, [user, authLoading, router]);
-
-  // 2. Fetch billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`
-        );
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing status:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
-
-  // 3. Auto-transcribe media on file selection
+  // 1. Auto-transcribe media on file selection
   useEffect(() => {
     if (!selectedFile) {
       setEditedTranscript("");
@@ -209,46 +161,18 @@ export default function YoutubeSubtitlesPageClient() {
       if (!selectedFile) return;
       setIsTranscribing(true);
       try {
-        const contentType = selectedFile.type || "video/mp4";
-        const presignRes = await fetch("/api/media/presign", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fileName: selectedFile.name,
-            contentType,
-            fileSize: selectedFile.size,
-            mode: "youtubeSubtitleGenerator",
-            removeAiWatermark: Boolean(removeAiWatermark),
-            userId: user?.id || "guest_user",
-          }),
+        const audioFingerprint = await computeFileFingerprint(selectedFile);
+        const uploaded = await uploadMedia(selectedFile);
+        const transcribeData = await transcribeMedia({
+          mediaKey: uploaded.key,
+          fileName: selectedFile.name,
+          audioFingerprint,
         });
-        const presign = await presignRes.json().catch(() => ({}));
-        if (!presignRes.ok || !presign.ok || !presign.uploadUrl) {
-          throw new Error(presign.error || "Could not prepare upload for transcription.");
+        if (transcribeData.transcript) {
+          setEditedTranscript(transcribeData.transcript);
         }
-
-        await fetch(presign.uploadUrl, {
-          method: "PUT",
-          headers: { "Content-Type": contentType },
-          body: selectedFile,
-        });
-
-        const transcribeRes = await fetch("/api/videos/transcribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mediaKey: presign.key,
-            fileName: selectedFile.name,
-          }),
-        });
-        const transcribeData = await transcribeRes.json().catch(() => ({}));
-        if (transcribeRes.ok && transcribeData.ok) {
-          if (transcribeData.transcript) {
-            setEditedTranscript(transcribeData.transcript);
-          }
-          if (transcribeData.segments) {
-            setPreviewCaptions(transcribeData.segments);
-          }
+        if (transcribeData.segments) {
+          setPreviewCaptions(transcribeData.segments);
         }
       } catch (err: any) {
         console.warn("Auto transcribe notice:", err?.message);
@@ -280,7 +204,7 @@ export default function YoutubeSubtitlesPageClient() {
         progress: 0.1,
       });
 
-      const mediaKey = importedMediaKey || await uploadFileViaPresign(selectedFile!, "youtubeSubtitleGenerator", user.id);
+      const mediaKey = importedMediaKey || (await uploadMedia(selectedFile!)).key;
       const plannedTitle = topicTitle || selectedFile?.name.replace(/\.[^/.]+$/, "") || "Imported Social Video";
       const isAudio = !selectedFile || selectedFile.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac)$/i.test(selectedFile.name);
 
@@ -422,28 +346,15 @@ export default function YoutubeSubtitlesPageClient() {
 
   const handleCancelRender = async () => {
     if (!jobStatus.renderId) return;
-    setIsCancelling(true);
-    try {
-      await fetch("/api/videos/jobs/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          renderId: jobStatus.renderId,
-          bucketName: jobStatus.bucketName,
-          userId: user?.id,
-          mode: "youtubeSubtitleGenerator",
-        }),
-      });
-
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      renderRequestInFlightRef.current = false;
-      setJobStatus({ state: "idle" });
-    } catch {
-      setJobStatus({ state: "idle" });
-    } finally {
-      setIsCancelling(false);
-      setShowCancelModal(false);
-    }
+    await confirmCancelRender({
+      renderId: jobStatus.renderId,
+      bucketName: jobStatus.bucketName,
+      onAfterCancel: () => {
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        renderRequestInFlightRef.current = false;
+        setJobStatus({ state: "idle" });
+      },
+    });
   };
 
   if (authLoading) {
@@ -473,12 +384,12 @@ export default function YoutubeSubtitlesPageClient() {
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
         <div className="px-4 pt-2 space-y-2">
-          <ProjectDraftBanner
-            pendingDraft={pendingDraft}
-            saveStatus={saveStatus}
-            lastSavedAt={lastSavedAt}
+          <MainPipelineDraftBanner
+            pendingDraft={draft.pendingDraft}
+            saveStatus={draft.saveStatus}
+            lastSavedAt={draft.lastSavedAt}
             onRestore={handleRestoreDraft}
-            onDiscard={clearDraft}
+            onDiscard={draft.clearDraft}
           />
         </div>
         {jobStatus.state !== "idle" ? (
@@ -509,22 +420,21 @@ export default function YoutubeSubtitlesPageClient() {
             topicTitle={topicTitle}
             onTopicTitleChange={setTopicTitle}
             captionStyle={captionStyle}
-            onCaptionStyleChange={setCaptionStyle}
+            onCaptionStyleChange={(s) => updateCaptions({ captionStyle: s })}
             captionPosition={captionPosition}
-            onCaptionPositionChange={setCaptionPosition}
+            onCaptionPositionChange={(p) => updateCaptions({ captionPosition: p })}
             captionFontSize={captionFontSize}
-            onCaptionFontSizeChange={setCaptionFontSize}
+            onCaptionFontSizeChange={(fs) => updateCaptions({ captionFontSize: fs })}
             youtubeSubtitleSafeZone={youtubeSubtitleSafeZone}
             onYoutubeSubtitleSafeZoneChange={setYoutubeSubtitleSafeZone}
             youtubeSubtitleCase={youtubeSubtitleCase}
             onYoutubeSubtitleCaseChange={setYoutubeSubtitleCase}
             selectedBgmTrackId={selectedBgmTrackId}
             onBgmTrackSelect={(trackId, url) => {
-              setSelectedBgmTrackId(trackId);
-              setSelectedBgmUrl(url);
+              updateAudio({ bgmTrackId: trackId, bgmUrl: url });
             }}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             onGenerate={handleStartRender}
             isGenerating={false}
             removeAiWatermark={removeAiWatermark}
@@ -537,34 +447,14 @@ export default function YoutubeSubtitlesPageClient() {
         )}
       </main>
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">Cancel Subtitle Generation?</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Are you sure you want to stop this rendering process? Progress will be lost.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(false)}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Keep Rendering
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelRender}
-                disabled={isCancelling}
-                className="rounded-xl bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer shadow-xs"
-              >
-                {isCancelling ? "Cancelling..." : "Yes, Cancel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showCancelModal}
+        isCancelling={isCancelling}
+        title="Cancel Subtitle Generation?"
+        continueLabel="Keep Rendering"
+        onClose={() => setShowCancelModal(false)}
+        onConfirm={handleCancelRender}
+      />
 
       <DurationWindowModal
         open={Boolean(durationModalFile)}

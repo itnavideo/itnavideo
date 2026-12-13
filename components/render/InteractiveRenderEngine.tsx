@@ -49,6 +49,7 @@ export interface JobStatus {
   diagnostics?: string[];
   startedAt?: number;
   estimatedSeconds?: number;
+  durationInSeconds?: number;
   clips?: Array<{
     renderId: string;
     title: string;

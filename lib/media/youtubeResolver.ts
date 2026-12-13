@@ -42,7 +42,7 @@ export async function resolveYoutubeAudio(youtubeUrl: string): Promise<YoutubeSt
     return {
       streamUrl,
       title: extracted.title || `${socialInfo.platform} Video`,
-      durationSeconds: extracted.durationSeconds || 90,
+      durationSeconds: extracted.trimmedDurationSeconds || extracted.originalDurationSeconds || 90,
       videoId: socialInfo.videoId,
       platform: socialInfo.platform,
     };

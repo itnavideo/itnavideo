@@ -1,3 +1,5 @@
+import { supabase } from "@/lib/supabase/client";
+
 /**
  * Centralized Presigned Direct S3 Media Uploader
  * Ensures exact Content-Type header matching between presign request and S3 PUT call.
@@ -33,7 +35,8 @@ export async function uploadFileViaPresign(
   file: File,
   workflowMode: string | { prefix?: string } = "general",
   userId: string = "guest_user",
-  userEmail?: string
+  userEmail?: string,
+  onProgress?: (percent: number) => void
 ): Promise<string & { url: string; key: string }> {
   const contentType = resolveSafeContentType(file);
 
@@ -41,9 +44,20 @@ export async function uploadFileViaPresign(
     ? (workflowMode.prefix || 'general')
     : String(workflowMode || 'general');
 
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // Non-fatal if session unavailable
+  }
+
   const presignRes = await fetch("/api/media/presign", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       fileName: file.name,
       contentType,
@@ -60,16 +74,41 @@ export async function uploadFileViaPresign(
   }
 
   // Direct PUT upload to S3 presigned URL with explicit matching Content-Type header
-  const uploadRes = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    headers: {
-      "Content-Type": contentType,
-    },
-    body: file,
-  });
+  if (onProgress) {
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", presign.uploadUrl, true);
+      xhr.setRequestHeader("Content-Type", contentType);
+      if (xhr.upload) {
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+          }
+        };
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          reject(new Error(`Direct cloud upload failed (${xhr.status}). Please check network connectivity.`));
+        }
+      };
+      xhr.onerror = () => reject(new Error(`Network error during upload of ${file.name}`));
+      xhr.ontimeout = () => reject(new Error(`Upload timed out for ${file.name}`));
+      xhr.send(file);
+    });
+  } else {
+    const uploadRes = await fetch(presign.uploadUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": contentType,
+      },
+      body: file,
+    });
 
-  if (!uploadRes.ok) {
-    throw new Error(`Direct cloud upload failed (${uploadRes.status}). Please check network connectivity.`);
+    if (!uploadRes.ok) {
+      throw new Error(`Direct cloud upload failed (${uploadRes.status}). Please check network connectivity.`);
+    }
   }
 
   const key = String(presign.key);

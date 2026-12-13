@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { transcribeViaMainPipeline } from '@/lib/main-pipeline';
 import { EditorialTranscriptPanel } from '@/components/dashboard';
 import {
   Mic,
@@ -240,26 +241,16 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
         setDurationSeconds(d);
       };
 
-      // Upload to server/S3
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('fileName', file.name);
-
-      const res = await fetch('/api/videos/transcribe', {
-        method: 'POST',
-        body: formData,
+      const data = await transcribeViaMainPipeline({
+        file,
+        fileName: file.name,
+        mode: 'bookSummary',
       });
-
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        setAudioUrl(data.audioUrl || localUrl);
-        setTranscript(data.transcript || '');
-        setEditableTranscript(data.transcript || '');
-        setPlanWords(Array.isArray(data.words) ? data.words : []);
-        setPlanTimestampSegments(Array.isArray(data.segments) ? data.segments : []);
-      } else {
-        setAudioUrl(localUrl);
-      }
+      setAudioUrl(localUrl);
+      setTranscript(data.transcript || '');
+      setEditableTranscript(data.transcript || '');
+      setPlanWords(Array.isArray(data.words) ? data.words : []);
+      setPlanTimestampSegments(Array.isArray(data.segments) ? data.segments : []);
     } catch (err: any) {
       console.warn('Audio analysis warning:', err);
       setAudioUrl(URL.createObjectURL(file));

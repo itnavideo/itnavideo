@@ -8,23 +8,9 @@ import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { LongVideoClipsStudio } from "@/components/dashboard/LongVideoClipsStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
-import { useAuth } from "@/components/auth/AuthContext";
-import { resolveSafeContentType } from "@/lib/media/presignedUpload";
+import { MainPipelineCancelModal, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { ArrowLeft, Loader2 } from "lucide-react";
-
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type ClipStatus = {
   clipIndex: number;
@@ -65,8 +51,31 @@ type RecentRender = {
 
 export default function LongVideoClipsPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    refreshEntitlement,
+    uploadMedia,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    captions,
+    updateCaptions,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    probeMedia,
+    addRecentRender,
+    showCancelModal,
+    setShowCancelModal,
+    isCancelling,
+    confirmCancelRender,
+  } = useMainPipeline({
+    mode: "longVideoClips",
+    initialRemoveAiWatermark: true,
+    recentRendersStorageKey: "itnavideo_clips_projects",
+  });
 
   // Clips form states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -74,14 +83,10 @@ export default function LongVideoClipsPage() {
   const [clipCount, setClipCount] = useState<number>(3);
   const [clipDuration, setClipDuration] = useState<"auto" | "under-30" | "30-60" | "60-90">("30-60");
   const [clipsHookStrategy, setClipsHookStrategy] = useState<"auto" | "high-energy" | "actionable" | "story">("auto");
-  const [enableClipsCaptions, setEnableClipsCaptions] = useState(true);
-  const [captionStyle, setCaptionStyle] = useState<string>("glow-viral");
+  const { captionsEnabled: enableClipsCaptions, captionStyle } = captions;
 
   // BGM, SFX & Editorial states
-  const [bgmTrackId, setBgmTrackId] = useState<string>("parasail");
-  const [bgmVolume, setBgmVolume] = useState<number>(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState<boolean>(true);
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
   const [editorialTranscript, setEditorialTranscript] = useState<string>("");
 
   // Media metadata
@@ -90,124 +95,28 @@ export default function LongVideoClipsPage() {
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
-  const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
-
-  // Cancel modal state
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
 
   const renderRequestInFlightRef = useRef(false);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Auth redirect
+  // Load duration when selected via Main Pipeline
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/long-video-clips");
-    }
-  }, [user, authLoading, router]);
-
-  // Load duration when selected
-  useEffect(() => {
+    let active = true;
     if (!selectedFile) {
-      setMediaDurationSeconds(0);
-      return;
+      Promise.resolve().then(() => {
+        if (active) setMediaDurationSeconds(0);
+      });
+      return () => {
+        active = false;
+      };
     }
-    const video = document.createElement("video");
-    const url = URL.createObjectURL(selectedFile);
-    video.src = url;
-    video.onloadedmetadata = () => {
-      setMediaDurationSeconds(video.duration || 0);
-      URL.revokeObjectURL(url);
-    };
-    video.onerror = () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [selectedFile]);
-
-  // Billing entitlement fetch
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
-
-  async function uploadFileViaPresign(
-    file: File,
-    mode: string,
-    userId: string,
-    onProgress?: (percent: number) => void
-  ): Promise<string> {
-    const contentType = resolveSafeContentType(file);
-    const presignRes = await fetch("/api/media/presign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fileName: file.name,
-        contentType,
-        fileSize: file.size,
-        mode,
-        userId,
-      }),
+    probeMedia(selectedFile).then((meta) => {
+      if (active) setMediaDurationSeconds(meta.durationSeconds);
     });
-    const presign = await presignRes.json().catch(() => ({}));
-    if (!presignRes.ok || !presign.ok || !presign.uploadUrl) {
-      throw new Error(presign.error || `Could not prepare upload for ${file.name}`);
-    }
-
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", presign.uploadUrl, true);
-      xhr.setRequestHeader("Content-Type", contentType);
-
-      if (xhr.upload && onProgress) {
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const percent = Math.min(100, Math.round((e.loaded / e.total) * 100));
-            onProgress(percent);
-          }
-        };
-      }
-
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(presign.key as string);
-        } else {
-          reject(new Error(`Upload failed for ${file.name} (HTTP ${xhr.status})`));
-        }
-      };
-
-      xhr.onerror = () => {
-        reject(new Error(`Network error during upload of ${file.name}`));
-      };
-
-      xhr.ontimeout = () => {
-        reject(new Error(`Upload timed out for ${file.name}`));
-      };
-
-      xhr.send(file);
-    });
-  }
+    return () => {
+      active = false;
+    };
+  }, [probeMedia, selectedFile]);
 
   const handleStartRender = async () => {
     if (!user) {
@@ -229,28 +138,18 @@ export default function LongVideoClipsPage() {
         progress: 0.10,
       });
 
-      const mediaKey = await uploadFileViaPresign(
-        selectedFile,
-        "longVideoClips",
-        user.id,
-        (percent) => {
+      const mediaKey = (
+        await uploadMedia(selectedFile, (percent) => {
           const calculatedProgress = 0.10 + Math.round((percent / 100) * 20) / 100;
           setJobStatus({
             state: "uploading",
             message: `Uploading source video securely to cloud storage (${percent}%)...`,
             progress: calculatedProgress,
           });
-        }
-      );
+        })
+      ).key;
 
-      let customBgmKey = "";
-      if (customBgmFile) {
-        customBgmKey = await uploadFileViaPresign(
-          customBgmFile,
-          "longVideoClips",
-          user.id
-        );
-      }
+      const customBgmKey = (await uploadCustomBgm()) || "";
 
       setJobStatus({
         state: "starting",
@@ -359,20 +258,7 @@ export default function LongVideoClipsPage() {
               title: plannedTitle,
             });
 
-            fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}`)
-              .then((r) => r.json())
-              .then((payload) => {
-                if (payload.ok && payload.entitlement) {
-                  setBillingEntitlement((curr) => curr ? {
-                    ...curr,
-                    usage: payload.usage ? {
-                      used: payload.usage.used,
-                      limit: payload.usage.limit,
-                      remaining: payload.usage.remaining
-                    } : curr.usage
-                  } : null);
-                }
-              }).catch(() => {});
+            void refreshEntitlement();
           }
           return;
         }
@@ -411,16 +297,7 @@ export default function LongVideoClipsPage() {
                 expiresAt: Date.now() + 48 * 60 * 60 * 1000,
               };
 
-              setRecentRenders((prev) => {
-                const map = new Map<string, RecentRender>();
-                prev.forEach((item) => { if (item?.id) map.set(item.id, item); });
-                map.set(clip.renderId, finishedRender);
-                const merged = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
-                try {
-                  localStorage.setItem("itnavideo_clips_projects", JSON.stringify(merged.slice(0, 30)));
-                } catch {}
-                return merged;
-              });
+              addRecentRender(finishedRender);
             }
             consecutiveErrors = 0;
           } catch (error) {
@@ -466,18 +343,14 @@ export default function LongVideoClipsPage() {
   };
 
   const handleCancelRender = async () => {
-    setIsCancelling(true);
-    try {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      renderRequestInFlightRef.current = false;
-      setIsSubmitting(false);
-      setJobStatus({ state: "idle" });
-    } catch {
-      setJobStatus({ state: "idle" });
-    } finally {
-      setIsCancelling(false);
-      setShowCancelModal(false);
-    }
+    await confirmCancelRender({
+      onAfterCancel: () => {
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        renderRequestInFlightRef.current = false;
+        setIsSubmitting(false);
+        setJobStatus({ state: "idle" });
+      },
+    });
   };
 
   if (authLoading) {
@@ -502,7 +375,7 @@ export default function LongVideoClipsPage() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("longVideoClips", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Long Video to Clips" description="Extract viral 9:16 short clips from long videos. Upgrade to access Long Video Clips." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -540,17 +413,17 @@ export default function LongVideoClipsPage() {
             layoutMode={layoutMode}
             onLayoutModeChange={setLayoutMode}
             enableCaptions={enableClipsCaptions}
-            onEnableCaptionsChange={setEnableClipsCaptions}
+            onEnableCaptionsChange={(v) => updateCaptions({ captionsEnabled: v })}
             captionStyle={captionStyle}
-            onCaptionStyleChange={setCaptionStyle}
+            onCaptionStyleChange={(s) => updateCaptions({ captionStyle: s })}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={setEditorialTranscript}
             onGenerate={handleStartRender}
@@ -562,34 +435,15 @@ export default function LongVideoClipsPage() {
         )}
       </main>
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-lg">
-            <h3 className="text-base font-bold text-slate-900 mb-2">
-              Cancel Active Extraction?
-            </h3>
-            <p className="text-xs text-slate-600 mb-5">
-              Are you sure you want to stop this extraction process? Progress will be lost.
-            </p>
-            <div className="flex items-center justify-end gap-3">
-              <button
-                onClick={() => setShowCancelModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Continue Extraction
-              </button>
-              <button
-                onClick={handleCancelRender}
-                disabled={isCancelling}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white transition cursor-pointer"
-              >
-                {isCancelling ? "Cancelling..." : "Yes, Cancel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showCancelModal}
+        isCancelling={isCancelling}
+        title="Cancel Active Extraction?"
+        description="Are you sure you want to stop this extraction process? Progress will be lost."
+        continueLabel="Continue Extraction"
+        onClose={() => setShowCancelModal(false)}
+        onConfirm={handleCancelRender}
+      />
     </div>
   );
 }

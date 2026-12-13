@@ -6,8 +6,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { MainPipelineCancelModal, MainPipelineDraftBanner, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import {
   Sparkles,
   ArrowLeft,
@@ -28,20 +27,8 @@ import {
 import BrandLogo from "@/components/brand/BrandLogo";
 import { WhiteboardStudio } from "@/components/dashboard/WhiteboardStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -65,8 +52,6 @@ type RecentRender = {
 
 export default function WhiteboardVideoPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(false);
 
   // Studio Form Options
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -74,59 +59,52 @@ export default function WhiteboardVideoPage() {
   const [markerColor, setMarkerColor] = useState<string>("auto");
   const [handStyle, setHandStyle] = useState<string>("right");
   const [fontPersonality, setFontPersonality] = useState<string>("balsamiq");
-  const [bgmTrackId, setBgmTrackId] = useState("parasail");
-  const [bgmVolume, setBgmVolume] = useState(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState<boolean>(true);
-  const [visualTheme, setVisualTheme] = useState<string>("educational");
   const [editorialTranscript, setEditorialTranscript] = useState("");
   const [hasUserEditedTranscript, setHasUserEditedTranscript] = useState(false);
 
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
-  const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
 
-  // Cancel modal state
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+    draft,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    visualStyle,
+    updateVisualStyle,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    showCancelModal,
+    setShowCancelModal,
+    isCancelling,
+    confirmCancelRender,
+  } = useMainPipeline({
+    mode: "whiteboardVideo",
+    initialRemoveAiWatermark: false,
+    initialVisualStyle: { visualTheme: "educational" },
+    draft: {
+      step: 1,
+      title: topicTitle || "Whiteboard Explainer",
+      enabled: jobStatus.state === "idle",
+      state: {
+        topicTitle,
+        markerColor,
+        handStyle,
+        fontPersonality,
+        editorialTranscript,
+      },
+    },
+  });
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
+  const { visualTheme } = visualStyle;
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const renderRequestInFlightRef = useRef(false);
-
-  // Auth redirect
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/whiteboard-video");
-    }
-  }, [user, authLoading, router]);
-
-  // Billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Poll for render progress if rendering
   useEffect(() => {
@@ -194,12 +172,8 @@ export default function WhiteboardVideoPage() {
       });
 
       // 1. Upload voiceover narration
-      const mediaKey = await uploadFileViaPresign(
-        selectedFile,
-        "whiteboardVideo",
-        user.id,
-        user.email || undefined
-      );
+      const mediaUpload = await uploadMedia(selectedFile);
+      const mediaKey = mediaUpload.key;
 
       // 2. Upload Custom BGM if provided
       let customBgmUrl: string | undefined = undefined;
@@ -209,13 +183,7 @@ export default function WhiteboardVideoPage() {
           message: "Uploading background audio...",
           progress: 0.22,
         });
-        const bgmKey = await uploadFileViaPresign(
-          customBgmFile,
-          "whiteboardVideo",
-          user.id,
-          user.email || undefined
-        );
-        customBgmUrl = String(bgmKey);
+        customBgmUrl = await uploadCustomBgm();
       }
 
       // 3. Submit Render Job
@@ -298,17 +266,10 @@ export default function WhiteboardVideoPage() {
   };
 
   const handleCancelRender = async () => {
-    setIsCancelling(true);
-    try {
-      if (jobStatus.renderId) {
-        await fetch(`/api/videos/jobs/cancel?renderId=${jobStatus.renderId}`, {
-          method: "POST",
-        });
-      }
-    } catch { }
-    setJobStatus({ state: "idle" });
-    setIsCancelling(false);
-    setShowCancelModal(false);
+    await confirmCancelRender({
+      renderId: jobStatus.renderId,
+      onAfterCancel: () => setJobStatus({ state: "idle" }),
+    });
   };
 
   return (
@@ -324,7 +285,35 @@ export default function WhiteboardVideoPage() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("whiteboardVideo", billingEntitlement) ? (
+        {draft.pendingDraft && jobStatus.state === "idle" && !isLocked && (
+          <div className="px-4 pt-2 bg-zinc-950">
+            <MainPipelineDraftBanner
+              pendingDraft={draft.pendingDraft}
+              saveStatus={draft.saveStatus}
+              lastSavedAt={draft.lastSavedAt}
+              onRestore={(d) => {
+                const s = d.state as Record<string, unknown>;
+                if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
+                if (typeof s.markerColor === "string") setMarkerColor(s.markerColor);
+                if (typeof s.handStyle === "string") setHandStyle(s.handStyle);
+                if (typeof s.fontPersonality === "string") setFontPersonality(s.fontPersonality);
+                if (typeof s.bgmTrackId === "string") updateAudio({ bgmTrackId: s.bgmTrackId });
+                if (typeof s.bgmVolume === "number") updateAudio({ bgmVolume: s.bgmVolume });
+                if (typeof s.enableSfx === "boolean") updateAudio({ enableSfx: s.enableSfx });
+                if (typeof s.visualTheme === "string") updateVisualStyle({ visualTheme: s.visualTheme });
+                if (typeof s.editorialTranscript === "string") {
+                  setEditorialTranscript(s.editorialTranscript);
+                  setHasUserEditedTranscript(true);
+                }
+                if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
+                draft.dismissDraftPrompt();
+                toast.success("Resumed your saved draft.");
+              }}
+              onDiscard={draft.clearDraft}
+            />
+          </div>
+        )}
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Whiteboard Animation" description="Turn voiceover into hand-drawn whiteboard animations. Upgrade to access Whiteboard Studio." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -357,15 +346,15 @@ export default function WhiteboardVideoPage() {
             handStyle={handStyle}
             onHandStyleChange={setHandStyle}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             visualTheme={visualTheme}
-            onVisualThemeChange={setVisualTheme}
+            onVisualThemeChange={(t) => updateVisualStyle({ visualTheme: t })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={(text, isManual = false) => {
               setEditorialTranscript(text);
@@ -382,34 +371,12 @@ export default function WhiteboardVideoPage() {
         )}
       </main>
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-lg">
-            <h3 className="text-base font-bold text-slate-900 mb-2">
-              Cancel Active Render?
-            </h3>
-            <p className="text-xs text-slate-600 mb-5">
-              Are you sure you want to stop this rendering process? Progress will be lost.
-            </p>
-            <div className="flex items-center justify-end gap-3">
-              <button
-                onClick={() => setShowCancelModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-              >
-                Continue Rendering
-              </button>
-              <button
-                onClick={handleCancelRender}
-                disabled={isCancelling}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white transition"
-              >
-                {isCancelling ? "Cancelling..." : "Yes, Cancel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showCancelModal}
+        isCancelling={isCancelling}
+        onClose={() => setShowCancelModal(false)}
+        onConfirm={handleCancelRender}
+      />
     </div>
   );
 }

@@ -50,12 +50,7 @@ export {
   type StoryboardSceneCard,
 } from "./script-and-scenes/StoryboardScenesPanel";
 
-// Audio (Composing Creative Assets)
-export { AudioCustomizationStep, type AudioCustomizationStepProps } from "./audio/AudioCustomizationStep";
-
-// Style, Creator Templates & Captions (Composing Creative Assets)
-export { VisualStyleStep, type VisualStyleStepProps } from "./style-and-captions/VisualStyleStep";
-export { CaptionSettingsStep, type CaptionSettingsStepProps } from "./style-and-captions/CaptionSettingsStep";
+// Style & Creator Templates
 export {
   CreatorStyleSelector,
   type CreatorStyleSelectorProps,
@@ -73,15 +68,8 @@ export {
 export { VideoExportPanel, type VideoExportPanelProps } from "./VideoExportPanel";
 export { RemotionPreviewFrame, type RemotionPreviewFrameProps } from "./export-and-preview/RemotionPreviewFrame";
 
-// Hooks
-export {
-  useVideoRenderJob,
-  type RenderJobStatus,
-  type UseVideoRenderJobOptions,
-  type StartRenderResult,
-} from "./useVideoRenderJob";
-export { useStudioDraft } from "./hooks/useStudioDraft";
-export { useUserCredits, type UseUserCreditsOptions } from "./hooks/useUserCredits";
+// Main Pipeline (unified auth, entitlement, upload, transcription, draft & render lifecycle)
+export * from "./main-pipeline";
 export {
   MAX_LONG_UPLOAD_SECONDS,
   MAX_SHORTS_WINDOW_SECONDS,

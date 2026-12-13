@@ -14,25 +14,11 @@ import {
   type EquationFormulaConfig,
   type ComparisonBannerConfig,
 } from "@/components/dashboard/AiVideoPolisherStudio";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
 import { ArrowLeft, Sparkles, Zap, Film, Loader2 } from "lucide-react";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -47,7 +33,21 @@ type JobStatus = {
 
 export default function AiVideoPolisherPageClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    captions,
+    updateCaptions,
+  } = useMainPipeline({
+    mode: "talkingHeadVideo",
+    initialCaptions: { captionStyle: "glow-viral" },
+  });
 
   // Studio form states
   const [primaryMediaList, setPrimaryMediaList] = useState<UploadedMediaItem[]>([]);
@@ -57,11 +57,8 @@ export default function AiVideoPolisherPageClient() {
   const [silenceSensitivity, setSilenceSensitivity] = useState<"tight" | "normal" | "gentle">("normal");
   const [smartPunchIns, setSmartPunchIns] = useState(true);
   const [punchInIntensity, setPunchInIntensity] = useState<"subtle" | "medium" | "dramatic">("medium");
-  const [captionStyle, setCaptionStyle] = useState("glow-viral");
-  const [bgmTrackId, setBgmTrackId] = useState("parasail");
-  const [bgmVolume, setBgmVolume] = useState(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState(true);
+  const { captionStyle } = captions;
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
   const [editorialTranscript, setEditorialTranscript] = useState("");
   const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
 
@@ -97,45 +94,8 @@ export default function AiVideoPolisherPageClient() {
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
 
   const renderRequestInFlightRef = useRef(false);
-
-  // Auth redirect
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/talking-head-video");
-    }
-  }, [user, authLoading, router]);
-
-  // Billing entitlement fetch
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`
-        );
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Duration detection for first primary video
   useEffect(() => {
@@ -182,20 +142,20 @@ export default function AiVideoPolisherPageClient() {
 
       // 1. Upload primary clips
       const firstMedia = primaryMediaList[0];
-      const mediaKey = await uploadFileViaPresign(firstMedia.file, "talkingHeadVideo", user.id);
+      const mediaKey = (await uploadMedia(firstMedia.file)).key;
 
       // Upload remaining primary clips
       const uploadedMediaItems = [{ id: firstMedia.id, url: mediaKey, type: firstMedia.type }];
       for (let i = 1; i < primaryMediaList.length; i++) {
         const item = primaryMediaList[i];
-        const key = await uploadFileViaPresign(item.file, "talkingHeadVideo", user.id);
+        const key = (await uploadMedia(item.file)).key;
         uploadedMediaItems.push({ id: item.id, url: key, type: item.type });
       }
 
       // 2. Upload overlay layers
       const uploadedLayerItems = [];
       for (const layer of overlayLayerList) {
-        const key = await uploadFileViaPresign(layer.file, "talkingHeadVideo", user.id);
+        const key = (await uploadMedia(layer.file)).key;
         uploadedLayerItems.push({
           id: layer.id,
           url: key,
@@ -215,7 +175,7 @@ export default function AiVideoPolisherPageClient() {
           message: "Uploading custom background audio...",
           progress: 0.35,
         });
-        customBgmKey = await uploadFileViaPresign(customBgmFile, "talkingHeadVideo", user.id);
+        customBgmKey = await uploadCustomBgm();
       }
 
       // 4. Submit Render Job
@@ -367,7 +327,7 @@ export default function AiVideoPolisherPageClient() {
 
       {/* Main Studio Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("talkingHeadVideo", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Talking Head Video (16:9)" description="Auto-edit talking-head YouTube videos with smart zooms and subtitles. Upgrade to access Talking Head Video." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -411,15 +371,15 @@ export default function AiVideoPolisherPageClient() {
             punchInIntensity={punchInIntensity}
             onPunchInIntensityChange={setPunchInIntensity}
             captionStyle={captionStyle}
-            onCaptionStyleChange={setCaptionStyle}
+            onCaptionStyleChange={(s) => updateCaptions({ captionStyle: s })}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={setEditorialTranscript}
             curvedArrowConfig={curvedArrowConfig}

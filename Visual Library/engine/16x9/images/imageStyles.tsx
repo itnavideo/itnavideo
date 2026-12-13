@@ -186,11 +186,11 @@ function FloatingCutoutImage(props: CreativeImageProps) {
 }
 
 function SpotlightCutoutImage(props: CreativeImageProps) {
-  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'rim-light'} rimLight />;
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'float'} />;
 }
 
 function StickerPopCutoutImage(props: CreativeImageProps) {
-  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'pop-in'} outline />;
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'pop-in'} />;
 }
 
 function IndependentMoveCutoutImage(props: CreativeImageProps) {
@@ -198,7 +198,7 @@ function IndependentMoveCutoutImage(props: CreativeImageProps) {
 }
 
 function LayeredCutoutImage(props: CreativeImageProps) {
-  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'layered'} rimLight />;
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'float'} />;
 }
 
 function AssemblyCutoutImage(props: CreativeImageProps) {

@@ -1552,7 +1552,7 @@ export async function generateStructuredSceneBlueprint(
   let currentChunkSegs: typeof timelineSegments = [];
   let currentChunkDur = 0;
   for (const seg of timelineSegments) {
-    const segDur = Math.max(1, Number(seg.durationSeconds || 4));
+    const segDur = Math.max(1, Number(seg.duration || (seg.end - seg.start) || 4));
     if (
       currentChunkSegs.length > 0 &&
       (currentChunkSegs.length >= CHUNK_SIZE || currentChunkDur + segDur > MAX_CHUNK_DURATION_SEC)

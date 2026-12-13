@@ -362,7 +362,7 @@ Return strictly JSON with this schema:
 
                 if (idx === 0) {
                   resolvedSceneType = 'hook';
-                  resolvedLayoutType = 'hook_bold';
+                  resolvedLayoutType = 'hook';
                 } else if (aiScene === 'stat' && (aiDecision.statValue || base.statValue)) {
                   resolvedSceneType = 'stat';
                   resolvedLayoutType = 'stat_card';

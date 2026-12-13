@@ -1,6 +1,7 @@
 "use client";
 
 import React, { ChangeEvent, useMemo, useEffect, useState, useRef } from "react";
+import { transcribeViaMainPipeline } from "@/lib/main-pipeline";
 import {
   Sparkles,
   Clock3,
@@ -397,22 +398,12 @@ export function AutoCaptionStudio({
     setTranscribeError(null);
 
     try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      formData.append("fileName", selectedFile.name);
-      if (spokenLanguage && spokenLanguage !== "auto") {
-        formData.append("spokenLanguage", spokenLanguage);
-      }
-
-      const res = await fetch("/api/videos/transcribe", {
-        method: "POST",
-        body: formData,
+      const data = await transcribeViaMainPipeline({
+        file: selectedFile,
+        fileName: selectedFile.name,
+        spokenLanguage: spokenLanguage && spokenLanguage !== "auto" ? spokenLanguage : undefined,
+        mode: "autoCaption",
       });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Groq Whisper transcription failed.");
-      }
 
       const transcriptText = data.transcript || "";
       if (onEditedTranscriptChange) {

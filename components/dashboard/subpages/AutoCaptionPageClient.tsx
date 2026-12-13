@@ -12,9 +12,8 @@ import { AutoCaptionUploadStep } from "@/components/dashboard/autocaption/AutoCa
 import { AutoCaptionDualTabStudio } from "@/components/dashboard/autocaption/AutoCaptionDualTabStudio";
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { useAuth } from "@/components/auth/AuthContext";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
 import {
   saveActiveRenderJob,
   getActiveRenderJob,
@@ -39,18 +38,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -104,21 +91,32 @@ function resolveInitialPreset(styleIdParam: string | null): string {
 export default function AutoCaptionPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, loading: authLoading } = useAuth();
-
   const styleIdParam = searchParams.get("style_id");
+
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    uploadMedia,
+    transcribeMedia,
+    captions,
+    updateCaptions,
+  } = useMainPipeline({
+    mode: "autoCaption",
+    initialCaptions: {
+      captionStyle: resolveInitialPreset(styleIdParam),
+      captionPosition: "center",
+    },
+  });
 
   // Studio form states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [captionStyle, setCaptionStyle] = useState<string>(() => resolveInitialPreset(styleIdParam));
-  const [captionPosition, setCaptionPosition] = useState<"top" | "center" | "bottom">("center");
-  const [captionFontSize, setCaptionFontSize] = useState<"small" | "medium" | "large" | "xlarge">("large");
+  const { captionStyle, captionPosition, captionFontSize, spokenLanguage } = captions;
   const [captionFontFamily, setCaptionFontFamily] = useState<string>("preset");
   const [captionTextColor, setCaptionTextColor] = useState<string>("");
   const [captionHighlightColor, setCaptionHighlightColor] = useState<string>("");
   const [captionBackgroundColor, setCaptionBackgroundColor] = useState<string>("");
   const [canvasBackgroundColor, setCanvasBackgroundColor] = useState<string>("#070B14");
-  const [spokenLanguage, setSpokenLanguage] = useState<string>("auto");
   const [captionLanguage, setCaptionLanguage] = useState<string>("auto");
   const [wordClickSound, setWordClickSound] = useState<boolean>(true);
   const [captionEmphasisAnimation, setCaptionEmphasisAnimation] = useState<"bounce" | "glow" | "none">("bounce");
@@ -191,26 +189,15 @@ export default function AutoCaptionPage() {
       setStep1Progress(40);
       setStep1Message("Transcribing speech with Groq Whisper Cloud...");
 
-      // 2. Call /api/videos/transcribe
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      formData.append("fileName", selectedFile.name);
-      if (spokenLanguage && spokenLanguage !== "auto") {
-        formData.append("spokenLanguage", spokenLanguage);
-      }
-
-      const res = await fetch("/api/videos/transcribe", {
-        method: "POST",
-        body: formData,
+      // 2. Call Main Pipeline transcription
+      const data = await transcribeMedia({
+        file: selectedFile,
+        fileName: selectedFile.name,
+        spokenLanguage: spokenLanguage && spokenLanguage !== "auto" ? spokenLanguage : undefined,
       });
 
       setStep1Progress(85);
       setStep1Message("Synchronizing word timestamps...");
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Speech transcription failed. Please check file format and try again.");
-      }
 
       const transcriptText = data.transcript || "";
       setEditedTranscript(transcriptText);
@@ -276,7 +263,7 @@ export default function AutoCaptionPage() {
   // Sync URL ?style_id on mount (client-side only  SSR gives null)
   useEffect(() => {
     const resolved = resolveInitialPreset(styleIdParam);
-    setCaptionStyle(resolved);
+    updateCaptions({ captionStyle: resolved });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleIdParam]);
 
@@ -292,45 +279,10 @@ export default function AutoCaptionPage() {
 
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
   const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
   const [activeTab, setActiveTab] = useState<"studio" | "history">("studio");
 
   const renderRequestInFlightRef = useRef(false);
-
-  // Auth redirect
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/auto-caption");
-    }
-  }, [user, authLoading, router]);
-
-  // Load billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Load recent renders for user
   useEffect(() => {
@@ -577,7 +529,7 @@ export default function AutoCaptionPage() {
       });
 
       // 1. Upload main media file
-      const mediaKey = await uploadFileViaPresign(fileToUpload, "autoCaption", user.id);
+      const mediaKey = (await uploadMedia(fileToUpload)).key;
 
       // 2. Submit Render Job
       setJobStatus({
@@ -739,7 +691,7 @@ export default function AutoCaptionPage() {
             onSelectFile={setSelectedFile}
             captionStyle={captionStyle}
             onCaptionStyleChange={(style) => {
-              setCaptionStyle(style);
+              updateCaptions({ captionStyle: style });
               try {
                 localStorage.setItem(LAST_PRESET_KEY, style);
               } catch {}
@@ -751,7 +703,7 @@ export default function AutoCaptionPage() {
             onEditedTranscriptChange={setEditedTranscript}
             previewCaptions={previewCaptions}
             spokenLanguage={spokenLanguage}
-            onSpokenLanguageChange={setSpokenLanguage}
+            onSpokenLanguageChange={(lang) => updateCaptions({ spokenLanguage: lang })}
             captionLanguage={captionLanguage}
             onCaptionLanguageChange={setCaptionLanguage}
             canvasBackgroundColor={canvasBackgroundColor}

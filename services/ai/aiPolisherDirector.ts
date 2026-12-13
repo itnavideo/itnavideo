@@ -470,7 +470,7 @@ export function planContextualABRollTimeline(
 
       segmentStart = screenEnd;
       currentSource = 'talking-head';
-    } else if (speakerMatch && currentSource === 'screen-recording') {
+    } else if (speakerMatch && String(currentSource) === 'screen-recording') {
       // Immediate early cut back to Talking Head on personal conviction!
       currentSource = 'talking-head';
     }

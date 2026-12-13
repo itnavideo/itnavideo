@@ -440,7 +440,7 @@ export function buildMultiLayerSvgStack(
       height: isLandscape ? 220 : 180,
       scale: 1.0,
       zIndex: 16,
-      payload: {
+      data: {
         kind: 'shape',
         shape: { shapeType: 'squircle', width: 220, height: 220, cornerRadius: 40 },
       },
@@ -460,10 +460,10 @@ export function buildMultiLayerSvgStack(
       height: 140,
       scale: 1.0,
       zIndex: 18,
-      payload: {
+      data: {
         kind: 'annotation',
         annotationStyle: 'arrow',
-      },
+      } as DynamicSvgLayer['data'],
       motion: {
         enter: { type: 'spring-pop', durationInFrames: 8 },
       },

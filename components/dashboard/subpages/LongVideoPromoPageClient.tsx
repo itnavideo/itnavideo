@@ -10,29 +10,15 @@ import {
   LongVideoPromoStudio,
   type LongVideoPromoGoal,
 } from "@/components/dashboard/LongVideoPromoStudio";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
 import {
   ArrowLeft,
   Zap,
   Loader2,
 } from "lucide-react";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -57,8 +43,26 @@ type RecentRender = {
 
 export default function LongVideoPromoPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(false);
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    refreshEntitlement,
+    uploadMedia,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    captions,
+    updateCaptions,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    probeMedia,
+  } = useMainPipeline({
+    mode: "longVideoPromo",
+    initialRemoveAiWatermark: false,
+    initialCaptions: { captionStyle: "Pop Word" },
+  });
 
   // Promo form states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -71,11 +75,8 @@ export default function LongVideoPromoPage() {
   const [promoBackgroundMode, setPromoBackgroundMode] = useState<"blur" | "solid" | "white">("blur");
   const [youtubeUrl, setYoutubeUrl] = useState<string>("");
   const [thumbnailMode, setThumbnailMode] = useState<"upload" | "youtube">("upload");
-  const [captionStyle, setCaptionStyle] = useState<string>("Pop Word");
-  const [bgmTrackId, setBgmTrackId] = useState<string>("parasail");
-  const [bgmVolume, setBgmVolume] = useState<number>(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState<boolean>(true);
+  const { captionStyle } = captions;
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
   const [editorialTranscript, setEditorialTranscript] = useState<string>("");
 
   // Media metadata
@@ -84,64 +85,28 @@ export default function LongVideoPromoPage() {
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
   const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
 
   const renderRequestInFlightRef = useRef(false);
 
-  // Authentication check
+  // Read media duration when user drops a file via Main Pipeline
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/long-video-promo");
-    }
-  }, [user, authLoading, router]);
-
-  // Read media duration when user drops a file
-  useEffect(() => {
+    let active = true;
     if (!selectedFile) {
-      setMediaDurationSeconds(0);
-      return;
+      Promise.resolve().then(() => {
+        if (active) setMediaDurationSeconds(0);
+      });
+      return () => {
+        active = false;
+      };
     }
-    const video = document.createElement("video");
-    video.preload = "metadata";
-    const objectUrl = URL.createObjectURL(selectedFile);
-    video.src = objectUrl;
-    video.onloadedmetadata = () => {
-      setMediaDurationSeconds(Math.round(video.duration || 0));
-      URL.revokeObjectURL(objectUrl);
+    probeMedia(selectedFile).then((meta) => {
+      if (active) setMediaDurationSeconds(meta.durationSeconds);
+    });
+    return () => {
+      active = false;
     };
-    video.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [selectedFile]);
-
-  // Fetch billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            expiresAt: ent.expiresAt,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
+  }, [probeMedia, selectedFile]);
 
   const handleStartRender = async () => {
     if (!user) {
@@ -167,7 +132,8 @@ export default function LongVideoPromoPage() {
       });
 
       // 1. Upload main video
-      const mediaKey = await uploadFileViaPresign(selectedFile, "longVideoPromo", user.id);
+      const mediaUpload = await uploadMedia(selectedFile);
+      const mediaKey = mediaUpload.key;
 
       // 2. Upload thumbnail file (if provided)
       let promoThumbnailKey: string | undefined = undefined;
@@ -177,7 +143,7 @@ export default function LongVideoPromoPage() {
           message: "Uploading video thumbnail image...",
           progress: 0.25,
         });
-        promoThumbnailKey = await uploadFileViaPresign(promoThumbnailFile, "longVideoPromo", user.id);
+        promoThumbnailKey = (await uploadMedia(promoThumbnailFile)).key;
       }
 
       let customBgmKey: string | undefined = undefined;
@@ -187,7 +153,7 @@ export default function LongVideoPromoPage() {
           message: "Uploading custom background audio...",
           progress: 0.30,
         });
-        customBgmKey = await uploadFileViaPresign(customBgmFile, "longVideoPromo", user.id);
+        customBgmKey = await uploadCustomBgm();
       }
 
       // 3. Submit Render Job
@@ -329,27 +295,7 @@ export default function LongVideoPromoPage() {
             });
 
             // Refresh credit balance
-            fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}`)
-              .then((r) => r.json())
-              .then((payload) => {
-                if (payload.ok && payload.entitlement) {
-                  setBillingEntitlement((curr) =>
-                    curr
-                      ? {
-                          ...curr,
-                          usage: payload.usage
-                            ? {
-                                used: payload.usage.used,
-                                limit: payload.usage.limit,
-                                remaining: payload.usage.remaining,
-                              }
-                            : curr.usage,
-                        }
-                      : null
-                  );
-                }
-              })
-              .catch(() => {});
+            void refreshEntitlement();
 
             return;
           }
@@ -409,7 +355,7 @@ export default function LongVideoPromoPage() {
 
       {/* Main Studio Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("longVideoPromo", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Long Video Promo" description="Create movie-trailer style promo reels from your long video. Upgrade to access Long Video Promo." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -451,15 +397,15 @@ export default function LongVideoPromoPage() {
             promoBackgroundMode={promoBackgroundMode}
             onPromoBackgroundModeChange={setPromoBackgroundMode}
             captionStyle={captionStyle}
-            onCaptionStyleChange={setCaptionStyle}
+            onCaptionStyleChange={(s) => updateCaptions({ captionStyle: s })}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={setEditorialTranscript}
             onGenerate={handleStartRender}

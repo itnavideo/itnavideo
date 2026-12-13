@@ -4,7 +4,7 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 
-export type MotionType = 'slide-up' | 'zoom-in' | 'bounce' | 'glitch' | 'slam' | 'pulse' | 'none';
+export type MotionType = 'slide-up' | 'zoom-in' | 'bounce' | 'glitch' | 'slam' | 'pulse' | 'float' | 'none';
 
 export interface MotionWrapperProps {
   children: React.ReactNode;

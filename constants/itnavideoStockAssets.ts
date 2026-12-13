@@ -1,10 +1,11 @@
 export interface ItnaVideoStockAsset {
   id: string;
   title: string;
-  category: 'all' | 'business' | 'tech' | 'workspace' | 'lifestyle';
+  description?: string;
+  category: 'all' | 'business' | 'tech' | 'workspace' | 'lifestyle' | 'finance' | 'character';
   categoryLabel: string;
   url: string;
-  style?: 'realistic' | '2d' | '3d';
+  style?: 'realistic' | '2d' | '3d' | 'modern';
   positiveTags?: string[];
   negativeTags?: string[];
 }

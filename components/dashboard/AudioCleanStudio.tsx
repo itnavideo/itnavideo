@@ -42,17 +42,28 @@ import type {
   DetectedPause,
 } from "@/services/ai/audioCleanService";
 import { blocksToMarkdown } from "@/services/ai/structuredScriptService";
+import {
+  detectAudioMistakes,
+  mapCleanedToOriginalTime,
+  mapOriginalToCleanedTime,
+  type DetectedAudioMistake,
+  type TimeInterval,
+} from "@/services/ai/audioMistakeDetector";
 import { StudioStepperRow } from "@/components/dashboard";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 
 export type AudioCleanStudioOptions = AudioCleanOptions & {
   exportFormat: "mp3" | "wav" | "m4a";
   vocalTone?: "warmth" | "clarity" | "natural";
+  removeFillerWords?: boolean;
+  smartSilenceCut?: boolean;
+  voicePreserveMode?: string;
 };
 
 export type AudioCleanStudioAnalysis = AudioAnalysisResult & {
   mediaKey: string;
   rawTranscript?: AudioTranscriptData;
+  userRemovedMistakeCuts?: Array<{ start: number; end: number; reason?: string }>;
 };
 
 export type AudioCleanStudioResult = Omit<

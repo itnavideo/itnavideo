@@ -22,6 +22,13 @@ import {
 import type { SceneBlueprintItem } from "@/services/ai/sceneBlueprintTypes";
 import type { TaggedMediaAsset } from "@/services/ai/visionAutoTagger";
 import { toAbsoluteS3AssetUrl } from "@/constants/itnavideoStockAssets";
+import { evaluateAlphaImageStyle } from "@/Visual Library/engine/core/alphaImagePrimitives";
+
+function isTransparentCutoutUrl(url?: string): boolean {
+  if (!url) return false;
+  const lower = url.toLowerCase();
+  return lower.includes("/2d/") || lower.includes("/3d/") || lower.includes("cutout") || lower.includes("alpha");
+}
 
 // Curated stock assets for quick visual swapping
 const QUICK_STOCK_OPTIONS = [
@@ -221,7 +228,21 @@ export function FacelessStoryboardTimeline({
                       <img
                         src={toAbsoluteS3AssetUrl(assignedUrl)}
                         alt={scene.heading || "Visual"}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                        className={
+                          isTransparentCutoutUrl(assignedUrl)
+                            ? "w-full h-full object-contain group-hover:scale-105 transition duration-200"
+                            : "w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                        }
+                        style={
+                          isTransparentCutoutUrl(assignedUrl)
+                            ? evaluateAlphaImageStyle({
+                                aspectRatio: "16:9",
+                                timeSeconds: 0.4,
+                                motion: "idle",
+                                scale: 1,
+                              }).style
+                            : undefined
+                        }
                       />
                     )
                   ) : (

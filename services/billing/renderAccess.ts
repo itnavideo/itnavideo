@@ -10,6 +10,7 @@ const USAGE_PREFIX = "render_usage";
 const USAGE_LEDGER_LIMIT = 600;
 const RESERVATION_TTL_MS = 24 * 60 * 60 * 1000;
 const FOUNDER_TEST_LIMIT = 999;
+const FOUNDER_MIN_REMAINING_CREDITS = 500;
 const FOUNDER_TEST_START_AT = "2000-01-01T00:00:00.000Z";
 const FOUNDER_TEST_EXPIRES_AT = "2099-12-31T23:59:59.000Z";
 
@@ -181,7 +182,26 @@ export async function getFounderTestAccessForUser(
     return null;
   }
 
-  return accessForWindow(cleanUserId, "founder-test", "Founder Test Studio", true, FOUNDER_TEST_START_AT, FOUNDER_TEST_EXPIRES_AT, FOUNDER_TEST_LIMIT, requiredCreditUnits);
+  const founderAccess = await accessForWindow(
+    cleanUserId,
+    "founder-test",
+    "Founder Test Studio",
+    true,
+    FOUNDER_TEST_START_AT,
+    FOUNDER_TEST_EXPIRES_AT,
+    FOUNDER_TEST_LIMIT,
+    requiredCreditUnits
+  );
+  if (founderAccess.remaining < FOUNDER_MIN_REMAINING_CREDITS) {
+    return {
+      ...founderAccess,
+      allowed: true,
+      remaining: FOUNDER_MIN_REMAINING_CREDITS,
+      limit: Math.max(founderAccess.limit, founderAccess.used + FOUNDER_MIN_REMAINING_CREDITS),
+      reason: undefined,
+    };
+  }
+  return founderAccess;
 }
 
 export async function getBillingUsageForUser(userId: string, startAt: string, endAt: string, limit: number) {
@@ -306,7 +326,11 @@ async function getUserEmailFromServer(userId: string) {
 
 function isFounderTestEmail(email: string) {
   const normalizedEmail = sanitizeString(email).toLowerCase();
-  if (normalizedEmail === "itnavideo@gmail.com" || normalizedEmail === "rohi@itnavideo.com" || normalizedEmail.includes("itnavideo")) return true;
+  if (
+    normalizedEmail === "itnavideo@gmail.com" ||
+    normalizedEmail === "rohi@itnavideo.com" ||
+    normalizedEmail.includes("itnavideo")
+  ) return true;
   return Boolean(normalizedEmail && getFounderTestEmails().includes(normalizedEmail));
 }
 

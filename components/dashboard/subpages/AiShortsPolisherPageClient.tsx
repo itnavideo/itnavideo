@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, Zap, Loader2 } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
 import {
   AiShortsPolisherStudio,
@@ -13,26 +14,11 @@ import {
   type EquationFormulaConfig,
   type ComparisonBannerConfig,
 } from "@/components/dashboard/AiShortsPolisherStudio";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
-import { ArrowLeft, Zap, Loader2 } from "lucide-react";
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -47,7 +33,21 @@ type JobStatus = {
 
 export default function AiShortsPolisherPageClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    captions,
+    updateCaptions,
+  } = useMainPipeline({
+    mode: "talkingHeadShorts",
+    initialCaptions: { captionStyle: "Pop Word" },
+  });
 
   // Studio form states
   const [primaryMediaList, setPrimaryMediaList] = useState<UploadedMediaItem[]>([]);
@@ -57,13 +57,9 @@ export default function AiShortsPolisherPageClient() {
   const [silenceSensitivity, setSilenceSensitivity] = useState<"tight" | "normal" | "gentle">("tight");
   const [smartPunchIns, setSmartPunchIns] = useState(true);
   const [punchInIntensity, setPunchInIntensity] = useState<"subtle" | "medium" | "dramatic">("medium");
-  const [captionStyle, setCaptionStyle] = useState("Pop Word");
-  const [captionPosition, setCaptionPosition] = useState<"bottom" | "center" | "top">("bottom");
+  const { captionStyle, captionPosition } = captions;
   const [faceFraming, setFaceFraming] = useState<"center" | "left" | "right">("center");
-  const [bgmTrackId, setBgmTrackId] = useState("parasail");
-  const [bgmVolume, setBgmVolume] = useState(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState(true);
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
   const [editorialTranscript, setEditorialTranscript] = useState("");
   const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
 
@@ -99,45 +95,8 @@ export default function AiShortsPolisherPageClient() {
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
 
   const renderRequestInFlightRef = useRef(false);
-
-  // Auth redirect
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/talking-head-shorts");
-    }
-  }, [user, authLoading, router]);
-
-  // Billing entitlement fetch
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`
-        );
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Duration detection for first primary video
   useEffect(() => {
@@ -184,12 +143,12 @@ export default function AiShortsPolisherPageClient() {
 
       // 1. Parallel Upload of primary clips & overlay layers
       const primaryUploadPromises = primaryMediaList.map(async (item) => {
-        const key = await uploadFileViaPresign(item.file, "talkingHeadShorts", user.id);
+        const key = (await uploadMedia(item.file)).key;
         return { id: item.id, url: key, type: item.type };
       });
 
       const layerUploadPromises = overlayLayerList.map(async (layer) => {
-        const key = await uploadFileViaPresign(layer.file, "talkingHeadShorts", user.id);
+        const key = (await uploadMedia(layer.file)).key;
         return {
           id: layer.id,
           url: key,
@@ -202,9 +161,7 @@ export default function AiShortsPolisherPageClient() {
         };
       });
 
-      const customBgmPromise = customBgmFile
-        ? uploadFileViaPresign(customBgmFile, "talkingHeadShorts", user.id)
-        : Promise.resolve(undefined);
+      const customBgmPromise = uploadCustomBgm();
 
       const [uploadedMediaItems, uploadedLayerItems, customBgmKey] = await Promise.all([
         Promise.all(primaryUploadPromises),
@@ -372,7 +329,7 @@ export default function AiShortsPolisherPageClient() {
 
       {/* Main Studio Viewport */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("talkingHeadShorts", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Talking Head Video (9:16)" description="Auto-edit your smartphone clips into viral 9:16 Reels, Shorts & TikToks. Upgrade to access Talking Head Video." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -408,19 +365,19 @@ export default function AiShortsPolisherPageClient() {
             punchInIntensity={punchInIntensity}
             onPunchInIntensityChange={setPunchInIntensity}
             captionStyle={captionStyle}
-            onCaptionStyleChange={setCaptionStyle}
+            onCaptionStyleChange={(s) => updateCaptions({ captionStyle: s })}
             captionPosition={captionPosition}
-            onCaptionPositionChange={setCaptionPosition}
+            onCaptionPositionChange={(p) => updateCaptions({ captionPosition: p })}
             faceFraming={faceFraming}
             onFaceFramingChange={setFaceFraming}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={setEditorialTranscript}
             curvedArrowConfig={curvedArrowConfig}

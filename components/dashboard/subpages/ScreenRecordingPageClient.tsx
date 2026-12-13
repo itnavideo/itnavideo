@@ -8,11 +8,9 @@ import {
   ScreenRecordingStudio,
   type ScreenRecordingClipDraft,
 } from "@/components/dashboard/ScreenRecordingStudio";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 import type { ScreenRecordingCategory } from "@/services/ai/screenRecordingCleaner";
 
 async function probeVideoMeta(file: File): Promise<{
@@ -40,7 +38,10 @@ async function probeVideoMeta(file: File): Promise<{
 }
 
 export default function ScreenRecordingPageClient() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, authLoading, isLocked, uploadMedia } = useMainPipeline({
+    mode: "screenRecording",
+    requireAuth: false,
+  });
   const [clips, setClips] = useState<ScreenRecordingClipDraft[]>([]);
   const [topicTitle, setTopicTitle] = useState("");
   const [category, setCategory] = useState<ScreenRecordingCategory | "auto">("auto");
@@ -63,7 +64,7 @@ export default function ScreenRecordingPageClient() {
     );
   }
 
-  if (isFeatureLockedForUser("screenRecording", null, user?.email ?? undefined, user?.id)) {
+  if (isLocked) {
     return <FeaturePaywall featureName="Screen Recording Studio" />;
   }
 
@@ -107,7 +108,7 @@ export default function ScreenRecordingPageClient() {
     try {
       const uploadedClips = await Promise.all(
         clips.map(async (clip) => {
-          const uploaded = await uploadFileViaPresign(clip.file, "screen-recording");
+          const uploaded = await uploadMedia(clip.file);
           return {
             src: uploaded.url,
             title: clip.title,

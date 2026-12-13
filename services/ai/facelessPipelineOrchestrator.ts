@@ -133,7 +133,11 @@ export function runFacelessSequentialCheckin(input: {
   });
 
   // Worker 7: Final Check-in Gate + Frame-by-Frame Plan + Standardized Asset Registry + Bounded Render Chunks
-  const frameByFramePlan = buildFrameByFramePlan(input.scenes, 30, input.sfxEvents);
+  const normalizedSfxEvents = (input.sfxEvents || []).map((ev) => ({
+    ...ev,
+    startFrame: ev.startFrame ?? 0,
+  }));
+  const frameByFramePlan = buildFrameByFramePlan(input.scenes, 30, normalizedSfxEvents);
   const assetsSummary = getReusableAssetsSummary();
   const renderChunks = buildRenderChunkManifest(input.scenes, 30, 1800);
   const inspectionCheckpoints = buildInspectionTimestamps(input.scenes, input.durationSeconds);

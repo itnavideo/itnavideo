@@ -9,6 +9,7 @@ import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import { DEFAULT_16X9_BGM_PATH } from "@/Media/defaults16x9";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { transcribeViaMainPipeline } from '@/lib/main-pipeline';
 import {
   Mic,
   UploadCloud,
@@ -694,20 +695,11 @@ export function ImageToVideoStudio({
     setTranscribeError(null);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('fileName', file.name);
-
-      const res = await fetch('/api/videos/transcribe', {
-        method: 'POST',
-        body: formData,
+      const payload = await transcribeViaMainPipeline({
+        file,
+        fileName: file.name,
+        mode: 'imageToVideoAi',
       });
-
-      const payload = await res.json().catch(() => ({}));
-
-      if (!res.ok || !payload.ok) {
-        throw new Error(payload.error || 'Speech transcription could not be completed.');
-      }
 
       const rawTranscript = String(payload.transcript || '').trim();
       setEditableTranscript(rawTranscript);

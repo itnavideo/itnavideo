@@ -530,7 +530,10 @@ function TypographyOverlay({
   if (!activeCaption?.text) return null;
 
   const text = String(activeCaption.text);
-  const emphasisWords = findEmphasisWords(text, currentScene.emphasis);
+  const emphasisArg = Array.isArray(currentScene.emphasis)
+    ? currentScene.emphasis.join(' ')
+    : currentScene.emphasis;
+  const emphasisWords = findEmphasisWords(text, emphasisArg);
   const allWords = text.split(/\s+/).filter(Boolean);
 
   // Entry animation

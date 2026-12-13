@@ -33,7 +33,7 @@ import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
 } from "@/Visual Library/ui/BackgroundMusic";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { resolveRenderTarget } from "@/services/render-routing/renderRouter";
 import {
   planWeddingBeatTimeline,
@@ -123,6 +123,7 @@ const PACE_OPTIONS: Array<{
 ];
 
 export function WeddingVideoStudio() {
+  const { uploadMedia } = useMainPipeline({ mode: "weddingVideo", requireAuth: false });
   const [currentStep, setCurrentStep] = useState<number>(1);
   const aspectRatio = "16:9" as const;
   const [pace, setPace] = useState<WeddingPacePreset>("balanced");
@@ -203,10 +204,8 @@ export function WeddingVideoStudio() {
       ]);
 
       try {
-        const uploaded = await uploadFileViaPresign(file, {
-          prefix: "wedding-clips",
-        });
-        const url = uploaded.url || String(uploaded);
+        const uploaded = await uploadMedia(file);
+        const url = uploaded.url || uploaded.key;
         setClips((prev) =>
           prev.map((item) =>
             item.id === id ? { ...item, clipUrl: url, status: "ready" } : item
@@ -242,10 +241,8 @@ export function WeddingVideoStudio() {
     setSongName(file.name);
     setSongPreviewUrl(URL.createObjectURL(file));
     try {
-      const uploaded = await uploadFileViaPresign(file, {
-        prefix: "custom-bgm",
-      });
-      const url = uploaded.url || String(uploaded);
+      const uploaded = await uploadMedia(file);
+      const url = uploaded.url || uploaded.key;
       setSongUrl(url);
       setSongAnalysis(null);
       toast.success("Custom wedding song uploaded!");

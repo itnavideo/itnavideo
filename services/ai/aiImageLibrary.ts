@@ -83,7 +83,9 @@ function getVerifiedCatalog(): AiLibraryImage[] {
     // Ensure Creative Assets registry is initialized as the single source of truth
     const creativeAssets = getAllCreativeAssets();
     const creativeVideoTypes = Array.from(
-      new Set(creativeAssets.flatMap((entry) => entry.videoTypes || []))
+      new Set(
+        creativeAssets.flatMap((entry) => (entry as { videoTypes?: string[] }).videoTypes || [])
+      )
     );
 
     const unified = readUnifiedAssets();

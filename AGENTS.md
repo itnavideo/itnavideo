@@ -313,6 +313,15 @@ The dashboard studios use a **6-color semantic palette**. Using 7 or 8 colors is
   3. **Verify Previously Reported Issues**: Confirm whether any previously reported issues in `ISSUES.md` have already been fixed during your work, and remove/update resolved entries immediately.
   4. **Continuous Maintenance**: Whenever you discover a new bug, missing asset, or deferred enhancement — or resolve an existing one — update `ISSUES.md` and `IMPLEMENT_SOON.md` in the same task so neither file ever goes stale.
 
+### 7.12 Founder Account Credits Safeguard (Mandatory)
+
+> [!CAUTION]
+> **Never zero, wipe, or remove credits from founder accounts.**
+
+- **Protected Founder Accounts**: `itnavideo@gmail.com` and `rohi@itnavideo.com` (along with existing founder IDs/emails in `services/billing/renderAccess.ts` and `lib/billing/freeTierAccess.ts`).
+- **Minimum Credit Floor**: Both `itnavideo@gmail.com` and `rohi@itnavideo.com` must always maintain at least **500 credits** (`500–1,000` credits for testing and daily use).
+- **Forbidden Actions**: No application code, billing/usage calculation, database seed/reset script, or AI edit may ever zero out, wipe, expire, or remove these founder accounts or their minimum credit balance.
+
 ---
 
 ## 8. Database Security, Supabase Data API & Mandatory RLS

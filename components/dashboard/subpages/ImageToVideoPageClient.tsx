@@ -10,10 +10,8 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import { ImageToVideoStudio, type ImageToVideoAssetMode } from "@/components/dashboard/ImageToVideoStudio";
 import { ITNAVIDEO_LIBRARY_BGM } from "@/Visual Library/ui/BackgroundMusic";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
-import { useAuth } from "@/components/auth/AuthContext";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { MainPipelineCancelModal, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { evaluateMediaDuration } from "@/lib/media/uploadLimit";
 import {
   ArrowLeft,
@@ -33,18 +31,6 @@ import {
   Clock,
 } from "lucide-react";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -77,7 +63,18 @@ const RENDER_STEPS = [
 
 export default function ImageToVideoDashboardPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    showCancelModal: showExitConfirmModal,
+    setShowCancelModal: setShowExitConfirmModal,
+    confirmCancelRender,
+  } = useMainPipeline({ mode: "imageToVideoAi", returnUrl: "/login", initialRemoveAiWatermark: true });
 
   // Studio form states (complete original 4-week implementation)
   const [selectedAudio, setSelectedAudio] = useState<File | null>(null);
@@ -119,11 +116,8 @@ export default function ImageToVideoDashboardPage() {
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
   const [renderStartedAt, setRenderStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
   const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
   const [activeTab, setActiveTab] = useState<"studio" | "history">("studio");
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
-  const [showExitConfirmModal, setShowExitConfirmModal] = useState<boolean>(false);
 
   const renderRequestInFlightRef = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -135,25 +129,15 @@ export default function ImageToVideoDashboardPage() {
       abortControllerRef.current = null;
     }
 
-    if (jobStatus.renderId) {
-      try {
-        await fetch('/api/videos/jobs/cancel', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            renderId: jobStatus.renderId,
-            userId: user?.id,
-          }),
-        });
-      } catch (err) {
-        console.warn('[CANCEL_PROCESS_FETCH_ERR]', err);
-      }
-    }
-
-    renderRequestInFlightRef.current = false;
-    setJobStatus({ state: 'idle' });
-    setRenderStartedAt(null);
-    setElapsedSeconds(0);
+    await confirmCancelRender({
+      renderId: jobStatus.renderId,
+      onAfterCancel: () => {
+        renderRequestInFlightRef.current = false;
+        setJobStatus({ state: 'idle' });
+        setRenderStartedAt(null);
+        setElapsedSeconds(0);
+      },
+    });
   };
 
   // Top Back Navigation Handler with Exit Confirmation
@@ -199,40 +183,6 @@ export default function ImageToVideoDashboardPage() {
     const s = secs % 60;
     return mins > 0 ? `~${mins} min ${s > 0 ? `${s}s` : ""}` : `~${s}s`;
   };
-
-  // Auth redirect
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login");
-    }
-  }, [user, authLoading, router]);
-
-  // Load billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Load recent renders for user (from localStorage + server history)
   useEffect(() => {
@@ -358,13 +308,13 @@ export default function ImageToVideoDashboardPage() {
   };
 
   // Batch upload images in chunks of 4
-  async function uploadImagesBatch(files: File[], mode: string, userId: string): Promise<string[]> {
+  async function uploadImagesBatch(files: File[], _mode: string, _userId: string): Promise<string[]> {
     const keys: string[] = [];
     const BATCH_SIZE = 4;
     for (let i = 0; i < files.length; i += BATCH_SIZE) {
       const chunk = files.slice(i, i + BATCH_SIZE);
       const chunkKeys = await Promise.all(
-        chunk.map((f) => uploadFileViaPresign(f, mode, userId))
+        chunk.map(async (f) => (await uploadMedia(f)).key)
       );
       keys.push(...chunkKeys);
     }
@@ -409,7 +359,7 @@ export default function ImageToVideoDashboardPage() {
       });
 
       // 1. Upload audio file
-      const mediaKey = await uploadFileViaPresign(selectedAudio, "imageToVideoAi", user.id);
+      const mediaKey = (await uploadMedia(selectedAudio)).key;
 
       // 2. Upload images whenever the user has added any
       let uploadedImageKeys: string[] = [];
@@ -437,7 +387,7 @@ export default function ImageToVideoDashboardPage() {
           message: "Uploading character reference image...",
           progress: 0.16,
         });
-        characterImageKey = await uploadFileViaPresign(imageToVideoCharacterFile, "imageToVideoAi", user.id);
+        characterImageKey = (await uploadMedia(imageToVideoCharacterFile)).key;
       }
 
       // 4. Upload BGM if provided and enabled
@@ -448,7 +398,7 @@ export default function ImageToVideoDashboardPage() {
           message: "Uploading custom background music...",
           progress: 0.18,
         });
-        bgmKey = await uploadFileViaPresign(bgmFile, "imageToVideoAi", user.id);
+        bgmKey = (await uploadMedia(bgmFile)).key;
       }
 
       // 5. Submit Render Job to Backend
@@ -709,7 +659,7 @@ export default function ImageToVideoDashboardPage() {
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
 
-        {billingEntitlement && isFeatureLockedForUser("imageToVideoAi", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Image to Video AI" description="Turn photos and voiceover into cinematic documentary videos. Upgrade to access Image to Video AI." />
         ) : (isWorking || isReady || isError) ? (
           /* Render Monitor View (Unified InteractiveRenderEngine) */
@@ -788,38 +738,15 @@ export default function ImageToVideoDashboardPage() {
         )}
       </main>
 
-      {/* Exit Confirmation Modal */}
-      {showExitConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-[28px] border border-slate-200 bg-white p-6 sm:p-8 shadow-2xl space-y-5 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto flex items-center justify-center">
-              <AlertTriangle size={28} />
-            </div>
-            <div>
-              <h3 className="text-xl font-black text-slate-900">Exit Studio?</h3>
-              <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                Are you sure you want to exit? Your current upload &amp; generation progress will be discarded.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowExitConfirmModal(false)}
-                className="flex-1 rounded-2xl border border-slate-200 bg-slate-100 py-3 text-xs font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
-              >
-                Stay in Studio
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmExit}
-                className="flex-1 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 py-3 text-xs font-black text-white shadow-lg shadow-red-600/25 hover:brightness-110 active:scale-95 transition cursor-pointer"
-              >
-                Discard &amp; Exit
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showExitConfirmModal}
+        title="Exit Studio?"
+        description="Are you sure you want to exit? Your current upload & generation progress will be discarded."
+        continueLabel="Stay in Studio"
+        confirmLabel="Discard & Exit"
+        onClose={() => setShowExitConfirmModal(false)}
+        onConfirm={handleConfirmExit}
+      />
     </div>
   );
 }

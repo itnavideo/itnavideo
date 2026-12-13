@@ -8,23 +8,10 @@ import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { CompareExplainerStudio } from "@/components/dashboard/CompareExplainerStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
-import { useAuth } from "@/components/auth/AuthContext";
+import { MainPipelineCancelModal, MainPipelineDraftBanner, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "starting" | "rendering" | "ready" | "error";
@@ -38,8 +25,6 @@ type JobStatus = {
 
 export default function CompareExplainerPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
 
   // Compare Studio form states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -52,63 +37,55 @@ export default function CompareExplainerPage() {
   const [compareTone, setCompareTone] = useState("versus");
   const [compareWinner, setCompareWinner] = useState("none");
   const [stickerStyle, setStickerStyle] = useState("3d-presenter-man");
-  const [bgmTrackId, setBgmTrackId] = useState("parasail");
-  const [bgmVolume, setBgmVolume] = useState(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState<boolean>(true);
   const [editorialTranscript, setEditorialTranscript] = useState(
     "In this breakdown, we compare both options side by side so you can pick the clear winner."
   );
 
   // Job & render states
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
 
-  // Cancel modal state
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+    draft,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    showCancelModal,
+    setShowCancelModal,
+    isCancelling,
+    confirmCancelRender,
+  } = useMainPipeline({
+    mode: "compare",
+    initialRemoveAiWatermark: true,
+    draft: {
+      step: 1,
+      title: topicTitle || "Compare Explainer",
+      enabled: jobStatus.state === "idle",
+      state: {
+        compareLeftTitle,
+        compareRightTitle,
+        topicTitle,
+        compareHandle,
+        compareTheme,
+        compareTone,
+        compareWinner,
+        stickerStyle,
+        bgmTrackId: "parasail",
+        editorialTranscript,
+      },
+    },
+  });
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const renderRequestInFlightRef = useRef(false);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Auth check
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/compare-explainer");
-    }
-  }, [user, authLoading, router]);
-
-  // Fetch billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(
-            user?.email || ""
-          )}`
-        );
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Start Render Job
   const handleStartRender = async () => {
@@ -137,8 +114,8 @@ export default function CompareExplainerPage() {
       });
 
       // 1. Upload audio voiceover
-      const mediaKeyUpload = await uploadFileViaPresign(selectedFile, "compare", user.id);
-      const mediaKey = mediaKeyUpload.url || mediaKeyUpload.key || String(mediaKeyUpload);
+      const mediaKeyUpload = await uploadMedia(selectedFile);
+      const mediaKey = mediaKeyUpload.url || mediaKeyUpload.key;
 
       // 2. Upload comparison images
       setJobStatus({
@@ -148,16 +125,12 @@ export default function CompareExplainerPage() {
       });
 
       const comparisonUploads = await Promise.all(
-        comparisonFiles.map((file) => uploadFileViaPresign(file, "compare", user.id))
+        comparisonFiles.map((file) => uploadMedia(file))
       );
-      const comparisonUrls = comparisonUploads.map((u) => u.url || u.key || String(u));
+      const comparisonUrls = comparisonUploads.map((u) => u.url || u.key);
 
       // 3. Upload Custom BGM if provided
-      let customBgmUrl: string | undefined = undefined;
-      if (customBgmFile) {
-        const bgmUpload = await uploadFileViaPresign(customBgmFile, "compare", user.id);
-        customBgmUrl = bgmUpload.url || bgmUpload.key || String(bgmUpload);
-      }
+      const customBgmUrl = await uploadCustomBgm();
 
       // 4. Submit Render Job
       setJobStatus({
@@ -284,20 +257,15 @@ export default function CompareExplainerPage() {
   };
 
   const handleCancelRender = async () => {
-    setIsCancelling(true);
-    try {
-      if (jobStatus.renderId) {
-        await fetch(`/api/videos/jobs/cancel?renderId=${jobStatus.renderId}`, {
-          method: "POST",
-        });
-      }
-    } catch { }
-    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-    renderRequestInFlightRef.current = false;
-    setIsSubmitting(false);
-    setJobStatus({ state: "idle" });
-    setIsCancelling(false);
-    setShowCancelModal(false);
+    await confirmCancelRender({
+      renderId: jobStatus.renderId,
+      onAfterCancel: () => {
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        renderRequestInFlightRef.current = false;
+        setIsSubmitting(false);
+        setJobStatus({ state: "idle" });
+      },
+    });
   };
 
   if (authLoading) {
@@ -322,7 +290,35 @@ export default function CompareExplainerPage() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("compare", billingEntitlement) ? (
+        {draft.pendingDraft && jobStatus.state === "idle" && !isLocked && (
+          <div className="px-4 pt-2 bg-zinc-950">
+            <MainPipelineDraftBanner
+              pendingDraft={draft.pendingDraft}
+              saveStatus={draft.saveStatus}
+              lastSavedAt={draft.lastSavedAt}
+              onRestore={(d) => {
+                const s = d.state as Record<string, unknown>;
+                if (typeof s.compareLeftTitle === "string") setCompareLeftTitle(s.compareLeftTitle);
+                if (typeof s.compareRightTitle === "string") setCompareRightTitle(s.compareRightTitle);
+                if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
+                if (typeof s.compareHandle === "string") setCompareHandle(s.compareHandle);
+                if (typeof s.compareTheme === "string") setCompareTheme(s.compareTheme);
+                if (typeof s.compareTone === "string") setCompareTone(s.compareTone);
+                if (typeof s.compareWinner === "string") setCompareWinner(s.compareWinner);
+                if (typeof s.stickerStyle === "string") setStickerStyle(s.stickerStyle);
+                if (typeof s.bgmTrackId === "string") updateAudio({ bgmTrackId: s.bgmTrackId });
+                if (typeof s.bgmVolume === "number") updateAudio({ bgmVolume: s.bgmVolume });
+                if (typeof s.enableSfx === "boolean") updateAudio({ enableSfx: s.enableSfx });
+                if (typeof s.editorialTranscript === "string") setEditorialTranscript(s.editorialTranscript);
+                if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
+                draft.dismissDraftPrompt();
+                toast.success("Resumed your saved draft.");
+              }}
+              onDiscard={draft.clearDraft}
+            />
+          </div>
+        )}
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Compare Explainer" description="Create side-by-side versus comparison reels. Free accounts can use Auto Captions and YouTube Subtitles — upgrade to access Compare Explainer." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -369,13 +365,13 @@ export default function CompareExplainerPage() {
             stickerStyle={stickerStyle}
             onStickerStyleChange={setStickerStyle}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={setEditorialTranscript}
             onGenerate={handleStartRender}
@@ -387,34 +383,12 @@ export default function CompareExplainerPage() {
         )}
       </main>
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-lg">
-            <h3 className="text-base font-bold text-slate-900 mb-2">
-              Cancel Active Render?
-            </h3>
-            <p className="text-xs text-slate-600 mb-5">
-              Are you sure you want to stop this rendering process? Progress will be lost.
-            </p>
-            <div className="flex items-center justify-end gap-3">
-              <button
-                onClick={() => setShowCancelModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-              >
-                Continue Rendering
-              </button>
-              <button
-                onClick={handleCancelRender}
-                disabled={isCancelling}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white transition"
-              >
-                {isCancelling ? "Cancelling..." : "Yes, Cancel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showCancelModal}
+        isCancelling={isCancelling}
+        onClose={() => setShowCancelModal(false)}
+        onConfirm={handleCancelRender}
+      />
     </div>
   );
 }

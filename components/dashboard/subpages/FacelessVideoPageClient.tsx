@@ -8,25 +8,11 @@ import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { FacelessVideoStudio } from "@/components/dashboard/FacelessVideoStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { useAuth } from "@/components/auth/AuthContext";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
+import { MainPipelineCancelModal, MainPipelineDraftBanner, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { trackEvent } from "@/components/analytics/PostHogProvider";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "planning" | "rendering" | "ready" | "error" | "cancelled";
@@ -50,44 +36,83 @@ type RecentRender = {
 
 export default function FacelessVideoPageClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
 
   // Studio configuration states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [plannedBlueprint, setPlannedBlueprint] = useState<any[]>([]);
   const [facelessImageFiles, setFacelessImageFiles] = useState<File[]>([]);
-  const [assetSourceMode, setAssetSourceMode] = useState<"library" | "upload" | "mix">("library");
   const [topicTitle, setTopicTitle] = useState("");
   const [facelessBgmMood, setFacelessBgmMood] = useState<"lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none">("upbeat");
-  const [selectedBgmTrackId, setSelectedBgmTrackId] = useState<string>("not-for-nothing");
-  const [selectedBgmUrl, setSelectedBgmUrl] = useState<string>(
-    "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3"
-  );
-  const [facelessBgmVolume, setFacelessBgmVolume] = useState(0.12);
   const [facelessPacingStyle, setFacelessPacingStyle] = useState<"clean" | "cinematic" | "documentary" | "dynamic">("cinematic");
-  const [facelessEnableSfx, setFacelessEnableSfx] = useState<boolean>(true);
-  const [subtitleStyle, setSubtitleStyle] = useState<string>("classic-clean");
-  const [showCaptions, setShowCaptions] = useState<boolean>(true);
-  const [captionAnimationStyle, setCaptionAnimationStyle] = useState<"mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt">("smooth");
-  const [captionPosition, setCaptionPosition] = useState<"bottom" | "center" | "top">("bottom");
-  const [visualTheme, setVisualTheme] = useState<string>("modern-saas");
-  const [backgroundTheme, setBackgroundTheme] = useState<string>("solid-white");
-  const [customBgUrl, setCustomBgUrl] = useState<string>("");
-  const [customBgFile, setCustomBgFile] = useState<File | null>(null);
-  const [fontFamily, setFontFamily] = useState<string>("Montserrat");
-  const [accentFont, setAccentFont] = useState<string>("Caveat");
-  const [bgmEnabled, setBgmEnabled] = useState<boolean>(true);
   const [plannedBrollUrls, setPlannedBrollUrls] = useState<Record<number, string>>({});
 
   // Job, billing and render history
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
-  const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
 
-  // Cancel Confirmation Modal State
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    refreshEntitlement,
+    uploadMedia,
+    draft,
+    audio,
+    updateAudio,
+    visualStyle,
+    updateVisualStyle,
+    uploadCustomBackground,
+    captions,
+    updateCaptions,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    recentRenders,
+    addRecentRender,
+    showCancelModal,
+    setShowCancelModal,
+    isCancelling,
+    confirmCancelRender,
+  } = useMainPipeline({
+    mode: "facelessVideo",
+    initialRemoveAiWatermark: true,
+    recentRendersStorageKey: "itnavideo_faceless_projects",
+    initialAudio: {
+      bgmTrackId: "not-for-nothing",
+      bgmUrl: "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3",
+    },
+    draft: {
+      step: 1,
+      title: topicTitle || "Faceless Video",
+      enabled: jobStatus.state === "idle",
+      state: {
+        topicTitle,
+        facelessBgmMood,
+        facelessPacingStyle,
+      },
+    },
+  });
+  const {
+    bgmTrackId: selectedBgmTrackId,
+    bgmUrl: selectedBgmUrl,
+    bgmVolume: facelessBgmVolume,
+    enableSfx: facelessEnableSfx,
+    bgmEnabled,
+  } = audio;
+  const {
+    assetSourceMode,
+    visualTheme,
+    backgroundTheme,
+    customBgUrl,
+    customBgFile,
+    fontFamily,
+    accentFont,
+  } = visualStyle;
+  const {
+    captionStyle: subtitleStyle,
+    captionsEnabled: showCaptions,
+    captionAnimationStyle,
+    captionPosition,
+  } = captions;
 
   // Time tracker for accurate ETA
   const [isPlanningAudio, setIsPlanningAudio] = useState(false);
@@ -101,53 +126,7 @@ export default function FacelessVideoPageClient() {
   const renderRequestInFlightRef = useRef(false);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // 1. Auth check
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login?returnUrl=/dashboard/faceless-video");
-    }
-  }, [user, authLoading, router]);
-
-  // 2. Fetch billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`);
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-
-          setBillingEntitlement({
-            ...ent,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Failed to load billing status:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
-
-  // 3. Load saved finished renders from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("itnavideo_faceless_projects");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter((r) => r.expiresAt > Date.now());
-          setRecentRenders(valid);
-        }
-      }
-    } catch { }
-  }, []);
-
-  // 4. Persistence across page refreshes: Restore in-progress render if active
+  // 1. Persistence across page refreshes: Restore in-progress render if active
   useEffect(() => {
     if (!user) return;
     try {
@@ -214,7 +193,7 @@ export default function FacelessVideoPageClient() {
       const activeUserId = user?.id || "guest_user";
 
       // 1. Direct cloud upload voiceover
-      const mediaKey = await uploadFileViaPresign(audioFile, "facelessVideo", activeUserId);
+      const mediaKey = (await uploadMedia(audioFile)).key;
       cachedAudioKeyRef.current = mediaKey;
       const audioUrl = await getReadUrlFromKey(mediaKey);
 
@@ -228,7 +207,7 @@ export default function FacelessVideoPageClient() {
           if (cached) {
             uploadedImageUrls.push(cached.url);
           } else {
-            const imgKey = await uploadFileViaPresign(img, "facelessVideo", activeUserId);
+            const imgKey = (await uploadMedia(img)).key;
             const imgUrl = await getReadUrlFromKey(imgKey);
             cachedUploadedImagesRef.current.set(sig, { key: imgKey, url: imgUrl });
             uploadedImageUrls.push(imgUrl);
@@ -336,7 +315,7 @@ export default function FacelessVideoPageClient() {
       });
 
       // 1. Upload audio if not already done
-      const mediaKey = resolvedCachedKey || (selectedFile ? await uploadFileViaPresign(selectedFile, "facelessVideo", user.id) : "");
+      const mediaKey = resolvedCachedKey || (selectedFile ? (await uploadMedia(selectedFile)).key : "");
       if (!mediaKey) {
         throw new Error("Missing audio source. Please upload an audio or video file.");
       }
@@ -350,7 +329,7 @@ export default function FacelessVideoPageClient() {
           if (cached) {
             uploadedImageKeys.push(cached.key);
           } else {
-            const key = await uploadFileViaPresign(img, "facelessVideo", user.id);
+            const key = (await uploadMedia(img)).key;
             const url = await getReadUrlFromKey(key);
             cachedUploadedImagesRef.current.set(sig, { key, url });
             uploadedImageKeys.push(key);
@@ -375,7 +354,7 @@ export default function FacelessVideoPageClient() {
             message: "Uploading your custom media clips to cloud storage...",
           });
           for (const clip of clipsToUpload) {
-            const clipKey = await uploadFileViaPresign(clip.file, "facelessVideo", user.id);
+            const clipKey = (await uploadMedia(clip.file)).key;
             const clipReadUrl = await getReadUrlFromKey(clipKey);
             if (clip.url) stagedMediaUrlsByBlob.set(clip.url, clipReadUrl);
             if (clip.type === "video") {
@@ -395,7 +374,7 @@ export default function FacelessVideoPageClient() {
           state: "uploading",
           message: "Staging custom background music to cloud...",
         });
-        customBgmKey = await uploadFileViaPresign(customBgmFile, "facelessVideo", user.id);
+        customBgmKey = (await uploadMedia(customBgmFile)).key;
       }
 
       const plannedTitle =
@@ -429,7 +408,7 @@ export default function FacelessVideoPageClient() {
         });
         for (const [sceneKey, imgFile] of Object.entries(sceneCustomFiles)) {
           if (imgFile instanceof File) {
-            const imgKey = await uploadFileViaPresign(imgFile, "facelessVideo", user.id);
+            const imgKey = (await uploadMedia(imgFile)).key;
             const imgUrl = await getReadUrlFromKey(imgKey);
             const sceneNum = Number(sceneKey);
             finalBrollUrls[sceneNum] = imgUrl;
@@ -447,8 +426,8 @@ export default function FacelessVideoPageClient() {
 
       let resolvedCustomBgUrl = customBgUrl;
       if (customBgFile instanceof File) {
-        const bgKey = await uploadFileViaPresign(customBgFile, "facelessVideo", user.id);
-        resolvedCustomBgUrl = await getReadUrlFromKey(bgKey);
+        const bgKey = await uploadCustomBackground();
+        if (bgKey) resolvedCustomBgUrl = await getReadUrlFromKey(bgKey);
       }
 
       // 2. Submit Render Job with Approved Storyboard Blueprint
@@ -690,11 +669,7 @@ export default function FacelessVideoPageClient() {
             expiresAt: Date.now() + 48 * 60 * 60 * 1000,
           };
 
-          setRecentRenders((prev) => {
-            const updated = [finishedRender, ...prev.filter((r) => r.id !== renderId)];
-            localStorage.setItem("itnavideo_faceless_projects", JSON.stringify(updated.slice(0, 30)));
-            return updated;
-          });
+          addRecentRender(finishedRender);
 
           setJobStatus({
             state: "ready",
@@ -705,27 +680,7 @@ export default function FacelessVideoPageClient() {
           });
 
           if (user?.id) {
-            fetch(`/api/billing/entitlement?userId=${encodeURIComponent(user.id)}`)
-              .then((r) => r.json())
-              .then((payload) => {
-                if (payload.ok && payload.entitlement) {
-                  setBillingEntitlement((curr) =>
-                    curr
-                      ? {
-                        ...curr,
-                        usage: payload.usage
-                          ? {
-                            used: payload.usage.used,
-                            limit: payload.usage.limit,
-                            remaining: payload.usage.remaining,
-                          }
-                          : curr.usage,
-                      }
-                      : null
-                  );
-                }
-              })
-              .catch(() => { });
+            void refreshEntitlement();
           }
         } else {
           setJobStatus((prev) => ({
@@ -743,32 +698,19 @@ export default function FacelessVideoPageClient() {
 
   const handleCancelRender = async () => {
     if (!jobStatus.renderId) return;
-    setIsCancelling(true);
-    try {
-      await fetch("/api/videos/jobs/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          renderId: jobStatus.renderId,
-          bucketName: jobStatus.bucketName,
-          userId: user?.id,
-          mode: "facelessVideo",
-        }),
-      });
-
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      renderRequestInFlightRef.current = false;
-      localStorage.removeItem("itnavideo_faceless_active_job");
-      setJobStatus({
-        state: "idle",
-        message: "Render cancelled.",
-      });
-    } catch {
-      setJobStatus({ state: "idle" });
-    } finally {
-      setIsCancelling(false);
-      setShowCancelModal(false);
-    }
+    await confirmCancelRender({
+      renderId: jobStatus.renderId,
+      bucketName: jobStatus.bucketName,
+      onAfterCancel: () => {
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        renderRequestInFlightRef.current = false;
+        localStorage.removeItem("itnavideo_faceless_active_job");
+        setJobStatus({
+          state: "idle",
+          message: "Render cancelled.",
+        });
+      },
+    });
   };
 
   // Loading screen
@@ -797,7 +739,41 @@ export default function FacelessVideoPageClient() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("facelessVideo", billingEntitlement) ? (
+        {draft.pendingDraft && jobStatus.state === "idle" && !isLocked && (
+          <div className="px-4 pt-2 bg-zinc-950">
+            <MainPipelineDraftBanner
+              pendingDraft={draft.pendingDraft}
+              saveStatus={draft.saveStatus}
+              lastSavedAt={draft.lastSavedAt}
+              onRestore={(d) => {
+                const s = d.state as Record<string, unknown>;
+                if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
+                if (typeof s.assetSourceMode === "string") updateVisualStyle({ assetSourceMode: s.assetSourceMode as "library" | "upload" | "mix" });
+                if (typeof s.facelessBgmMood === "string") setFacelessBgmMood(s.facelessBgmMood as "lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none");
+                if (typeof s.selectedBgmTrackId === "string") updateAudio({ bgmTrackId: s.selectedBgmTrackId });
+                if (typeof s.selectedBgmUrl === "string") updateAudio({ bgmUrl: s.selectedBgmUrl });
+                if (typeof s.facelessBgmVolume === "number") updateAudio({ bgmVolume: s.facelessBgmVolume });
+                if (typeof s.facelessPacingStyle === "string") setFacelessPacingStyle(s.facelessPacingStyle as "clean" | "cinematic" | "documentary" | "dynamic");
+                if (typeof s.facelessEnableSfx === "boolean") updateAudio({ enableSfx: s.facelessEnableSfx });
+                if (typeof s.subtitleStyle === "string") updateCaptions({ captionStyle: s.subtitleStyle });
+                if (typeof s.showCaptions === "boolean") updateCaptions({ captionsEnabled: s.showCaptions });
+                if (typeof s.captionAnimationStyle === "string") updateCaptions({ captionAnimationStyle: s.captionAnimationStyle as "mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt" });
+                if (typeof s.captionPosition === "string") updateCaptions({ captionPosition: s.captionPosition as "bottom" | "center" | "top" });
+                if (typeof s.visualTheme === "string") updateVisualStyle({ visualTheme: s.visualTheme });
+                if (typeof s.backgroundTheme === "string") updateVisualStyle({ backgroundTheme: s.backgroundTheme });
+                if (typeof s.customBgUrl === "string") updateVisualStyle({ customBgUrl: s.customBgUrl });
+                if (typeof s.fontFamily === "string") updateVisualStyle({ fontFamily: s.fontFamily });
+                if (typeof s.accentFont === "string") updateVisualStyle({ accentFont: s.accentFont });
+                if (typeof s.bgmEnabled === "boolean") updateAudio({ bgmEnabled: s.bgmEnabled });
+                if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
+                draft.dismissDraftPrompt();
+                toast.success("Resumed your saved draft.");
+              }}
+              onDiscard={draft.clearDraft}
+            />
+          </div>
+        )}
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall
             featureName="Faceless Video"
             description="Turn voiceover narration into 16:9 documentary-style faceless videos. Free accounts can use Auto Captions and the YouTube Subtitles Generator — upgrade to render faceless videos in 1080p on the cloud."
@@ -841,42 +817,41 @@ export default function FacelessVideoPageClient() {
             topicTitle={topicTitle}
             onTopicTitleChange={setTopicTitle}
             showCaptions={showCaptions}
-            onShowCaptionsChange={setShowCaptions}
+            onShowCaptionsChange={(v) => updateCaptions({ captionsEnabled: v })}
             subtitleStyle={subtitleStyle}
-            onSubtitleStyleChange={setSubtitleStyle}
+            onSubtitleStyleChange={(s) => updateCaptions({ captionStyle: s })}
             captionAnimationStyle={captionAnimationStyle}
-            onCaptionAnimationStyleChange={setCaptionAnimationStyle}
+            onCaptionAnimationStyleChange={(a) => updateCaptions({ captionAnimationStyle: a })}
             captionPosition={captionPosition}
-            onCaptionPositionChange={setCaptionPosition}
+            onCaptionPositionChange={(p) => updateCaptions({ captionPosition: p })}
             facelessBgmMood={facelessBgmMood}
             onBgmMoodChange={setFacelessBgmMood}
             selectedBgmTrackId={selectedBgmTrackId}
             onBgmTrackSelect={(trackId, url) => {
-              setSelectedBgmTrackId(trackId);
-              setSelectedBgmUrl(url);
+              updateAudio({ bgmTrackId: trackId, bgmUrl: url });
             }}
             facelessBgmVolume={facelessBgmVolume}
-            onBgmVolumeChange={setFacelessBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             facelessPacingStyle={facelessPacingStyle}
             onPacingStyleChange={setFacelessPacingStyle}
             facelessEnableSfx={facelessEnableSfx}
-            onEnableSfxChange={setFacelessEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             visualTheme={visualTheme}
-            onVisualThemeChange={setVisualTheme}
+            onVisualThemeChange={(t) => updateVisualStyle({ visualTheme: t })}
             backgroundTheme={backgroundTheme}
-            onBackgroundThemeChange={setBackgroundTheme}
+            onBackgroundThemeChange={(t) => updateVisualStyle({ backgroundTheme: t })}
             fontFamily={fontFamily}
-            onFontFamilyChange={setFontFamily}
+            onFontFamilyChange={(f) => updateVisualStyle({ fontFamily: f })}
             accentFont={accentFont}
-            onAccentFontChange={setAccentFont}
+            onAccentFontChange={(f) => updateVisualStyle({ accentFont: f })}
             remainingCredits={billingEntitlement?.usage?.remaining}
             bgmEnabled={bgmEnabled}
-            onBgmEnabledChange={setBgmEnabled}
+            onBgmEnabledChange={(v) => updateAudio({ bgmEnabled: v })}
             customBgUrl={customBgUrl}
-            onCustomBgUrlChange={setCustomBgUrl}
-            onCustomBgFileSelect={setCustomBgFile}
+            onCustomBgUrlChange={(u) => updateVisualStyle({ customBgUrl: u })}
+            onCustomBgFileSelect={(f) => updateVisualStyle({ customBgFile: f })}
             assetSourceMode={assetSourceMode}
-            onAssetSourceModeChange={setAssetSourceMode}
+            onAssetSourceModeChange={(m) => updateVisualStyle({ assetSourceMode: m })}
             uploadedImageFiles={facelessImageFiles}
             onUploadedImageFilesChange={(files) => {
               setFacelessImageFiles(files);
@@ -902,34 +877,14 @@ export default function FacelessVideoPageClient() {
         )}
       </main>
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">Cancel Video Generation?</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Are you sure you want to cancel? The render job will stop immediately and any reserved credits will be refunded to your account balance.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(false)}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Keep Rendering
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelRender}
-                disabled={isCancelling}
-                className="rounded-xl bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer shadow-xs"
-              >
-                {isCancelling ? "Cancelling..." : "Yes, Cancel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showCancelModal}
+        isCancelling={isCancelling}
+        title="Cancel Video Generation?"
+        continueLabel="Keep Rendering"
+        onClose={() => setShowCancelModal(false)}
+        onConfirm={handleCancelRender}
+      />
     </div>
   );
 }

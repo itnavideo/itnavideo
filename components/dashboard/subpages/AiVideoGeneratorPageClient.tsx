@@ -6,7 +6,6 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { useRouter } from 'next/navigation';
 import BrandLogo from '@/components/brand/BrandLogo';
 import AiVideoGeneratorStudio from '@/components/dashboard/AiVideoGeneratorStudio';
-import { useAuth } from '@/components/auth/AuthContext';
 import {
   ArrowLeft,
   Sparkles,
@@ -19,21 +18,9 @@ import {
   Loader2,
 } from 'lucide-react';
 import InteractiveRenderEngine from '@/components/render/InteractiveRenderEngine';
-import { isFeatureLockedForUser } from '@/lib/billing/freeTierAccess';
 import { FeaturePaywall } from '@/components/dashboard/FeaturePaywall';
+import { useMainPipeline } from '@/components/dashboard/main-pipeline';
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: 'idle' | 'uploading' | 'starting' | 'rendering' | 'ready' | 'error';
@@ -57,52 +44,20 @@ type RecentRender = {
 
 export default function AiVideoGeneratorPageClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+  } = useMainPipeline({ mode: 'aiVideoGenerator' });
 
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: 'idle' });
   const [renderStartedAt, setRenderStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const renderRequestInFlightRef = useRef(false);
-
-  // Authentication check
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login?returnUrl=/dashboard/ai-video-generator');
-    }
-  }, [user, authLoading, router]);
-
-  // Load billing entitlement
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(user?.id || '')}&email=${encodeURIComponent(user?.email || '')}`
-        );
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || 'paid',
-            planName: ent.planName || 'Creator',
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn('Could not load billing entitlement:', err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Load history from localStorage
   useEffect(() => {
@@ -278,7 +233,7 @@ export default function AiVideoGeneratorPageClient() {
 
       {/* Main Studio Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("aiVideoGenerator", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="AI Video Generator" description="Generate full 16:9 cinematic videos from audio + images. Free accounts can use Auto Captions and YouTube Subtitles — upgrade to access AI Video Generator." />
         ) : jobStatus.state !== 'idle' ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">

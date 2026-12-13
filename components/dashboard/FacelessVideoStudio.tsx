@@ -2486,6 +2486,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   sfxEvents={facelessEnableSfx ? sfxEvents : []}
                   selectedSceneNum={selectedSceneForAssetSwap}
                   currentBackgroundTheme={activeBackgroundTheme}
+                  fontFamily={activeFont}
+                  aspectRatio="16:9"
                   fps={30}
                   onSeekToFrame={(frame, sceneNum) => {
                     if (sceneNum) setSelectedSceneForAssetSwap(sceneNum);

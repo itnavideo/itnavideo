@@ -80,11 +80,11 @@ function ShortsFloatingCutoutImage(props: ShortsImageProps) {
 }
 
 function ShortsSpotlightCutoutImage(props: ShortsImageProps) {
-  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'rim-light'} rimLight />;
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'float'} />;
 }
 
 function ShortsStickerPopCutoutImage(props: ShortsImageProps) {
-  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'pop-in'} outline />;
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'pop-in'} />;
 }
 
 function ShortsIndependentMoveCutoutImage(props: ShortsImageProps) {
@@ -92,7 +92,7 @@ function ShortsIndependentMoveCutoutImage(props: ShortsImageProps) {
 }
 
 function ShortsLayeredCutoutImage(props: ShortsImageProps) {
-  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'layered'} rimLight />;
+  return <TransparentCutoutSubject {...props} cutoutEffect={props.cutoutEffect || 'float'} />;
 }
 
 function ShortsAssemblyCutoutImage(props: ShortsImageProps) {

@@ -31,3 +31,68 @@ export {
   type DocumentaryQualityGateResult,
   type QualityGateIssue,
 } from '@/services/faceless-ffmpeg/documentaryQualityGate';
+
+export {
+  createMotionTimeline,
+  computeKineticWordState,
+  easeValue,
+  interpolateRange,
+  type MotionEaseName,
+  type MotionTimeline,
+  type EvaluatedMotionProps,
+  type KineticWordState,
+} from './engine/core/motionTimeline';
+
+export {
+  computeWhiteboardStrokeProps,
+  buildCalloutArrowPath,
+  buildAnimatedBarChartData,
+  buildKineticTextLayout,
+} from './engine/core/svgMotionPrimitives';
+
+export {
+  drawCanvasBackgroundTexture,
+  drawCanvasWaveform,
+  drawCanvasParticles,
+} from './engine/core/canvas2dPrimitives';
+
+export {
+  resolveVisualTokensFromMainPipeline,
+  type MainPipelineVisualContext,
+} from './engine/core/mainPipelineBridge';
+
+export {
+  evaluateAlphaImageStyle,
+  drawAlphaImageOnCanvas,
+  type AlphaImageMotionPreset,
+  type AlphaImageAnchor,
+  type AlphaImageTransformOptions,
+  type EvaluatedAlphaImageTransform,
+} from './engine/core/alphaImagePrimitives';
+
+export {
+  LazyThreeSceneCanvas,
+  evaluate3DCameraPreset,
+  evaluate3DCardTransform,
+  evaluate3DMockupTransform,
+  type ThreePrimitiveKind,
+  type ThreeCameraPreset,
+  type ThreeDeviceMockupKind,
+  type ThreeCameraPose,
+  type ThreeTransformState,
+  type ThreeSceneProps,
+} from './engine/3d';
+
+export {
+  MICRO_TEMPLATES,
+  getMicroTemplate,
+  listMicroTemplates,
+  listApprovedMicroTemplates,
+  resolveApprovedMicroTemplateForBeat,
+  MicroTemplateRenderer,
+  type MicroTemplateId,
+  type MicroTemplateStatus,
+  type MicroTemplateSfxHint,
+  type MicroTemplateDefinition,
+  type MicroTemplateRenderProps,
+} from './engine/micro-templates';

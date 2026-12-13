@@ -3,13 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
-import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import {
   SplitScreenExplainerStudio,
   type VisualUploadItem,
 } from "@/components/dashboard/SplitScreenExplainerStudio";
-import { useAuth } from "@/components/auth/AuthContext";
 import {
   ArrowLeft,
   Sparkles,
@@ -30,22 +28,9 @@ import {
   Split,
 } from "lucide-react";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
-import { isFeatureLockedForUser } from "@/lib/billing/freeTierAccess";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
-import { uploadFileViaPresign } from "@/lib/media/presignedUpload";
+import { MainPipelineCancelModal, useMainPipeline } from "@/components/dashboard/main-pipeline";
 
-type BillingEntitlement = {
-  active: boolean;
-  planId: string;
-  planName: string;
-  monthlyVideoLimit: number;
-  expiresAt?: string | number;
-  usage?: {
-    used: number;
-    limit: number;
-    remaining: number;
-  };
-};
 
 type JobStatus = {
   state: "idle" | "uploading" | "planning" | "rendering" | "ready" | "error" | "cancelled";
@@ -69,64 +54,43 @@ type RecentRender = {
 };
 
 export default function SplitScreenExplainerPageClient() {
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
+  const {
+    user,
+    authLoading,
+    entitlement: billingEntitlement,
+    isLocked,
+    uploadMedia,
+    audio,
+    updateAudio,
+    uploadCustomBgm,
+    visualStyle,
+    updateVisualStyle,
+    captions,
+    updateCaptions,
+    removeAiWatermark,
+    setRemoveAiWatermark,
+    showCancelModal,
+    setShowCancelModal,
+    isCancelling,
+    confirmCancelRender,
+  } = useMainPipeline({ mode: "splitScreenExplainer", initialRemoveAiWatermark: true });
 
   // Studio configuration states
   const [creatorVideoFile, setCreatorVideoFile] = useState<File | null>(null);
   const [explanationItems, setExplanationItems] = useState<VisualUploadItem[]>([]);
   const [topicTitle, setTopicTitle] = useState("ATOMIC HABITS: The 1% Rule");
-  const [subtitleStyle, setSubtitleStyle] = useState("glow-viral");
-  const [visualTheme, setVisualTheme] = useState<string>("modern-saas");
-  const [bgmTrackId, setBgmTrackId] = useState("parasail");
-  const [bgmVolume, setBgmVolume] = useState(0.12);
-  const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
-  const [enableSfx, setEnableSfx] = useState<boolean>(true);
+  const { captionStyle: subtitleStyle } = captions;
+  const { visualTheme } = visualStyle;
+  const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
   const [editorialTranscript, setEditorialTranscript] = useState(
     "If you get one percent better each day for one year, you will end up thirty-seven times better by the time you're done."
   );
 
   // Job, billing and render history
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
-  const [billingEntitlement, setBillingEntitlement] = useState<BillingEntitlement | null>(null);
-  const [recentRenders, setRecentRenders] = useState<RecentRender[]>([]);
-
-  // Cancel Confirmation Modal State
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
 
   // Time tracker for accurate ETA
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-
-  // Load entitlement on mount
-  useEffect(() => {
-    if (!user) return;
-    async function fetchBilling() {
-      try {
-        const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(user?.id || "")}&email=${encodeURIComponent(user?.email || "")}`
-        );
-        const payload = await res.json().catch(() => ({}));
-        if (res.ok && payload.ok && payload.entitlement) {
-          const ent = payload.entitlement;
-          const limit = Math.max(0, Math.round(Number(payload.usage?.limit || ent.monthlyVideoLimit || 0)));
-          const used = Math.max(0, Math.round(Number(payload.usage?.used || 0)));
-          const remaining = Math.max(0, Math.round(Number(payload.usage?.remaining ?? (limit - used))));
-          setBillingEntitlement({
-            active: Boolean(ent.active),
-            planId: ent.planId || "paid",
-            planName: ent.planName || "Creator",
-            monthlyVideoLimit: limit,
-            usage: { used, limit, remaining },
-          });
-        }
-      } catch (err) {
-        console.warn("Could not load billing entitlement:", err);
-      }
-    }
-    fetchBilling();
-  }, [user]);
 
   // Poll for render progress if rendering
   useEffect(() => {
@@ -215,9 +179,7 @@ export default function SplitScreenExplainerPageClient() {
       });
 
       // 1. Upload Creator Video
-      const creatorUpload = await uploadFileViaPresign(creatorVideoFile, {
-        prefix: "split-screen/creator",
-      });
+      const creatorUpload = await uploadMedia(creatorVideoFile);
       if (!creatorUpload?.url) {
         throw new Error("Failed to upload creator talking-head video. Please check connection.");
       }
@@ -231,9 +193,7 @@ export default function SplitScreenExplainerPageClient() {
 
       // 2. Upload Explanation Visuals in parallel
       const visualUploadPromises = explanationItems.map(async (item) => {
-        const res = await uploadFileViaPresign(item.file, {
-          prefix: "split-screen/visuals",
-        });
+        const res = await uploadMedia(item.file);
         return {
           url: res.url,
           type: item.type,
@@ -250,10 +210,7 @@ export default function SplitScreenExplainerPageClient() {
           progress: 0.25,
           startedAt: Date.now(),
         });
-        const bgmUpload = await uploadFileViaPresign(customBgmFile, {
-          prefix: "split-screen/bgm",
-        });
-        customBgmUrl = bgmUpload.url;
+        customBgmUrl = await uploadCustomBgm();
       }
 
       setJobStatus({
@@ -316,17 +273,10 @@ export default function SplitScreenExplainerPageClient() {
   };
 
   const handleCancelRender = async () => {
-    setIsCancelling(true);
-    try {
-      if (jobStatus.renderId) {
-        await fetch(`/api/videos/jobs/cancel?renderId=${jobStatus.renderId}`, {
-          method: "POST",
-        });
-      }
-    } catch { }
-    setJobStatus({ state: "idle" });
-    setIsCancelling(false);
-    setShowCancelModal(false);
+    await confirmCancelRender({
+      renderId: jobStatus.renderId,
+      onAfterCancel: () => setJobStatus({ state: "idle" }),
+    });
   };
 
   if (authLoading) {
@@ -351,7 +301,7 @@ export default function SplitScreenExplainerPageClient() {
 
       {/* Main Studio Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {billingEntitlement && isFeatureLockedForUser("splitScreenExplainer", billingEntitlement) ? (
+        {billingEntitlement && isLocked ? (
           <FeaturePaywall featureName="Split Screen Explainer" description="Create 50/50 split-screen explainer videos with presenter + demo. Upgrade to access Split Screen Studio." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
@@ -381,17 +331,17 @@ export default function SplitScreenExplainerPageClient() {
             topicTitle={topicTitle}
             onTopicTitleChange={setTopicTitle}
             subtitleStyle={subtitleStyle}
-            onSubtitleStyleChange={setSubtitleStyle}
+            onSubtitleStyleChange={(s) => updateCaptions({ captionStyle: s })}
             visualTheme={visualTheme}
-            onVisualThemeChange={setVisualTheme}
+            onVisualThemeChange={(t) => updateVisualStyle({ visualTheme: t })}
             bgmTrackId={bgmTrackId}
-            onBgmTrackIdChange={setBgmTrackId}
+            onBgmTrackIdChange={(id) => updateAudio({ bgmTrackId: id })}
             bgmVolume={bgmVolume}
-            onBgmVolumeChange={setBgmVolume}
+            onBgmVolumeChange={(v) => updateAudio({ bgmVolume: v })}
             customBgmFile={customBgmFile}
-            onCustomBgmFileSelect={setCustomBgmFile}
+            onCustomBgmFileSelect={(f) => updateAudio({ customBgmFile: f })}
             enableSfx={enableSfx}
-            onEnableSfxChange={setEnableSfx}
+            onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             editorialTranscript={editorialTranscript}
             onEditorialTranscriptChange={setEditorialTranscript}
             onGenerate={handleGenerate}
@@ -403,34 +353,12 @@ export default function SplitScreenExplainerPageClient() {
         )}
       </main>
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-lg">
-            <h3 className="text-base font-bold text-slate-900 mb-2">
-              Cancel Active Render?
-            </h3>
-            <p className="text-xs text-slate-600 mb-5">
-              Are you sure you want to stop this rendering process? Progress will be lost.
-            </p>
-            <div className="flex items-center justify-end gap-3">
-              <button
-                onClick={() => setShowCancelModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-              >
-                Continue Rendering
-              </button>
-              <button
-                onClick={handleCancelRender}
-                disabled={isCancelling}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white transition"
-              >
-                {isCancelling ? "Cancelling..." : "Yes, Cancel"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MainPipelineCancelModal
+        open={showCancelModal}
+        isCancelling={isCancelling}
+        onClose={() => setShowCancelModal(false)}
+        onConfirm={handleCancelRender}
+      />
     </div>
   );
 }

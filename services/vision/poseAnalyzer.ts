@@ -111,6 +111,7 @@ export async function analyzeVideoPoses(
  */
 async function loadPoseLandmarker() {
   // Dynamic import to avoid bundling issues
+  // @ts-expect-error Optional runtime-loaded peer dependency via CDN/WASM
   const { PoseLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
 
   const vision = await FilesetResolver.forVisionTasks(

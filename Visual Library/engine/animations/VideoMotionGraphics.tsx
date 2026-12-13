@@ -229,6 +229,10 @@ export interface TransparentCutoutProps {
   cutoutEffect?: TransparentCutoutEffect;
   outline?: boolean;
   rimLight?: boolean;
+  scaleMultiplier?: number;
+  offsetX?: number;
+  offsetY?: number;
+  anchor?: 'center' | 'left' | 'right' | 'top' | 'bottom';
   palette?: AssetPaletteInput | null;
   sceneFrame?: number;
   durationSec?: number;
@@ -238,9 +242,10 @@ export function TransparentCutoutSubject({
   src,
   parts,
   cutoutEffect = 'float',
-  outline = false,
-  rimLight = false,
-  palette,
+  scaleMultiplier = 1,
+  offsetX = 0,
+  offsetY = 0,
+  anchor = 'center',
   sceneFrame,
   durationSec = 5,
 }: TransparentCutoutProps) {
@@ -249,8 +254,7 @@ export function TransparentCutoutSubject({
   const frame = sceneFrame ?? globalFrame;
   const totalFrames = Math.max(24, Math.round(durationSec * fps));
   const progress = Math.min(1, Math.max(0, frame / totalFrames));
-  const isDark = palette?.isDark !== false;
-  const accent = palette?.accent || palette?.primary || '#6366F1';
+  const safeScaleMultiplier = Math.max(0.25, Math.min(2.5, Number.isFinite(scaleMultiplier) ? scaleMultiplier : 1));
 
   const enter = spring({
     frame: Math.max(0, frame - 2),
@@ -265,31 +269,25 @@ export function TransparentCutoutSubject({
   const idleSwayDeg = Math.sin((frame / fps) * Math.PI * 0.6) * 0.6;
   const floatY = Math.sin((frame / fps) * Math.PI * 0.9) * 6;
 
-  let tx = 0;
-  let ty = cutoutEffect === 'idle' ? floatY * 0.35 : floatY;
-  let scale = interpolate(enter, [0, 1], [0.9, 1]) * idleBreath;
+  let tx = offsetX;
+  let ty = offsetY + (cutoutEffect === 'idle' ? floatY * 0.35 : floatY);
+  let scale = interpolate(enter, [0, 1], [0.9, 1]) * idleBreath * safeScaleMultiplier;
   let rotateDeg = idleSwayDeg;
 
   if (cutoutEffect === 'pop-in') {
-    scale = interpolate(enter, [0, 1], [0.68, 1]) * idleBreath;
+    scale = interpolate(enter, [0, 1], [0.68, 1]) * idleBreath * safeScaleMultiplier;
     rotateDeg = interpolate(enter, [0, 1], [-4, 0]) + idleSwayDeg * 0.5;
-    ty = floatY * 0.4;
+    ty = offsetY + floatY * 0.4;
   } else if (cutoutEffect === 'independent-move') {
     const glide = spring({ frame, fps, config: { damping: 17, stiffness: 105 } });
-    tx = interpolate(glide, [0, 1], [36, 0]) + Math.sin(progress * Math.PI * 2) * 10;
-    ty = interpolate(glide, [0, 1], [18, 0]) + floatY * 0.6;
+    tx = offsetX + interpolate(glide, [0, 1], [36, 0]) + Math.sin(progress * Math.PI * 2) * 10;
+    ty = offsetY + interpolate(glide, [0, 1], [18, 0]) + floatY * 0.6;
   }
 
-  const filters: string[] = [];
-  if (outline || cutoutEffect === 'outline') {
-    const edgeColor = isDark ? 'rgba(255,255,255,0.82)' : 'rgba(15,23,42,0.24)';
-    filters.push(`drop-shadow(0 0 1.5px ${edgeColor})`);
-  }
-  if (rimLight || cutoutEffect === 'rim-light') {
-    filters.push(`drop-shadow(-2px -2px 6px ${accent}77)`);
-  }
-  filters.push('drop-shadow(0 18px 28px rgba(0,0,0,0.34))');
-  const alphaFilter = filters.join(' ');
+  const justifyContent =
+    anchor === 'left' ? 'flex-start' : anchor === 'right' ? 'flex-end' : 'center';
+  const alignItems =
+    anchor === 'top' ? 'flex-start' : anchor === 'bottom' ? 'flex-end' : 'center';
 
   const assemblySlices = parts && parts.length > 1
     ? parts.map((p) => safeResolveMediaSrc(p)).filter(Boolean)
@@ -301,40 +299,21 @@ export function TransparentCutoutSubject({
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {(rimLight || cutoutEffect === 'rim-light' || cutoutEffect === 'layered') && (
-        <div
-          style={{
-            position: 'absolute',
-            width: '74%',
-            height: '74%',
-            borderRadius: '9999px',
-            background: `radial-gradient(circle, ${accent}48 0%, transparent 72%)`,
-            filter: 'blur(26px)',
-            opacity: enter,
-            transform: `translate(${(-tx * 0.35).toFixed(1)}px, ${(-floatY * 0.4).toFixed(1)}px) scale(${(0.92 + enter * 0.12).toFixed(3)})`,
-            zIndex: 0,
-          }}
-        />
-      )}
-
-      {cutoutEffect === 'layered' && (
-        <div
-          style={{
-            position: 'absolute',
-            width: '62%',
-            height: '62%',
-            borderRadius: '9999px',
-            border: `1.5px dashed ${accent}55`,
-            opacity: enter * 0.75,
-            transform: `translate(${(tx * 0.3).toFixed(1)}px, ${(floatY * 0.35).toFixed(1)}px) rotate(${(progress * 28).toFixed(1)}deg)`,
-            zIndex: 1,
-          }}
-        />
-      )}
-
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems,
+        justifyContent,
+        background: 'transparent',
+        border: 'none',
+        boxShadow: 'none',
+      }}
+    >
       {cutoutEffect === 'assembly' ? (
-        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems, justifyContent, zIndex: 2 }}>
           {assemblySlices && assemblySlices.length > 0 ? (
             assemblySlices.map((partSrc, idx) => {
               const partSpring = spring({ frame: Math.max(0, frame - idx * 5), fps, config: { damping: 14, stiffness: 150 } });
@@ -348,9 +327,12 @@ export function TransparentCutoutSubject({
                     maxWidth: '100%',
                     maxHeight: '100%',
                     objectFit: 'contain',
+                    background: 'transparent',
+                    border: 'none',
+                    boxShadow: 'none',
+                    outline: 'none',
                     opacity: partSpring,
-                    transform: `translate(${partOffset.toFixed(1)}px, ${(floatY * 0.5).toFixed(1)}px) scale(${interpolate(partSpring, [0, 1], [0.82, 1]).toFixed(3)})`,
-                    filter: alphaFilter,
+                    transform: `translate(${(offsetX + partOffset).toFixed(1)}px, ${(offsetY + floatY * 0.5).toFixed(1)}px) scale(${(interpolate(partSpring, [0, 1], [0.82, 1]) * safeScaleMultiplier).toFixed(3)})`,
                   }}
                 />
               );
@@ -370,10 +352,13 @@ export function TransparentCutoutSubject({
                     maxWidth: '100%',
                     maxHeight: '100%',
                     objectFit: 'contain',
+                    background: 'transparent',
+                    border: 'none',
+                    boxShadow: 'none',
+                    outline: 'none',
                     clipPath: `inset(${topPct.toFixed(2)}% 0% ${bottomPct.toFixed(2)}% 0%)`,
                     opacity: bandSpring,
-                    transform: `translate(${slideX.toFixed(1)}px, ${(floatY * 0.5).toFixed(1)}px) scale(${idleBreath.toFixed(4)})`,
-                    filter: alphaFilter,
+                    transform: `translate(${(offsetX + slideX).toFixed(1)}px, ${(offsetY + floatY * 0.5).toFixed(1)}px) scale(${(idleBreath * safeScaleMultiplier).toFixed(4)})`,
                   }}
                 />
               );
@@ -389,9 +374,12 @@ export function TransparentCutoutSubject({
             maxWidth: '100%',
             maxHeight: '100%',
             objectFit: 'contain',
+            background: 'transparent',
+            border: 'none',
+            boxShadow: 'none',
+            outline: 'none',
             opacity: enter,
             transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${scale.toFixed(4)}) rotate(${rotateDeg.toFixed(2)}deg)`,
-            filter: alphaFilter,
           }}
         />
       )}
