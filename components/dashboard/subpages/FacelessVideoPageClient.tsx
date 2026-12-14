@@ -118,6 +118,7 @@ export default function FacelessVideoPageClient() {
   const [isPlanningAudio, setIsPlanningAudio] = useState(false);
   const [planningMessage, setPlanningMessage] = useState<string>("");
   const [planningError, setPlanningError] = useState<string | null>(null);
+  const [creatorStyle, setCreatorStyle] = useState<string>("");
   const cachedAudioKeyRef = useRef<string>("");
   const cachedUploadedImagesRef = useRef<Map<string, { key: string; url: string }>>(new Map());
   const lastStoryboardPayloadRef = useRef<any>(null);
@@ -129,27 +130,32 @@ export default function FacelessVideoPageClient() {
   // 1. Persistence across page refreshes: Restore in-progress render if active
   useEffect(() => {
     if (!user) return;
-    try {
-      const savedActive = localStorage.getItem("itnavideo_faceless_active_job");
-      if (savedActive) {
-        const active = JSON.parse(savedActive);
-        if (active && active.renderId && active.bucketName) {
-          const startedAt = active.startedAt || Date.now();
-          setJobStatus({
-            state: "rendering",
-            message: "Reconnecting to active render job...",
-            renderId: active.renderId,
-            bucketName: active.bucketName,
-            title: active.title || "Faceless Video",
-            startedAt,
-          });
-          startPolling(active.renderId, active.bucketName, active.title || "Faceless Video", startedAt);
+    let activeFlag = true;
+    void Promise.resolve().then(() => {
+      if (!activeFlag) return;
+      try {
+        const savedActive = localStorage.getItem("itnavideo_faceless_active_job");
+        if (savedActive) {
+          const active = JSON.parse(savedActive);
+          if (active && active.renderId && active.bucketName) {
+            const startedAt = active.startedAt || Date.now();
+            setJobStatus({
+              state: "rendering",
+              message: "Reconnecting to active render job...",
+              renderId: active.renderId,
+              bucketName: active.bucketName,
+              title: active.title || "Faceless Video",
+              startedAt,
+            });
+            startPolling(active.renderId, active.bucketName, active.title || "Faceless Video", startedAt);
+          }
         }
+      } catch (err) {
+        console.warn("Could not restore active job from localStorage:", err);
       }
-    } catch (err) {
-      console.warn("Could not restore active job from localStorage:", err);
-    }
+    });
     return () => {
+      activeFlag = false;
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     };
   }, [user]);
@@ -175,7 +181,12 @@ export default function FacelessVideoPageClient() {
   }
 
   // STEP 1 -> 2: Plan & Transcribe Handler (supports >5 min auto-trim)
-  const handleTranscribeAndPlan = async (audioFile: File, brandNamesHint?: string, durationSecondsHint?: number) => {
+  const handleTranscribeAndPlan = async (
+    audioFile: File,
+    brandNamesHint?: string,
+    durationSecondsHint?: number,
+    creatorStyleOverride?: string
+  ) => {
     if (!user) {
       router.push("/login?returnUrl=/dashboard/faceless-video");
       return null;
@@ -237,6 +248,7 @@ export default function FacelessVideoPageClient() {
           backgroundTheme,
           fontFamily,
           accentFont,
+          creatorStyle: (creatorStyleOverride ?? creatorStyle) || undefined,
           brandNamesHint,
         }),
       });
@@ -469,7 +481,7 @@ export default function FacelessVideoPageClient() {
           visualTheme: activeStoryboard?.visualTheme || visualTheme || "modern-saas",
           backgroundTheme: activeStoryboard?.backgroundTheme || backgroundTheme || "solid-white",
           canvasTexture: activeStoryboard?.canvasTexture || "solid",
-          creatorStyle: activeStoryboard?.creatorStyle || undefined,
+          creatorStyle: activeStoryboard?.creatorStyle || creatorStyle || undefined,
           sceneTransitionStyle: activeStoryboard?.sceneTransitionStyle || "crossfade",
           fontFamily: activeStoryboard?.fontFamily || fontFamily || "Montserrat",
           accentFont: activeStoryboard?.accentFont || accentFont || "Caveat",
@@ -571,7 +583,7 @@ export default function FacelessVideoPageClient() {
   };
 
   // Polling Engine
-  const startPolling = (renderId: string, bucketName: string, title: string, startedAt: number) => {
+  function startPolling(renderId: string, bucketName: string, title: string, startedAt: number) {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
 
     let attempts = 0;
@@ -694,7 +706,7 @@ export default function FacelessVideoPageClient() {
         console.warn("[FacelessVideo] Polling loop transient error:", pollErr);
       }
     }, 3000);
-  };
+  }
 
   const handleCancelRender = async () => {
     if (!jobStatus.renderId) return;
@@ -838,6 +850,8 @@ export default function FacelessVideoPageClient() {
             onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
             visualTheme={visualTheme}
             onVisualThemeChange={(t) => updateVisualStyle({ visualTheme: t })}
+            creatorStyle={creatorStyle}
+            onCreatorStyleChange={(id) => setCreatorStyle(id || "")}
             backgroundTheme={backgroundTheme}
             onBackgroundThemeChange={(t) => updateVisualStyle({ backgroundTheme: t })}
             fontFamily={fontFamily}

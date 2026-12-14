@@ -12,6 +12,7 @@ import {
   listApprovedMicroTemplates,
   resolveVisualTokensFromMainPipeline,
   type MainPipelineVisualContext,
+  type MicroTemplateCategory,
   type MicroTemplateDefinition,
 } from '@/Visual Library';
 
@@ -85,9 +86,22 @@ function ApprovedTemplateCard({
   return (
     <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-bold text-white">{def.name}</h2>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h2 className="text-sm font-bold text-white">{def.name}</h2>
+            {def.batch === 2 && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                Batch 2
+              </span>
+            )}
+            {def.category && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-300 border border-white/10">
+                {def.category}
+              </span>
+            )}
+          </div>
           <p className="text-[11px] font-mono text-slate-400">{def.id}</p>
+          <p className="mt-1 text-[11px] text-slate-400 line-clamp-2">{def.description}</p>
         </div>
         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
           {def.status}
@@ -125,6 +139,7 @@ function ApprovedTemplateCard({
             respectUserTheme={respectUserTheme}
             stepNumber={def.defaults.stepNumber}
             totalSteps={def.defaults.totalSteps}
+            payload={def.samplePayload}
           />
         </div>
       </div>
@@ -179,7 +194,14 @@ function ApprovedTemplateCard({
 
 export default function MicroTemplatesPreviewClient() {
   const approvedTemplates = useMemo(() => listApprovedMicroTemplates(), []);
+  const [filterMode, setFilterMode] = useState<'batch2' | 'all' | MicroTemplateCategory>('batch2');
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
+
+  const visibleTemplates = useMemo(() => {
+    if (filterMode === 'all') return approvedTemplates;
+    if (filterMode === 'batch2') return approvedTemplates.filter((t) => t.batch === 2);
+    return approvedTemplates.filter((t) => t.category === filterMode);
+  }, [approvedTemplates, filterMode]);
   const [fontFamily, setFontFamily] = useState<string>('Montserrat');
   const [bgTheme, setBgTheme] = useState<'transparent' | 'solid-white' | 'warm-cream' | 'dark-studio'>('transparent');
   const [scale, setScale] = useState<number>(1);
@@ -213,12 +235,26 @@ export default function MicroTemplatesPreviewClient() {
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-orange-500" />
             <h1 className="text-sm font-bold">
-              Approved Micro-Templates ({approvedTemplates.length})
+              Micro-Templates ({visibleTemplates.length} / {approvedTemplates.length})
             </h1>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs">
+          <select
+            value={filterMode}
+            onChange={(e) => setFilterMode(e.target.value as 'batch2' | 'all' | MicroTemplateCategory)}
+            aria-label="Filter Templates"
+            className="rounded-lg bg-zinc-900 border border-white/10 px-2.5 py-1.5 text-white"
+          >
+            <option value="batch2">Batch 2 · 15 New</option>
+            <option value="all">All Approved ({approvedTemplates.length})</option>
+            <option value="typography">Category: Typography</option>
+            <option value="data-viz">Category: Data Viz</option>
+            <option value="diagrams">Category: Diagrams</option>
+            <option value="comparison">Category: Comparison</option>
+            <option value="editorial">Category: Editorial</option>
+          </select>
           <select
             value={bgTheme}
             onChange={(e) =>
@@ -308,7 +344,7 @@ export default function MicroTemplatesPreviewClient() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {approvedTemplates.map((def) => (
+        {visibleTemplates.map((def) => (
           <ApprovedTemplateCard
             key={def.id}
             def={def}

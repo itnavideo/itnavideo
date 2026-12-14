@@ -99,6 +99,8 @@ export function MicroTemplateRenderer({
   wordTimestamps,
   beatStartSec = 0,
   respectUserTheme = false,
+  payload,
+  placement,
 }: MicroTemplateRenderProps) {
   const isPortrait = aspectRatio === '9:16';
   const templateDefaults = MICRO_TEMPLATES[templateId]?.defaultColors;
@@ -370,13 +372,18 @@ export function MicroTemplateRenderer({
     timeSeconds,
     durationSeconds,
     headline,
-    bg,
+    bg: contrastBg,
     text,
     accent,
     items,
     itemTimestampsSec,
     wordTimestamps,
     beatStartSec,
+    stepNumber,
+    totalSteps,
+    scale,
+    placement,
+    payload,
   });
   const canvasUsesWaveform = templateId === 'kinetic-waveform-quote';
   const canvasWidth = isPortrait ? 360 : 640;

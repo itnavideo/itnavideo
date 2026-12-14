@@ -13,26 +13,26 @@ export interface ProblemSolutionVisualProps {
 }
 
 const DEFAULT_PROBLEMS = [
-  '8 Hours to edit one reel',
-  'Timeline crashes & render freezes',
-  'Manual word-by-word keyframing',
+  'Manual repetitive process',
+  'Slow inconsistent output',
+  'High time & effort cost',
 ];
 
 const DEFAULT_SOLUTIONS = [
-  'Render 1,000 reels in 3 minutes',
-  'AWS Lambda serverless 30fps grid',
-  'Groq Whisper 99.8% accurate sync',
+  'Streamlined repeatable system',
+  'Consistent high-quality output',
+  'Faster execution & scale',
 ];
 
 /**
  * ProblemSolutionVisual — High-contrast Problem vs. Solution duel card.
- * Direct visual contrast juxtaposing painful chaos against streamlined modern salvation.
+ * Direct visual contrast juxtaposing friction against a streamlined solution.
  */
 export function ProblemSolutionVisual({
-  headline = 'THE REVOLUTIONARY CONTRAST',
+  headline = 'BEFORE VS AFTER',
   problemTitle = 'THE OLD WAY (FRICTION)',
   problemBullets = DEFAULT_PROBLEMS,
-  solutionTitle = 'THE ITNAVIDEO WAY (FLOW)',
+  solutionTitle = 'THE NEW WAY (FLOW)',
   solutionBullets = DEFAULT_SOLUTIONS,
   delay = 0,
   width = 540,

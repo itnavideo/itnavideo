@@ -662,6 +662,24 @@ export interface QualityGateResult {
   violations: string[];
 }
 
+const BANNED_LEAK_RE = /(\[object\s+object\]|\bTHE\s+ITNAVIDEO\s+WAY\b|\b60s\s+CLOUD\s+RENDER\b|\b12\+\s+hours\s+manual\b|\bSCENE\s+\d+\s*\/\s*\d+\b)/i;
+const INCOME_CLAIM_RE = /(\$\s*\d[\d,]*|\b7-figure\b|\b6-figure\b|\bper\s+month\b|\b\/month\b|\b1M\+)/i;
+
+function coercePlainSceneString(val: unknown): string {
+  if (typeof val === 'string') {
+    const t = val.trim();
+    if (t === 'undefined' || t === 'null' || t === '[object Object]') return '';
+    return t;
+  }
+  if (typeof val === 'number' && Number.isFinite(val)) return String(val);
+  if (val && typeof val === 'object') {
+    const rec = val as Record<string, unknown>;
+    const candidate = rec.label ?? rec.title ?? rec.text ?? rec.heading ?? rec.name;
+    if (typeof candidate === 'string') return candidate.trim();
+  }
+  return '';
+}
+
 /**
  * Hard Pre-Render Quality Gate:
  * Validates invariants before any Remotion render or credit deduction occurs.
@@ -678,6 +696,54 @@ export function assertPreRenderQualityGate(params: {
   if (!Array.isArray(healedScenes) || healedScenes.length === 0) {
     violations.push('No scenes present in blueprint.');
     return { passed: false, violations };
+  }
+
+  // 0. Sanitize string fields & hard-fail on [object Object] or template/brand leakage
+  for (const sc of healedScenes) {
+    sc.heading = coercePlainSceneString(sc.heading);
+    sc.supportingText = coercePlainSceneString(sc.supportingText);
+    sc.categoryPill = coercePlainSceneString(sc.categoryPill);
+    if (sc.statValue !== undefined) sc.statValue = coercePlainSceneString(sc.statValue);
+    if (sc.statLabel !== undefined) sc.statLabel = coercePlainSceneString(sc.statLabel);
+    if (Array.isArray(sc.listItems)) {
+      sc.listItems = sc.listItems.map(coercePlainSceneString).filter(Boolean);
+    }
+    if (Array.isArray(sc.timelineSteps)) {
+      sc.timelineSteps = sc.timelineSteps.map((st: unknown) => coercePlainSceneString(st)).filter(Boolean);
+    }
+    if (sc.comparisonItems) {
+      sc.comparisonItems = {
+        left: coercePlainSceneString(sc.comparisonItems.left),
+        right: coercePlainSceneString(sc.comparisonItems.right),
+      };
+    }
+
+    const combinedText = [
+      sc.heading,
+      sc.supportingText,
+      sc.categoryPill,
+      sc.statValue,
+      sc.statLabel,
+      ...(sc.listItems || []),
+      sc.comparisonItems?.left,
+      sc.comparisonItems?.right,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    if (BANNED_LEAK_RE.test(combinedText)) {
+      violations.push(`Scene ${sc.sceneNumber} contains placeholder or leaked template text.`);
+    }
+
+    // Persistent compliance disclaimer on income/earnings claim scenes
+    if (
+      INCOME_CLAIM_RE.test(combinedText) &&
+      !/results\s+not\s+typical/i.test(combinedText)
+    ) {
+      sc.supportingText = sc.supportingText
+        ? `${sc.supportingText} (Results not typical)`
+        : 'Results not typical';
+    }
   }
 
   // 1. Block .html/.js/.json URLs in image/video slots

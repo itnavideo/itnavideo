@@ -20,6 +20,15 @@ export interface CreatorStyleBundle {
   backgroundTheme: string;
   /** Subtitle pill style — applied ONLY when the user has captions enabled */
   subtitleStyle: string;
+  /** Optional creator-level audio/caption/motion defaults for 1-click Creators flow */
+  showCaptions?: boolean;
+  captionAnimationStyle?: "mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt";
+  bgmEnabled?: boolean;
+  bgmVolumePercent?: number;
+  enableSfx?: boolean;
+  pacingStyle?: "clean" | "dynamic";
+  transitionStyle?: "crossfade" | "hard-cut";
+  accentColor?: string;
   previewBg: string;
   previewText: string;
   previewAccent: string;
@@ -42,6 +51,14 @@ export const CREATOR_STYLE_BUNDLES: CreatorStyleBundle[] = [
     fontFamily: "Lora",
     backgroundTheme: "solid-white",
     subtitleStyle: "clean-minimal-pill",
+    showCaptions: true,
+    captionAnimationStyle: "smooth",
+    bgmEnabled: true,
+    bgmVolumePercent: 12,
+    enableSfx: true,
+    pacingStyle: "clean",
+    transitionStyle: "crossfade",
+    accentColor: "#9A3412",
     previewBg: "#FAF6F2",
     previewText: "#141414",
     previewAccent: "#FB923C",
@@ -62,6 +79,14 @@ export const CREATOR_STYLE_BUNDLES: CreatorStyleBundle[] = [
     fontFamily: "Montserrat",
     backgroundTheme: "#4F46E5",
     subtitleStyle: "box-highlight",
+    showCaptions: true,
+    captionAnimationStyle: "bouncy",
+    bgmEnabled: true,
+    bgmVolumePercent: 14,
+    enableSfx: true,
+    pacingStyle: "dynamic",
+    transitionStyle: "hard-cut",
+    accentColor: "#FFF000",
     previewBg: "#3B1FD4",
     previewText: "#FFFFFF",
     previewAccent: "#FFF000",

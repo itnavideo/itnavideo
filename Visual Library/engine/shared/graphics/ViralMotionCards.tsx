@@ -216,7 +216,15 @@ export const VsBattleCard: React.FC<VsBattleCardProps> = ({
               flexShrink: 0,
             }}
           >
-            {leftStatus === 'loser' ? '✕' : '✓'}
+            {leftStatus === 'loser' ? (
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path d="M4.5 4.5L13.5 13.5M13.5 4.5L4.5 13.5" stroke="#EF4444" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path d="M4 9.5L7.2 12.8L14 5.5" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '20px', fontWeight: 800, color: palette.textPrimary, marginBottom: '2px' }}>
@@ -283,7 +291,15 @@ export const VsBattleCard: React.FC<VsBattleCardProps> = ({
               flexShrink: 0,
             }}
           >
-            {rightStatus === 'winner' ? '✓' : '✕'}
+            {rightStatus === 'winner' ? (
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path d="M4 9.5L7.2 12.8L14 5.5" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path d="M4.5 4.5L13.5 13.5M13.5 4.5L4.5 13.5" stroke="#EF4444" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+            )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '20px', fontWeight: 800, color: palette.textPrimary, marginBottom: '2px' }}>
@@ -347,7 +363,15 @@ export const VsBattleCard: React.FC<VsBattleCardProps> = ({
             marginBottom: '14px',
           }}
         >
-          {leftStatus === 'loser' ? '✕' : '✓'}
+          {leftStatus === 'loser' ? (
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4.5 4.5L13.5 13.5M13.5 4.5L4.5 13.5" stroke="#EF4444" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4 9.5L7.2 12.8L14 5.5" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </div>
         <div style={{ fontSize: '20px', fontWeight: 800, color: palette.textPrimary, marginBottom: '6px' }}>
           {leftTitle}
@@ -413,7 +437,15 @@ export const VsBattleCard: React.FC<VsBattleCardProps> = ({
             marginBottom: '14px',
           }}
         >
-          {rightStatus === 'winner' ? '✓' : '✕'}
+          {rightStatus === 'winner' ? (
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4 9.5L7.2 12.8L14 5.5" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4.5 4.5L13.5 13.5M13.5 4.5L4.5 13.5" stroke="#EF4444" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          )}
         </div>
         <div style={{ fontSize: '20px', fontWeight: 800, color: palette.textPrimary, marginBottom: '6px' }}>
           {rightTitle}

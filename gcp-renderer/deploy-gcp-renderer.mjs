@@ -34,14 +34,14 @@ execSync(`gcloud builds submit --project ${PROJECT} --region ${REGION} --config 
 });
 
 console.log(`2. Deploying Cloud Run Job ${JOB_NAME} (${REGION})...`);
-const envFlags = `S3_BUCKET=${bucket},AWS_REGION=us-east-1,AWS_ACCESS_KEY_ID=${awsKey},AWS_SECRET_ACCESS_KEY=${awsSecret}`;
+const envFlags = `S3_BUCKET=${bucket},AWS_REGION=us-east-1,AWS_ACCESS_KEY_ID=${awsKey},AWS_SECRET_ACCESS_KEY=${awsSecret},REMOTION_CONCURRENCY=6`;
 const cmd = [
   `gcloud run jobs deploy ${JOB_NAME}`,
   `--project ${PROJECT}`,
   `--region ${REGION}`,
   `--image ${IMAGE}`,
-  `--cpu 4`,
-  `--memory 8Gi`,
+  `--cpu 8`,
+  `--memory 16Gi`,
   `--task-timeout 3600s`,
   `--max-retries 0`,
   `--update-env-vars "${envFlags}"`,

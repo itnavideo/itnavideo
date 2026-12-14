@@ -10,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <div className="bg-[#070B14] text-white min-h-screen selection:bg-[#0066FF]/25 selection:text-[#3B82F6]">{children}</div>;
+  return (
+    <div className="bg-white text-slate-900 min-h-screen selection:bg-orange-500/15 selection:text-orange-950">
+      {children}
+    </div>
+  );
 }

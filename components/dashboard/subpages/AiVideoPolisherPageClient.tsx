@@ -18,6 +18,10 @@ import { ArrowLeft, Sparkles, Zap, Film, Loader2 } from "lucide-react";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import { useMainPipeline } from "@/components/dashboard/main-pipeline";
+import {
+  buildFacecamVisualBeats,
+  type FacecamVisualBeat,
+} from "@/services/ai/facecamBeatPlanner";
 
 
 type JobStatus = {
@@ -61,6 +65,11 @@ export default function AiVideoPolisherPageClient() {
   const { bgmTrackId, bgmVolume, customBgmFile, enableSfx } = audio;
   const [editorialTranscript, setEditorialTranscript] = useState("");
   const [removeAiWatermark, setRemoveAiWatermark] = useState<boolean>(true);
+  const [creatorStyle, setCreatorStyle] = useState<string>("");
+  const [facecamBeats, setFacecamBeats] = useState<FacecamVisualBeat[]>([]);
+  const [isPlanningBeats, setIsPlanningBeats] = useState<boolean>(false);
+  const [planningBeatsError, setPlanningBeatsError] = useState<string | null>(null);
+  const cachedMediaKeyRef = useRef<{ sig: string; key: string } | null>(null);
 
   // Visual Callout States
   const [curvedArrowConfig, setCurvedArrowConfig] = useState<ArrowCalloutConfig>({
@@ -116,6 +125,64 @@ export default function AiVideoPolisherPageClient() {
     }
   }, [primaryMediaList]);
 
+  const handlePlanFacecamBeats = async (
+    targetItem?: UploadedMediaItem,
+    creatorStyleOverride?: string
+  ): Promise<FacecamVisualBeat[]> => {
+    const firstMedia = targetItem || primaryMediaList[0];
+    if (!firstMedia) return [];
+    if (!user) {
+      router.push("/login?returnUrl=/dashboard/talking-head-video");
+      return [];
+    }
+
+    setIsPlanningBeats(true);
+    setPlanningBeatsError(null);
+    try {
+      const sig = `${firstMedia.file.name}:${firstMedia.file.size}:${firstMedia.file.lastModified}`;
+      let mediaKey =
+        cachedMediaKeyRef.current?.sig === sig ? cachedMediaKeyRef.current.key : "";
+      if (!mediaKey) {
+        mediaKey = (await uploadMedia(firstMedia.file)).key;
+        cachedMediaKeyRef.current = { sig, key: mediaKey };
+      }
+
+      const planRes = await fetch("/api/videos/plan-faceless-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaKey,
+          userId: user.id,
+          durationSeconds: firstMedia.durationSeconds || undefined,
+          topicTitle: videoTitle.trim() || undefined,
+          creatorStyle: (creatorStyleOverride ?? creatorStyle) || undefined,
+          existingTranscript: editorialTranscript.trim() || undefined,
+        }),
+      });
+      const planPayload = await planRes.json().catch(() => ({}));
+      if (!planRes.ok || !planPayload.ok) {
+        throw new Error(planPayload.error || "Failed to plan facecam visual beats.");
+      }
+
+      if (planPayload.transcript && !editorialTranscript.trim()) {
+        setEditorialTranscript(String(planPayload.transcript));
+      }
+
+      const plannedBeats = buildFacecamVisualBeats(planPayload.sceneBlueprint || [], {
+        creatorStyle: (creatorStyleOverride ?? creatorStyle) || undefined,
+      });
+      setFacecamBeats(plannedBeats);
+      return plannedBeats;
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Could not analyze speech for visual beats.";
+      setPlanningBeatsError(msg);
+      return [];
+    } finally {
+      setIsPlanningBeats(false);
+    }
+  };
+
   const handleStartRender = async () => {
     if (!user) {
       router.push("/login?returnUrl=/dashboard/talking-head-video");
@@ -140,9 +207,14 @@ export default function AiVideoPolisherPageClient() {
         progress: 0.15,
       });
 
-      // 1. Upload primary clips
+      // 1. Upload primary clips (reuse cached upload key if already planned)
       const firstMedia = primaryMediaList[0];
-      const mediaKey = (await uploadMedia(firstMedia.file)).key;
+      const firstSig = `${firstMedia.file.name}:${firstMedia.file.size}:${firstMedia.file.lastModified}`;
+      const mediaKey =
+        cachedMediaKeyRef.current?.sig === firstSig
+          ? cachedMediaKeyRef.current.key
+          : (await uploadMedia(firstMedia.file)).key;
+      cachedMediaKeyRef.current = { sig: firstSig, key: mediaKey };
 
       // Upload remaining primary clips
       const uploadedMediaItems = [{ id: firstMedia.id, url: mediaKey, type: firstMedia.type }];
@@ -208,8 +280,11 @@ export default function AiVideoPolisherPageClient() {
           captionStyle,
           bgmTrackId,
           bgmVolume,
+          bgmKey: customBgmKey || undefined,
           customBgmUrl: customBgmKey || undefined,
           enableSfx,
+          creatorStyle: creatorStyle || undefined,
+          facecamBeats: facecamBeats.filter((b) => b.enabled),
           editorialTranscript: editorialTranscript.trim() || undefined,
           mediaItems: uploadedMediaItems,
           layerItems: uploadedLayerItems,
@@ -305,7 +380,7 @@ export default function AiVideoPolisherPageClient() {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center text-slate-500 gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
-        <p className="text-sm font-semibold text-slate-800">Loading Talking Head Video (16:9) Studio...</p>
+        <p className="text-sm font-semibold text-slate-800">Loading YouTube Video | Facecam · Talking Head Video (16:9)...</p>
       </div>
     );
   }
@@ -314,9 +389,9 @@ export default function AiVideoPolisherPageClient() {
     <div className="h-dvh bg-white text-slate-900 flex flex-col selection:bg-orange-500/20 selection:text-orange-600 overflow-hidden font-sans">
       {/* Top Header: Unified Full Bleed Canvas */}
       <StudioHeader
-        studioName="Talking Head Video (16:9)"
+        studioName="YouTube Video"
         aspectRatioLabel="16:9 Cinema"
-        badgeLabel="Auto Editor"
+        badgeLabel="Facecam · Talking Head Video (16:9)"
         alternateFormat={{
           label: "Switch to 9:16 Shorts",
           href: "/dashboard/talking-head-shorts",
@@ -328,19 +403,19 @@ export default function AiVideoPolisherPageClient() {
       {/* Main Studio Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
         {billingEntitlement && isLocked ? (
-          <FeaturePaywall featureName="Talking Head Video (16:9)" description="Auto-edit talking-head YouTube videos with smart zooms and subtitles. Upgrade to access Talking Head Video." />
+          <FeaturePaywall featureName="YouTube Video | Facecam · Talking Head Video (16:9)" description="Auto-edit facecam & talking-head YouTube videos with smart zooms and subtitles. Upgrade to access YouTube Video (16:9)." />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
             <InteractiveRenderEngine
               mode="talkingHeadVideo"
               status={{
                 state: jobStatus.state as any,
-                message: jobStatus.message || "Polishing YouTube video with smart zooms and lower-third captions...",
+                message: jobStatus.message || "Rendering YouTube Video with smart zooms and lower-third captions...",
                 progress: jobStatus.progress,
                 outputFile: jobStatus.outputFile,
-                title: jobStatus.title || videoTitle || "Talking Head Video (16:9)",
+                title: jobStatus.title || videoTitle || "YouTube Video (16:9)",
               }}
-              title={jobStatus.title || videoTitle || "Talking Head Video (16:9)"}
+              title={jobStatus.title || videoTitle || "YouTube Video (16:9)"}
               fileName={primaryMediaList[0]?.name}
               onRetry={handleStartRender}
               onReset={() => {
@@ -349,6 +424,9 @@ export default function AiVideoPolisherPageClient() {
                 }
                 setPrimaryMediaList([]);
                 setOverlayLayerList([]);
+                setFacecamBeats([]);
+                setPlanningBeatsError(null);
+                cachedMediaKeyRef.current = null;
                 setIsSubmitting(false);
                 setJobStatus({ state: "idle" });
               }}
@@ -357,7 +435,17 @@ export default function AiVideoPolisherPageClient() {
         ) : (
           <AiVideoPolisherStudio
             primaryMediaList={primaryMediaList}
-            onPrimaryMediaListChange={setPrimaryMediaList}
+            onPrimaryMediaListChange={(nextList) => {
+              const prevFirst = primaryMediaList[0];
+              const nextFirst = nextList[0];
+              const prevSig = prevFirst ? `${prevFirst.name}:${prevFirst.size}` : "";
+              const nextSig = nextFirst ? `${nextFirst.name}:${nextFirst.size}` : "";
+              if (prevSig !== nextSig) {
+                setFacecamBeats([]);
+                setPlanningBeatsError(null);
+              }
+              setPrimaryMediaList(nextList);
+            }}
             overlayLayerList={overlayLayerList}
             onOverlayLayerListChange={setOverlayLayerList}
             videoTitle={videoTitle}
@@ -392,6 +480,13 @@ export default function AiVideoPolisherPageClient() {
             isGenerating={isSubmitting || jobStatus.state !== "idle"}
             removeAiWatermark={removeAiWatermark}
             onRemoveAiWatermarkChange={setRemoveAiWatermark}
+            creatorStyle={creatorStyle}
+            onCreatorStyleChange={(id) => setCreatorStyle(id || "")}
+            facecamBeats={facecamBeats}
+            onFacecamBeatsChange={setFacecamBeats}
+            onPlanFacecamBeats={handlePlanFacecamBeats}
+            isPlanningBeats={isPlanningBeats}
+            planningBeatsError={planningBeatsError}
           />
         )}
       </main>

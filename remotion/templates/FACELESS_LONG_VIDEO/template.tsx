@@ -534,14 +534,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       if (minDist === 0) break;
     }
 
-    const clampedDuckDb = Math.min(-3, Math.max(-24, Number(duckingDb) || -14));
+    const clampedDuckDb = Math.min(-3, Math.max(-24, Number(duckingDb) || -8));
     const duckFactor = 1 - Math.min(1, minDist / 0.4); // 0.4s smooth ramp
     const effectiveDuckDb = Math.min(clampedDuckDb * duckFactor, -28 * silenceDropFactor);
     const fadeEnvelope = Math.max(
       0,
       Math.min(1, frame / Math.max(1, fps), (durationInFrames - 1 - frame) / Math.max(1, 2 * fps))
     );
-    return fadeEnvelope * Math.max(0.004, baseVolume * Math.pow(10, effectiveDuckDb / 20));
+    return fadeEnvelope * Math.max(0.045, baseVolume * Math.pow(10, effectiveDuckDb / 20));
   }, [mergedSpeechIntervals, silenceDropWindows, currentTimeSec, frame, fps, durationInFrames, props.musicVolume, props.bgmVolume, props.autoDucking, duckingDb, isMusicEnabled, resolvedMusicSrc]);
 
   // Collect all speech words for contextual kinetic emoji pops & kinetic typography

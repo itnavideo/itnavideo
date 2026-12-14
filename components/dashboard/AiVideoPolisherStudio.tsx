@@ -64,13 +64,32 @@ import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
 } from "@/Visual Library/ui/CaptionPreviewWords";
+import {
+  CREATOR_STYLE_BUNDLES,
+  type CreatorStyleBundle,
+} from "@/Visual Library/engine/16x9/catalogs/facelessVideoCatalog";
+import {
+  formatFaceSafePlacementLabel,
+  type FacecamVisualBeat,
+  type FaceSafePlacement,
+} from "@/services/ai/facecamBeatPlanner";
 
-export const POLISHER_STEPS = [
+export const YOUTUBE_VIDEO_CREATOR_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
-  { step: 1, title: "Upload", desc: "Talking Head & Screen Assets" },
-  { step: 2, title: "Music", desc: "Soundtrack & Audio" },
-  { step: 3, title: "AI Director", desc: "Kinetic Style & Cinema Grade" },
+  { step: 1, title: "Creators", desc: "Pick Creator Style" },
+  { step: 2, title: "Upload", desc: "Facecam Video" },
+  { step: 4, title: "Edit & Download", desc: "Review & Export" },
 ] as const;
+
+export const YOUTUBE_VIDEO_MANUAL_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
+  { step: 1, title: "Creators", desc: "1-Click or Skip" },
+  { step: 2, title: "Upload", desc: "Facecam & Screen Assets" },
+  { step: 3, title: "Music", desc: "Soundtrack & Audio" },
+  { step: 4, title: "Edit & Download", desc: "Director & Export" },
+] as const;
+
+export const POLISHER_STEPS = YOUTUBE_VIDEO_MANUAL_STEPS;
 
 export interface UploadedMediaItem {
   id: string;
@@ -181,6 +200,18 @@ export interface AiVideoPolisherStudioProps {
 
   removeAiWatermark?: boolean;
   onRemoveAiWatermarkChange?: (val: boolean) => void;
+
+  creatorStyle?: string;
+  onCreatorStyleChange?: (id: string | null) => void;
+
+  facecamBeats?: FacecamVisualBeat[];
+  onFacecamBeatsChange?: (beats: FacecamVisualBeat[]) => void;
+  onPlanFacecamBeats?: (
+    targetItem?: UploadedMediaItem,
+    creatorStyleOverride?: string
+  ) => Promise<FacecamVisualBeat[]>;
+  isPlanningBeats?: boolean;
+  planningBeatsError?: string | null;
 }
 
 export function AiVideoPolisherStudio({
@@ -242,9 +273,48 @@ export function AiVideoPolisherStudio({
   isGenerating,
   removeAiWatermark = true,
   onRemoveAiWatermarkChange,
+  creatorStyle = "",
+  onCreatorStyleChange,
+  facecamBeats = [],
+  onFacecamBeatsChange,
+  onPlanFacecamBeats,
+  isPlanningBeats = false,
+  planningBeatsError = null,
 }: AiVideoPolisherStudioProps) {
-  // Stepper State
+  // Workflow Mode & Stepper State
+  const [workflowMode, setWorkflowMode] = useState<"creators" | "manual">("creators");
   const [currentStep, setCurrentStep] = useState<number>(0);
+  const [localCreatorBundleId, setLocalCreatorBundleId] = useState<string | null>(creatorStyle || null);
+  const activeCreatorBundleId = creatorStyle !== undefined ? (creatorStyle || null) : localCreatorBundleId;
+  const activeSteps = useMemo(
+    () => (workflowMode === "creators" ? [...YOUTUBE_VIDEO_CREATOR_STEPS] : [...YOUTUBE_VIDEO_MANUAL_STEPS]),
+    [workflowMode]
+  );
+
+  const applyCreatorBundle = (bundle: CreatorStyleBundle, advanceToUpload = true) => {
+    setLocalCreatorBundleId(bundle.id);
+    onCreatorStyleChange?.(bundle.id);
+
+    if (bundle.subtitleStyle) {
+      onCaptionStyleChange(bundle.subtitleStyle);
+    }
+    if (typeof bundle.bgmVolumePercent === "number") {
+      onBgmVolumeChange(bundle.bgmVolumePercent / 100);
+    }
+    if (typeof bundle.enableSfx === "boolean") {
+      onEnableSfxChange(bundle.enableSfx);
+    }
+
+    // Cohesive facecam pacing & zoom defaults tuned per creator
+    onSilenceJumpCutsChange(true);
+    onSilenceSensitivityChange(bundle.id === "sara-finance" ? "tight" : "normal");
+    onSmartPunchInsChange(true);
+    onPunchInIntensityChange(bundle.id === "sara-finance" ? "dramatic" : "subtle");
+
+    if (advanceToUpload) {
+      setCurrentStep(2);
+    }
+  };
   const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
   const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
   const [autoDucking, setAutoDucking] = useState<boolean>(true);
@@ -449,20 +519,53 @@ export function AiVideoPolisherStudio({
 
   return (
     <div className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-50/70 text-slate-800">
-      <StudioHeader
-        studioName="AI Video Polisher"
-        badgeLabel="Google Cloud Run"
-        aspectRatioLabel="16:9"
-        isWorking={Boolean(isGenerating)}
-      />
+      {/* Unified Stepper + Creators vs Manual Switcher */}
+      <div className="w-full border-b border-slate-200/80 bg-white px-4 sm:px-6 lg:px-8 py-2.5 shrink-0">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex-1 flex items-center justify-center min-w-0 overflow-x-auto scrollbar-none">
+            <StudioStepper
+              steps={activeSteps}
+              currentStep={currentStep}
+              onStepClick={(step) => {
+                if (step >= 3 && primaryMediaList.length === 0) return;
+                setCurrentStep(step);
+              }}
+              allowJumpAhead={primaryMediaList.length > 0}
+            />
+          </div>
 
-      {/* Unified Shared Studio Stepper */}
-      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
-        <StudioStepper
-          steps={POLISHER_STEPS}
-          currentStep={currentStep}
-          onStepClick={setCurrentStep}
-        />
+          <div
+            className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/90 shrink-0 mx-auto sm:mx-0"
+            role="group"
+            aria-label="YouTube Video workflow mode"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setWorkflowMode("creators");
+                if (currentStep === 3) setCurrentStep(2);
+              }}
+              className={`px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition cursor-pointer ${
+                workflowMode === "creators"
+                  ? "bg-white text-orange-600 shadow-xs border border-orange-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Creators
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkflowMode("manual")}
+              className={`px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition cursor-pointer ${
+                workflowMode === "manual"
+                  ? "bg-white text-slate-900 shadow-xs border border-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Manual
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Main Studio Body */}
@@ -471,56 +574,176 @@ export function AiVideoPolisherStudio({
 
           {/* STEP 0: OVERVIEW */}
           {currentStep === 0 && (
-            <StudioOverviewStep
-              badgeTop="⚡ 5h Talking-Head Edit → 60s"
-              planBadge="Paid Plan • 1 Credit/min"
-              pipelineBadge="16:9 AI Studio Polisher"
-              titlePrefix="Talking Head Video – "
-              titleHighlight="16:9 Studio"
-              description="Upload your raw talking-head video and screen overlays, mix background music, and let AI Director add smart punch-ins, B-roll callouts, and kinetic captions."
-              aspectRatio="16:9"
-              timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
-              timelineHandNote="Up to 5 Minutes"
-              totalTimeLabel="~50s"
-              onStartCreating={() => setCurrentStep(1)}
-              onSelectStep={(s) => setCurrentStep(s)}
-              pipelineCards={[
-                {
-                  stepNumber: 1,
-                  phase: "Upload",
-                  title: "Talking Head & Assets",
-                  time: "~15s",
-                  icon: Video,
-                  tone: "orange",
-                  sticker: "🎥 Required",
-                  bullets: ["Raw Talking-Head", "Optional Screen / B-Roll"],
-                },
-                {
-                  stepNumber: 2,
-                  phase: "Music",
-                  title: "Soundtrack & Audio",
-                  time: "~10s",
-                  icon: Music,
-                  tone: "sky",
-                  sticker: "🎵 14 Tracks",
-                  bullets: ["Studio BGM Library", "Voice Clarity Mix"],
-                },
-                {
-                  stepNumber: 3,
-                  phase: "AI Director",
-                  title: "Kinetic Style & Grade",
-                  time: "~20s",
-                  icon: Sparkles,
-                  tone: "emerald",
-                  sticker: "✨ Smart Punch-In",
-                  bullets: ["Kinetic Animations", "16:9 Cinema Render"],
-                },
-              ]}
-            />
+            <div className="space-y-4">
+              {/* Clear Up-Front Creators vs Manual Entry Bar */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-wider text-orange-600">
+                    YouTube Video | Facecam · Talking Head Video (16:9)
+                  </p>
+                  <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
+                    Choose how you want to edit your facecam video:
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkflowMode("creators");
+                      setCurrentStep(1);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/20 transition cursor-pointer"
+                  >
+                    <Sparkles size={14} />
+                    <span>Start with Creators</span>
+                    <ArrowRight size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkflowMode("manual");
+                      setCurrentStep(2);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-orange-300 text-slate-800 text-xs font-extrabold transition cursor-pointer"
+                  >
+                    <Sliders size={14} className="text-orange-600" />
+                    <span>Start Manual</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+
+              <StudioOverviewStep
+                badgeTop="⚡ 5h Facecam Edit → 60s"
+                planBadge="Paid Plan • 1 Credit/min"
+                pipelineBadge="YouTube Video | Facecam · Talking Head (16:9)"
+                titlePrefix="YouTube Video – "
+                titleHighlight="Facecam (16:9)"
+                description="Pick a Creator style or edit manually: upload your facecam talking-head video, apply smart zoom punch-ins, silence jump-cuts, BGM, and kinetic captions."
+                aspectRatio="16:9"
+                timelineMarkers={["0:00", "1:00", "2:30", "3:45", "5:00 Max"]}
+                timelineHandNote="Up to 5 Minutes"
+                totalTimeLabel="~50s"
+                onStartCreating={() => {
+                  setWorkflowMode("creators");
+                  setCurrentStep(1);
+                }}
+                onSelectStep={(s) => setCurrentStep(s)}
+                pipelineCards={[
+                  {
+                    stepNumber: 1,
+                    phase: "Creators",
+                    title: "Pick Creator Style",
+                    time: "~5s",
+                    icon: Sparkles,
+                    tone: "orange",
+                    sticker: "✨ 1-Click Preset",
+                    bullets: ["Zoom & Pacing Presets", "Captions & Audio Ready"],
+                  },
+                  {
+                    stepNumber: 2,
+                    phase: "Upload",
+                    title: "Facecam & Assets",
+                    time: "~15s",
+                    icon: Video,
+                    tone: "sky",
+                    sticker: "🎥 Required",
+                    bullets: ["Raw Facecam Video", "Optional Screen / Overlays"],
+                  },
+                  {
+                    stepNumber: 4,
+                    phase: "Edit & Download",
+                    title: "Review & Cloud Export",
+                    time: "~20s",
+                    icon: Film,
+                    tone: "emerald",
+                    sticker: "🚀 1080p MP4",
+                    bullets: ["Smart Punch-Ins & Cuts", "16:9 YouTube Render"],
+                  },
+                ]}
+              />
+            </div>
           )}
 
-          {/* STEP 1: Upload (Primary Takes & PIP Callouts) */}
+          {/* STEP 1: CREATORS (1-Click Creator Style Selection) */}
           {currentStep === 1 && (
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6 animate-fadeIn">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    {workflowMode === "creators" ? "Choose a Creator Style" : "Optional Creator Preset"}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    Click a creator to apply their captions, zoom intensity, silence-cut pacing, and audio mix, then upload your facecam video.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocalCreatorBundleId(null);
+                    onCreatorStyleChange?.(null);
+                    setCurrentStep(2);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer shrink-0 self-start sm:self-center"
+                >
+                  <span>Skip to Upload</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {CREATOR_STYLE_BUNDLES.map((bundle) => {
+                  const isSelected = activeCreatorBundleId === bundle.id;
+                  return (
+                    <div
+                      key={bundle.id}
+                      className={`rounded-2xl border-2 p-5 transition-all flex flex-col justify-between gap-4 ${
+                        isSelected
+                          ? "border-orange-500 bg-orange-50/25 shadow-md ring-2 ring-orange-500/20"
+                          : "border-slate-200 bg-white hover:border-slate-300 shadow-xs"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <img
+                          src={bundle.avatarUrl}
+                          alt={bundle.name}
+                          className="h-12 w-12 rounded-full object-cover border border-slate-200 shrink-0 bg-slate-100"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-base font-black text-slate-900 truncate">
+                            {bundle.name}
+                          </h3>
+                          <p className="text-xs font-medium text-slate-500">
+                            {bundle.inspiredBy} · {bundle.id === "sara-finance" ? "Dynamic Punch-Ins" : "Clean Editorial Zooms"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 capitalize">
+                          {bundle.subtitleStyle.replace(/-/g, " ")}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700">
+                          {bundle.id === "sara-finance" ? "Tight Cuts" : "Natural Cuts"}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => applyCreatorBundle(bundle, true)}
+                        className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-black transition cursor-pointer shadow-sm shadow-orange-600/20"
+                      >
+                        Use {bundle.name} &amp; Upload Video →
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Upload (Facecam Video & Overlays) */}
+          {currentStep === 2 && (
             <div className="space-y-6 animate-fadeIn">
               {/* Project Title Card */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
@@ -769,6 +992,44 @@ export function AiVideoPolisherStudio({
                 )}
               </div>
 
+              {/* AI Speech & Micro-Template Beat Planner */}
+              {primaryMediaList.length > 0 && onPlanFacecamBeats && (
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                      <Sparkles size={14} className="text-orange-600 shrink-0" />
+                      <span>AI Speech &amp; Face-Safe Visual Beats</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      {facecamBeats.length > 0
+                        ? `${facecamBeats.length} transparent-alpha Micro-Template beats planned in face-safe zones.`
+                        : "Transcribe speech and map approved Micro-Templates to lower-third, side-split, and corner zones."}
+                    </p>
+                    {planningBeatsError && (
+                      <p className="text-[11px] font-semibold text-rose-600 mt-1">{planningBeatsError}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPlanningBeats}
+                    onClick={() => void onPlanFacecamBeats(primaryMediaList[0], activeCreatorBundleId || undefined)}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-black transition cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    {isPlanningBeats ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>Planning Beats...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 size={14} />
+                        <span>{facecamBeats.length > 0 ? "Re-Plan Visual Beats" : "Plan Visual Beats"}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
               {/* Editorial Paragraph Transcript Reader & Editor */}
               <EditorialTranscriptPanel
                 transcript={editorialTranscript}
@@ -781,19 +1042,30 @@ export function AiVideoPolisherStudio({
               <div className="flex justify-end pt-2">
                 <button
                   type="button"
-                  disabled={!canProceedToMusic}
-                  onClick={() => setCurrentStep(2)}
+                  disabled={!canProceedToMusic || isPlanningBeats}
+                  onClick={async () => {
+                    if (workflowMode === "creators" && facecamBeats.length === 0 && onPlanFacecamBeats && primaryMediaList[0]) {
+                      await onPlanFacecamBeats(primaryMediaList[0], activeCreatorBundleId || undefined);
+                    }
+                    setCurrentStep(workflowMode === "creators" ? 4 : 3);
+                  }}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs shadow-md shadow-orange-600/20 transition cursor-pointer active:scale-98"
                 >
-                  <span>Next: Soundtrack &amp; Audio</span>
+                  <span>
+                    {isPlanningBeats
+                      ? "Analyzing Speech..."
+                      : workflowMode === "creators"
+                        ? "Continue to Edit & Download"
+                        : "Next: Soundtrack & Audio"}
+                  </span>
                   <ArrowRight size={16} />
                 </button>
               </div>
             </div>
           )}
 
-          {/* STEP 2: Music (Soundtrack & Audio Design) */}
-          {currentStep === 2 && (
+          {/* STEP 3: Music (Soundtrack & Audio Design — Manual Mode) */}
+          {currentStep === 3 && (
             <div className="space-y-6 animate-fadeIn">
               <BackgroundMusic
                 enabled={bgmTrackId !== "none"}
@@ -841,14 +1113,273 @@ export function AiVideoPolisherStudio({
                 onToggle={onEnableSfxChange}
               />
 
+              {/* Next to Edit & Download */}
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(2)}
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+                >
+                  ← Back to Upload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(4)}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs shadow-md shadow-orange-600/20 transition cursor-pointer"
+                >
+                  <span>Next: Edit &amp; Download</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: EDIT & DOWNLOAD */}
+          {currentStep === 4 && (
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6 animate-fadeIn">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                      Edit &amp; Download
+                    </h2>
+                    {activeCreatorBundleId && (() => {
+                      const activeBundle = CREATOR_STYLE_BUNDLES.find((b) => b.id === activeCreatorBundleId);
+                      if (!activeBundle) return null;
+                      return (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[11px] font-bold text-orange-800">
+                          <Sparkles size={11} className="text-orange-600" />
+                          <span>{activeBundle.name} Preset Active</span>
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    Review your facecam cuts, zoom punch-ins, captions, and audio before exporting your 1080p MP4.
+                  </p>
+                </div>
+
+                <div className="text-xs font-bold text-slate-600 bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200 shrink-0 self-start sm:self-center">
+                  {primaryMediaList.length} {primaryMediaList.length === 1 ? "Clip" : "Clips"} Ready
+                </div>
+              </div>
+
+              {/* Cohesive Facecam Controls Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Smart Punch-Ins */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                      <ZoomIn size={14} className="text-orange-600" />
+                      <span>Smart Zoom Punch-Ins</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={smartPunchIns}
+                      onChange={(e) => onSmartPunchInsChange(e.target.checked)}
+                      className="accent-orange-600 cursor-pointer"
+                    />
+                  </div>
+                  <select
+                    value={punchInIntensity}
+                    disabled={!smartPunchIns}
+                    onChange={(e) => onPunchInIntensityChange(e.target.value as "subtle" | "medium" | "dramatic")}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 disabled:opacity-50"
+                  >
+                    <option value="subtle">Subtle (1.05x)</option>
+                    <option value="medium">Medium (1.12x)</option>
+                    <option value="dramatic">Dramatic (1.18x)</option>
+                  </select>
+                </div>
+
+                {/* Silence Jump-Cuts */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                      <Scissors size={14} className="text-orange-600" />
+                      <span>Silence Jump-Cuts</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={silenceJumpCuts}
+                      onChange={(e) => onSilenceJumpCutsChange(e.target.checked)}
+                      className="accent-orange-600 cursor-pointer"
+                    />
+                  </div>
+                  <select
+                    value={silenceSensitivity}
+                    disabled={!silenceJumpCuts}
+                    onChange={(e) => onSilenceSensitivityChange(e.target.value as "tight" | "normal" | "gentle")}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 disabled:opacity-50"
+                  >
+                    <option value="tight">Tight Pacing</option>
+                    <option value="normal">Natural Pacing</option>
+                    <option value="gentle">Gentle Pauses</option>
+                  </select>
+                </div>
+
+                {/* Captions */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                      <Type size={14} className="text-orange-600" />
+                      <span>Caption Style</span>
+                    </span>
+                  </div>
+                  <select
+                    value={captionStyle}
+                    onChange={(e) => onCaptionStyleChange(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
+                  >
+                    {THIRTY_TWO_CAPTION_STYLES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Audio & SFX Quick Summary */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                      <Music size={14} className="text-orange-600" />
+                      <span>Soundtrack &amp; SFX</span>
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={enableSfx}
+                        onChange={(e) => onEnableSfxChange(e.target.checked)}
+                        className="accent-orange-600 cursor-pointer"
+                      />
+                      <span>SFX</span>
+                    </label>
+                  </div>
+                  <select
+                    value={bgmTrackId || "parasail"}
+                    onChange={(e) => onBgmTrackIdChange(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
+                  >
+                    {AWS_BGM_TRACKS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Planned Face-Safe Visual Beats (Transparent-Alpha Micro-Templates) */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-1.5">
+                      <Layers size={14} className="text-orange-600" />
+                      <span>Face-Safe Visual Beats &amp; Micro-Templates</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Transparent-alpha overlays positioned in lower-third, side-split, or corner zones so the speaker&apos;s face stays clear.
+                    </p>
+                  </div>
+                  {onPlanFacecamBeats && primaryMediaList[0] && (
+                    <button
+                      type="button"
+                      disabled={isPlanningBeats}
+                      onClick={() => void onPlanFacecamBeats(primaryMediaList[0], activeCreatorBundleId || undefined)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isPlanningBeats ? <Loader2 size={12} className="animate-spin" /> : <Wand2 size={12} />}
+                      <span>{facecamBeats.length > 0 ? "Re-plan Beats" : "Plan Beats"}</span>
+                    </button>
+                  )}
+                </div>
+
+                {facecamBeats.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-2">
+                    No visual beats planned yet — click &quot;Plan Beats&quot; above to automatically match approved Micro-Templates to your speech.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    {facecamBeats.map((beat) => (
+                      <div
+                        key={beat.id}
+                        className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white ${
+                          beat.enabled ? "border-slate-200" : "border-slate-200/60 opacity-60"
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                              {beat.startSec.toFixed(1)}s – {beat.endSec.toFixed(1)}s
+                            </span>
+                            <span className="text-[10px] font-black text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded">
+                              {beat.templateName}
+                            </span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-900 truncate">
+                            {beat.headline}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <select
+                            value={beat.placement}
+                            disabled={!beat.enabled}
+                            onChange={(e) => {
+                              const nextPlacement = e.target.value as FaceSafePlacement;
+                              onFacecamBeatsChange?.(
+                                facecamBeats.map((b) =>
+                                  b.id === beat.id ? { ...b, placement: nextPlacement } : b
+                                )
+                              );
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-700 disabled:opacity-50"
+                          >
+                            {(
+                              [
+                                "lower-third",
+                                "side-split-right",
+                                "side-split-left",
+                                "corner-top-right",
+                                "corner-bottom-right",
+                              ] as FaceSafePlacement[]
+                            ).map((pos) => (
+                              <option key={pos} value={pos}>
+                                {formatFaceSafePlacementLabel(pos)}
+                              </option>
+                            ))}
+                          </select>
+
+                          <input
+                            type="checkbox"
+                            checked={beat.enabled}
+                            aria-label={`Toggle ${beat.templateName} beat`}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              onFacecamBeatsChange?.(
+                                facecamBeats.map((b) =>
+                                  b.id === beat.id ? { ...b, enabled: checked } : b
+                                )
+                              );
+                            }}
+                            className="accent-orange-600 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Cloud Render Action Bar */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setCurrentStep(2)}
-                  className="text-xs font-bold text-slate-600 hover:text-slate-900 transition"
+                  onClick={() => setCurrentStep(workflowMode === "creators" ? 2 : 3)}
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer"
                 >
-                  ← Back to Music
+                  {workflowMode === "creators" ? "← Back to Upload" : "← Back to Music"}
                 </button>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -887,20 +1418,34 @@ export function AiVideoPolisherStudio({
       </div>
 
       <StudioBottomBar
-        steps={POLISHER_STEPS}
+        steps={activeSteps}
         currentStep={currentStep}
-        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
-        onNext={() => setCurrentStep(Math.min(POLISHER_STEPS.length - 1, currentStep + 1))}
+        onBack={() => {
+          if (workflowMode === "creators" && currentStep === 4) {
+            setCurrentStep(2);
+          } else {
+            setCurrentStep(Math.max(0, currentStep - 1));
+          }
+        }}
+        onNext={() => {
+          if (workflowMode === "creators" && currentStep === 2) {
+            setCurrentStep(4);
+          } else {
+            setCurrentStep(Math.min(4, currentStep + 1));
+          }
+        }}
         onGenerate={onGenerate}
         generateLabel="Render 1080p Cloud Video"
         generateDisabled={Boolean(isGenerating) || primaryMediaList.length === 0}
         isGenerating={Boolean(isGenerating)}
         leftContent={
           <span className="text-xs font-bold text-slate-600">
-            16:9 AI Video Polisher · Google Cloud Run
+            YouTube Video | Facecam · Talking Head Video (16:9)
           </span>
         }
       />
     </div>
   );
 }
+
+export const YouTubeVideoStudio = AiVideoPolisherStudio;

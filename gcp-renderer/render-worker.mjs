@@ -1,5 +1,7 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { renderMedia, selectComposition } from '@remotion/renderer';
 
@@ -85,6 +87,143 @@ async function readProps() {
   return rewriteReusableAssetsToGcs(JSON.parse(text));
 }
 
+const PREFETCH_MEDIA_RE = /\.(mp3|wav|m4a|aac|ogg|png|jpe?g|webp|gif|mp4|mov|webm)(\?|$)/i;
+const MIME_BY_EXT = {
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.ogg': 'audio/ogg',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+};
+
+function collectMediaUrls(value, out = new Set()) {
+  if (typeof value === 'string') {
+    if (/^https?:\/\//i.test(value) && PREFETCH_MEDIA_RE.test(value)) {
+      out.add(value);
+    }
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectMediaUrls(item, out);
+    return out;
+  }
+  if (value && typeof value === 'object') {
+    for (const v of Object.values(value)) collectMediaUrls(v, out);
+  }
+  return out;
+}
+
+function replaceUrlsDeep(value, urlMap) {
+  if (typeof value === 'string') {
+    return urlMap.get(value) || value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => replaceUrlsDeep(item, urlMap));
+  }
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = replaceUrlsDeep(v, urlMap);
+    }
+    return out;
+  }
+  return value;
+}
+
+function startLocalAssetServer(assetDir) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const safeName = path.basename((req.url || '').split('?')[0]);
+      const filePath = path.join(assetDir, safeName);
+      if (!safeName || !fs.existsSync(filePath)) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
+      const stat = fs.statSync(filePath);
+      const ext = path.extname(safeName).toLowerCase();
+      const mime = MIME_BY_EXT[ext] || 'application/octet-stream';
+      const range = req.headers.range;
+
+      if (range) {
+        const m = range.match(/bytes=(\d+)-(\d*)/);
+        const start = m ? Number.parseInt(m[1], 10) : 0;
+        const end = m && m[2] ? Math.min(stat.size - 1, Number.parseInt(m[2], 10)) : stat.size - 1;
+        res.writeHead(206, {
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': end - start + 1,
+          'Content-Type': mime,
+        });
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+
+      res.writeHead(200, {
+        'Accept-Ranges': 'bytes',
+        'Content-Length': stat.size,
+        'Content-Type': mime,
+      });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+async function prefetchAssetsToTmp(inputProps, assetDir) {
+  const urls = Array.from(collectMediaUrls(inputProps));
+  if (urls.length === 0) return { props: inputProps, server: null, downloadedCount: 0 };
+
+  fs.mkdirSync(assetDir, { recursive: true });
+  const { server, baseUrl } = await startLocalAssetServer(assetDir);
+  const urlMap = new Map();
+  let downloadedCount = 0;
+
+  const queue = [...urls];
+  const workers = Array.from({ length: Math.min(6, queue.length) }, async () => {
+    while (queue.length > 0) {
+      const url = queue.shift();
+      if (!url) continue;
+      try {
+        const cleanPath = url.split('?')[0];
+        const ext = path.extname(cleanPath).toLowerCase() || '.bin';
+        const hash = crypto.createHash('sha1').update(url).digest('hex').slice(0, 14);
+        const fileName = `${hash}${ext}`;
+        const destPath = path.join(assetDir, fileName);
+
+        const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+        if (!res.ok) continue;
+        const buf = Buffer.from(await res.arrayBuffer());
+        fs.writeFileSync(destPath, buf);
+        urlMap.set(url, `${baseUrl}/${fileName}`);
+        downloadedCount += 1;
+      } catch {
+        // Keep original remote URL if prefetch fails for an individual asset
+      }
+    }
+  });
+
+  await Promise.all(workers);
+  return {
+    props: replaceUrlsDeep(inputProps, urlMap),
+    server,
+    downloadedCount,
+  };
+}
+
 async function main() {
   const startedAt = Date.now();
   let lastProgress = 0.05;
@@ -126,10 +265,18 @@ async function main() {
   process.once('SIGINT', onStopSignal);
 
   const outPath = path.join('/tmp', `${renderId}.mp4`);
+  const assetDir = path.join('/tmp', 'assets', renderId);
+  let assetServer = null;
   try {
-    const inputProps = await readProps();
-    const configuredConcurrency = Number(process.env.REMOTION_CONCURRENCY ?? 2);
-    const workerConcurrency = Math.min(4, Math.max(1, Number.isFinite(configuredConcurrency) ? Math.floor(configuredConcurrency) : 2));
+    const rawProps = await readProps();
+    const prefetchStart = Date.now();
+    const prefetched = await prefetchAssetsToTmp(rawProps, assetDir);
+    const inputProps = prefetched.props;
+    assetServer = prefetched.server;
+    const prefetchMs = Date.now() - prefetchStart;
+
+    const configuredConcurrency = Number(process.env.REMOTION_CONCURRENCY ?? 6);
+    const workerConcurrency = Math.min(8, Math.max(1, Number.isFinite(configuredConcurrency) ? Math.floor(configuredConcurrency) : 6));
     let lastProgressPush = 0;
 
     const selectStart = Date.now();
@@ -146,6 +293,16 @@ async function main() {
       serveUrl: BUNDLE_DIR,
       codec: 'h264',
       audioCodec: 'aac',
+      crf: 23,
+      imageFormat: 'jpeg',
+      jpegQuality: 92,
+      x264Preset: 'veryfast',
+      ffmpegOverride: ({ type, args }) => {
+        if (type !== 'stitcher' || args.includes('-movflags')) return args;
+        const next = [...args];
+        next.splice(Math.max(0, next.length - 1), 0, '-movflags', '+faststart');
+        return next;
+      },
       outputLocation: outPath,
       inputProps,
       ...(frameEnd > frameStart ? { frameRange: [frameStart, frameEnd] } : {}),
@@ -203,12 +360,16 @@ async function main() {
       fatalErrorTimestamp: null,
       lambdasInvoked: 1,
       durationMs: Date.now() - startedAt,
-      phaseTimingsMs: { selectMs, renderMs, uploadMs },
+      phaseTimingsMs: { prefetchMs, selectMs, renderMs, uploadMs },
     }, true);
 
-    console.log(`[GCP_RENDERER] Completed ${renderId} in ${Math.round((Date.now() - startedAt) / 1000)}s (select=${selectMs}ms render=${renderMs}ms upload=${uploadMs}ms, ${mp4Stat.size} bytes) -> ${outName}`);
+    console.log(`[GCP_RENDERER] Completed ${renderId} in ${Math.round((Date.now() - startedAt) / 1000)}s (prefetch=${prefetchMs}ms [${prefetched.downloadedCount} files] select=${selectMs}ms render=${renderMs}ms upload=${uploadMs}ms, ${mp4Stat.size} bytes) -> ${outName}`);
   } finally {
     clearInterval(heartbeatTimer);
+    if (assetServer) {
+      await new Promise((r) => assetServer.close(() => r()));
+    }
+    fs.rmSync(assetDir, { recursive: true, force: true });
     fs.rmSync(outPath, { force: true });
   }
 }

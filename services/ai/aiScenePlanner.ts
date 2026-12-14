@@ -1297,6 +1297,14 @@ export function buildDeterministicSceneBlueprint(
  * 3. Generates a rich, detailed Scene-by-Scene JSON blueprint (headings, takeaways, comparison pairs, step lists, charts, vector drawing IDs, category pills, SFX).
  * 4. Maps AI decisions directly onto exact frame-accurate sentence timestamps.
  */
+const VIDEO_GENERATION_QUALITY_RULES = `
+VIDEO GENERATION QUALITY RULES (apply to every video):
+1. DATA INTEGRITY: Every text field must be a plain string (never "[object Object]", "undefined", "null", or placeholder text). Never include generator brand names or internal labels like "Scene X/Y". Match title numbers to visual item counts. Use inline SVGs only (never emoji glyphs). Fit script to target duration (~140 wpm) with a complete closing CTA.
+2. CONTENT MATCH: Derive each scene heading from the spoken narration line. Pick one concrete visual noun per scene (never abstract "money" or "growth"). Prefer hands, screens, and product mockups over human faces.
+3. PACING & DESIGN: Change visuals every 3-5s; hold final animation state cleanly. No fake countdowns. Keep one consistent theme. Vary scene types cleanly (never use a sparkle placeholder as a fallback). Minimum readable fonts (headings 64px+, body 32px+, chips 24px+), max ~8 words on screen, reserve bottom safe zone for 4-7 word natural captions.
+4. COMPLIANCE: Include "Results not typical" on any scene with income/earnings claims.
+`.trim();
+
 /**
  * Shared LLM JSON Caller (Groq primary -> Gemini fallback)
  * Used by both Stage 1 (Scene Structure Outline) and Stage 2 (Independent Per-Scene Visual Plan).
@@ -1309,6 +1317,7 @@ async function callPlannerLLMJson(
   _geminiApiKey?: string,
   callOptions?: { preferGemini?: boolean }
 ): Promise<any | null> {
+  const enrichedSystemPrompt = `${systemPrompt}\n\n${VIDEO_GENERATION_QUALITY_RULES}`;
   const tryGroq = async (): Promise<string | null> => {
     if (!groqApiKey && getGroqApiKeys().length === 0) return null;
     try {
@@ -1323,7 +1332,7 @@ async function callPlannerLLMJson(
           body: JSON.stringify({
             model: 'openai/gpt-oss-120b',
             messages: [
-              { role: 'system', content: systemPrompt },
+              { role: 'system', content: enrichedSystemPrompt },
               { role: 'user', content: prompt },
             ],
             response_format: { type: 'json_object' },
@@ -1348,7 +1357,7 @@ async function callPlannerLLMJson(
     try {
       const vertexText = await callVertexGemini({
         prompt,
-        systemPrompt,
+        systemPrompt: enrichedSystemPrompt,
         model: vertexModel,
         temperature: 0.2,
       });
@@ -1358,7 +1367,7 @@ async function callPlannerLLMJson(
       if (fallbackModel !== vertexModel) {
         const fallbackText = await callVertexGemini({
           prompt,
-          systemPrompt,
+          systemPrompt: enrichedSystemPrompt,
           model: fallbackModel,
           temperature: 0.2,
         });

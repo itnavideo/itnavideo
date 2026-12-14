@@ -456,9 +456,9 @@ export function ProductMockupFlowScene({
               }}
             >
               {[
-                { title: 'Scene 01: Hook', badge: 'Story Character', color: '#3B82F6', icon: '👤' },
-                { title: 'Scene 02: Process', badge: '5-Step Framework', color: '#10B981', icon: '📊' },
-                { title: 'Scene 03: Result', badge: 'Comparison Battle', color: '#8B5CF6', icon: '🏆' },
+                { title: '01: Hook', badge: 'Opening Frame', color: '#3B82F6', icon: '01' },
+                { title: '02: Process', badge: 'Core Framework', color: '#10B981', icon: '02' },
+                { title: '03: Result', badge: 'Outcome Proof', color: '#8B5CF6', icon: '03' },
               ].map((card, idx) => (
                 <div
                   key={card.title}

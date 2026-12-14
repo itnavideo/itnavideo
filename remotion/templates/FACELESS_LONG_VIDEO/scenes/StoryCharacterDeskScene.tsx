@@ -677,20 +677,6 @@ export function StoryCharacterDeskScene({
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            style={{
-              fontFamily: headingFont,
-              fontSize: '12px',
-              fontWeight: 700,
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
-              color: accentColor,
-            }}
-          >
-            SCENE {scene.sceneNumber || 1}
-          </span>
-        </div>
       </div>
     </div>
   );

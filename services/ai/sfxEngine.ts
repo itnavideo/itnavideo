@@ -327,7 +327,7 @@ export function generateSFXEvents(
           id: `sfx-riser-${scene.sceneNumber || idx}-${idx}`,
           sfxType: riser.name,
           startFrame: Math.max(0, sceneStartFrame - riserLeadFrames),
-          volume: 0.19,
+          volume: 0.28,
           sfxUrl: toAbsoluteCloudAssetUrl(riser.url, aspectRatio),
         });
       }
@@ -337,7 +337,7 @@ export function generateSFXEvents(
       id: `sfx-${scene.sceneNumber || idx}-${idx}`,
       sfxType: asset.name,
       startFrame: sceneStartFrame,
-      volume: Math.min(0.55, Math.max(0.22, Number((baseAssetVol * 1.15).toFixed(2)))),
+      volume: Math.min(0.65, Math.max(0.32, Number((baseAssetVol * 1.35).toFixed(2)))),
       sfxUrl: toAbsoluteCloudAssetUrl(asset.url, aspectRatio),
     });
 
@@ -350,7 +350,7 @@ export function generateSFXEvents(
           id: `sfx-foley-${scene.sceneNumber || idx}-${idx}`,
           sfxType: foley.name,
           startFrame: sceneStartFrame + Math.round(0.25 * fps),
-          volume: 0.16,
+          volume: 0.24,
           sfxUrl: toAbsoluteCloudAssetUrl(foley.url, aspectRatio),
         });
       }
@@ -365,7 +365,7 @@ export function generateSFXEvents(
           id: `sfx-click-${scene.sceneNumber || idx}-${idx}`,
           sfxType: clickCue.name,
           startFrame: sceneStartFrame + Math.round(0.45 * fps),
-          volume: 0.16,
+          volume: 0.24,
           sfxUrl: toAbsoluteCloudAssetUrl(clickCue.url, aspectRatio),
         });
       }

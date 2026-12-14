@@ -42,27 +42,24 @@ export function BeforeAfterTransformationScene({
   const enginePulse = interpolate(Math.sin(frame / 8), [-1, 1], [0.95, 1.05]);
   const sparkRotation = (frame * 3) % 360;
 
-  // Header content
-  const categoryPill = scene.categoryPill || 'THE TRANSFORMATION';
-  const mainTitle = scene.heading || 'From Manual Chaos to Instant Clarity';
+  // Header content (strictly script-derived; zero hardcoded demo/brand text)
+  const categoryPill = scene.categoryPill || 'BEFORE & AFTER';
+  const mainTitle = scene.heading || 'Key Comparison';
   const subtitle =
     scene.supportingText ||
     scene.narrationSegment?.text ||
-    'Compare the exhausting old video creation process with automated AI scene synthesis.';
+    '';
 
-  const beforePoints = [
-    '12+ hours manual timeline editing',
-    'Complex keyframing & subtitle sync',
-    'Inconsistent stock footage clips',
-    'Creator fatigue and creator burnout',
-  ];
+  const leftTitle =
+    (scene.comparisonItems?.left && String(scene.comparisonItems.left).trim()) || 'Before';
+  const rightTitle =
+    (scene.comparisonItems?.right && String(scene.comparisonItems.right).trim()) || 'After';
 
-  const afterPoints = [
-    'Instant scene-by-scene storyboard',
-    'Auto-synced kinetic subtitles',
-    'High-retention SVG illustrations',
-    '1-click cloud render in full 1080p',
-  ];
+  const rawList = Array.isArray(scene.listItems)
+    ? scene.listItems.map((item) => String(item || '').trim()).filter(Boolean)
+    : [];
+  const beforePoints = rawList.length >= 2 ? rawList.slice(0, Math.ceil(rawList.length / 2)) : [leftTitle];
+  const afterPoints = rawList.length >= 2 ? rawList.slice(Math.ceil(rawList.length / 2)) : [rightTitle];
 
   return (
     <div
@@ -219,8 +216,10 @@ export function BeforeAfterTransformationScene({
                 letterSpacing: '0.08em',
               }}
             >
-              <span>✕</span>
-              <span>THE OLD WAY</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M4 4L12 12M12 4L4 12" stroke="#EF4444" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+              <span>BEFORE</span>
             </div>
             <span
               style={{
@@ -230,7 +229,7 @@ export function BeforeAfterTransformationScene({
                 color: '#EF4444',
               }}
             >
-              12+ HOURS PER VIDEO
+              OLD APPROACH
             </span>
           </div>
 
@@ -243,7 +242,7 @@ export function BeforeAfterTransformationScene({
               margin: 0,
             }}
           >
-            Manual Timeline Editing
+            {leftTitle}
           </h3>
 
           {/* Pain Points List */}
@@ -447,8 +446,10 @@ export function BeforeAfterTransformationScene({
                 letterSpacing: '0.08em',
               }}
             >
-              <span>✓</span>
-              <span>THE ITNAVIDEO WAY</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>AFTER</span>
             </div>
             <span
               style={{
@@ -458,7 +459,7 @@ export function BeforeAfterTransformationScene({
                 color: '#10B981',
               }}
             >
-              60s CLOUD RENDER
+              NEW APPROACH
             </span>
           </div>
 
@@ -471,7 +472,7 @@ export function BeforeAfterTransformationScene({
               margin: 0,
             }}
           >
-            Automated Scene Synthesis
+            {rightTitle}
           </h3>
 
           {/* Value Points List */}
@@ -508,48 +509,7 @@ export function BeforeAfterTransformationScene({
               </div>
             ))}
           </div>
-
-          {/* New Workflow Metric Banner */}
-          <div
-            style={{
-              marginTop: '6px',
-              padding: '10px 16px',
-              borderRadius: '12px',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              border: '1px solid rgba(16, 185, 129, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <span style={{ fontFamily: bodyFont, fontSize: '13px', color: '#10B981', fontWeight: 700 }}>
-              Speed Boost: 10x Faster Video Creation
-            </span>
-            <span style={{ fontSize: '16px' }}>🚀</span>
-          </div>
         </div>
-      </div>
-
-      {/* FOOTER */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 24px',
-          borderRadius: '12px',
-          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(255, 255, 255, 0.7)',
-          backdropFilter: 'blur(10px)',
-          border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.05)'}`,
-          zIndex: 10,
-        }}
-      >
-        <span style={{ fontFamily: bodyFont, fontSize: '14px', color: textSecondary }}>
-          Automation unlocks effortless consistency, letting creators focus purely on storytelling.
-        </span>
-        <span style={{ fontFamily: headingFont, fontSize: '12px', fontWeight: 800, color: accentColor }}>
-          SCENE 4 / 5
-        </span>
       </div>
     </div>
   );

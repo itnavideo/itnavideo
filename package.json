@@ -20,7 +20,6 @@
     "env:normalize": "node scripts/deploy/normalize-env-local.mjs",
     "reel:studio": "remotion studio remotion/index.tsx",
     "reel:render": "node scripts/assets/render-reel.mjs",
-    "reel:lambda:deploy": "node scripts/deploy/remotion-lambda-deploy.mjs",
     "aws:s3:cors": "node scripts/deploy/setup-s3-temp-cors.mjs",
     "aws:s3:lifecycle": "node scripts/deploy/setup-s3-temp-lifecycle.mjs",
     "deploy": "powershell -ExecutionPolicy Bypass -File .\\deploy.ps1",

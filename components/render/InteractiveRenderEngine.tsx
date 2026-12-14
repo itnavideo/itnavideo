@@ -33,7 +33,6 @@ import {
   requestNotificationPermission,
   sendRenderCompleteNotification,
   playRenderSuccessSound,
-  triggerAutoDownload,
 } from '@/lib/renderNotifications';
 
 export type Mode = string;
@@ -241,22 +240,19 @@ export default function InteractiveRenderEngine({
   const [limitExceededModal, setLimitExceededModal] = useState<{ resetsIn: string } | null>(null);
 
   const downloadDirectly = async (url: string, filename: string) => {
+    setIsDownloading(true);
     try {
-      setIsDownloading(true);
-      const res = await fetch(url);
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
+      const safeName = filename || 'itnavideo-export.mp4';
+      const proxyUrl = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
       const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = filename;
+      a.href = proxyUrl;
+      a.download = safeName;
+      a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch {
-      window.open(url, '_blank');
     } finally {
-      setIsDownloading(false);
+      window.setTimeout(() => setIsDownloading(false), 600);
     }
   };
 
@@ -535,11 +531,6 @@ export default function InteractiveRenderEngine({
         },
       });
 
-      if (status.outputFile && !PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS) {
-        const downloadName = `${displayTitle.toLowerCase().replace(/[^a-z0-9]/g, '-')}.mp4`;
-        triggerAutoDownload(status.outputFile, downloadName).catch(() => {});
-      }
-
       // Auto fetch YouTube Viral Metadata Kit
       fetchYouTubeMetadata().catch(() => {});
     }
@@ -660,6 +651,7 @@ export default function InteractiveRenderEngine({
                     src={status.outputFile}
                     controls
                     autoPlay
+                    preload="auto"
                     playsInline
                     className="w-full h-full object-contain"
                   />

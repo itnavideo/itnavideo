@@ -11,16 +11,15 @@ import {
   Download,
   Play,
   Film,
-  Sparkles,
   ArrowRight,
   Clock,
-  CheckCircle2,
   Share2,
-  ExternalLink,
-  Flame,
   Smartphone,
   AlertCircle,
   Loader2,
+  RotateCcw,
+  Check,
+  X,
 } from "lucide-react";
 
 interface RenderRecord {
@@ -40,11 +39,17 @@ interface RenderRecord {
 interface GeneratedVideosTabProps {
   renders: RenderRecord[];
   onOpenStudio?: () => void;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export default function GeneratedVideosTab({
   renders,
   onOpenStudio,
+  loading = false,
+  error = null,
+  onRetry,
 }: GeneratedVideosTabProps) {
   const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
   const { user } = useAuth();
@@ -73,7 +78,9 @@ export default function GeneratedVideosTab({
   const handleClaimDownload = async (render: RenderRecord) => {
     const url = render.downloadUrl || render.videoUrl;
     if (!url) return;
-    const filename = `${(render.templateName || render.title || "itnavideo-render").toLowerCase().replace(/[^a-z0-9]/g, "-")}-1080p.mp4`;
+    const filename = `${(render.templateName || render.title || "itnavideo-render")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "-")}-1080p.mp4`;
 
     if (!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS) {
       await downloadDirectly(url, filename);
@@ -110,7 +117,7 @@ export default function GeneratedVideosTab({
         window.dispatchEvent(new CustomEvent("download-claimed", { detail: data }));
       }
       await downloadDirectly(url, filename);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error("Download claim error:", e);
       await downloadDirectly(url, filename);
     } finally {
@@ -125,104 +132,175 @@ export default function GeneratedVideosTab({
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-[28px] bg-[#0D111D] border border-white/10 p-6 sm:p-8 shadow-2xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">
-              <Video size={14} className="text-emerald-400" />
-              <span>Export History &amp; Cloud Library</span>
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Generated{" "}
-              <span className="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">
-                1080p MP4 Videos
-              </span>
-            </h1>
-            <p className="mt-2 text-xs sm:text-sm text-zinc-400 max-w-xl">
-              Access your cloud-rendered master files. All videos are rendered at 1080p Full HD 30/60 FPS with zero watermarks.
-            </p>
-          </div>
+    <div className="space-y-8">
+      {qrModalData && (
+        <PhoneQrDownloadModal
+          isOpen={Boolean(qrModalData)}
+          videoUrl={qrModalData.url}
+          title={qrModalData.title}
+          onClose={() => setQrModalData(null)}
+        />
+      )}
 
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl border border-white/10 bg-[#121624] p-3 text-center min-w-[100px]">
-              <div className="text-2xl font-black text-white">{renders.length}</div>
-              <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                Total Exports
-              </div>
+      {/* Clean Light Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-200/80 pb-6">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 border border-neutral-200/80 px-3 py-1 text-xs font-semibold text-slate-700 mb-3">
+            <Video size={13} className="text-orange-600" />
+            <span>Cloud Export Library</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            Generated Videos
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-500 max-w-xl">
+            Download or share your 1080p Full HD MP4 exports. Files remain available in cloud storage for 48 hours.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 self-start sm:self-end">
+          <div className="rounded-xl border border-neutral-200/80 bg-[#FAFAFA] px-4 py-2.5 text-right">
+            <div className="text-lg font-bold text-slate-900 tabular-nums leading-none">
+              {loading ? "—" : renders.length}
+            </div>
+            <div className="text-[11px] font-medium text-slate-500 mt-1">
+              Total Exports
             </div>
           </div>
+          {onOpenStudio && (
+            <button
+              type="button"
+              onClick={onOpenStudio}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+            >
+              <span>New Video</span>
+              <ArrowRight size={13} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Videos List / Grid */}
-      {renders.length > 0 ? (
+      {/* Loading Skeletons */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="rounded-2xl bg-white border border-neutral-200/80 p-4 space-y-4 animate-pulse"
+            >
+              <div className="aspect-video w-full rounded-xl bg-neutral-100" />
+              <div className="space-y-2">
+                <div className="h-4 w-2/3 rounded bg-neutral-100" />
+                <div className="h-3 w-1/3 rounded bg-neutral-100" />
+              </div>
+              <div className="h-9 w-full rounded-[10px] bg-neutral-100" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        /* Error State */
+        <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAFA] p-10 text-center max-w-xl mx-auto">
+          <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-3">
+            <AlertCircle size={20} />
+          </div>
+          <h3 className="text-base font-bold text-slate-900">Could not load generated videos</h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">{error}</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-slate-800 transition cursor-pointer"
+            >
+              <RotateCcw size={13} />
+              <span>Retry</span>
+            </button>
+          )}
+        </div>
+      ) : renders.length > 0 ? (
+        /* Clean Light Video Cards Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {renders.map((render, index) => {
             const downloadLink = render.downloadUrl || render.videoUrl || "#";
+            const isCopied = copiedId === render.id;
             return (
               <div
                 key={render.id || index}
-                className="group relative flex flex-col justify-between rounded-[24px] bg-[#121624] border border-white/10 hover:border-emerald-500/60 p-5 shadow-lg hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300 hover:-translate-y-1.5 overflow-hidden"
+                className="group flex flex-col justify-between rounded-2xl bg-white border border-neutral-200/80 hover:border-orange-300/80 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)] hover:shadow-[0_10px_28px_-12px_rgba(15,23,42,0.12)] transition-all duration-200"
               >
-                {/* Video Preview / Mock Stage */}
-                <div className="relative aspect-video w-full rounded-xl bg-[#070B14] border border-white/10 overflow-hidden mb-4 flex items-center justify-center group/stage">
-                  {render.videoUrl ? (
-                    <video
-                      src={render.videoUrl}
-                      controls={false}
-                      className="w-full h-full object-cover"
-                      preload="metadata"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center gap-2 text-zinc-400">
-                      <Film size={32} className="text-orange-400" />
-                      <span className="text-xs font-semibold">1080p Master Video</span>
-                    </div>
-                  )}
-
-                  {/* Play Button Overlay */}
-                  {render.videoUrl && (
-                    <button
-                      onClick={() => setSelectedVideo(render.videoUrl || null)}
-                      className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/stage:opacity-100 transition-opacity backdrop-blur-xs cursor-pointer"
-                    >
-                      <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 hover:scale-110 transition-transform">
-                        <Play size={20} className="fill-white ml-0.5" />
+                {/* Video Preview Stage */}
+                <div>
+                  <div className="relative aspect-video w-full rounded-xl bg-neutral-100 border border-neutral-200/70 overflow-hidden mb-4 flex items-center justify-center group/stage">
+                    {render.videoUrl ? (
+                      <video
+                        src={render.videoUrl}
+                        controls={false}
+                        className="w-full h-full object-cover"
+                        preload="metadata"
+                      />
+                    ) : render.thumbnailUrl ? (
+                      <img
+                        src={render.thumbnailUrl}
+                        alt={render.templateName || render.title || "Video preview"}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5 text-slate-400">
+                        <Film size={24} />
+                        <span className="text-xs font-medium">1080p MP4</span>
                       </div>
-                    </button>
-                  )}
+                    )}
 
-                  <span className="absolute top-2.5 right-2.5 text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-black/80 backdrop-blur-md text-emerald-400 border border-emerald-500/30">
-                    1080p Ready
-                  </span>
-                </div>
+                    {render.videoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedVideo(render.videoUrl || null)}
+                        aria-label={`Preview ${render.templateName || render.title || "video"}`}
+                        className="absolute inset-0 flex items-center justify-center bg-slate-950/25 opacity-0 group-hover/stage:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <div className="w-11 h-11 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-lg hover:scale-105 transition-transform">
+                          <Play size={18} className="fill-slate-900 ml-0.5" />
+                        </div>
+                      </button>
+                    )}
 
-                {/* Details */}
-                <div className="space-y-1.5 mb-4">
-                  <h3 className="text-sm font-black text-white truncate">
-                    {render.templateName || "1080p AI Video Export"}
-                  </h3>
-                  <div className="flex items-center gap-3 text-[11px] text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <Clock size={12} className="text-emerald-400" />
-                      {render.createdAt
-                        ? new Date(render.createdAt).toLocaleDateString()
-                        : "Recently Rendered"}
+                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                      {render.aspectRatio && (
+                        <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-white/95 text-slate-800 border border-neutral-200/80 shadow-2xs">
+                          {render.aspectRatio}
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/95 text-emerald-700 border border-emerald-200 shadow-2xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <span>Ready</span>
                     </span>
-                    <span></span>
-                    <span className="text-emerald-400 font-bold">Full HD MP4</span>
+                  </div>
+
+                  {/* Metadata */}
+                  <div className="space-y-1 mb-4">
+                    <h3 className="text-sm font-bold text-slate-900 line-clamp-1">
+                      {render.templateName || render.title || "Itnavideo Export"}
+                    </h3>
+                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                      <Clock size={12} className="text-slate-400 shrink-0" />
+                      <span>
+                        {render.createdAt
+                          ? new Date(render.createdAt).toLocaleDateString()
+                          : "Recently rendered"}
+                      </span>
+                      <span>·</span>
+                      <span>1080p MP4</span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Actions */}
-                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/10">
+                <div className="flex items-center gap-2 pt-3 border-t border-neutral-100">
                   <button
                     type="button"
                     onClick={() => handleClaimDownload(render)}
                     disabled={downloadingId === render.id}
-                    className="py-2.5 px-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+                    className="flex-1 py-2 px-3 rounded-[10px] bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                   >
                     {downloadingId === render.id ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -234,24 +312,30 @@ export default function GeneratedVideosTab({
 
                   <button
                     type="button"
-                    onClick={() => setQrModalData({ url: downloadLink, title: render.title || "Cloud Video" })}
-                    className="py-2.5 px-2 rounded-xl border border-orange-500/30 bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 hover:text-orange-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                    title="Scan QR to download directly on phone"
+                    onClick={() =>
+                      setQrModalData({ url: downloadLink, title: render.title || "Cloud Video" })
+                    }
+                    className="p-2 rounded-[10px] border border-neutral-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                    title="Scan QR to download on phone"
+                    aria-label="Phone QR Download"
                   >
-                    <Smartphone size={13} className="text-orange-400" />
-                    <span>Phone QR</span>
+                    <Smartphone size={14} />
                   </button>
 
-                  {render.videoUrl ? (
+                  {render.videoUrl && (
                     <button
+                      type="button"
                       onClick={() => handleCopyLink(render.videoUrl!, render.id)}
-                      className="py-2.5 px-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      className="p-2 rounded-[10px] border border-neutral-200 bg-white hover:bg-neutral-50 text-slate-700 transition cursor-pointer"
+                      title={isCopied ? "Link copied!" : "Copy share link"}
+                      aria-label="Copy video link"
                     >
-                      <Share2 size={13} className="text-emerald-400" />
-                      <span>{copiedId === render.id ? "Copied!" : "Share"}</span>
+                      {isCopied ? (
+                        <Check size={14} className="text-emerald-600" />
+                      ) : (
+                        <Share2 size={14} />
+                      )}
                     </button>
-                  ) : (
-                    <div />
                   )}
                 </div>
               </div>
@@ -259,42 +343,42 @@ export default function GeneratedVideosTab({
           })}
         </div>
       ) : (
-        /* Empty State */
-        <div className="relative overflow-hidden rounded-[28px] bg-[#0D111D] border border-white/10 p-10 text-center max-w-2xl mx-auto shadow-2xl">
-          <div className="w-16 h-16 rounded-2xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400 mx-auto mb-4 shadow-lg shadow-orange-500/10">
-            <Film size={32} />
+        /* Light Empty State */
+        <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAFA] p-8 sm:p-12 text-center max-w-2xl mx-auto">
+          <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-orange-600 mx-auto mb-4">
+            <Film size={22} />
           </div>
 
-          <h3 className="text-xl font-black text-white">No Rendered Videos Yet</h3>
-          <p className="mt-2 text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
-            Pick any creation studio from the sidebar or choose a quick-start template below to render your first 1080p MP4.
+          <h3 className="text-lg font-bold text-slate-900">No generated videos yet</h3>
+          <p className="mt-1.5 text-sm text-slate-500 max-w-md mx-auto">
+            Pick a studio to generate your first 1080p video. All completed renders will appear here for 48 hours.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 text-left max-w-lg mx-auto">
             <Link
-              href="/dashboard/auto-caption-reel"
-              className="p-3.5 rounded-2xl bg-[#15151D] hover:bg-[#1C1C26] border border-white/10 hover:border-orange-500/40 transition group flex items-center justify-between"
+              href="/dashboard/faceless-video"
+              className="p-3.5 rounded-xl bg-white hover:border-orange-300 border border-neutral-200/80 transition group flex items-center justify-between"
             >
               <div>
-                <div className="text-xs font-black text-white group-hover:text-orange-400">
-                   Auto Caption Studio
+                <div className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                  Faceless Video (16:9)
                 </div>
-                <div className="text-[10px] text-zinc-400">Safe-zone word subtitles</div>
+                <div className="text-xs text-slate-500 mt-0.5">Voiceover to YouTube explainer</div>
               </div>
-              <ArrowRight size={14} className="text-zinc-500 group-hover:text-orange-400" />
+              <ArrowRight size={14} className="text-slate-400 group-hover:text-orange-600" />
             </Link>
 
             <Link
-              href="/dashboard/talking-head-shorts"
-              className="p-3.5 rounded-2xl bg-[#15151D] hover:bg-[#1C1C26] border border-white/10 hover:border-orange-500/40 transition group flex items-center justify-between"
+              href="/dashboard/auto-caption"
+              className="p-3.5 rounded-xl bg-white hover:border-orange-300 border border-neutral-200/80 transition group flex items-center justify-between"
             >
               <div>
-                <div className="text-xs font-black text-white group-hover:text-orange-400">
-                   Talking Head Video (9:16)
+                <div className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                  Auto Caption (9:16)
                 </div>
-                <div className="text-[10px] text-zinc-400">Punch-in cuts & viral audio</div>
+                <div className="text-xs text-slate-500 mt-0.5">Free 5/day kinetic subtitles</div>
               </div>
-              <ArrowRight size={14} className="text-zinc-500 group-hover:text-orange-400" />
+              <ArrowRight size={14} className="text-slate-400 group-hover:text-orange-600" />
             </Link>
           </div>
         </div>
@@ -304,62 +388,65 @@ export default function GeneratedVideosTab({
       {selectedVideo && (
         <div
           onClick={() => setSelectedVideo(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl rounded-[28px] bg-[#0E1526] border border-white/20 p-4 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-3xl rounded-2xl bg-white border border-neutral-200 p-4 shadow-2xl overflow-hidden"
           >
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold text-slate-800">Video Preview</span>
+              <button
+                type="button"
+                onClick={() => setSelectedVideo(null)}
+                className="p-1.5 rounded-lg hover:bg-neutral-100 text-slate-500 hover:text-slate-900 transition cursor-pointer"
+                aria-label="Close Preview"
+              >
+                <X size={16} />
+              </button>
+            </div>
             <video
               src={selectedVideo}
               controls
               autoPlay
-              className="w-full max-h-[75vh] rounded-2xl bg-black"
+              className="w-full max-h-[72vh] rounded-xl bg-slate-950"
             />
-            <div className="flex justify-end mt-3">
-              <button
-                onClick={() => setSelectedVideo(null)}
-                className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition"
-              >
-                Close Preview
-              </button>
-            </div>
           </div>
         </div>
       )}
 
-      {/* 🛑 DAILY FREE DOWNLOAD LIMIT REACHED MODAL */}
+      {/* Daily Free Download Limit Modal */}
       {limitExceededInfo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-2xl bg-zinc-900 border border-amber-500/30 p-6 text-white shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="relative w-full max-w-md rounded-2xl bg-white border border-neutral-200 p-6 text-slate-900 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                <AlertCircle size={24} />
+              <div className="p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-600">
+                <AlertCircle size={20} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Daily Free Limit Reached (0/2)</h3>
-                <p className="text-xs text-zinc-400">All 2 free video downloads used for today</p>
+                <h3 className="text-base font-bold text-slate-900">Daily Free Limit Reached (0/2)</h3>
+                <p className="text-xs text-slate-500">All 2 free video downloads used for today</p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-zinc-950/70 border border-white/5 space-y-2 text-xs text-zinc-300">
+            <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-neutral-200/80 space-y-2 text-xs text-slate-600">
               <p>
-                To maintain GPU rendering stability and collect community feedback, each account receives <span className="text-amber-400 font-semibold">2 free downloads per day</span>.
+                Each free account receives <span className="text-orange-600 font-semibold">2 free downloads per day</span>.
               </p>
-              <div className="flex items-center justify-between pt-1 border-t border-white/5 font-mono text-[11px]">
-                <span className="text-zinc-400">Next Reset:</span>
-                <span className="text-emerald-400 font-bold">{limitExceededInfo.resetsIn} (12:00 AM IST)</span>
+              <div className="flex items-center justify-between pt-2 border-t border-neutral-200/70 font-mono text-[11px]">
+                <span className="text-slate-500">Next Reset:</span>
+                <span className="text-emerald-700 font-bold">{limitExceededInfo.resetsIn} (12:00 AM IST)</span>
               </div>
             </div>
 
-            <p className="text-xs text-zinc-400">
-              ✨ <strong className="text-zinc-200">Unlimited Studio Previews:</strong> You can continue generating, editing, and previewing videos in any studio without consuming your daily allowance.
+            <p className="text-xs text-slate-500">
+              You can continue generating, editing, and previewing videos in any studio without consuming your daily download allowance.
             </p>
 
             <button
               type="button"
               onClick={() => setLimitExceededInfo(null)}
-              className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold text-xs hover:brightness-110 transition-all cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-[10px] bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs transition cursor-pointer"
             >
               Got It
             </button>

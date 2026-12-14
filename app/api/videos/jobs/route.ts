@@ -2927,7 +2927,7 @@ export async function POST(request: Request) {
                 const v = Number(body.bgmVolume ?? body.musicVolume ?? body.facelessBgmVolume ?? 0.12);
                 return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.12;
               })();
-          const finalDuckingDb = typeof body.duckingDb === 'number' ? body.duckingDb : -14;
+          const finalDuckingDb = typeof body.duckingDb === 'number' ? body.duckingDb : -8;
 
           const pipelineCheckin = runFacelessSequentialCheckin({
             durationSeconds: renderWindow.durationSeconds,
@@ -3103,6 +3103,8 @@ export async function POST(request: Request) {
             bgmVolume: Number(body.bgmVolume ?? 0.12),
             enableSfx: body.enableSfx !== false,
             visualTheme: readString(body.visualTheme) || 'modern-saas',
+            creatorStyle: readString(body.creatorStyle) || undefined,
+            facecamBeats: Array.isArray(body.facecamBeats) ? body.facecamBeats : [],
             layerItems: Array.isArray(body.layerItems) ? body.layerItems : [],
             mediaItems: Array.isArray(body.mediaItems) ? body.mediaItems : [],
             curvedArrows: Array.isArray(body.curvedArrows) ? body.curvedArrows : undefined,
@@ -3161,6 +3163,8 @@ export async function POST(request: Request) {
             bgmVolume: Number(body.bgmVolume ?? 0.12),
             enableSfx: body.enableSfx !== false,
             visualTheme: readString(body.visualTheme) || 'modern-saas',
+            creatorStyle: readString(body.creatorStyle) || undefined,
+            facecamBeats: Array.isArray(body.facecamBeats) ? body.facecamBeats : [],
             layerItems: Array.isArray(body.layerItems) ? body.layerItems : [],
             mediaItems: Array.isArray(body.mediaItems) ? body.mediaItems : [],
             curvedArrows: Array.isArray(body.curvedArrows) ? body.curvedArrows : undefined,

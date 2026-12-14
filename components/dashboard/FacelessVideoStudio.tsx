@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { VideoBackgroundColorPicker } from "@/Visual Library/ui/VideoBackgroundColorPicker";
 import {
   BackgroundMusic,
@@ -80,7 +81,7 @@ import {
   Palette,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { StudioStepsBar as StudioStepper, StudioStepperRow } from "@/components/dashboard";
+import { StudioStepsBar as StudioStepper } from "@/components/dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@remotion/player";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
@@ -105,6 +106,13 @@ export const FACELESS_STEPS = [
   { step: 4, title: "Captions", desc: "Kinetic Presets" },
   { step: 5, title: "Fonts", desc: "Typography & Accent" },
   { step: 6, title: "Canvas", desc: "Backdrop Tone" },
+  { step: 7, title: "Edit & Download", desc: "Preview & Export" },
+] as const;
+
+export const FACELESS_CREATOR_STEPS = [
+  { step: 0, title: "Overview", desc: "Process & Time" },
+  { step: 1, title: "Upload", desc: "Audio & Script" },
+  { step: 2, title: "Creators", desc: "Pick Creator Style" },
   { step: 7, title: "Edit & Download", desc: "Preview & Export" },
 ] as const;
 
@@ -166,6 +174,9 @@ export interface FacelessVideoStudioProps {
   visualTheme?: string;
   onVisualThemeChange?: (themeId: string) => void;
 
+  creatorStyle?: string;
+  onCreatorStyleChange?: (id: string | null) => void;
+
   fontFamily?: string;
   onFontFamilyChange?: (font: string) => void;
   accentFont?: string;
@@ -191,7 +202,12 @@ export interface FacelessVideoStudioProps {
   uploadedImageFiles?: File[];
   onUploadedImageFilesChange?: (files: File[]) => void;
 
-  onTranscribeAndPlan?: (audioFile: File, brandNamesHint?: string, durationSecondsHint?: number) => Promise<{
+  onTranscribeAndPlan?: (
+    audioFile: File,
+    brandNamesHint?: string,
+    durationSecondsHint?: number,
+    creatorStyleOverride?: string
+  ) => Promise<{
     transcript: string;
     segments: Array<{ start: number; end: number; text: string }>;
     words?: Array<{ word: string; start: number; end: number }>;
@@ -246,6 +262,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   onEnableSfxChange,
   visualTheme = "modern-saas",
   onVisualThemeChange,
+  creatorStyle,
+  onCreatorStyleChange,
   fontFamily,
   onFontFamilyChange,
   accentFont = "Caveat",
@@ -276,9 +294,15 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   removeAiWatermark = true,
   onRemoveAiWatermarkChange,
 }) => {
-  // ── Flexible Step State (Step 0: Overview Roadmap, Step 1: Upload, Step 2: Music, Step 3: Style, Step 4: Storyboard) ──
+  // ── Flexible Step & Workflow Mode State ("creators" fast-track vs "manual" full control) ──
+  const [workflowMode, setWorkflowMode] = useState<"creators" | "manual">("creators");
   const [currentStep, setCurrentStep] = useState<number>(selectedFile ? 1 : 0);
   const [audioSectionTab, setAudioSectionTab] = useState<"music" | "ducking" | "sfx">("music");
+
+  const activeSteps = useMemo(
+    () => (workflowMode === "creators" ? [...FACELESS_CREATOR_STEPS] : [...FACELESS_STEPS]),
+    [workflowMode]
+  );
 
   useEffect(() => {
     if (selectedFile && currentStep === 0) {
@@ -366,12 +390,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [activeVisualTheme, setActiveVisualTheme] = useState<string>(visualTheme || "modern-saas");
   const [activeFont, setActiveFont] = useState<string>(fontFamily || "Montserrat");
   const [activeAccentFont, setActiveAccentFont] = useState<string>(accentFont || "Caveat");
-  const [activeCreatorBundleId, setActiveCreatorBundleId] = useState<string | null>(null);
+  const [activeCreatorBundleId, setActiveCreatorBundleId] = useState<string | null>(creatorStyle || null);
+  useEffect(() => {
+    if (creatorStyle !== undefined) {
+      setActiveCreatorBundleId(creatorStyle || null);
+    }
+  }, [creatorStyle]);
   useEffect(() => {
     if (accentFont) setActiveAccentFont(accentFont);
   }, [accentFont]);
   const handleSelectPrimaryFont = (fontId: string) => {
     setActiveCreatorBundleId(null);
+    onCreatorStyleChange?.(null);
     setActiveFont(fontId);
     onFontFamilyChange?.(fontId);
   };
@@ -427,8 +457,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setIsCaptionsEnabled(showCaptions ?? true);
   }, [showCaptions]);
   const applyCreatorBundle = (bundle: CreatorStyleBundle, jumpToFinal = true) => {
-    // ── Font ────────────────────────────────────────────────────────────────
+    // ── Creator ID & Font ───────────────────────────────────────────────────
     setActiveCreatorBundleId(bundle.id);
+    onCreatorStyleChange?.(bundle.id);
     setActiveFont(bundle.fontFamily);
     onFontFamilyChange?.(bundle.fontFamily);
 
@@ -436,19 +467,40 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setActiveBackgroundTheme(bundle.backgroundTheme);
     onBackgroundThemeChange?.(bundle.backgroundTheme);
 
-    // ── Subtitle style (always store so enabling captions later keeps bundle look) ──
+    // ── Captions (style, animation, visibility) ─────────────────────────────
+    if (typeof bundle.showCaptions === "boolean") {
+      setIsCaptionsEnabled(bundle.showCaptions);
+      onShowCaptionsChange?.(bundle.showCaptions);
+    }
     if (bundle.subtitleStyle) {
       onSubtitleStyleChange?.(bundle.subtitleStyle);
     }
+    if (bundle.captionAnimationStyle) {
+      onCaptionAnimationStyleChange?.(bundle.captionAnimationStyle);
+    }
+
+    // ── Audio Defaults (BGM & SFX) ──────────────────────────────────────────
+    if (typeof bundle.bgmEnabled === "boolean") {
+      setIsBgmActive(bundle.bgmEnabled);
+      onBgmEnabledChange?.(bundle.bgmEnabled);
+    }
+    if (typeof bundle.bgmVolumePercent === "number") {
+      setActiveBgmVolume(bundle.bgmVolumePercent);
+      onBgmVolumeChange?.(bundle.bgmVolumePercent / 100);
+    }
+    if (typeof bundle.enableSfx === "boolean") {
+      onEnableSfxChange?.(bundle.enableSfx);
+    }
 
     // ── Pacing & Transition style so motion matches the creator preset ───────
-    const bundlePacing = bundle.id === "sara-finance" ? "dynamic" : "clean";
-    const bundleTransition: SceneTransitionStyle = bundle.id === "sara-finance" ? "hard-cut" : "crossfade";
+    const bundlePacing = bundle.pacingStyle ?? (bundle.id === "sara-finance" ? "dynamic" : "clean");
+    const bundleTransition: SceneTransitionStyle =
+      bundle.transitionStyle ?? (bundle.id === "sara-finance" ? "hard-cut" : "crossfade");
     onPacingStyleChange?.(bundlePacing);
     setSceneTransitionStyle(bundleTransition);
 
     // ── Restyle existing scenes immediately (preserving narration, timing & IDs) ──
-    const bundleAccent = bundle.id === "sara-finance" ? "#FFF000" : "#9A3412";
+    const bundleAccent = bundle.accentColor ?? (bundle.id === "sara-finance" ? "#FFF000" : "#9A3412");
     setSceneBlueprint((prev) =>
       prev.map((sc) => ({
         ...sc,
@@ -999,7 +1051,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     if (!onTranscribeAndPlan) return;
     onClearPlanningError?.();
 
-    onTranscribeAndPlan(file, topicTitle, durationSecondsHint)
+    onTranscribeAndPlan(file, topicTitle, durationSecondsHint, activeCreatorBundleId || undefined)
       .then((planRes) => {
         if (!planRes) return;
         const text = planRes.transcript || "";
@@ -1054,7 +1106,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     if (sceneBlueprint.length > 0 && !transcriptChanged) {
       setTranscriptSavedFeedback(true);
       setTimeout(() => setTranscriptSavedFeedback(false), 2000);
-      setCurrentStep(2);
+      setCurrentStep(workflowMode === "creators" && activeCreatorBundleId ? 7 : 2);
       return;
     }
 
@@ -1127,7 +1179,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       }
       setTranscriptSavedFeedback(true);
       setTimeout(() => setTranscriptSavedFeedback(false), 2500);
-      setCurrentStep(2);
+      setCurrentStep(workflowMode === "creators" && activeCreatorBundleId ? 7 : 2);
     } catch (err: any) {
       setTranscriptReplanError(err?.message || "Failed to re-plan scenes. Please click Retry.");
     } finally {
@@ -1253,26 +1305,67 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         onEnded={() => setIsPlayingAudio(false)}
       />
 
-      {/* ── ROW 1: Studio Stepper Row ── */}
-      <StudioStepperRow
-        steps={[...FACELESS_STEPS]}
-        currentStep={currentStep}
-        onStepClick={(step) => {
-          const isReadyForCustomization =
-            !isPlanning &&
-            !isReplanningFromTranscript &&
-            Boolean((editableTranscript || transcriptText).trim()) &&
-            sceneBlueprint.length > 0;
-          if (step >= 2 && !isReadyForCustomization) return;
-          setCurrentStep(step);
-        }}
-        allowJumpAhead={
-          !isPlanning &&
-          !isReplanningFromTranscript &&
-          Boolean((editableTranscript || transcriptText).trim()) &&
-          sceneBlueprint.length > 0
-        }
-      />
+      {/* ── ROW 1: Studio Stepper Row + Mode Switcher ── */}
+      <div className="shrink-0 border-b border-slate-200/90 bg-white px-3 sm:px-8 lg:px-12 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex-1 flex items-center justify-center min-w-0">
+          <div className="flex items-center gap-0.5 bg-slate-50/80 border border-slate-200/90 rounded-2xl px-2 py-1.5 shadow-2xs overflow-x-auto scrollbar-none max-w-full">
+            <StudioStepper
+              steps={activeSteps}
+              currentStep={currentStep}
+              onStepClick={(step) => {
+                const isReadyForCustomization =
+                  !isPlanning &&
+                  !isReplanningFromTranscript &&
+                  Boolean((editableTranscript || transcriptText).trim()) &&
+                  sceneBlueprint.length > 0;
+                if (step >= 2 && !isReadyForCustomization) return;
+                setCurrentStep(step);
+              }}
+              allowJumpAhead={
+                !isPlanning &&
+                !isReplanningFromTranscript &&
+                Boolean((editableTranscript || transcriptText).trim()) &&
+                sceneBlueprint.length > 0
+              }
+            />
+          </div>
+        </div>
+
+        {/* Compact Creators vs Manual Mode Switcher */}
+        <div
+          className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/90 shrink-0 mx-auto sm:mx-0"
+          role="group"
+          aria-label="Workflow mode"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setWorkflowMode("creators");
+              if (currentStep >= 3 && currentStep <= 6) {
+                setCurrentStep(2);
+              }
+            }}
+            className={`px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition cursor-pointer ${
+              workflowMode === "creators"
+                ? "bg-white text-orange-600 shadow-xs border border-orange-200"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Creators
+          </button>
+          <button
+            type="button"
+            onClick={() => setWorkflowMode("manual")}
+            className={`px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition cursor-pointer ${
+              workflowMode === "manual"
+                ? "bg-white text-slate-900 shadow-xs border border-slate-200"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Manual
+          </button>
+        </div>
+      </div>
 
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-8 lg:px-12 py-4 sm:py-6">
@@ -1324,31 +1417,66 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                       Upload your voiceover audio, select your preferred background soundtrack and subtitle styles, and let AI automatically generate your complete video.
                     </p>
 
-                    {/* Essential Action Zone: Exactly 2 Clear Actions with Generous Spacing */}
-                    <div className="pt-3 sm:pt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5">
-                      <button
-                        type="button"
-                        onClick={() => setCurrentStep(1)}
-                        className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 sm:py-4 rounded-[12px] bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 text-white text-sm font-extrabold shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.01] active:scale-95 transition-all cursor-pointer group"
-                      >
-                        <span>Start Creating Video</span>
-                        <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                      </button>
-
-                      <a
-                        href="https://www.youtube.com/@Itnavideo"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 sm:py-4 rounded-[12px] border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-800 text-sm font-bold shadow-2xs active:scale-95 transition cursor-pointer group"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="w-4 h-4 text-[#FF0000] fill-current group-hover:scale-110 transition-transform"
+                    {/* Essential Action Zone: Clear Up-Front Choice Between Creators & Manual */}
+                    <div className="pt-3 sm:pt-5 space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWorkflowMode("creators");
+                            setCurrentStep(1);
+                          }}
+                          className="flex flex-col items-start gap-1.5 p-4 rounded-2xl bg-gradient-to-br from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 text-white text-left shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer group"
                         >
-                          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                        </svg>
-                        <span>Watch Demo Videos</span>
-                      </a>
+                          <div className="w-full flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-sm font-black">
+                              <Sparkles size={15} />
+                              <span>Start with Creators</span>
+                            </span>
+                            <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform shrink-0" />
+                          </div>
+                          <span className="text-[11px] font-medium text-orange-50/95 leading-snug">
+                            Upload audio → Pick a Creator → Straight to Edit &amp; Download
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWorkflowMode("manual");
+                            setCurrentStep(1);
+                          }}
+                          className="flex flex-col items-start gap-1.5 p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-orange-300 hover:bg-orange-50/30 text-slate-900 text-left shadow-2xs active:scale-[0.99] transition-all cursor-pointer group"
+                        >
+                          <div className="w-full flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-sm font-black">
+                              <Sliders size={15} className="text-orange-600" />
+                              <span>Start Manual</span>
+                            </span>
+                            <ArrowRight size={15} className="text-slate-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all shrink-0" />
+                          </div>
+                          <span className="text-[11px] font-medium text-slate-500 leading-snug">
+                            Full step-by-step control over music, captions, fonts &amp; canvas
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <a
+                          href="https://www.youtube.com/@Itnavideo"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 transition cursor-pointer group"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="w-3.5 h-3.5 text-[#FF0000] fill-current group-hover:scale-110 transition-transform"
+                          >
+                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                          </svg>
+                          <span>Watch Demo Videos</span>
+                        </a>
+                      </div>
                     </div>
 
                     {/* Handwritten Margin Note near Start Creating Video CTA */}
@@ -1769,7 +1897,45 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               STEP 1: UPLOAD (Shared VideoNarrationInput)
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 1 && (
-            <VideoNarrationInput
+            <div className="space-y-4">
+              {workflowMode === "creators" && (
+                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                      <Sparkles size={13} className="text-orange-600 shrink-0" />
+                      <span>Creator Style for Scene Planning</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Pick a creator now so AI plans your scenes in their style right away (or pick after upload).
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {CREATOR_STYLE_BUNDLES.map((bundle) => {
+                      const isSelected = activeCreatorBundleId === bundle.id;
+                      return (
+                        <button
+                          key={bundle.id}
+                          type="button"
+                          onClick={() => applyCreatorBundle(bundle, false)}
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                            isSelected
+                              ? "border-orange-500 bg-orange-50 text-orange-800 ring-2 ring-orange-500/20"
+                              : "border-slate-200 bg-slate-50 hover:border-orange-300 text-slate-700"
+                          }`}
+                        >
+                          <img
+                            src={bundle.avatarUrl}
+                            alt={bundle.name}
+                            className="h-5 w-5 rounded-full object-cover border border-slate-200 shrink-0"
+                          />
+                          <span>{bundle.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <VideoNarrationInput
               topicTitle={topicTitle}
               onTopicTitleChange={onTopicTitleChange}
               selectedFile={selectedFile}
@@ -1845,6 +2011,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               onApplyAndReplanTranscript={handleApplyAndReplanTranscript}
               formatSec={formatSec}
             />
+            </div>
           )}
 
 
@@ -1854,37 +2021,68 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           {currentStep === 2 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 lg:p-10 shadow-sm space-y-6">
-                {/* Clean Minimal Header + Skip */}
+                {/* Clean Minimal Header + Mode-Aware Actions */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                   <div>
                     <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                      Choose a Creator Style
+                      {workflowMode === "creators" ? "Choose a Creator" : "Choose a Creator Style"}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                      Applies font, background &amp; subtitle style (if captions are on). Everything else follows the standard workflow.
+                      {workflowMode === "creators"
+                        ? "Click any creator to apply their style and jump straight to Edit & Download."
+                        : "Applies font, background & subtitle style (if captions are on). Everything else follows the standard workflow."}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStep(7)}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition cursor-pointer"
-                    >
-                      <span>Skip Styling &amp; Go to Preview</span>
-                      <ArrowRight size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveCreatorBundleId(null);
-                        setCurrentStep(3);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer"
-                    >
-                      <span>Skip</span>
-                      <ArrowRight size={13} />
-                    </button>
+                    {workflowMode === "creators" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(7)}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition cursor-pointer"
+                        >
+                          <span>Skip to Edit &amp; Download</span>
+                          <ArrowRight size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWorkflowMode("manual");
+                            setActiveCreatorBundleId(null);
+                            onCreatorStyleChange?.(null);
+                            setCurrentStep(3);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer"
+                        >
+                          <span>Switch to Manual</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(7)}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition cursor-pointer"
+                        >
+                          <span>Skip Styling &amp; Go to Preview</span>
+                          <ArrowRight size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveCreatorBundleId(null);
+                            onCreatorStyleChange?.(null);
+                            setCurrentStep(3);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer"
+                        >
+                          <span>Skip</span>
+                          <ArrowRight size={13} />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -2243,10 +2441,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
                     {renderedVideoUrl ? (
                       <a
-                        href={renderedVideoUrl}
+                        href={`/api/download?url=${encodeURIComponent(renderedVideoUrl)}&filename=${encodeURIComponent(`${(topicTitle || 'faceless-video').toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'faceless-video'}.mp4`)}`}
                         download
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition shadow-sm shadow-emerald-600/25"
                       >
                         <CheckCircle2 size={14} />
@@ -2323,13 +2519,15 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                             </option>
                           ))}
                         </select>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentStep(3)}
-                          className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
-                        >
-                          Open full music library →
-                        </button>
+                        {workflowMode === "manual" && (
+                          <button
+                            type="button"
+                            onClick={() => setCurrentStep(3)}
+                            className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
+                          >
+                            Open full music library →
+                          </button>
+                        )}
                       </div>
 
                       {/* 2. Audio Ducking */}
@@ -2356,16 +2554,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                           <option value="balanced">Balanced (-14 dB)</option>
                           <option value="podcast">Podcast (-20 dB)</option>
                         </select>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAudioSectionTab("ducking");
-                            setCurrentStep(3);
-                          }}
-                          className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
-                        >
-                          Audio ducking settings →
-                        </button>
+                        {workflowMode === "manual" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAudioSectionTab("ducking");
+                              setCurrentStep(3);
+                            }}
+                            className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
+                          >
+                            Audio ducking settings →
+                          </button>
+                        )}
                       </div>
 
                       {/* 3. Sound Effects */}
@@ -2387,16 +2587,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                             ? "Whoosh, pop & ding impacts synced to scene transitions."
                             : "Sound effects muted for clean narration only."}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAudioSectionTab("sfx");
-                            setCurrentStep(3);
-                          }}
-                          className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
-                        >
-                          Sound effects settings →
-                        </button>
+                        {workflowMode === "manual" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAudioSectionTab("sfx");
+                              setCurrentStep(3);
+                            }}
+                            className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
+                          >
+                            Sound effects settings →
+                          </button>
+                        )}
                       </div>
 
                       {/* 4. Caption Customisation */}
@@ -2428,13 +2630,15 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                             </option>
                           ))}
                         </select>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentStep(4)}
-                          className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
-                        >
-                          All caption styles →
-                        </button>
+                        {workflowMode === "manual" && (
+                          <button
+                            type="button"
+                            onClick={() => setCurrentStep(4)}
+                            className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
+                          >
+                            All caption styles →
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -2772,12 +2976,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 Back to Scenes
               </button>
               {typeof remainingCredits === "number" && remainingCredits < calculatedCredits ? (
-                <a
+                <Link
                   href="/pricing"
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-black shadow-md shadow-violet-500/25 active:scale-95 cursor-pointer"
                 >
                   Get Credits ({calculatedCredits} Cr needed)
-                </a>
+                </Link>
               ) : (
                 <button
                   type="button"
@@ -2985,7 +3189,13 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           {currentStep > 0 && (
             <button
               type="button"
-              onClick={() => setCurrentStep((currentStep - 1))}
+              onClick={() => {
+                if (workflowMode === "creators" && currentStep === 7) {
+                  setCurrentStep(2);
+                } else {
+                  setCurrentStep(currentStep - 1);
+                }
+              }}
               className="px-3 sm:px-3.5 py-2 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer shrink-0"
             >
               Back
@@ -2997,6 +3207,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               <span>
                 <span className="hidden sm:inline">Overview Roadmap • </span>~60s Total
               </span>
+            ) : workflowMode === "creators" ? (
+              <span>{`Step ${currentStep === 7 ? 3 : currentStep}/3 • ${calculatedCredits} Cr`}</span>
             ) : (
               <span>{`Step ${currentStep}/${FACELESS_STEPS.length - 1} • ${calculatedCredits} Cr`}</span>
             )}
@@ -3022,6 +3234,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               onClick={() => {
                 if (currentStep === 1) {
                   void handleApplyAndReplanTranscript();
+                } else if (workflowMode === "creators" && currentStep === 2) {
+                  setCurrentStep(7);
                 } else {
                   setCurrentStep(currentStep + 1);
                 }
@@ -3030,12 +3244,16 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
             >
               <span className="truncate">
                 {currentStep === 0
-                  ? "Start Creating Video"
+                  ? workflowMode === "creators"
+                    ? "Start with Creators"
+                    : "Start Manual"
                   : currentStep === 1 && isPlanning
                     ? "Transcribing..."
                     : currentStep === 1 && isReplanningFromTranscript
                       ? "Building Scenes..."
-                      : `Next: ${FACELESS_STEPS.find(s => s.step === currentStep + 1)?.title ?? "Next"}`}
+                      : workflowMode === "creators" && currentStep === 2
+                        ? "Next: Edit & Download"
+                        : `Next: ${activeSteps.find((s) => s.step === currentStep + 1)?.title ?? "Next"}`}
               </span>
               <ArrowRight size={14} className="shrink-0 group-hover:translate-x-1 transition-transform duration-200" />
             </button>

@@ -91,6 +91,7 @@ export {
   resolveApprovedMicroTemplateForBeat,
   MicroTemplateRenderer,
   type MicroTemplateId,
+  type MicroTemplateCategory,
   type MicroTemplateStatus,
   type MicroTemplateSfxHint,
   type MicroTemplateDefinition,

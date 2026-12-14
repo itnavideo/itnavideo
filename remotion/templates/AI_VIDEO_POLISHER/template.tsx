@@ -19,6 +19,9 @@ import { EquationFormulaCard, type EquationStep } from '@/Visual Library/engine/
 import { SideBySideComparisonBanner, type ComparisonSide } from '@/Visual Library/engine/16x9/polisher-callouts/SideBySideComparisonBanner';
 import { KineticTypographyEngine } from '@/Visual Library/engine/shared/overlays/KineticTypographyEngine';
 import { MOTION_CURVES } from '@/Visual Library/engine/16x9/designSystem';
+import { MicroTemplateRenderer } from '@/Visual Library/engine/micro-templates/MicroTemplateRenderer';
+import { resolveVisualTokensFromMainPipeline } from '@/Visual Library/engine/core/mainPipelineBridge';
+import type { FacecamVisualBeat, FaceSafePlacement } from '../../../services/ai/facecamBeatPlanner';
 import {
   planAutonomousTypographyAndStyle,
   detectScreenSyncMoments,
@@ -108,6 +111,32 @@ export interface AiVideoPolisherProps {
   comparisonBanner?: ComparisonBannerData;
   cinemaAdjustmentLayer?: boolean;
   kineticSegments?: PlannedTypographyItem[];
+  creatorStyle?: string;
+  facecamBeats?: FacecamVisualBeat[];
+}
+
+function getFaceSafeBeatContainerStyle(placement: FaceSafePlacement): React.CSSProperties {
+  const base: React.CSSProperties = {
+    position: 'absolute',
+    zIndex: 35,
+    pointerEvents: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  };
+  switch (placement) {
+    case 'side-split-right':
+      return { ...base, right: 48, top: '18%', bottom: '22%', width: 620 };
+    case 'side-split-left':
+      return { ...base, left: 48, top: '18%', bottom: '22%', width: 620 };
+    case 'corner-top-right':
+      return { ...base, right: 48, top: 44, width: 540 };
+    case 'corner-bottom-right':
+      return { ...base, right: 48, bottom: 130, width: 540 };
+    case 'lower-third':
+    default:
+      return { ...base, left: '50%', transform: 'translateX(-50%)', bottom: 135, width: 760 };
+  }
 }
 
 /** Resolve asset path: absolute web URLs pass through, relative paths use staticFile */
@@ -148,6 +177,8 @@ export function AiVideoPolisher({
   comparisonBanner,
   cinemaAdjustmentLayer = true,
   kineticSegments,
+  creatorStyle,
+  facecamBeats = [],
 }: AiVideoPolisherProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -232,6 +263,55 @@ export function AiVideoPolisher({
   // 7. TOP CREATOR FEATURE #2: BLACKOUT RETENTION RESET
   const activeRetention = retentionWords.find(
     (r) => currentSeconds >= r.atSeconds && currentSeconds <= r.atSeconds + 1.2
+  );
+
+  // 8. FACE-SAFE TRANSPARENT-ALPHA MICRO-TEMPLATE BEAT OVERLAY (keeps 0.25s exit window alive)
+  const activeFacecamBeat = React.useMemo(
+    () =>
+      (facecamBeats || []).find(
+        (b) => b && b.enabled !== false && currentSeconds >= b.startSec && currentSeconds <= b.endSec + 0.25
+      ) || null,
+    [facecamBeats, currentSeconds]
+  );
+
+  const beatWordTimestamps = React.useMemo(() => {
+    if (!activeFacecamBeat) return undefined;
+    const collected: Array<{ word: string; start: number; end: number }> = [];
+    for (const seg of captions || []) {
+      if (Array.isArray(seg.words)) {
+        for (const w of seg.words) {
+          if (w.start >= activeFacecamBeat.startSec - 0.1 && w.start <= activeFacecamBeat.endSec + 0.1) {
+            collected.push(w);
+          }
+        }
+      }
+    }
+    return collected.length > 0 ? collected : undefined;
+  }, [activeFacecamBeat, captions]);
+
+  const faceSafeVisualContext = React.useMemo(
+    () =>
+      resolveVisualTokensFromMainPipeline({
+        aspectRatio: '16:9',
+        visualStyle: {
+          backgroundTheme: creatorStyle === 'ali-abdaal' ? 'solid-white' : 'midnight-navy',
+          fontFamily: creatorStyle === 'ali-abdaal' ? 'Lora' : 'Montserrat',
+          accentFont: 'Caveat',
+          customBgUrl: '',
+          customBgFile: null,
+          assetSourceMode: 'library',
+          visualTheme: 'modern-saas',
+        },
+        captions: {
+          captionsEnabled: true,
+          captionStyle,
+          captionPosition,
+          captionFontSize: 'medium',
+          captionAnimationStyle: 'smooth',
+          spokenLanguage: 'en',
+        },
+      }),
+    [creatorStyle, captionStyle, captionPosition]
   );
 
   return (
@@ -575,6 +655,26 @@ export function AiVideoPolisher({
           </div>
         </div>
       ) : null}
+
+      {/* FACE-SAFE MICRO-TEMPLATE OVERLAY (TRANSPARENT ALPHA + SMOOTH EXIT) */}
+      {activeFacecamBeat && (
+        <div style={getFaceSafeBeatContainerStyle(activeFacecamBeat.placement)}>
+          <MicroTemplateRenderer
+            templateId={activeFacecamBeat.templateId}
+            aspectRatio="16:9"
+            timeSeconds={Math.max(0, currentSeconds - activeFacecamBeat.startSec)}
+            durationSeconds={Math.max(1.2, activeFacecamBeat.endSec - activeFacecamBeat.startSec)}
+            visualContext={faceSafeVisualContext}
+            headline={activeFacecamBeat.headline}
+            sfxHint={activeFacecamBeat.sfxHint}
+            beatStartSec={activeFacecamBeat.startSec}
+            wordTimestamps={beatWordTimestamps}
+            placement={activeFacecamBeat.placement}
+            scale={activeFacecamBeat.placement.startsWith('corner') ? 0.54 : 0.62}
+            respectUserTheme={false}
+          />
+        </div>
+      )}
 
       {/* JUMP CUT / POLISHER STATUS WATERMARK (OPTIONAL) */}
       {brandWatermark && <BrandWatermark />}
