@@ -24,6 +24,12 @@ import { matchComponentForScene } from './componentMatcher';
 import { getGroqApiKeys, fetchGroqWithFailover } from './groqKeyPool';
 import { callVertexGemini } from '@/services/ai/googleCloudService';
 import { getBackgroundPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
+import {
+  CANONICAL_ENABLED_LAYOUTS,
+  LAYOUT_CATALOG,
+  resolveCanonicalLayoutId,
+  type LayoutPurposeGroup,
+} from './layoutCatalog';
 
 export type TranscriptChunk = {
   text: string;
@@ -44,6 +50,119 @@ export type ScenePlannerOptions = {
   creatorStyle?: string;
   englishSemanticTranscript?: string;
 };
+
+const OPENER_LAYOUT_POOL: VisualLayoutType[] = [
+  'hook',
+  'big_typography',
+  'stat_card',
+  'story_character_desk',
+  'three_globe',
+  'chapter_title',
+];
+
+const CLOSER_LAYOUT_POOL: VisualLayoutType[] = [
+  'creator_celebration',
+  'big_typography',
+  'quote',
+  'before_after_transformation',
+  'goal_target',
+];
+
+const STRUCTURED_LAYOUT_SET = new Set<VisualLayoutType>([
+  'stat_card',
+  'data_visualization',
+  'donut_breakdown',
+  'scorecard_dashboard',
+  'goal_target',
+  'comparison',
+  'before_after_transformation',
+  'horizontal_process',
+  'milestone_ladder',
+  'curved_roadmap',
+  'calendar_grid',
+  'numbered_steps',
+  'ecosystem',
+  'circular_org_chart',
+  'horizontal_shelves',
+  'product_mockup_flow',
+  'code_diff',
+  'library_overlay',
+]);
+
+const MOTION_ANIMATION_PRESETS: MotionAnimationPreset[] = [
+  'slow_zoom_in',
+  'slow_zoom_out',
+  'pan_right',
+  'scale_pop',
+  'number_count_up',
+  'pop_in',
+  'slide',
+  'fade',
+  'spring',
+];
+
+export function normalizeAnimationPreset(raw?: string): MotionAnimationPreset {
+  const norm = String(raw || '').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  if ((MOTION_ANIMATION_PRESETS as string[]).includes(norm)) {
+    return norm as MotionAnimationPreset;
+  }
+  if (norm.includes('zoom_in') || norm === 'ken_burns') return 'slow_zoom_in';
+  if (norm.includes('zoom_out')) return 'slow_zoom_out';
+  if (norm.includes('pan')) return 'pan_right';
+  if (norm.includes('count')) return 'number_count_up';
+  if (norm.includes('scale') || norm.includes('pulse')) return 'scale_pop';
+  if (norm.includes('bounce') || norm.includes('elastic')) return 'spring';
+  if (norm.includes('slide') || norm.includes('wipe')) return 'slide';
+  if (norm.includes('fade') || norm.includes('dissolve')) return 'fade';
+  if (norm.includes('pop')) return 'pop_in';
+  return 'slow_zoom_in';
+}
+
+export function hasRequiredFieldsForLayout(
+  scene: Partial<SceneBlueprintItem>,
+  layoutId: string
+): boolean {
+  const entry = LAYOUT_CATALOG.find((l) => l.id === layoutId);
+  if (!entry || entry.status !== 'enabled') return false;
+  for (const field of entry.requiredFields) {
+    if (field === 'heading' && !String(scene.heading || '').trim()) return false;
+    if (field === 'supportingText' && !String(scene.supportingText || '').trim()) return false;
+    if (field === 'highlightedWords' && (!Array.isArray(scene.highlightedWords) || scene.highlightedWords.length === 0)) return false;
+    if (field === 'statValue' && !String(scene.statValue || '').trim()) return false;
+    if (field === 'statLabel' && !String(scene.statLabel || '').trim()) return false;
+    if (field === 'quoteAuthor' && !String(scene.quoteAuthor || '').trim()) return false;
+    if (field === 'comparisonItems.left' && !String(scene.comparisonItems?.left || '').trim()) return false;
+    if (field === 'comparisonItems.right' && !String(scene.comparisonItems?.right || '').trim()) return false;
+    if (field === 'timelineSteps' && (!Array.isArray(scene.timelineSteps) || scene.timelineSteps.length < 2)) return false;
+    if (field === 'listItems' && (!Array.isArray(scene.listItems) || scene.listItems.length < 2)) return false;
+    if (field === 'chartItems' && (!Array.isArray(scene.chartItems) || scene.chartItems.length < 2 || !scene.chartItems.every((c) => c.value > 0))) return false;
+    if (field === 'donutSlices' && (!Array.isArray(scene.donutSlices) || scene.donutSlices.length < 2 || !scene.donutSlices.every((s) => s.value > 0))) return false;
+    if (field === 'chatMessages' && (!Array.isArray(scene.chatMessages) || scene.chatMessages.length < 2)) return false;
+    if (field === 'searchQuery' && !String(scene.searchQuery || scene.heading || '').trim()) return false;
+    if (field === 'bodyText' && !String(scene.bodyText || '').trim()) return false;
+    if (field === 'assetUrl' && !String(scene.assetUrl || scene.assignedAssetId || '').trim()) return false;
+    if (field === 'brollUrl' && !String(scene.brollUrl || scene.assetUrl || '').trim()) return false;
+    if (field === 'overlayComponent.componentId' && !scene.overlayComponent?.componentId) return false;
+  }
+  return true;
+}
+
+function formatLayoutCatalogByPurpose(): string {
+  const groups = new Map<LayoutPurposeGroup, typeof CANONICAL_ENABLED_LAYOUTS>();
+  for (const entry of CANONICAL_ENABLED_LAYOUTS) {
+    const arr = groups.get(entry.purposeGroup) || [];
+    arr.push(entry);
+    groups.set(entry.purposeGroup, arr);
+  }
+  const lines: string[] = [];
+  for (const [group, entries] of groups.entries()) {
+    lines.push(`[${group.toUpperCase()}]`);
+    for (const e of entries) {
+      lines.push(`- "${e.id}": ${e.purpose} (needs: ${e.requiredFields.join(', ')})`);
+    }
+  }
+  return lines.join('\n');
+}
 
 export const ALL_VISUAL_LAYOUTS: VisualLayoutType[] = [
   'full_bleed_visual',
@@ -699,6 +818,7 @@ const SceneBlueprintItemSchema = z.object({
     .optional()
     .default({ headingFont: 'Montserrat', bodyFont: 'Montserrat' }),
   animation: z.string().optional().default('slow_zoom_in'),
+  variant: z.number().int().min(0).max(9).optional(),
   SFX: z.enum(['pop', 'woosh', 'whoosh', 'chime', 'rise', 'hit', 'ding', 'none']).optional().default('none'),
   transition: z.enum(['cut', 'dissolve', 'crossfade', 'zoom', 'wipe', 'slide', 'whip', 'fade_to_black']).optional().default('cut'),
   categoryPill: z.string().optional(),
@@ -791,23 +911,41 @@ export function enforceEditorialPacingRules(
 
     scene.sceneNumber = i + 1;
     scene.duration = Math.round(duration * 100) / 100;
+    scene.layoutType = resolveCanonicalLayoutId(scene.layoutType || 'card_concept') as VisualLayoutType;
 
-    // 1. Scene 1 is always the HookTypographyScene; Final scene is OutroScene
+    // 1. Varied Openers & Closers from strong smoke-tested pools (no forced single layout)
     if (i === 0) {
-      scene.layoutType = 'hook';
+      if (!OPENER_LAYOUT_POOL.includes(scene.layoutType) || !hasRequiredFieldsForLayout(scene, scene.layoutType)) {
+        const openerSeed = (text.length + (scene.heading || '').length) % OPENER_LAYOUT_POOL.length;
+        const validOpener =
+          OPENER_LAYOUT_POOL.find((_, idx) => {
+            const cand = OPENER_LAYOUT_POOL[(openerSeed + idx) % OPENER_LAYOUT_POOL.length];
+            return hasRequiredFieldsForLayout(scene, cand);
+          }) || 'hook';
+        scene.layoutType = validOpener;
+      }
       scene.sceneType = 'hook';
       if (!scene.highlightedWords || scene.highlightedWords.length === 0) {
         scene.highlightedWords = extractKeywordEmphasis(text || scene.heading, 2);
       }
     } else if (i === blueprint.scenes.length - 1 && blueprint.scenes.length >= 3) {
       const isOutroSubscribe = /\b(subscribe|channel|follow|like this video|bell icon)\b/i.test(text);
-      scene.layoutType = isOutroSubscribe ? 'creator_celebration' : 'fullscreen_statement';
+      if (isOutroSubscribe) {
+        scene.layoutType = 'creator_celebration';
+      } else if (!CLOSER_LAYOUT_POOL.includes(scene.layoutType) || !hasRequiredFieldsForLayout(scene, scene.layoutType)) {
+        const closerSeed = (text.length + i) % CLOSER_LAYOUT_POOL.length;
+        scene.layoutType =
+          CLOSER_LAYOUT_POOL.find((_, idx) => {
+            const cand = CLOSER_LAYOUT_POOL[(closerSeed + idx) % CLOSER_LAYOUT_POOL.length];
+            return hasRequiredFieldsForLayout(scene, cand);
+          }) || 'big_typography';
+      }
       scene.sceneType = 'next_point';
     } else if (!scene.highlightedWords || scene.highlightedWords.length === 0) {
       scene.highlightedWords = extractKeywordEmphasis(text || scene.heading, 2);
     }
 
-    // 2. Anti-Repetition: No repeated layout within a 3-scene window — rotate across visual storytelling layouts
+    // 2. Anti-Repetition: No repeated layout within 3 scenes AND max 2x per 10 scenes
     if (i >= 1) {
       const prev = processedScenes[i - 1];
       const prevPrev = processedScenes[i - 2];
@@ -816,24 +954,26 @@ export function enforceEditorialPacingRules(
         prevPrev?.layoutType,
       ].filter(Boolean));
 
-      const isStructural = (
-        scene.layoutType === 'hook' ||
-        scene.layoutType === 'chapter_title' ||
-        scene.layoutType === 'stat_card' ||
-        scene.layoutType === 'comparison' ||
-        scene.layoutType === 'vs_battle' ||
-        scene.layoutType === 'data_visualization'
-      );
+      const window10 = processedScenes.slice(Math.max(0, i - 9));
+      const window10Counts = new Map<string, number>();
+      for (const ws of window10) {
+        window10Counts.set(ws.layoutType, (window10Counts.get(ws.layoutType) || 0) + 1);
+      }
+      const hits10Cap = (window10Counts.get(scene.layoutType) || 0) >= 2;
 
-      if (!isStructural && recentLayoutSet.has(scene.layoutType)) {
-        const hasAsset = Boolean(scene.assetUrl || scene.assignedAssetId);
-        const canonicalAlternatives: VisualLayoutType[] = hasAsset
-          ? ['image_text', 'full_bleed_visual', 'drawing_story', 'big_typography', 'quote', 'supporting_note', 'card_concept']
-          : ['drawing_story', 'big_typography', 'quote', 'supporting_note', 'card_concept', 'image_text', 'full_bleed_visual'];
-        const nextAlt =
-          canonicalAlternatives.find((alt) => !recentLayoutSet.has(alt)) ||
-          (hasAsset ? 'image_text' : 'card_concept');
-        scene.layoutType = nextAlt;
+      if (recentLayoutSet.has(scene.layoutType) || hits10Cap) {
+        const pool = CANONICAL_ENABLED_LAYOUTS.filter(
+          (entry) =>
+            entry.id !== 'hook' &&
+            entry.id !== 'creator_celebration' &&
+            entry.id !== 'outro' &&
+            !recentLayoutSet.has(entry.id as VisualLayoutType) &&
+            (window10Counts.get(entry.id) || 0) < 2 &&
+            hasRequiredFieldsForLayout(scene, entry.id)
+        );
+        if (pool.length > 0) {
+          scene.layoutType = pool[(i * 5 + text.length) % pool.length].id as VisualLayoutType;
+        }
       }
     }
 
@@ -887,17 +1027,21 @@ export function enforceEditorialPacingRules(
       }
     }
 
-    // 3B. Script-Driven Component Matching (only when Gemini didn't pick a structured layout or asset, and confidence is high)
+    // 3B. Script-Driven Component Matching (widened beyond card_concept/vector_concept)
     if (
       i > 0 &&
       i < blueprint.scenes.length - 1 &&
       !scene.overlayComponent &&
       !scene.assignedAssetId &&
       !scene.assetUrl &&
-      (scene.layoutType === 'card_concept' || scene.layoutType === 'vector_concept')
+      (scene.layoutType === 'card_concept' ||
+        scene.layoutType === 'vector_concept' ||
+        scene.layoutType === 'big_typography' ||
+        scene.layoutType === 'supporting_note' ||
+        scene.layoutType === 'drawing_story')
     ) {
       const semanticQuery = `${text} ${scene.englishMeaning || ''} ${scene.supportingText || ''}`.trim();
-      const match = matchComponentForScene(semanticQuery, scene.heading, 5.5, {
+      const match = matchComponentForScene(semanticQuery, scene.heading, 4.0, {
         heading: scene.heading,
         supportingText: scene.supportingText,
         listItems: scene.listItems,
@@ -1016,7 +1160,93 @@ export function enforceEditorialPacingRules(
       }
     }
 
+    scene.animation = normalizeAnimationPreset(scene.animation);
+    const catalogEntry = LAYOUT_CATALOG.find((l) => l.id === scene.layoutType);
+    scene.variant =
+      typeof scene.variant === 'number'
+        ? Math.abs(Math.floor(scene.variant)) % Math.max(1, catalogEntry?.visualVariants ?? 3)
+        : (i * 7 + (scene.heading || '').length) % Math.max(1, catalogEntry?.visualVariants ?? 3);
+
     processedScenes.push(scene);
+  }
+
+  // Enforce min 40% structured scenes (steps/compare/stat/chart/diagram) without breaking 10-scene <=2x cap
+  const totalCount = processedScenes.length;
+  if (totalCount >= 5) {
+    const minStructured = Math.ceil(totalCount * 0.4);
+    let structuredCount = processedScenes.filter((s) => STRUCTURED_LAYOUT_SET.has(s.layoutType)).length;
+    const upgradePool: VisualLayoutType[] = [
+      'horizontal_process',
+      'milestone_ladder',
+      'curved_roadmap',
+      'horizontal_shelves',
+      'ecosystem',
+      'comparison',
+      'before_after_transformation',
+      'numbered_steps',
+      'calendar_grid',
+      'circular_org_chart',
+    ];
+    for (let idx = 1; idx < totalCount - 1 && structuredCount < minStructured; idx++) {
+      const sc = processedScenes[idx];
+      if (STRUCTURED_LAYOUT_SET.has(sc.layoutType)) continue;
+      if (sc.layoutType === 'chapter_title' || sc.overlayComponent) continue;
+      const segText = sc.narrationSegment?.text || sc.supportingText || sc.heading || '';
+      if (!sc.timelineSteps || sc.timelineSteps.length < 2) {
+        sc.timelineSteps = extractStructuredStepsFromText(segText, sc.heading);
+      }
+      if (!sc.listItems || sc.listItems.length < 2) {
+        sc.listItems = sc.timelineSteps;
+      }
+      if (!sc.comparisonItems?.left || !sc.comparisonItems?.right) {
+        sc.comparisonItems = extractComparisonItemsFromText(segText, sc.heading, sc.supportingText);
+      }
+      const win10 = processedScenes.slice(Math.max(0, idx - 9), idx + 1);
+      const counts = new Map<string, number>();
+      win10.forEach((w) => counts.set(w.layoutType, (counts.get(w.layoutType) || 0) + 1));
+      const prevL = processedScenes[idx - 1]?.layoutType;
+      const nextL = processedScenes[idx + 1]?.layoutType;
+      const candidate = upgradePool.find(
+        (cand, cIdx) =>
+          upgradePool[(idx + cIdx) % upgradePool.length] &&
+          (() => {
+            const pick = upgradePool[(idx + cIdx) % upgradePool.length];
+            return pick !== prevL && pick !== nextL && (counts.get(pick) || 0) < 2 && hasRequiredFieldsForLayout(sc, pick);
+          })()
+      );
+      const picked = candidate
+        ? upgradePool.find((pick, cIdx) => {
+            const actual = upgradePool[(idx + cIdx) % upgradePool.length];
+            return actual !== prevL && actual !== nextL && (counts.get(actual) || 0) < 2 && hasRequiredFieldsForLayout(sc, actual);
+          })
+        : undefined;
+      if (picked) {
+        sc.layoutType = picked;
+        sc.composition = deriveSceneComposition(picked, Boolean(sc.assetUrl || sc.assignedAssetId));
+        structuredCount++;
+      }
+    }
+  }
+
+  // Cap any single animation preset at 25% of scenes (when >= 4 scenes)
+  if (totalCount >= 4) {
+    const maxPresetCount = Math.max(1, Math.ceil(totalCount * 0.25));
+    const presetCounts = new Map<MotionAnimationPreset, number>();
+    for (const sc of processedScenes) {
+      const cur = normalizeAnimationPreset(sc.animation);
+      const curCount = presetCounts.get(cur) || 0;
+      if (curCount >= maxPresetCount) {
+        const isStat = sc.layoutType === 'stat_card' || sc.layoutType === 'data_visualization';
+        const allowed = MOTION_ANIMATION_PRESETS.filter((p) => p !== 'number_count_up' || isStat);
+        allowed.sort((a, b) => (presetCounts.get(a) || 0) - (presetCounts.get(b) || 0));
+        const replacement = allowed[0] || cur;
+        sc.animation = replacement;
+        presetCounts.set(replacement, (presetCounts.get(replacement) || 0) + 1);
+      } else {
+        sc.animation = cur;
+        presetCounts.set(cur, curCount + 1);
+      }
+    }
   }
 
   const finalDuration = processedScenes.reduce((acc, s) => acc + s.duration, 0);
@@ -1607,19 +1837,8 @@ export async function generateStructuredSceneBlueprint(
         const chunkPrompt = `You are planning Scenes #${chunkSegments[0].id}–#${chunkSegments[chunkSegments.length - 1].id} for ${formatLabel}.${creatorDirective}
 Read each narration segment carefully and design the layout that BEST communicates what the speaker is actually saying — based on content and context, never on a quota or rotation.
 
-Available Layout Templates — pick based on what the sentence is actually communicating:
-- "hook" (ONLY for opening scene #1)
-- "chapter_title" (when isChapterStart is true and segmentId > 1)
-- "image_text" (speaker describes a concrete subject, place, tool, action, or object — pair with an asset from Available Unused Visual Assets; if no matching asset exists, still use this layout and leave assignedAssetId blank — the renderer will show a contextual illustration)
-- "full_bleed_visual" (the sentence has strong visual imagery — a scene, environment, event — where showing is more powerful than explaining)
-- "stat_card" (ONLY when the script cites a specific number, %, $, or multiplier — MUST populate "statValue" and "statLabel" with REAL values from the script)
-- "comparison" | "before_after_transformation" (ONLY when contrasting two ideas/before-vs-after — MUST populate "comparisonItems": { "left": "...", "right": "...", "leftPoints": ["..."], "rightPoints": ["..."] } with real points from the script)
-- "horizontal_process" | "workflow" | "checklist" (ONLY when the script explicitly lists 2–4 sequential steps — MUST populate "timelineSteps" or "listItems" with exact concise phrases from the script)
-- "data_visualization" (ONLY when comparing multiple numeric metrics — MUST populate "chartItems" with real labels and numbers from the script)
-- "quote" (speaker states a memorable rule, principle, or quotable phrase — populate "bodyText" with the quote and "quoteAuthor" if mentioned)
-- "drawing_story" | "card_concept" (conceptual explanation best shown with a clean vector illustration/infographic and a punchy takeaway — populate "listItems" with 2–3 key takeaways or "bodyText" with a 1-sentence insight)
-- "big_typography" (a single powerful statement where the words themselves are the visual — no data, no steps, no comparisons needed)
-- "library_overlay" (ONLY when a specialized diagram like iceberg-diagram, funnel-chart, world-map, breaking-news-banner, mind-map, bar-chart, line-chart, mobile-mockup, code-editor, or terminal directly illustrates the narration — MUST include "overlayComponent": { "componentId": "...", "props": { ...real script data... } })
+Available Canonical Layouts (grouped by PURPOSE — choose the layout whose purpose best fits the narration):
+${formatLayoutCatalogByPurpose()}
 
 Selected Canvas Background: "${backgroundTheme}"
 
@@ -1750,8 +1969,8 @@ Return strict JSON:
       const hasRealMetric = /(\$|€|£|₹)\s*\d+|\b\d+(?:\.\d+)?\s*(%|percent|x|times|crore|lakh|million|billion)\b/i.test(text);
 
       let chosenLayout: VisualLayoutType = decision?.layoutType
-        ? normalizeVisualLayout(decision.layoutType)
-        : outline?.layoutType || 'vector_concept';
+        ? (resolveCanonicalLayoutId(normalizeVisualLayout(decision.layoutType)) as VisualLayoutType)
+        : (resolveCanonicalLayoutId(outline?.layoutType || 'card_concept') as VisualLayoutType);
 
       const aiRhetoricalPurpose = String(decision?.rhetoricalPurpose || outline?.rhetoricalPurpose || '').trim();
 
@@ -1765,46 +1984,35 @@ Return strict JSON:
       }
 
       if (!decision && !outline) {
-        if (seg.id === 1) chosenLayout = 'hook';
+        if (seg.id === 1) chosenLayout = OPENER_LAYOUT_POOL[text.length % OPENER_LAYOUT_POOL.length];
         else if (seg.isChapterStart && seg.id > 1) chosenLayout = 'chapter_title';
         else if (hasRealMetric && typographyAnalysis.statData?.value) chosenLayout = 'stat_card';
         else if (/\b(?:versus|vs\.?|compared to|instead of|rather than)\b/i.test(text)) chosenLayout = 'comparison';
-        else if (typographyAnalysis.layoutMode === 'list' && typographyAnalysis.listItems && typographyAnalysis.listItems.length >= 2) chosenLayout = 'checklist';
+        else if (typographyAnalysis.layoutMode === 'list' && typographyAnalysis.listItems && typographyAnalysis.listItems.length >= 2) chosenLayout = 'horizontal_shelves';
         else {
-          // Wide diverse cadence — content-driven rotation, not a quota
-          const fallbackCadence: VisualLayoutType[] = isShorts
-            ? ['card_concept', 'big_typography', 'supporting_note', 'quote', 'drawing_story']
-            : [
-                'image_text',
-                'full_bleed_visual',
-                'card_concept',
-                'drawing_story',
-                'big_typography',
-                'quote',
-                'supporting_note',
-                'image_text',
-                'full_bleed_visual',
-                'drawing_story',
-              ];
-          chosenLayout = fallbackCadence[(bStart + sIdx) % fallbackCadence.length];
+          const fallbackPool = CANONICAL_ENABLED_LAYOUTS.filter(
+            (l) => l.id !== 'hook' && l.id !== 'creator_celebration' && l.id !== 'library_overlay'
+          );
+          chosenLayout = (fallbackPool[(bStart + sIdx) % fallbackPool.length]?.id || 'card_concept') as VisualLayoutType;
         }
       }
 
-      // Prevent repeated layouts within a 3-scene window (except structural scenes)
+      // Prevent repeated layouts within 3 scenes AND max 2x per 10 scenes
       const recentLayouts = prevLayouts.slice(-3);
-      if (
-        recentLayouts.includes(chosenLayout) &&
-        chosenLayout !== 'hook' &&
-        chosenLayout !== 'chapter_title' &&
-        chosenLayout !== 'stat_card' &&
-        chosenLayout !== 'comparison'
-      ) {
-        // Pick the first layout in the diverse palette that hasn't appeared in the last 3 scenes
-        const diversePalette: VisualLayoutType[] = isShorts
-          ? ['card_concept', 'big_typography', 'supporting_note', 'quote', 'drawing_story']
-          : ['image_text', 'full_bleed_visual', 'card_concept', 'drawing_story', 'big_typography', 'quote', 'supporting_note'];
-        const fresh = diversePalette.find((l) => !recentLayouts.includes(l));
-        if (fresh) chosenLayout = fresh;
+      const last10Layouts = prevLayouts.slice(-9);
+      const countIn10 = last10Layouts.filter((l) => l === chosenLayout).length;
+      if (recentLayouts.includes(chosenLayout) || countIn10 >= 2) {
+        const freshPool = CANONICAL_ENABLED_LAYOUTS.filter(
+          (l) =>
+            l.id !== 'hook' &&
+            l.id !== 'creator_celebration' &&
+            l.id !== 'library_overlay' &&
+            !recentLayouts.includes(l.id as VisualLayoutType) &&
+            last10Layouts.filter((x) => x === l.id).length < 2
+        );
+        if (freshPool.length > 0) {
+          chosenLayout = freshPool[(bStart + sIdx) % freshPool.length].id as VisualLayoutType;
+        }
       }
 
       const resolvedRhetoricalPurpose = aiRhetoricalPurpose || deriveRhetoricalPurpose(text, chosenLayout, seg.id);
@@ -2031,7 +2239,8 @@ Return strict JSON:
         brollSearchQuery: decision?.brollSearchQuery || decision?.visualAssetRequirement || assetPlan.brollSearchQuery || '',
         background: backgroundTheme,
         fontHierarchy: { headingFont, bodyFont },
-        animation: (decision?.animation as MotionAnimationPreset) || 'slow_zoom_in',
+        animation: normalizeAnimationPreset(decision?.animation),
+        variant: (plannedScenes.length * 7 + heading.length) % 3,
         SFX: sfx,
         transition: seg.isChapterStart ? 'zoom' : (bStart + sIdx) % 3 === 0 ? 'dissolve' : 'cut',
         statValue: safeStatVal,
