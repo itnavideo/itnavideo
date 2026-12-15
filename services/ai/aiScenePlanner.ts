@@ -30,6 +30,8 @@ import {
   resolveCanonicalLayoutId,
   type LayoutPurposeGroup,
 } from './layoutCatalog';
+import { toDisplayText, toDisplayTextArray } from '@/lib/utils/toDisplayText';
+import { runBlueprintTextQaGate } from './textQaGate';
 
 export type TranscriptChunk = {
   text: string;
@@ -1257,13 +1259,13 @@ export function enforceEditorialPacingRules(
 
   const finalDuration = processedScenes.reduce((acc, s) => acc + s.duration, 0);
 
-  return {
+  return runBlueprintTextQaGate({
     title: blueprint.title || options.title || 'Professional Faceless Video',
     overallNarrativeMood: blueprint.overallNarrativeMood || 'High Engagement Dynamic Presentation',
     totalDurationSeconds: Number(finalDuration.toFixed(3)),
     totalScenes: processedScenes.length,
     scenes: processedScenes,
-  };
+  }).blueprint;
 }
 
 /**
@@ -2063,35 +2065,33 @@ Return strict JSON:
 
       const keywords =
         Array.isArray(decision?.highlightedWords) && decision.highlightedWords.length > 0
-          ? decision.highlightedWords.map(String)
+          ? toDisplayTextArray(decision.highlightedWords)
           : extractKeywordEmphasis(text, 2);
 
       // Respect AI-decided itemCount dynamically (clamped safely to 2..6 for multi-item templates)
       const rawListItems = Array.isArray(decision?.listItems) && decision.listItems.length >= 2
-        ? decision.listItems.map(String)
+        ? toDisplayTextArray(decision.listItems)
         : Array.isArray(decision?.timelineSteps) && decision.timelineSteps.length >= 2
-          ? decision.timelineSteps.map(String)
+          ? toDisplayTextArray(decision.timelineSteps)
           : Array.isArray(decision?.checklistItems) && decision.checklistItems.length >= 2
-            ? decision.checklistItems.map(String)
+            ? toDisplayTextArray(decision.checklistItems)
             : typographyAnalysis.listItems;
 
       const maxDynamicItems = outline?.itemCount && outline.itemCount >= 2 ? Math.min(6, outline.itemCount) : 5;
       const aiListItems = Array.isArray(rawListItems) ? rawListItems.slice(0, maxDynamicItems) : undefined;
 
+      const compLeft = toDisplayText(decision?.comparisonItems?.left);
+      const compRight = toDisplayText(decision?.comparisonItems?.right);
       const aiComparisonItems =
-        decision?.comparisonItems &&
-          typeof decision.comparisonItems.left === 'string' &&
-          typeof decision.comparisonItems.right === 'string' &&
-          decision.comparisonItems.left.trim() &&
-          decision.comparisonItems.right.trim()
+        compLeft && compRight
           ? {
-            left: decision.comparisonItems.left.trim(),
-            right: decision.comparisonItems.right.trim(),
-            ...(Array.isArray(decision.comparisonItems.leftPoints) && decision.comparisonItems.leftPoints.length > 0
-              ? { leftPoints: decision.comparisonItems.leftPoints.map(String).filter(Boolean).slice(0, 4) }
+            left: compLeft,
+            right: compRight,
+            ...(Array.isArray(decision.comparisonItems?.leftPoints) && decision.comparisonItems.leftPoints.length > 0
+              ? { leftPoints: toDisplayTextArray(decision.comparisonItems.leftPoints).slice(0, 4) }
               : {}),
-            ...(Array.isArray(decision.comparisonItems.rightPoints) && decision.comparisonItems.rightPoints.length > 0
-              ? { rightPoints: decision.comparisonItems.rightPoints.map(String).filter(Boolean).slice(0, 4) }
+            ...(Array.isArray(decision.comparisonItems?.rightPoints) && decision.comparisonItems.rightPoints.length > 0
+              ? { rightPoints: toDisplayTextArray(decision.comparisonItems.rightPoints).slice(0, 4) }
               : {}),
           }
           : extractComparisonItemsFromText(text, heading, supportingText);
@@ -2100,9 +2100,9 @@ Return strict JSON:
         Array.isArray(decision?.chartItems) && decision.chartItems.length >= 2
           ? decision.chartItems
             .map((ci: any) => ({
-              label: String(ci?.label || ''),
+              label: toDisplayText(ci?.label),
               value: Number(ci?.value || 0),
-              formattedValue: ci?.formattedValue ? String(ci.formattedValue) : undefined,
+              formattedValue: ci?.formattedValue ? toDisplayText(ci.formattedValue) : undefined,
               color: ci?.color ? String(ci.color) : undefined,
             }))
             .filter((ci: any) => ci.label && ci.value > 0)

@@ -70,6 +70,7 @@ import type { CreativeAssetsVideoPlan } from '../../../services/ai/visualLibrary
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../../utils/safeMedia';
+import { toDisplayText, toDisplayTextArray } from '@/lib/utils/toDisplayText';
 
 import { Background } from '@/Visual Library/engine/backgrounds/Background';
 import { getBackgroundPalette, type BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
@@ -1059,10 +1060,38 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
   // Render Vox/Johnny Harris Style Modular Scene Layout
   const renderModularScene = (
-    scene: SceneBlueprintItem,
+    rawScene: SceneBlueprintItem,
     framesSinceSceneStart = currentFramesSinceSceneStart,
     sceneBrollUrl = matchedBrollUrl
   ) => {
+    const scene: SceneBlueprintItem = {
+      ...rawScene,
+      heading: toDisplayText(rawScene.heading),
+      supportingText: toDisplayText(rawScene.supportingText),
+      ...(rawScene.bodyText !== undefined ? { bodyText: toDisplayText(rawScene.bodyText) } : {}),
+      ...(rawScene.statValue !== undefined ? { statValue: toDisplayText(rawScene.statValue) } : {}),
+      ...(rawScene.statLabel !== undefined ? { statLabel: toDisplayText(rawScene.statLabel) } : {}),
+      ...(rawScene.timelineSteps ? { timelineSteps: toDisplayTextArray(rawScene.timelineSteps) } : {}),
+      ...(rawScene.listItems ? { listItems: toDisplayTextArray(rawScene.listItems) } : {}),
+      ...(rawScene.checklistItems ? { checklistItems: toDisplayTextArray(rawScene.checklistItems) } : {}),
+      ...(rawScene.chartItems
+        ? { chartItems: rawScene.chartItems.map((ci) => ({ ...ci, label: toDisplayText(ci.label) })) }
+        : {}),
+      ...(rawScene.comparisonItems
+        ? {
+            comparisonItems: {
+              left: toDisplayText(rawScene.comparisonItems.left),
+              right: toDisplayText(rawScene.comparisonItems.right),
+              ...(rawScene.comparisonItems.leftPoints
+                ? { leftPoints: toDisplayTextArray(rawScene.comparisonItems.leftPoints) }
+                : {}),
+              ...(rawScene.comparisonItems.rightPoints
+                ? { rightPoints: toDisplayTextArray(rawScene.comparisonItems.rightPoints) }
+                : {}),
+            },
+          }
+        : {}),
+    };
     const rawLayout: string = typeof scene.layoutType === 'string' && scene.layoutType ? scene.layoutType : 'card_concept';
     const norm = rawLayout.toLowerCase().replace(/[^a-z0-9]/g, '');
 
