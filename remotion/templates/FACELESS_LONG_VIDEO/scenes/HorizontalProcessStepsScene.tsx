@@ -4,6 +4,7 @@ import type { SceneBlueprintItem } from '../../../../services/ai/sceneBlueprintT
 import type { BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import { useVideoDesignSystem, type AccentTone } from '@/Visual Library/engine/16x9/designSystem';
 import { SceneCanvas, SceneHeader, StudioCard, RelationshipArrow } from '@/Visual Library/engine/16x9/components/DesignSystemPrimitives';
+import { stripLeadingStepLabel } from '../../../../lib/utils/toDisplayText';
 
 export interface HorizontalProcessStepsSceneProps {
   scene: SceneBlueprintItem;
@@ -148,10 +149,7 @@ function StepIcon({
 }
 
 function parseStepHeadingAndDetail(raw: string, idx: number): { title: string; description: string } {
-  const cleaned = String(raw || '')
-    .replace(/^(?:step|stage|phase)\s*\d+\s*[:.\-–—]?\s*/i, '')
-    .replace(/^\d+\s*[.):\-–—]\s*/, '')
-    .trim();
+  const cleaned = stripLeadingStepLabel(raw);
 
   if (!cleaned) {
     return { title: `Key Action ${idx + 1}`, description: '' };

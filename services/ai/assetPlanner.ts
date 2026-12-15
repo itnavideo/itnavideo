@@ -155,8 +155,8 @@ export function generateCleanTakeaway(text: string, heading: string): string {
     return clean;
   }
 
-  // Find the punchiest clause (after comma, colon, or semicolon — never split inside 2,000 / 18,500)
-  const parts = clean.split(/(?<!\d),(?!\d)|[;:—–]/).map((p) => p.trim()).filter((p) => p.length >= 8);
+  // Find the punchiest clause (after comma or semicolon — never split inside 2,000 / 18,500 or "Step one:")
+  const parts = clean.split(/(?<!\d),(?!\d)|[;—–]/).map((p) => p.trim()).filter((p) => p.length >= 8);
   if (parts.length > 1) {
     const candidate = parts[parts.length - 1];
     const cWords = candidate.split(/\s+/).filter(Boolean);

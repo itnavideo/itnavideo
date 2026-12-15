@@ -44,3 +44,19 @@ export function toDisplayTextArray(values: unknown): string[] {
   if (!Array.isArray(values)) return [];
   return values.map(toDisplayText).filter(Boolean);
 }
+
+/**
+ * Strips leading step/list markers like "Step one —", "Step 2:", "1.", "•", "First:"
+ * from step/list strings so numbered cards never show redundant "Step 1" prefixes.
+ */
+export function stripLeadingStepLabel(raw: unknown): string {
+  const str = toDisplayText(raw);
+  if (!str) return '';
+  return str
+    .replace(/^(?:step|stage|phase|part)\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*[:.\-–—]*\s*/i, '')
+    .replace(/^(?:first|second|third|fourth|fifth)\s*[:.,\-–—]+\s*/i, '')
+    .replace(/^\d+\s*[.):\-–—]+\s*/, '')
+    .replace(/^[•\-*–—]+\s*/, '')
+    .trim();
+}
+

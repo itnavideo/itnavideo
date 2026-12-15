@@ -30,7 +30,7 @@ import {
   resolveCanonicalLayoutId,
   type LayoutPurposeGroup,
 } from './layoutCatalog';
-import { toDisplayText, toDisplayTextArray } from '@/lib/utils/toDisplayText';
+import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '@/lib/utils/toDisplayText';
 import { runBlueprintTextQaGate } from './textQaGate';
 
 export type TranscriptChunk = {
@@ -612,10 +612,10 @@ export function extractStructuredStepsFromText(text: string, fallbackHeading?: s
   const source = (text || '').trim();
   if (!source) return [];
 
-  // Try splitting on sequence markers or punctuation clauses
+  // Try splitting on sequence markers (numeric or word-number steps) or sentence/clause boundaries
   const rawParts = source
-    .split(/(?:\b(?:first|second|third|fourth|next|then|finally|step\s*\d+)\b[:,.-]?|[,;•]|(?:\s+and\s+)|(?:\s+aur\s+)|(?:\s+phir\s+))/i)
-    .map((p) => p.replace(/[.!?]+$/g, '').trim())
+    .split(/(?:\b(?:first|second|third|fourth|next|then|finally|step\s+(?:\d+|one|two|three|four|five|six))\b[:,.\-–—]*|[.!?;•]|,\s+(?=(?:and|then|next|step)\b)|\s+aur\s+|\s+phir\s+)/i)
+    .map((p) => stripLeadingStepLabel(p).replace(/[.!?]+$/g, '').trim())
     .filter((p) => p.split(/\s+/).length >= 2);
 
   if (rawParts.length >= 2) {

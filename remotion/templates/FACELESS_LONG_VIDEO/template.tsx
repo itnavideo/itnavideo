@@ -70,7 +70,7 @@ import type { CreativeAssetsVideoPlan } from '../../../services/ai/visualLibrary
 import { DEFAULT_FPS, secondsToFrames } from '../../constants';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../../utils/safeMedia';
-import { toDisplayText, toDisplayTextArray } from '@/lib/utils/toDisplayText';
+import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '@/lib/utils/toDisplayText';
 
 import { Background } from '@/Visual Library/engine/backgrounds/Background';
 import { getBackgroundPalette, type BackgroundColorPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
@@ -1071,9 +1071,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       ...(rawScene.bodyText !== undefined ? { bodyText: toDisplayText(rawScene.bodyText) } : {}),
       ...(rawScene.statValue !== undefined ? { statValue: toDisplayText(rawScene.statValue) } : {}),
       ...(rawScene.statLabel !== undefined ? { statLabel: toDisplayText(rawScene.statLabel) } : {}),
-      ...(rawScene.timelineSteps ? { timelineSteps: toDisplayTextArray(rawScene.timelineSteps) } : {}),
-      ...(rawScene.listItems ? { listItems: toDisplayTextArray(rawScene.listItems) } : {}),
-      ...(rawScene.checklistItems ? { checklistItems: toDisplayTextArray(rawScene.checklistItems) } : {}),
+      ...(rawScene.timelineSteps ? { timelineSteps: rawScene.timelineSteps.map(stripLeadingStepLabel).filter(Boolean) } : {}),
+      ...(rawScene.listItems ? { listItems: rawScene.listItems.map(stripLeadingStepLabel).filter(Boolean) } : {}),
+      ...(rawScene.checklistItems ? { checklistItems: rawScene.checklistItems.map(stripLeadingStepLabel).filter(Boolean) } : {}),
       ...(rawScene.chartItems
         ? { chartItems: rawScene.chartItems.map((ci) => ({ ...ci, label: toDisplayText(ci.label) })) }
         : {}),

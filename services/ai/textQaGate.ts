@@ -1,4 +1,4 @@
-import { toDisplayText, toDisplayTextArray } from '@/lib/utils/toDisplayText';
+import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '@/lib/utils/toDisplayText';
 import { LAYOUT_CATALOG } from './layoutCatalog';
 import type { SceneBlueprintItem, FullVideoSceneBlueprint, VisualLayoutType } from './sceneBlueprintTypes';
 
@@ -19,6 +19,8 @@ export interface TextQaReport {
 
 const BAD_TOKEN_RE = /\[object\s+Object\]|\b(?:undefined|null|NaN)\b/i;
 const DIGITS_ONLY_RE = /^\d{2,}$/;
+const DANGLING_LABEL_END_RE = /(?:[.!?]\s*)?\b(?:step|stage|phase|part|chapter|section|first|second|third)\s*(?:\d+|one|two|three|four|five)?\s*[:\-–—.]*$/i;
+const DANGLING_TRUNCATE_WORDS = new Set(['step', 'stage', 'phase', 'part', 'the', 'a', 'an', 'to', 'of', 'and', 'or', 'for', 'with', 'in', 'on', 'by', 'from']);
 
 function hasUnbalancedBrackets(str: string): boolean {
   const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
@@ -66,9 +68,15 @@ function balanceBrackets(str: string): string {
 
 function truncateAtWord(str: string, maxLen: number): string {
   if (str.length <= maxLen) return str;
-  const sliced = str.slice(0, maxLen - 1);
+  const sliced = str.slice(0, Math.max(1, maxLen - 1));
   const lastSpace = sliced.lastIndexOf(' ');
-  return (lastSpace > maxLen * 0.5 ? sliced.slice(0, lastSpace) : sliced).trim();
+  const base = (lastSpace > maxLen * 0.45 ? sliced.slice(0, lastSpace) : sliced).trim();
+  const words = base.split(/\s+/).filter(Boolean);
+  while (words.length > 2 && DANGLING_TRUNCATE_WORDS.has(words[words.length - 1].toLowerCase().replace(/[^a-z]/g, ''))) {
+    words.pop();
+  }
+  const clean = words.join(' ').replace(/[,:;.\-–—]+$/, '').trim();
+  return clean ? `${clean}…` : base;
 }
 
 function checkRequiredFieldsPresent(scene: SceneBlueprintItem, layoutId: string): string[] {
@@ -132,6 +140,10 @@ export function runBlueprintTextQaGate(
       reasons.push('bare digits-only text');
       val = fallbackText;
     }
+    if (val && DANGLING_LABEL_END_RE.test(val) && val.split(/\s+/).length >= 2) {
+      reasons.push('dangling label word at end');
+      val = val.replace(DANGLING_LABEL_END_RE, '').replace(/[,:;\-–—]+$/, '').trim();
+    }
     if (val && hasUnbalancedBrackets(val)) {
       reasons.push('unbalanced brackets');
       val = balanceBrackets(val);
@@ -139,6 +151,16 @@ export function runBlueprintTextQaGate(
     if (val.length > maxLen) {
       reasons.push(`exceeds max length (${val.length} > ${maxLen})`);
       val = truncateAtWord(val, maxLen);
+    }
+    // Flag mid-sentence truncation (ends without terminal punctuation when source narration was longer)
+    if (
+      field === 'supportingText' &&
+      val &&
+      fallbackText.length > val.length + 4 &&
+      !/[.!?…]$/.test(val)
+    ) {
+      reasons.push('ends mid-sentence without punctuation');
+      val = `${val.replace(/[,:;\-–—]+$/, '').trim()}…`;
     }
 
     if (!val && fallbackText) {
@@ -184,17 +206,17 @@ export function runBlueprintTextQaGate(
 
     if (Array.isArray(sc.timelineSteps)) {
       sc.timelineSteps = sc.timelineSteps
-        .map((item, idx) => sanitizeField(sn, lt, `timelineSteps[${idx}]`, item, 95, false))
+        .map((item, idx) => stripLeadingStepLabel(sanitizeField(sn, lt, `timelineSteps[${idx}]`, item, 95, false)))
         .filter(Boolean);
     }
     if (Array.isArray(sc.listItems)) {
       sc.listItems = sc.listItems
-        .map((item, idx) => sanitizeField(sn, lt, `listItems[${idx}]`, item, 95, false))
+        .map((item, idx) => stripLeadingStepLabel(sanitizeField(sn, lt, `listItems[${idx}]`, item, 95, false)))
         .filter(Boolean);
     }
     if (Array.isArray(sc.checklistItems)) {
       sc.checklistItems = sc.checklistItems
-        .map((item, idx) => sanitizeField(sn, lt, `checklistItems[${idx}]`, item, 95, false))
+        .map((item, idx) => stripLeadingStepLabel(sanitizeField(sn, lt, `checklistItems[${idx}]`, item, 95, false)))
         .filter(Boolean);
     }
     if (Array.isArray(sc.highlightedWords)) {
@@ -265,3 +287,4 @@ export function runBlueprintTextQaGate(
     },
   };
 }
+
