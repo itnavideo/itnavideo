@@ -281,55 +281,89 @@ async function main() {
 
     const glRenderer = process.env.REMOTION_GL || 'swangle';
     const chromiumOptions = { gl: glRenderer };
+    const renderEngine = String(process.env.RENDER_ENGINE || '').toLowerCase().trim() === 'native'
+      ? 'native'
+      : 'remotion';
 
-    const selectStart = Date.now();
-    const composition = await selectComposition({
-      serveUrl: BUNDLE_DIR,
-      id: compositionId,
-      inputProps,
-      chromiumOptions,
-    });
-    const selectMs = Date.now() - selectStart;
-    const renderStart = Date.now();
+    let selectMs = 0;
+    let renderMs = 0;
 
-    await renderMedia({
-      composition,
-      serveUrl: BUNDLE_DIR,
-      codec: 'h264',
-      audioCodec: 'aac',
-      crf: 23,
-      imageFormat: 'jpeg',
-      jpegQuality: 92,
-      x264Preset: 'veryfast',
-      chromiumOptions,
-      ffmpegOverride: ({ type, args }) => {
-        if (type !== 'stitcher' || args.includes('-movflags')) return args;
-        const next = [...args];
-        next.splice(Math.max(0, next.length - 1), 0, '-movflags', '+faststart');
-        return next;
-      },
-      outputLocation: outPath,
-      inputProps,
-      ...(frameEnd > frameStart ? { frameRange: [frameStart, frameEnd] } : {}),
-      concurrency: workerConcurrency,
-      timeoutInMilliseconds: 90000,
-      onProgress: async ({ progress }) => {
-        const clamped = Math.max(lastProgress, Math.max(0.08, Math.min(0.95, progress)));
-        lastProgress = clamped;
-        lastProgressAt = Date.now();
-        if (lastProgressAt - lastProgressPush < 2500 && progress < 0.99) return;
-        lastProgressPush = lastProgressAt;
-        reportStatus({
-          overallProgress: clamped,
-          done: false,
-          outputFile: null,
-          errors: [],
-          fatalErrorTimestamp: null,
-          lambdasInvoked: 1,
-        });
-      },
-    });
-    const renderMs = Date.now() - renderStart;
+    if (renderEngine === 'native' && compositionId === 'FACELESS-LONG-VIDEO') {
+      const renderStart = Date.now();
+      const { tsImport } = await import('tsx/esm/api');
+      const { renderNativeVideo } = await tsImport('../services/native-renderer/renderNativeVideo.ts', import.meta.url);
+      const scenes = Array.isArray(inputProps?.scenes) ? inputProps.scenes : [];
+      const derivedDuration = scenes.reduce((mx, s) => Math.max(mx, Number(s?.endSeconds ?? 0)), 0);
+      const durationSec = Math.max(
+        1,
+        Number(inputProps?.durationSeconds ?? inputProps?.durationInSeconds ?? (derivedDuration || 60))
+      );
+      await renderNativeVideo({
+        inputProps,
+        outputPath: outPath,
+        durationSec,
+        fps: 30,
+        width: 1920,
+        height: 1080,
+        gl: glRenderer === 'angle' ? 'angle' : 'swangle',
+        audio: {
+          voiceUrl: typeof inputProps?.audioUrl === 'string' ? inputProps.audioUrl : undefined,
+          bgmUrl: typeof inputProps?.bgmUrl === 'string' ? inputProps.bgmUrl : undefined,
+          bgmVolume: typeof inputProps?.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
+          sfxEvents: Array.isArray(inputProps?.sfxEvents) ? inputProps.sfxEvents : undefined,
+        },
+      });
+      renderMs = Date.now() - renderStart;
+    } else {
+      const selectStart = Date.now();
+      const composition = await selectComposition({
+        serveUrl: BUNDLE_DIR,
+        id: compositionId,
+        inputProps,
+        chromiumOptions,
+      });
+      selectMs = Date.now() - selectStart;
+      const renderStart = Date.now();
+
+      await renderMedia({
+        composition,
+        serveUrl: BUNDLE_DIR,
+        codec: 'h264',
+        audioCodec: 'aac',
+        crf: 23,
+        imageFormat: 'jpeg',
+        jpegQuality: 92,
+        x264Preset: 'veryfast',
+        chromiumOptions,
+        ffmpegOverride: ({ type, args }) => {
+          if (type !== 'stitcher' || args.includes('-movflags')) return args;
+          const next = [...args];
+          next.splice(Math.max(0, next.length - 1), 0, '-movflags', '+faststart');
+          return next;
+        },
+        outputLocation: outPath,
+        inputProps,
+        ...(frameEnd > frameStart ? { frameRange: [frameStart, frameEnd] } : {}),
+        concurrency: workerConcurrency,
+        timeoutInMilliseconds: 90000,
+        onProgress: async ({ progress }) => {
+          const clamped = Math.max(lastProgress, Math.max(0.08, Math.min(0.95, progress)));
+          lastProgress = clamped;
+          lastProgressAt = Date.now();
+          if (lastProgressAt - lastProgressPush < 2500 && progress < 0.99) return;
+          lastProgressPush = lastProgressAt;
+          reportStatus({
+            overallProgress: clamped,
+            done: false,
+            outputFile: null,
+            errors: [],
+            fatalErrorTimestamp: null,
+            lambdasInvoked: 1,
+          });
+        },
+      });
+      renderMs = Date.now() - renderStart;
+    }
 
     lastProgress = 0.97;
     lastProgressAt = Date.now();
