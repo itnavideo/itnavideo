@@ -897,6 +897,8 @@ export function enforceEditorialPacingRules(
 
   const processedScenes: SceneBlueprintItem[] = [];
   let prevDrawingId: string | undefined;
+  let overlayAssignedCount = 0;
+  const maxOverlayCount = Math.max(2, Math.ceil(blueprint.scenes.length * 0.22));
 
   for (let i = 0; i < blueprint.scenes.length; i++) {
     const scene = { ...blueprint.scenes[i] };
@@ -1027,21 +1029,24 @@ export function enforceEditorialPacingRules(
       }
     }
 
-    // 3B. Script-Driven Component Matching (widened beyond card_concept/vector_concept)
+    // 3B. Script-Driven Component Matching (runs alongside S3 assets; foreground overlay + optional asset background)
     if (
       i > 0 &&
       i < blueprint.scenes.length - 1 &&
       !scene.overlayComponent &&
-      !scene.assignedAssetId &&
-      !scene.assetUrl &&
+      overlayAssignedCount < maxOverlayCount &&
+      processedScenes[i - 1]?.layoutType !== 'library_overlay' &&
       (scene.layoutType === 'card_concept' ||
         scene.layoutType === 'vector_concept' ||
         scene.layoutType === 'big_typography' ||
         scene.layoutType === 'supporting_note' ||
-        scene.layoutType === 'drawing_story')
+        scene.layoutType === 'drawing_story' ||
+        scene.layoutType === 'image_text' ||
+        scene.layoutType === 'rough_notation' ||
+        scene.layoutType === 'stamp_badge')
     ) {
       const semanticQuery = `${text} ${scene.englishMeaning || ''} ${scene.supportingText || ''}`.trim();
-      const match = matchComponentForScene(semanticQuery, scene.heading, 4.0, {
+      const match = matchComponentForScene(semanticQuery, scene.heading, 2.2, {
         heading: scene.heading,
         supportingText: scene.supportingText,
         listItems: scene.listItems,
@@ -1062,6 +1067,7 @@ export function enforceEditorialPacingRules(
           placement: 'center',
         };
         scene.layoutType = 'library_overlay';
+        overlayAssignedCount++;
       }
     }
 
