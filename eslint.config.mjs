@@ -21,6 +21,22 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["services/native-renderer/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["remotion", "@remotion/*"],
+              message: "services/native-renderer must remain 100% free of Remotion imports.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     ".tmp/**",
