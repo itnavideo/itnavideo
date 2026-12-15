@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import type { PlayerRef } from "@remotion/player";
+import { usePreviewPreload } from "@/Visual Library/ui/usePreviewPreload";
 
 const Player = dynamic(() => import("@remotion/player").then((m) => m.Player), {
   ssr: false,
@@ -25,6 +26,8 @@ import {
   CheckCircle2,
   Volume2,
 } from "lucide-react";
+
+const EMPTY_BROLL_URLS: Record<number, string> = {};
 
 const DEMO_16X9_SCENES: SceneBlueprintItem[] = [
   {
@@ -140,17 +143,90 @@ const DEMO_16X9_SCENES: SceneBlueprintItem[] = [
 
 export default function FacelessLivePreviewPage() {
   const playerRef = useRef<PlayerRef>(null);
+  const playerContainerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentFrame, setCurrentFrame] = useState(0);
 
   const [headingFont, setHeadingFont] = useState<string>("Fraunces");
   const [captionStyle, setCaptionStyle] = useState<"smooth" | "bouncy" | "mrbeast" | "handwriting">("smooth");
+  const [readyForFont, setReadyForFont] = useState<string | null>(null);
+  const isPlayerContentReady = readyForFont === headingFont;
+
+  const previewFontFamilies = useMemo(() => [headingFont, "Plus Jakarta Sans"], [headingFont]);
+  const { isPreviewReady, preloadTimedOut } = usePreviewPreload({
+    sceneBlueprint: DEMO_16X9_SCENES,
+    brollUrls: EMPTY_BROLL_URLS,
+    fontFamilies: previewFontFamilies,
+  });
+
+  const isPlayable = isPreviewReady && isPlayerContentReady;
+
+  const previewInputProps = useMemo(
+    () => ({
+      sceneBlueprint: DEMO_16X9_SCENES,
+      brollUrls: EMPTY_BROLL_URLS,
+      durationSeconds: 35,
+      aspectRatio: "16:9" as const,
+      headingFont,
+      subheadingFont: "Plus Jakarta Sans",
+      captionAnimationStyle: captionStyle,
+      captionPosition: "bottom" as const,
+      backgroundTheme: "solid-white" as const,
+      title: "16:9 Faceless Video Preview",
+    }),
+    [headingFont, captionStyle]
+  );
+
+  // Wait until dynamic <Player> mounts and finishes internal delayRender (including Remotion loadFont)
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkReady = () => {
+      if (cancelled) return false;
+      const container = playerContainerRef.current;
+      const player = playerRef.current;
+      if (!container || !player) return false;
+      const stillLoading = Boolean(container.querySelector('[data-remotion-render-loading="true"]'));
+      const hasRenderedTree = Boolean(container.querySelector('[style*="1920px"], canvas, svg'));
+      const fontsReady = typeof document === "undefined" || document.fonts?.status === "loaded";
+      if (!stillLoading && hasRenderedTree && fontsReady) {
+        setReadyForFont(headingFont);
+        return true;
+      }
+      return false;
+    };
+
+    const container = playerContainerRef.current;
+    let observer: MutationObserver | null = null;
+    const poll = setInterval(() => {
+      if (checkReady()) {
+        observer?.disconnect();
+        clearInterval(poll);
+      }
+    }, 100);
+
+    if (container) {
+      observer = new MutationObserver(() => {
+        if (checkReady()) {
+          observer?.disconnect();
+          clearInterval(poll);
+        }
+      });
+      observer.observe(container, { childList: true, subtree: true });
+    }
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      clearInterval(poll);
+    };
+  }, [headingFont]);
 
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
 
-    const onFrameUpdate = (e: any) => setCurrentFrame(e.detail.frame);
+    const onFrameUpdate = (e: { detail: { frame: number } }) => setCurrentFrame(e.detail.frame);
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
 
@@ -163,7 +239,7 @@ export default function FacelessLivePreviewPage() {
       player.removeEventListener("play", onPlay);
       player.removeEventListener("pause", onPause);
     };
-  }, []);
+  }, [isPlayerContentReady]);
 
   const totalDurationSeconds = 35;
   const totalFrames = totalDurationSeconds * 30;
@@ -176,13 +252,13 @@ export default function FacelessLivePreviewPage() {
   );
 
   const jumpToScene = (startSeconds: number) => {
-    if (!playerRef.current) return;
+    if (!isPlayable || !playerRef.current) return;
     // Seek 0.6s into the scene so entrance transition is complete and visual elements are fully rendered
     playerRef.current.seekTo(Math.round((startSeconds + 0.6) * 30));
   };
 
   const togglePlay = () => {
-    if (!playerRef.current) return;
+    if (!isPlayable || !playerRef.current) return;
     if (isPlaying) playerRef.current.pause();
     else playerRef.current.play();
   };
@@ -227,7 +303,10 @@ export default function FacelessLivePreviewPage() {
         {/* Left: 16:9 Player Viewport */}
         <div className="lg:col-span-8 flex flex-col items-center justify-center p-6 bg-zinc-950 border-r border-zinc-800/80 overflow-y-auto">
           {/* 16:9 Aspect Ratio Frame */}
-          <div className="w-full max-w-[940px] aspect-video rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl relative flex items-center justify-center">
+          <div
+            ref={playerContainerRef}
+            className="w-full max-w-[940px] aspect-video rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl relative flex items-center justify-center"
+          >
             <Player
               ref={playerRef}
               component={FacelessLongVideoTemplate as any}
@@ -235,37 +314,49 @@ export default function FacelessLivePreviewPage() {
               compositionWidth={1920}
               compositionHeight={1080}
               fps={30}
+              renderLoading={() => (
+                <div
+                  data-remotion-render-loading="true"
+                  className="flex h-full w-full items-center justify-center bg-slate-950 text-xs font-semibold text-slate-300"
+                >
+                  Preparing preview...
+                </div>
+              )}
               style={{
                 width: "100%",
                 height: "100%",
               }}
-              inputProps={{
-                sceneBlueprint: DEMO_16X9_SCENES,
-                brollUrls: {},
-                durationSeconds: totalDurationSeconds,
-                aspectRatio: "16:9",
-                headingFont,
-                subheadingFont: "Plus Jakarta Sans",
-                captionAnimationStyle: captionStyle,
-                captionPosition: "bottom",
-                backgroundTheme: "solid-white",
-                title: "16:9 Faceless Video Preview",
-              }}
+              inputProps={previewInputProps}
             />
+            {!isPlayable && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-slate-950/80 backdrop-blur-xs text-xs font-semibold text-white">
+                <span>{preloadTimedOut ? "Still loading media assets..." : "Preparing preview..."}</span>
+                {preloadTimedOut && (
+                  <span className="text-[11px] font-normal text-slate-300">
+                    Slow network detected — waiting for assets before starting playback
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Transport & Controls Bar */}
           <div className="w-full max-w-[940px] mt-5 flex items-center justify-between px-5 py-3.5 bg-zinc-900/80 border border-zinc-800 rounded-2xl">
             <div className="flex items-center gap-4">
               <button
+                type="button"
                 onClick={togglePlay}
-                className="w-10 h-10 rounded-xl bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center transition-all shadow-md shadow-orange-500/25"
+                disabled={!isPlayable}
+                aria-label={isPlaying ? "Pause preview" : "Play preview"}
+                className="w-10 h-10 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all shadow-md shadow-orange-500/25"
               >
                 {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white ml-0.5" />}
               </button>
               <button
+                type="button"
                 onClick={() => playerRef.current?.seekTo(0)}
-                className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors"
+                disabled={!isPlayable}
+                className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed text-zinc-300 flex items-center justify-center transition-colors"
                 title="Rewind to start"
               >
                 <RotateCcw className="w-4 h-4" />

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
-import { prefetch } from "remotion";
+import { usePreviewPreload } from "./usePreviewPreload";
 import {
   ArrowRight,
   BookmarkPlus,
@@ -129,76 +129,16 @@ export function VideoScenes({
     [savedBrollLibrary, brollSearch]
   );
   const activeTargetSceneNum = selectedSceneNum || Number(sceneBlueprint[0]?.sceneNumber || 1);
-  const [isPreviewReady, setIsPreviewReady] = useState(false);
-  const [preloadTimedOut, setPreloadTimedOut] = useState(false);
-
-  // Preload all scene images, background video/audio, SFX, and fonts before Player playback
-  useEffect(() => {
-    if (sceneBlueprint.length === 0) return;
-    let cancelled = false;
-    let settled = false;
-    const handles: Array<{ free: () => void }> = [];
-    const urls = new Set<string>();
-
-    Object.values(brollUrls || {}).forEach((u) => {
-      if (u && /^https?:\/\//i.test(u)) urls.add(u);
-    });
-    sceneBlueprint.forEach((sc) => {
-      if (sc?.assetUrl && /^https?:\/\//i.test(sc.assetUrl)) urls.add(sc.assetUrl);
-      if (sc?.brollUrl && /^https?:\/\//i.test(sc.brollUrl)) urls.add(sc.brollUrl);
-    });
-    const extraAudio = [inputProps?.audioSrc, inputProps?.bgmUrl, inputProps?.musicUrl];
-    extraAudio.forEach((u) => {
-      if (typeof u === "string" && /^https?:\/\//i.test(u)) urls.add(u);
-    });
-    (sfxEvents || []).forEach((ev) => {
-      const sfxUrl = (ev as { sfxUrl?: string })?.sfxUrl;
-      if (sfxUrl && /^https?:\/\//i.test(sfxUrl)) urls.add(sfxUrl);
-    });
-
-    const waitTasks: Promise<unknown>[] = [];
-    if (typeof document !== "undefined" && document.fonts?.ready) {
-      waitTasks.push(document.fonts.ready.catch(() => {}));
-    }
-    Array.from(urls)
-      .slice(0, 24)
-      .forEach((url) => {
-        try {
-          const pf = prefetch(url, { method: "blob-url" });
-          handles.push(pf);
-          waitTasks.push(pf.waitUntilDone().catch(() => {}));
-        } catch {
-          // ignore invalid URL
-        }
-      });
-
-    const timeoutTimer = setTimeout(() => {
-      if (!cancelled && !settled) {
-        setPreloadTimedOut(true);
-      }
-    }, 15000);
-
-    Promise.all(waitTasks).finally(() => {
-      settled = true;
-      clearTimeout(timeoutTimer);
-      if (!cancelled) {
-        setPreloadTimedOut(false);
-        setIsPreviewReady(true);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutTimer);
-      handles.forEach((h) => {
-        try {
-          h.free();
-        } catch {
-          // ignore
-        }
-      });
-    };
-  }, [sceneBlueprint, brollUrls, sfxEvents, inputProps?.audioSrc, inputProps?.bgmUrl, inputProps?.musicUrl]);
+  const { isPreviewReady, preloadTimedOut } = usePreviewPreload({
+    sceneBlueprint,
+    brollUrls,
+    sfxEvents,
+    extraAudioUrls: [
+      typeof inputProps?.audioSrc === "string" ? inputProps.audioSrc : undefined,
+      typeof inputProps?.bgmUrl === "string" ? inputProps.bgmUrl : undefined,
+      typeof inputProps?.musicUrl === "string" ? inputProps.musicUrl : undefined,
+    ],
+  });
 
   if (sceneBlueprint.length === 0) {
     if (isPlanning) {
