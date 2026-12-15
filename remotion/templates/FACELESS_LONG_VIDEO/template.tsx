@@ -1397,11 +1397,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             {scene.heading && (
               <div style={{ textAlign: 'center', maxWidth: '1400px' }}>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                  <span style={{ width: '28px', height: '3px', backgroundColor: '#FF5722', borderRadius: '2px' }} />
-                  <span style={{ fontFamily: headingFont, fontSize: '14px', fontWeight: 900, letterSpacing: '0.22em', textTransform: 'uppercase', color: '#FF5722' }}>
+                  <span style={{ width: '28px', height: '3px', backgroundColor: palette.accent, borderRadius: '2px' }} />
+                  <span style={{ fontFamily: headingFont, fontSize: '14px', fontWeight: 900, letterSpacing: '0.22em', textTransform: 'uppercase', color: palette.accent }}>
                     DATA INTELLIGENCE
                   </span>
-                  <span style={{ width: '28px', height: '3px', backgroundColor: '#FF5722', borderRadius: '2px' }} />
+                  <span style={{ width: '28px', height: '3px', backgroundColor: palette.accent, borderRadius: '2px' }} />
                 </div>
                 <h2 style={{ fontFamily: headingFont, fontSize: '46px', fontWeight: 900, color: palette?.isDark ? '#FFFFFF' : '#0F172A', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.15 }}>
                   {scene.heading}

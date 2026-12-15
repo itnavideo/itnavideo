@@ -252,11 +252,14 @@ export const MultiLayerBackgroundOverlay: React.FC<MultiLayerBackgroundOverlayPr
         overflow: 'hidden',
       }}
     >
+      {/* Continuous base background prevents any 1-frame transparent gap between Sequence cuts */}
+      <Background theme={fallbackTheme} aspectRatio={aspectRatio} />
       {sortedLayers.map((layer) => {
         const startSec = layer.startSeconds ?? 0;
         const fromFrame = Math.round(startSec * fps);
         const durSec = layer.durationSeconds;
-        const durationFrames = durSec ? Math.max(1, Math.round(durSec * fps)) : Math.max(1, durationInFrames - fromFrame);
+        const baseFrames = durSec ? Math.max(1, Math.round(durSec * fps)) : Math.max(1, durationInFrames - fromFrame);
+        const durationFrames = durSec ? Math.min(Math.max(2, baseFrames + 1), Math.max(1, durationInFrames - fromFrame)) : baseFrames;
 
         return (
           <Sequence
