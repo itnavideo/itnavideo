@@ -130,11 +130,13 @@ export function VideoScenes({
   );
   const activeTargetSceneNum = selectedSceneNum || Number(sceneBlueprint[0]?.sceneNumber || 1);
   const [isPreviewReady, setIsPreviewReady] = useState(false);
+  const [preloadTimedOut, setPreloadTimedOut] = useState(false);
 
   // Preload all scene images, background video/audio, SFX, and fonts before Player playback
   useEffect(() => {
     if (sceneBlueprint.length === 0) return;
     let cancelled = false;
+    let settled = false;
     const handles: Array<{ free: () => void }> = [];
     const urls = new Set<string>();
 
@@ -170,15 +172,24 @@ export function VideoScenes({
         }
       });
 
-    Promise.race([
-      Promise.all(waitTasks),
-      new Promise<void>((resolve) => setTimeout(resolve, 3500)),
-    ]).finally(() => {
-      if (!cancelled) setIsPreviewReady(true);
+    const timeoutTimer = setTimeout(() => {
+      if (!cancelled && !settled) {
+        setPreloadTimedOut(true);
+      }
+    }, 15000);
+
+    Promise.all(waitTasks).finally(() => {
+      settled = true;
+      clearTimeout(timeoutTimer);
+      if (!cancelled) {
+        setPreloadTimedOut(false);
+        setIsPreviewReady(true);
+      }
     });
 
     return () => {
       cancelled = true;
+      clearTimeout(timeoutTimer);
       handles.forEach((h) => {
         try {
           h.free();
@@ -467,8 +478,13 @@ export function VideoScenes({
               style={{ width: "100%", height: "100%" }}
             />
             {!isPreviewReady && (
-              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs text-xs font-semibold text-white">
-                Preparing preview...
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-slate-950/80 backdrop-blur-xs text-xs font-semibold text-white">
+                <span>{preloadTimedOut ? "Still loading media assets..." : "Preparing preview..."}</span>
+                {preloadTimedOut && (
+                  <span className="text-[11px] font-normal text-slate-300">
+                    Slow network detected — waiting for assets before starting playback
+                  </span>
+                )}
               </div>
             )}
           </div>

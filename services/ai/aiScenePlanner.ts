@@ -2121,14 +2121,10 @@ export function normalizeSceneBlueprintColors(
   const palette = getBackgroundPalette(backgroundTheme);
   const accent = palette.accent;
   const secondary = palette.accentSecondary || palette.accent;
-  const neutral = palette.textSecondary || palette.textPrimary;
-  const allowed = [accent, secondary, neutral];
 
   return {
     ...blueprint,
     scenes: blueprint.scenes.map((scene) => {
-      const snappedAccent = snapHexToPalette(scene.accentColor, allowed, accent);
-      const snappedSecondary = snapHexToPalette(scene.secondaryColor, allowed, secondary);
       const nextOverlay = scene.overlayComponent
         ? {
             ...scene.overlayComponent,
@@ -2136,10 +2132,10 @@ export function normalizeSceneBlueprintColors(
               ? {
                   ...scene.overlayComponent.props,
                   ...(typeof scene.overlayComponent.props.accentColor === 'string'
-                    ? { accentColor: snapHexToPalette(scene.overlayComponent.props.accentColor, allowed, accent) }
+                    ? { accentColor: accent }
                     : {}),
                   ...(typeof scene.overlayComponent.props.primaryColor === 'string'
-                    ? { primaryColor: snapHexToPalette(scene.overlayComponent.props.primaryColor, allowed, accent) }
+                    ? { primaryColor: accent }
                     : {}),
                 }
               : undefined,
@@ -2148,8 +2144,8 @@ export function normalizeSceneBlueprintColors(
       return {
         ...scene,
         background: backgroundTheme,
-        accentColor: snappedAccent,
-        secondaryColor: snappedSecondary,
+        accentColor: accent,
+        secondaryColor: secondary,
         ...(nextOverlay ? { overlayComponent: nextOverlay } : {}),
       };
     }),
