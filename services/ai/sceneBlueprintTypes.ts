@@ -229,6 +229,8 @@ export type SceneBlueprintItem = {
   typographyTreatment?: 'stat' | 'quote' | 'list' | 'headline' | 'short_sentence' | 'paragraph' | 'split';
   listItems?: string[];
   layoutMode?: string;
+  /** Deterministic visual variant index (0, 1, 2) for arrangement, entry direction, and easing */
+  variant?: number;
 
   // Autonomous Motion Graphic Library Component Overlay
   overlayComponent?: {

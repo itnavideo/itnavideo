@@ -2921,9 +2921,45 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                     sceneFrame={creativeSceneFrame}
                     sceneDurationFrames={targetDurationFrames}
                   />
-                ) : (
-                  renderModularScene(targetScene, localFrame, targetBroll)
-                )}
+                ) : (() => {
+                  const variantSeed =
+                    typeof targetScene.variant === 'number'
+                      ? Math.abs(Math.floor(targetScene.variant))
+                      : Number(targetScene.sceneNumber || 1) + String(targetScene.heading || '').length;
+                  const variantIdx = variantSeed % 3;
+                  const linearT = interpolate(localFrame, [0, 14], [0, 1], {
+                    extrapolateLeft: 'clamp',
+                    extrapolateRight: 'clamp',
+                  });
+                  const cubicEase = 1 - Math.pow(1 - linearT, 3);
+                  const springEase = spring({
+                    frame: localFrame,
+                    fps,
+                    config: { damping: 15, stiffness: 145 },
+                  });
+                  const variantTransform =
+                    variantIdx === 0
+                      ? `translateY(${((1 - cubicEase) * 20).toFixed(2)}px)`
+                      : variantIdx === 1
+                        ? `translateX(${((1 - springEase) * 40).toFixed(2)}px) scale(${(0.97 + 0.03 * springEase).toFixed(4)})`
+                        : `translateX(${((1 - cubicEase) * -40).toFixed(2)}px) scale(${(0.96 + 0.04 * cubicEase).toFixed(4)})`;
+                  const effectiveScene =
+                    !targetScene.imagePlacement && variantIdx === 1
+                      ? { ...targetScene, imagePlacement: 'left-half' as const }
+                      : targetScene;
+                  return (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        transform: variantTransform,
+                        transformOrigin: 'center center',
+                      }}
+                    >
+                      {renderModularScene(effectiveScene, localFrame, targetBroll)}
+                    </div>
+                  );
+                })()}
                 {showAnnotations && targetHasArrow && (
                   <svg
                     width="110"

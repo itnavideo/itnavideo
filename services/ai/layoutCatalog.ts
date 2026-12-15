@@ -40,7 +40,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 6,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -52,7 +52,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 6,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -64,7 +64,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -91,7 +91,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 7,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -142,7 +142,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -154,7 +154,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 7,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -166,7 +166,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 6,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -178,7 +178,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 7,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -190,7 +190,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 6,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -202,7 +202,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 6,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -214,7 +214,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 7,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
 
@@ -228,7 +228,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -253,7 +253,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -265,7 +265,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 9,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -277,7 +277,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -315,7 +315,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 9,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
 
@@ -329,7 +329,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -354,7 +354,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
 
@@ -368,7 +368,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 11,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -445,7 +445,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -457,7 +457,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 11,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -469,7 +469,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
 
@@ -483,7 +483,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 9,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -495,7 +495,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 9,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -507,7 +507,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -519,7 +519,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -546,7 +546,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -597,7 +597,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 9,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -622,7 +622,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 9,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -649,7 +649,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -661,7 +661,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 9,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -673,7 +673,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 3,
     maxDurationSec: 6,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -685,7 +685,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -697,7 +697,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 7,
     visualWeight: 'light',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -709,7 +709,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -721,7 +721,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
 
@@ -735,7 +735,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -747,7 +747,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 4,
     maxDurationSec: 8,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -759,7 +759,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 10,
     visualWeight: 'heavy',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
   },
   {
@@ -771,7 +771,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     minDurationSec: 5,
     maxDurationSec: 9,
     visualWeight: 'medium',
-    visualVariants: 1,
+    visualVariants: 3,
     status: 'enabled',
     smokeTestNote: 'Needs visible pins + route line in Step 2.',
   },
