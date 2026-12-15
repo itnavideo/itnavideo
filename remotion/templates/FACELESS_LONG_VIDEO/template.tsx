@@ -1204,7 +1204,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
 
-    if ((layout === 'hook' || stype === 'hook') && scene.sceneNumber <= 1) {
+    const isGenericHookLayout = !layout || layout === 'card_concept' || layout === 'vector_concept';
+    if ((layout === 'hook' || (stype === 'hook' && isGenericHookLayout)) && scene.sceneNumber <= 1) {
       return (
         <HookScene
           scene={scene}
@@ -1216,7 +1217,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         />
       );
     }
-    if (layout === 'chapter_title' || (layout as string) === 'chapterTitle' || (stype === 'hook' && scene.sceneNumber > 1)) {
+    if (layout === 'chapter_title' || (layout as string) === 'chapterTitle' || (stype === 'hook' && isGenericHookLayout && scene.sceneNumber > 1)) {
       return (
         <ChapterTitleScene
           scene={scene}
