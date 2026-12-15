@@ -2520,62 +2520,71 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const resolvedSfxEvents = React.useMemo(() => {
     if (enableSfx === false || facelessEnableSfx === false) return [];
     const validBackendSfx = Array.isArray(sfxEvents)
-      ? sfxEvents.filter(
-          (ev) =>
-            Boolean(ev?.sfxUrl) &&
-            Number.isFinite(ev.startFrame) &&
-            ev.startFrame >= 0 &&
-            Number.isFinite(ev.volume) &&
-            ev.volume > 0 &&
-            ev.volume <= 1
-        )
+      ? sfxEvents
+          .filter(
+            (ev) =>
+              Boolean(ev?.sfxUrl) &&
+              Number.isFinite(ev.startFrame) &&
+              ev.startFrame >= 0 &&
+              Number.isFinite(ev.volume) &&
+              ev.volume > 0 &&
+              ev.volume <= 1
+          )
+          .map((ev) => ({
+            ...ev,
+            sfxUrl: /^https?:\/\//i.test(String(ev.sfxUrl))
+              ? String(ev.sfxUrl)
+              : safeResolveMediaSrc(String(ev.sfxUrl), isVertical ? '9:16' : '16:9'),
+          }))
       : [];
     if (validBackendSfx.length > 0) return validBackendSfx;
 
+    const SFX_CLOUD_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
+
     const HOOK_SFX = [
-      '/assets/reusable/sound-effects/cinematic-boom.wav',
-      '/assets/reusable/sound-effects/bass-drop-light.wav',
-      '/assets/reusable/sound-effects/transition-sweep.wav',
-      '/assets/reusable/sound-effects/hit-strong.wav',
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/cinematic-boom.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/bass-drop-light.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/transition-sweep.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/hit-strong.wav`,
     ];
 
     const TRANSITION_SWEEPS = [
-      '/assets/reusable/sound-effects/whoosh-fast.wav',
-      '/assets/reusable/sound-effects/transition-sweep.wav',
-      '/assets/reusable/sound-effects/whoosh-short.wav',
-      '/assets/reusable/sound-effects/air-rush.wav',
-      '/assets/reusable/sound-effects/swipe-left.wav',
-      '/assets/reusable/sound-effects/swipe-right.wav',
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/whoosh-fast.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/transition-sweep.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/whoosh-short.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/air-rush.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/swipe-left.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/swipe-right.wav`,
     ];
 
     const POPS_AND_CLICKS = [
-      '/assets/reusable/sound-effects/pop-medium.wav',
-      '/assets/reusable/sound-effects/bubble-pop.wav',
-      '/assets/reusable/sound-effects/pop-soft.wav',
-      '/assets/reusable/sound-effects/ui-click-pop.wav',
-      '/assets/reusable/sound-effects/pop-strong.wav',
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/pop-medium.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/bubble-pop.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/pop-soft.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/ui-click-pop.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/pop-strong.wav`,
     ];
 
     const SUCCESS_ACHIEVEMENT = [
-      '/assets/reusable/sound-effects/success-bell.wav',
-      '/assets/reusable/sound-effects/trophy-sound.wav',
-      '/assets/reusable/sound-effects/achievement-unlock.wav',
-      '/assets/reusable/sound-effects/success-chime.wav',
-      '/assets/reusable/sound-effects/score-reveal.wav',
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/success-bell.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/trophy-sound.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/achievement-unlock.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/success-chime.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/score-reveal.wav`,
     ];
 
     const WEALTH_MONEY = [
-      '/assets/reusable/sound-effects/cash-register.wav',
-      '/assets/reusable/sound-effects/coin-drop.wav',
-      '/assets/reusable/sound-effects/coin-stack.wav',
-      '/assets/reusable/sound-effects/cash-count.wav',
-      '/assets/reusable/sound-effects/payment-success.wav',
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/cash-register.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/coin-drop.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/coin-stack.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/cash-count.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/payment-success.wav`,
     ];
 
     const WARNING_DANGER = [
-      '/assets/reusable/sound-effects/warning-beep.wav',
-      '/assets/reusable/sound-effects/negative-buzz.wav',
-      '/assets/reusable/sound-effects/error-sound.wav',
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/warning-beep.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/negative-buzz.wav`,
+      `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/error-sound.wav`,
     ];
 
     const EVENTS: Array<{ id: string; startFrame: number; sfxUrl: string; volume: number }> = [];

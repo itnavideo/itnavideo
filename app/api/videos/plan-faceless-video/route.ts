@@ -441,6 +441,12 @@ export async function POST(req: Request) {
       targetAspectRatio,
       librosaInsights
     );
+    const finalSfxEvents = (syncedSfxEvents.length > 0 ? syncedSfxEvents : healedSfxEvents).map((ev) => ({
+      ...ev,
+      sfxUrl: /^https?:\/\//i.test(String(ev.sfxUrl || ''))
+        ? String(ev.sfxUrl)
+        : toAbsoluteCloudAssetUrl(String(ev.sfxUrl || ''), targetAspectRatio),
+    }));
 
     return NextResponse.json({
       ok: true,
@@ -459,7 +465,7 @@ export async function POST(req: Request) {
       creativeAssetsPlan,
       uploadedAssets: analyzedUploadedAssets,
       availableAssetsPool,
-      sfxEvents: healedSfxEvents,
+      sfxEvents: finalSfxEvents,
       stickerEvents,
       auditReport,
       warnings,
