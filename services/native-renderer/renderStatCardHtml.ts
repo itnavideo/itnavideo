@@ -28,7 +28,7 @@ export function buildStatCardHtml(
         : '';
 
   const trendColor =
-    scene.statTrend === 'down' ? '#E11D48' : scene.statTrend === 'neutral' ? '#0284C7' : '#10B981';
+    scene.statTrend === 'down' ? '#E11D48' : scene.statTrend === 'neutral' ? '#0284C7' : '#059669';
   const iconAccent = scene.accentColor || '#EA580C';
 
   return `<!DOCTYPE html>
@@ -44,25 +44,25 @@ export function buildStatCardHtml(
       width: 1920px;
       height: 1080px;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #FAF6F2 65%, #F5EFE9 100%);
-      font-family: '${bodyFont}', sans-serif;
+      background: radial-gradient(circle at 50% 45%, #F6F2EE 0%, #EFEAE4 65%, #EAE4DD 100%);
+      font-family: '${bodyFont}', 'Plus Jakarta Sans', sans-serif;
     }
     .aura {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 1200px;
-      height: 760px;
+      width: 1400px;
+      height: 820px;
       transform: translate(-50%, -50%);
       border-radius: 9999px;
-      background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.11) 0%, rgba(16, 185, 129, 0.03) 55%, transparent 75%);
+      background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.04) 55%, transparent 75%);
       pointer-events: none;
     }
     .progress-bar {
       position: absolute;
       top: 0;
       left: 0;
-      height: 7px;
+      height: 6px;
       width: 0%;
       background: linear-gradient(90deg, #EA580C 0%, #F59E0B 100%);
       z-index: 50;
@@ -74,7 +74,7 @@ export function buildStatCardHtml(
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0 150px;
+      padding: 84px 128px 156px 128px;
     }
     .card {
       width: 100%;
@@ -93,42 +93,50 @@ export function buildStatCardHtml(
       text-align: left;
     }
     .metric {
-      font-family: '${headingFont}', sans-serif;
-      font-size: 132px;
+      font-family: '${headingFont}', 'Plus Jakarta Sans', sans-serif;
+      font-size: 136px;
       font-weight: 900;
       letter-spacing: -0.035em;
-      line-height: 1.0;
+      line-height: 0.98;
+      font-variant-numeric: tabular-nums;
       color: ${trendColor};
       margin-bottom: 20px;
     }
     .title {
-      font-family: '${headingFont}', sans-serif;
-      font-size: 56px;
+      font-family: '${headingFont}', 'Plus Jakarta Sans', sans-serif;
+      font-size: 72px;
       font-weight: 800;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.03em;
       line-height: 1.15;
-      color: #0F172A;
+      color: #141414;
       margin-bottom: ${supporting ? '16px' : '0'};
     }
     .supporting {
-      font-family: '${bodyFont}', sans-serif;
-      font-size: 28px;
+      font-family: '${bodyFont}', 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px;
       font-weight: 500;
       line-height: 1.5;
-      color: #475569;
+      color: #2C2B29;
       max-width: 740px;
     }
     .right {
-      width: 340px;
-      height: 340px;
-      border-radius: 56px;
-      background: rgba(234, 88, 12, 0.11);
-      border: 2px solid rgba(234, 88, 12, 0.22);
+      width: 380px;
+      height: 380px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.06);
+    }
+    .icon-box {
+      width: 340px;
+      height: 340px;
+      border-radius: 64px;
+      background: rgba(234, 88, 12, 0.11);
+      border: 1.5px solid rgba(234, 88, 12, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 20px 45px -12px rgba(180, 160, 140, 0.16), 0 4px 14px -2px rgba(26, 25, 24, 0.05);
     }
   </style>
 </head>
@@ -143,10 +151,12 @@ export function buildStatCardHtml(
         ${supporting ? `<p class="supporting">${escapeHtml(supporting)}</p>` : ''}
       </div>
       <div class="right" id="iconBox">
-        <svg width="220" height="220" viewBox="0 0 24 24" fill="none" stroke="${iconAccent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-          <polyline points="16 7 22 7 22 13"></polyline>
-        </svg>
+        <div class="icon-box">
+          <svg width="210" height="210" viewBox="0 0 24 24" fill="none" stroke="${iconAccent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
       </div>
     </div>
   </div>
