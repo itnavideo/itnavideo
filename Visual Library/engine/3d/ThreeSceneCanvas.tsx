@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { continueRender, delayRender } from 'remotion';
 import {
   evaluate3DCameraPreset,
   evaluate3DCardTransform,
@@ -89,15 +90,38 @@ export function ThreeSceneCanvas({
 
     let disposed = false;
     let cleanup: (() => void) | undefined;
+    let renderHandle: number | null = null;
+    try {
+      renderHandle = delayRender('ThreeSceneCanvas init');
+    } catch {
+      renderHandle = null;
+    }
+    const finishHandle = () => {
+      if (renderHandle !== null) {
+        const h = renderHandle;
+        renderHandle = null;
+        try {
+          continueRender(h);
+        } catch {
+          // ignore if outside Remotion render context
+        }
+      }
+    };
+    const timeoutId = window.setTimeout(finishHandle, 8000);
 
     (async () => {
-      const THREE = await import('three');
-      if (disposed || !container) return;
+      try {
+        const THREE = await import('three');
+        if (disposed || !container) return;
 
-      const width = container.clientWidth || visualContext.canvasSize.width;
-      const height = container.clientHeight || visualContext.canvasSize.height;
+        const width = container.clientWidth || visualContext.canvasSize.width;
+        const height = container.clientHeight || visualContext.canvasSize.height;
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        const renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          alpha: true,
+          preserveDrawingBuffer: true,
+        });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
       container.innerHTML = '';
@@ -195,10 +219,16 @@ export function ThreeSceneCanvas({
           container.removeChild(renderer.domElement);
         }
       };
+      } finally {
+        window.clearTimeout(timeoutId);
+        finishHandle();
+      }
     })();
 
     return () => {
       disposed = true;
+      window.clearTimeout(timeoutId);
+      finishHandle();
       cleanup?.();
     };
   }, [primitive, mockupKind, title, subtitle, visualContext]);

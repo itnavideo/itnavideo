@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { continueRender, delayRender } from 'remotion';
 import {
   drawCanvasBackgroundTexture,
   drawCanvasParticles,
@@ -58,6 +59,22 @@ export function MicroTemplateCanvasLayer({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let handle: number | null = null;
+    try {
+      handle = delayRender('MicroTemplateCanvasLayer draw');
+    } catch {
+      handle = null;
+    }
+
+    const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
     if (!transparentBackground) {
@@ -106,6 +123,29 @@ export function MicroTemplateCanvasLayer({
         yCenter: waveformYCenter ?? Math.round(height * 0.74),
         amplitude: 0.95,
       });
+    }
+
+    if (handle !== null) {
+      const h = handle;
+      let cancelled = false;
+      const raf = requestAnimationFrame(() => {
+        if (!cancelled) {
+          try {
+            continueRender(h);
+          } catch {
+            // ignore outside Remotion context
+          }
+        }
+      });
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(raf);
+        try {
+          continueRender(h);
+        } catch {
+          // ignore
+        }
+      };
     }
   }, [
     accentColor,

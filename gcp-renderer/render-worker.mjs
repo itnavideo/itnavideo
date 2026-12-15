@@ -279,11 +279,15 @@ async function main() {
     const workerConcurrency = Math.min(8, Math.max(1, Number.isFinite(configuredConcurrency) ? Math.floor(configuredConcurrency) : 6));
     let lastProgressPush = 0;
 
+    const glRenderer = process.env.REMOTION_GL || 'swangle';
+    const chromiumOptions = { gl: glRenderer };
+
     const selectStart = Date.now();
     const composition = await selectComposition({
       serveUrl: BUNDLE_DIR,
       id: compositionId,
       inputProps,
+      chromiumOptions,
     });
     const selectMs = Date.now() - selectStart;
     const renderStart = Date.now();
@@ -297,6 +301,7 @@ async function main() {
       imageFormat: 'jpeg',
       jpegQuality: 92,
       x264Preset: 'veryfast',
+      chromiumOptions,
       ffmpegOverride: ({ type, args }) => {
         if (type !== 'stitcher' || args.includes('-movflags')) return args;
         const next = [...args];

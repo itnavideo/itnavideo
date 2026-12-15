@@ -18,7 +18,7 @@
  */
 
 import React, { useRef, useEffect } from 'react';
-import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { continueRender, delayRender, useCurrentFrame } from 'remotion';
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -598,7 +598,22 @@ export const CanvasGraphicsLayer: React.FC<CanvasGraphicsLayerProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Clear
+    let handle: number | null = null;
+    try {
+      handle = delayRender(`CanvasGraphicsLayer frame ${frame}`);
+    } catch {
+      handle = null;
+    }
+
+    const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
     // Render active effects for this frame
@@ -608,6 +623,29 @@ export const CanvasGraphicsLayer: React.FC<CanvasGraphicsLayerProps> = ({
         renderEffect(ctx, frame, effect);
         ctx.restore();
       }
+    }
+
+    if (handle !== null) {
+      const h = handle;
+      let cancelled = false;
+      const raf = requestAnimationFrame(() => {
+        if (!cancelled) {
+          try {
+            continueRender(h);
+          } catch {
+            // ignore outside Remotion context
+          }
+        }
+      });
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(raf);
+        try {
+          continueRender(h);
+        } catch {
+          // ignore
+        }
+      };
     }
   }, [frame, effects, width, height]);
 
