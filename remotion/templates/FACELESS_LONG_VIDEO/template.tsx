@@ -296,6 +296,8 @@ const MODULAR_EXPLICIT_LAYOUTS = new Set([
   'medical_infographic',
 ]);
 
+const EMPTY_LAYER_ARRAY: never[] = [];
+
 export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const {
     mediaSrc = '',
@@ -636,23 +638,23 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
   const resolvedTextLayers = textLayers && textLayers.length > 0
     ? textLayers
-    : [];
+    : EMPTY_LAYER_ARRAY;
 
   const resolvedBackgroundLayers = backgroundLayers && backgroundLayers.length > 0
     ? backgroundLayers
-    : [];
+    : EMPTY_LAYER_ARRAY;
 
   const resolvedAudioLayers = audioLayers && audioLayers.length > 0
     ? audioLayers
-    : [];
+    : EMPTY_LAYER_ARRAY;
 
   const resolvedSvgLayers = svgLayers && svgLayers.length > 0
     ? svgLayers
-    : [];
+    : EMPTY_LAYER_ARRAY;
 
   const resolvedMediaLayers = (mediaLayers && mediaLayers.length > 0
     ? mediaLayers
-    : (imageLayers && imageLayers.length > 0 ? imageLayers : []));
+    : (imageLayers && imageLayers.length > 0 ? imageLayers : EMPTY_LAYER_ARRAY));
 
   const speechActiveIntervals = React.useMemo(() => {
     if (activeCaptions && activeCaptions.length > 0) {
@@ -1632,18 +1634,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
     if (layout === 'three_globe') {
-      return (
-        <ThreeGlobeScene
-          heading={scene.heading || (scene as any).title || 'Global Scale'}
-          supportingText={scene.supportingText || scene.narrationSegment?.text}
-          statLabel={(scene as any).statLabel || 'Key Metric'}
-          statValue={(scene as any).statValue || (scene as any).keyTakeaway || '100%'}
-          accentColor={(scene as any).accentColor || palette.accent}
-          headingFont={headingFont}
-          typographyFont={typographyFont}
-          palette={palette}
-        />
-      );
+      // Rendered via persistent WebGL host below so the GL context stays alive across scenes
+      return null;
     }
     if (layout === 'hello_zoom') {
       const headingWords = String(scene.heading || 'Watch This Now').split(/\s+/).filter(Boolean);
@@ -3107,6 +3099,40 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
             }}
           />
         )}
+
+        {/* ── Persistent Three.js WebGL Host (kept mounted so GL context never recreates per scene) ── */}
+        {(() => {
+          const isGlobe = (s: { layoutType?: string } | undefined) =>
+            String(s?.layoutType || '').toLowerCase().replace(/[^a-z0-9_]/g, '') === 'three_globe';
+          const globeScene = isGlobe(currentScene)
+            ? currentScene
+            : sceneBlueprint.find((s) => isGlobe(s));
+          if (!globeScene) return null;
+          const isGlobeActive = isGlobe(currentScene);
+          return (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: isGlobeActive ? 12 : -1,
+                opacity: isGlobeActive ? 1 : 0,
+                visibility: isGlobeActive ? 'visible' : 'hidden',
+                pointerEvents: 'none',
+              }}
+            >
+              <ThreeGlobeScene
+                heading={globeScene.heading || (globeScene as any).title || 'Global Scale'}
+                supportingText={globeScene.supportingText || globeScene.narrationSegment?.text}
+                statLabel={(globeScene as any).statLabel || 'Key Metric'}
+                statValue={(globeScene as any).statValue || (globeScene as any).keyTakeaway || '100%'}
+                accentColor={(globeScene as any).accentColor || palette.accent}
+                headingFont={headingFont}
+                typographyFont={typographyFont}
+                palette={palette}
+              />
+            </div>
+          );
+        })()}
 
         {/* ── LAYER 4: Subject Cutout Mask & Floating Stickers ── */}
         {hasSubjectCutout && (

@@ -635,6 +635,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }),
     [
       topicTitle,
+      activeCreatorBundleId,
       totalSceneDurationSec,
       audioPreviewUrl,
       activeBgmPreviewUrl,

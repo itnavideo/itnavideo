@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
+import { prefetch } from "remotion";
 import {
   ArrowRight,
   BookmarkPlus,
@@ -128,6 +129,65 @@ export function VideoScenes({
     [savedBrollLibrary, brollSearch]
   );
   const activeTargetSceneNum = selectedSceneNum || Number(sceneBlueprint[0]?.sceneNumber || 1);
+  const [isPreviewReady, setIsPreviewReady] = useState(false);
+
+  // Preload all scene images, background video/audio, SFX, and fonts before Player playback
+  useEffect(() => {
+    if (sceneBlueprint.length === 0) return;
+    let cancelled = false;
+    const handles: Array<{ free: () => void }> = [];
+    const urls = new Set<string>();
+
+    Object.values(brollUrls || {}).forEach((u) => {
+      if (u && /^https?:\/\//i.test(u)) urls.add(u);
+    });
+    sceneBlueprint.forEach((sc) => {
+      if (sc?.assetUrl && /^https?:\/\//i.test(sc.assetUrl)) urls.add(sc.assetUrl);
+      if (sc?.brollUrl && /^https?:\/\//i.test(sc.brollUrl)) urls.add(sc.brollUrl);
+    });
+    const extraAudio = [inputProps?.audioSrc, inputProps?.bgmUrl, inputProps?.musicUrl];
+    extraAudio.forEach((u) => {
+      if (typeof u === "string" && /^https?:\/\//i.test(u)) urls.add(u);
+    });
+    (sfxEvents || []).forEach((ev) => {
+      const sfxUrl = (ev as { sfxUrl?: string })?.sfxUrl;
+      if (sfxUrl && /^https?:\/\//i.test(sfxUrl)) urls.add(sfxUrl);
+    });
+
+    const waitTasks: Promise<unknown>[] = [];
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      waitTasks.push(document.fonts.ready.catch(() => {}));
+    }
+    Array.from(urls)
+      .slice(0, 24)
+      .forEach((url) => {
+        try {
+          const pf = prefetch(url, { method: "blob-url" });
+          handles.push(pf);
+          waitTasks.push(pf.waitUntilDone().catch(() => {}));
+        } catch {
+          // ignore invalid URL
+        }
+      });
+
+    Promise.race([
+      Promise.all(waitTasks),
+      new Promise<void>((resolve) => setTimeout(resolve, 3500)),
+    ]).finally(() => {
+      if (!cancelled) setIsPreviewReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+      handles.forEach((h) => {
+        try {
+          h.free();
+        } catch {
+          // ignore
+        }
+      });
+    };
+  }, [sceneBlueprint, brollUrls, sfxEvents, inputProps?.audioSrc, inputProps?.bgmUrl, inputProps?.musicUrl]);
 
   if (sceneBlueprint.length === 0) {
     if (isPlanning) {
@@ -399,8 +459,18 @@ export function VideoScenes({
               compositionWidth={compositionWidth}
               compositionHeight={compositionHeight}
               controls
+              renderLoading={() => (
+                <div className="flex h-full w-full items-center justify-center bg-slate-950 text-xs font-semibold text-slate-300">
+                  Preparing preview...
+                </div>
+              )}
               style={{ width: "100%", height: "100%" }}
             />
+            {!isPreviewReady && (
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs text-xs font-semibold text-white">
+                Preparing preview...
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-500">
