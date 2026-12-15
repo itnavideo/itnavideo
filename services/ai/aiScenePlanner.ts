@@ -1654,10 +1654,11 @@ function deriveFactualHeadingFromSentence(text: string): string {
     'their', 'your', 'our', 'they', 'you', 'we', 'it', 'its', 'just', 'simply', 'instead', 'means',
   ]);
   const words = String(text || '')
-    .replace(/[^a-zA-Z0-9\s'-]/g, ' ')
+    .replace(/(\d),(?=\d{3}\b)/g, '$1')
+    .replace(/[^a-zA-Z0-9$€£₹%\s'.-]/g, ' ')
     .split(/\s+/)
     .map((w) => w.trim())
-    .filter((w) => w.length > 2 && !stop.has(w.toLowerCase().replace(/'/g, '')));
+    .filter((w) => (w.length > 2 || /[\d$€£₹%]/.test(w)) && !stop.has(w.toLowerCase().replace(/'/g, '')));
   const picked = words.slice(0, 3);
   return picked.length >= 2 ? picked.join(' ').toUpperCase() : 'KEY SCENE INSIGHT';
 }

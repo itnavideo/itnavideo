@@ -25,8 +25,8 @@ export function analyzeTypographyContent(text: string): {
 } {
   const clean = text.trim();
 
-  // 1. Detect Stat numbers ($100K, 85%, 500+, 10x)
-  const statRegex = /((?:[\$€£₹]\s*)?\d+(?:\.\d+)?(?:\s*(?:k|m|b|%|x|cr|lakh|percent|times|million|billion))?[\+]?)/i;
+  // 1. Detect Stat numbers ($100K, $2,000, 85%, 500+, 10x)
+  const statRegex = /((?:[\$€£₹]\s*)?\d+(?:,\d{3})*(?:\.\d+)?(?:\s*(?:k|m|b|%|x|cr|lakh|percent|times|million|billion))?[\+]?)/i;
   const statMatch = clean.match(statRegex);
   if (statMatch && statMatch[1] && statMatch[1].length >= 2) {
     const val = statMatch[1].trim();
