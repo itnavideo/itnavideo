@@ -15,6 +15,7 @@
 
 import type { DynamicTextLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay';
 import type { DynamicBackgroundLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerBackgroundOverlay';
+import { getBackgroundPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 import type { DynamicAudioLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerAudioOverlay';
 import type { DynamicImageLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay';
 import type { DynamicSvgLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay';
@@ -292,15 +293,19 @@ export function buildMultiLayerBackgroundStack(
 ): DynamicBackgroundLayer[] {
   const start = Number(scene.narrationSegment?.startSeconds ?? 0);
   const dur = Math.max(2.5, scene.duration || 5);
+  const palette = getBackgroundPalette(theme);
+  const baseGradient = palette.isDark
+    ? `linear-gradient(135deg, ${palette.bg} 0%, ${palette.cardBg} 60%, ${palette.bg} 100%)`
+    : `linear-gradient(135deg, ${palette.bg} 0%, ${palette.cardBg} 100%)`;
 
   return [
-    // Layer 1: Base Solid / Gradient Deep Surface
+    // Layer 1: Base Solid / Gradient Surface matched to theme
     {
       id: `bg-base-${scene.sceneNumber}`,
       type: 'gradient',
       startSeconds: start,
       durationSeconds: dur,
-      gradient: 'linear-gradient(135deg, #070B14 0%, #0F172A 60%, #020617 100%)',
+      gradient: baseGradient,
       opacity: 1.0,
       zIndex: 1,
     },
@@ -310,20 +315,20 @@ export function buildMultiLayerBackgroundStack(
       type: 'texture',
       startSeconds: start,
       durationSeconds: dur,
-      color: 'rgba(255, 255, 255, 0.08)',
-      opacity: 0.6,
-      blendMode: 'soft-light',
+      color: palette.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.05)',
+      opacity: palette.isDark ? 0.6 : 0.45,
+      blendMode: palette.isDark ? 'soft-light' : 'multiply',
       zIndex: 2,
     },
-    // Layer 3: Ambient Radial Glow Mesh
+    // Layer 3: Ambient Radial Glow Mesh tinted by palette accent
     {
       id: `bg-mesh-${scene.sceneNumber}`,
       type: 'mesh',
       startSeconds: start,
       durationSeconds: dur,
-      color: 'rgba(255, 87, 34, 0.07)',
-      opacity: 0.8,
-      blendMode: 'screen',
+      color: `${palette.accent}14`,
+      opacity: palette.isDark ? 0.8 : 0.5,
+      blendMode: palette.isDark ? 'screen' : 'normal',
       motion: {
         enter: 'fade',
         continuous: 'drift',
@@ -331,13 +336,13 @@ export function buildMultiLayerBackgroundStack(
       },
       zIndex: 3,
     },
-    // Layer 4: Deep Corner Cinematic Vignette
+    // Layer 4: Subtle Corner Vignette
     {
       id: `bg-vignette-${scene.sceneNumber}`,
       type: 'vignette',
       startSeconds: start,
       durationSeconds: dur,
-      opacity: 0.85,
+      opacity: palette.isDark ? 0.85 : 0.14,
       zIndex: 4,
     },
   ];

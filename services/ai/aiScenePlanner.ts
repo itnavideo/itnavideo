@@ -23,6 +23,7 @@ import {
 import { matchComponentForScene } from './componentMatcher';
 import { getGroqApiKeys, fetchGroqWithFailover } from './groqKeyPool';
 import { callVertexGemini } from '@/services/ai/googleCloudService';
+import { getBackgroundPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
 
 export type TranscriptChunk = {
   text: string;
@@ -1285,7 +1286,8 @@ export function buildDeterministicSceneBlueprint(
     scenes,
   };
 
-  return enforceEditorialPacingRules(rawBlueprint, options);
+  const enforced = enforceEditorialPacingRules(rawBlueprint, options);
+  return normalizeSceneBlueprintColors(enforced, options.backgroundTheme || 'solid-white');
 }
 
 /**
@@ -2073,7 +2075,85 @@ Return strict JSON:
     scenes: plannedScenes,
   };
 
-  return enforceEditorialPacingRules(rawBlueprint, options);
+  const enforced = enforceEditorialPacingRules(rawBlueprint, options);
+  return normalizeSceneBlueprintColors(enforced, backgroundTheme);
+}
+
+function hexToRgbTuple(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function snapHexToPalette(rawHex: unknown, paletteHexes: string[], fallbackHex: string): string {
+  if (typeof rawHex !== 'string') return fallbackHex;
+  const target = hexToRgbTuple(rawHex);
+  if (!target) return fallbackHex;
+  let best = fallbackHex;
+  let bestDist = Infinity;
+  for (const candidate of paletteHexes) {
+    const rgb = hexToRgbTuple(candidate);
+    if (!rgb) continue;
+    const dist =
+      (target[0] - rgb[0]) ** 2 +
+      (target[1] - rgb[1]) ** 2 +
+      (target[2] - rgb[2]) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+/**
+ * Normalizes every scene's accent/secondary/background colors to the video's locked palette
+ * (accent, secondary, neutral) so scenes never introduce arbitrary free hex overrides.
+ */
+export function normalizeSceneBlueprintColors(
+  blueprint: FullVideoSceneBlueprint,
+  backgroundTheme = 'solid-white'
+): FullVideoSceneBlueprint {
+  const palette = getBackgroundPalette(backgroundTheme);
+  const accent = palette.accent;
+  const secondary = palette.accentSecondary || palette.accent;
+  const neutral = palette.textSecondary || palette.textPrimary;
+  const allowed = [accent, secondary, neutral];
+
+  return {
+    ...blueprint,
+    scenes: blueprint.scenes.map((scene) => {
+      const snappedAccent = snapHexToPalette(scene.accentColor, allowed, accent);
+      const snappedSecondary = snapHexToPalette(scene.secondaryColor, allowed, secondary);
+      const nextOverlay = scene.overlayComponent
+        ? {
+            ...scene.overlayComponent,
+            props: scene.overlayComponent.props
+              ? {
+                  ...scene.overlayComponent.props,
+                  ...(typeof scene.overlayComponent.props.accentColor === 'string'
+                    ? { accentColor: snapHexToPalette(scene.overlayComponent.props.accentColor, allowed, accent) }
+                    : {}),
+                  ...(typeof scene.overlayComponent.props.primaryColor === 'string'
+                    ? { primaryColor: snapHexToPalette(scene.overlayComponent.props.primaryColor, allowed, accent) }
+                    : {}),
+                }
+              : undefined,
+          }
+        : undefined;
+      return {
+        ...scene,
+        background: backgroundTheme,
+        accentColor: snappedAccent,
+        secondaryColor: snappedSecondary,
+        ...(nextOverlay ? { overlayComponent: nextOverlay } : {}),
+      };
+    }),
+  };
 }
 
 export type FacelessStickerEvent = {
