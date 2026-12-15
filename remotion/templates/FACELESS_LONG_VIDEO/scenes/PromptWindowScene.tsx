@@ -61,7 +61,7 @@ export function PromptWindowScene({
       <div
         style={{
           width: '100%',
-          maxWidth: '1280px',
+          maxWidth: '1360px',
           backgroundColor: FACELESS_DESIGN_TOKENS.colors.surfaceWhite,
           borderRadius: '24px',
           border: FACELESS_DESIGN_TOKENS.colors.borderHairline,
@@ -77,13 +77,13 @@ export function PromptWindowScene({
         {/* macOS Window Top Bar */}
         <div
           style={{
-            height: '56px',
+            height: '72px',
             backgroundColor: '#F8FAFC',
             borderBottom: FACELESS_DESIGN_TOKENS.colors.borderHairline,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '0 24px',
+            padding: '0 32px',
           }}
         >
           {/* Traffic Control Dots */}
@@ -118,13 +118,13 @@ export function PromptWindowScene({
           <div
             style={{
               fontFamily: headingFont,
-              fontSize: `${FACELESS_DESIGN_TOKENS.typography.sizes.annotationText}px`,
+              fontSize: '22px',
               fontWeight: FACELESS_DESIGN_TOKENS.typography.weights.semiBold,
               color: FACELESS_DESIGN_TOKENS.colors.textSecondary,
               letterSpacing: '0.04em',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
             }}
           >
             <span style={{ color: FACELESS_DESIGN_TOKENS.colors.accentCoral }}>✦</span>
@@ -152,9 +152,9 @@ export function PromptWindowScene({
         {/* Prompt Content Body */}
         <div
           style={{
-            padding: '44px 48px',
+            padding: '64px 72px',
             fontFamily: bodyFont,
-            fontSize: `${FACELESS_DESIGN_TOKENS.typography.sizes.promptBodyText}px`,
+            fontSize: '38px',
             lineHeight: 1.55,
             color: FACELESS_DESIGN_TOKENS.colors.textPrimary,
             letterSpacing: '-0.01em',

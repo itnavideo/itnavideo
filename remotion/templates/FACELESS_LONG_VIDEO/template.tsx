@@ -1356,12 +1356,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     if (layout === 'newspaper_headline' || layout === 'breaking_news') {
       return (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-          <NewspaperHeadlineCard
-            headline={scene.heading || 'BREAKING INDUSTRY REPORT'}
-            highlightWords={scene.highlightedWords || []}
-            theme={palette?.isDark ? 'dark' : 'light'}
-            width={880}
-          />
+          <div style={{ transform: 'scale(1.42)', transformOrigin: 'center center' }}>
+            <NewspaperHeadlineCard
+              headline={scene.heading || 'BREAKING INDUSTRY REPORT'}
+              highlightWords={scene.highlightedWords || []}
+              theme={palette?.isDark ? 'dark' : 'light'}
+              width={880}
+            />
+          </div>
         </div>
       );
     }
@@ -1380,15 +1382,17 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     if (layout === 'supporting_note' || layout === 'note_card' || layout === 'editorial_note') {
       return (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-          <SupportingNoteCard
-            tag={scene.categoryPill || 'CORE CONCEPT'}
-            title={scene.heading}
-            content={scene.supportingText || scene.narrationSegment?.text || ''}
-            bullets={scene.listItems}
-            author={scene.quoteAuthor}
-            colorHue={scene.sceneNumber % 2 === 0 ? 'yellow' : 'cyan'}
-            width={820}
-          />
+          <div style={{ transform: 'scale(1.42)', transformOrigin: 'center center' }}>
+            <SupportingNoteCard
+              tag={scene.categoryPill || 'CORE CONCEPT'}
+              title={scene.heading}
+              content={scene.supportingText || scene.narrationSegment?.text || ''}
+              bullets={scene.listItems}
+              author={scene.quoteAuthor}
+              colorHue={scene.sceneNumber % 2 === 0 ? 'yellow' : 'cyan'}
+              width={820}
+            />
+          </div>
         </div>
       );
     }
@@ -1416,13 +1420,15 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
                 )}
               </div>
             )}
-            <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 840, padding: '32px 40px' }}>
-              <AnimatedBarChart
-                title=""
-                items={scene.chartItems}
-                theme={palette?.isDark ? 'dark' : 'light'}
-              />
-            </AdaptiveCard>
+            <div style={{ transform: 'scale(1.38)', transformOrigin: 'top center' }}>
+              <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 840, padding: '32px 40px' }}>
+                <AnimatedBarChart
+                  title=""
+                  items={scene.chartItems}
+                  theme={palette?.isDark ? 'dark' : 'light'}
+                />
+              </AdaptiveCard>
+            </div>
           </div>
         );
       }
@@ -1443,14 +1449,16 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       if (scene.donutSlices && scene.donutSlices.length >= 2 && scene.donutSlices.every(s => s.value > 0)) {
         return (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-            <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 580 }}>
-              <DonutBreakdown
-                slices={scene.donutSlices}
-                centerValue={scene.statValue || (scene.donutSlices[0] ? `${scene.donutSlices[0].value}%` : undefined)}
-                centerLabel={scene.heading}
-                theme={palette?.isDark ? 'dark' : 'light'}
-              />
-            </AdaptiveCard>
+            <div style={{ transform: 'scale(1.75)', transformOrigin: 'center center' }}>
+              <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 580 }}>
+                <DonutBreakdown
+                  slices={scene.donutSlices}
+                  centerValue={scene.statValue || (scene.donutSlices[0] ? `${scene.donutSlices[0].value}%` : undefined)}
+                  centerLabel={scene.heading}
+                  theme={palette?.isDark ? 'dark' : 'light'}
+                />
+              </AdaptiveCard>
+            </div>
           </div>
         );
       }
@@ -1483,12 +1491,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       }
       return (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-          <StickyNoteCard
-            title={scene.heading}
-            text={noteText}
-            colorHue="yellow"
-            width={480}
-          />
+          <div style={{ transform: 'scale(1.85)', transformOrigin: 'center center' }}>
+            <StickyNoteCard
+              title={scene.heading}
+              text={noteText}
+              colorHue="yellow"
+              width={480}
+            />
+          </div>
         </div>
       );
     }
@@ -1498,13 +1508,15 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         const stepItems = scene.listItems.map((item) => ({ title: item, description: undefined }));
         return (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 120px', zIndex: 12 }}>
-            <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 680 }}>
-              <NumberedStepsCard
-                title={scene.heading}
-                steps={stepItems}
-                theme={palette?.isDark ? 'dark' : 'light'}
-              />
-            </AdaptiveCard>
+            <div style={{ transform: 'scale(1.6)', transformOrigin: 'center center' }}>
+              <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 680 }}>
+                <NumberedStepsCard
+                  title={scene.heading}
+                  steps={stepItems}
+                  theme={palette?.isDark ? 'dark' : 'light'}
+                />
+              </AdaptiveCard>
+            </div>
           </div>
         );
       }
@@ -1537,12 +1549,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       }
       return (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-          <SocialPostMockup
-            postText={postContent}
-            authorName={scene.quoteAuthor}
-            theme={palette?.isDark ? 'dark' : 'light'}
-            width={580}
-          />
+          <div style={{ transform: 'scale(1.75)', transformOrigin: 'center center' }}>
+            <SocialPostMockup
+              postText={postContent}
+              authorName={scene.quoteAuthor}
+              theme={palette?.isDark ? 'dark' : 'light'}
+              width={580}
+            />
+          </div>
         </div>
       );
     }
@@ -1551,11 +1565,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       if (scene.chatMessages && scene.chatMessages.length >= 2) {
         return (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-            <ChatConversation
-              messages={scene.chatMessages}
-              theme={palette?.isDark ? 'dark' : 'light'}
-              width={520}
-            />
+            <div style={{ transform: 'scale(1.75)', transformOrigin: 'center center' }}>
+              <ChatConversation
+                messages={scene.chatMessages}
+                theme={palette?.isDark ? 'dark' : 'light'}
+                width={520}
+              />
+            </div>
           </div>
         );
       }
@@ -1585,11 +1601,18 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     if (layout === 'search_discovery') {
       const query = scene.searchQuery || scene.heading;
       return (
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-          <TypingSearchBar
-            title={query}
-            theme={palette?.isDark ? 'dark' : 'light'}
-          />
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', gap: '48px', zIndex: 12 }}>
+          {scene.heading && (
+            <h2 style={{ fontFamily: headingFont, fontSize: '52px', fontWeight: 900, color: palette?.isDark ? '#FFFFFF' : '#0F172A', margin: 0, textAlign: 'center', letterSpacing: '-0.02em' }}>
+              {scene.heading}
+            </h2>
+          )}
+          <div style={{ transform: 'scale(1.85)', transformOrigin: 'center center' }}>
+            <TypingSearchBar
+              title={query}
+              theme={palette?.isDark ? 'dark' : 'light'}
+            />
+          </div>
         </div>
       );
     }

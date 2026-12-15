@@ -105,8 +105,8 @@ export const MapFlyoverScene: React.FC<MapFlyoverSceneProps> = ({
       <div
         style={{
           position: 'relative',
-          width: '1100px',
-          height: '520px',
+          width: '1440px',
+          height: '660px',
           borderRadius: '28px',
           backgroundColor: cardBg,
           border: `1.5px solid ${cardBorder}`,
@@ -114,58 +114,74 @@ export const MapFlyoverScene: React.FC<MapFlyoverSceneProps> = ({
           overflow: 'hidden',
         }}
       >
-        <svg width={mapGeometry.width} height={mapGeometry.height} viewBox={`0 0 ${mapGeometry.width} ${mapGeometry.height}`}>
+        <svg
+          width="100%"
+          height="100%"
+          viewBox={`0 0 ${mapGeometry.width} ${mapGeometry.height}`}
+          preserveAspectRatio="xMidYMid meet"
+        >
           <path
             d={mapGeometry.spherePath}
-            fill={isDark ? 'rgba(30, 41, 59, 0.5)' : 'rgba(241, 245, 249, 0.9)'}
-            stroke={isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.14)'}
-            strokeWidth={1.5}
+            fill={isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(226, 232, 240, 0.72)'}
+            stroke={isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(15, 23, 42, 0.22)'}
+            strokeWidth={2}
           />
           <path
             d={mapGeometry.graticulePath}
             fill="none"
-            stroke={isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.09)'}
-            strokeWidth={1}
+            stroke={isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(15, 23, 42, 0.14)'}
+            strokeWidth={1.25}
           />
           {mapGeometry.routeLinePath && (
-            <path
-              d={mapGeometry.routeLinePath}
-              fill="none"
-              stroke={accent}
-              strokeWidth={4.5}
-              strokeLinecap="round"
-              strokeDasharray={evolved.strokeDasharray}
-              strokeDashoffset={evolved.strokeDashoffset}
-            />
+            <>
+              <path
+                d={mapGeometry.routeLinePath}
+                fill="none"
+                stroke={isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)'}
+                strokeWidth={3.5}
+                strokeDasharray="8 8"
+              />
+              <path
+                d={mapGeometry.routeLinePath}
+                fill="none"
+                stroke={accent}
+                strokeWidth={6}
+                strokeLinecap="round"
+                strokeDasharray={evolved.strokeDasharray}
+                strokeDashoffset={evolved.strokeDashoffset}
+              />
+            </>
           )}
 
           {/* Origin Marker */}
-          <circle cx={mapGeometry.p1[0]} cy={mapGeometry.p1[1]} r={8} fill={accent} />
+          <circle cx={mapGeometry.p1[0]} cy={mapGeometry.p1[1]} r={22} fill={accent} opacity={0.22} />
+          <circle cx={mapGeometry.p1[0]} cy={mapGeometry.p1[1]} r={11} fill={accent} stroke="#FFFFFF" strokeWidth={3} />
           <text
             x={mapGeometry.p1[0]}
-            y={mapGeometry.p1[1] - 16}
+            y={mapGeometry.p1[1] - 24}
             textAnchor="middle"
             fill={textPrimary}
-            style={{ fontFamily: typographyFont, fontSize: '18px', fontWeight: 800 }}
+            style={{ fontFamily: typographyFont, fontSize: '22px', fontWeight: 900 }}
           >
             {originLabel}
           </text>
 
           {/* Destination Marker */}
-          <circle cx={mapGeometry.p2[0]} cy={mapGeometry.p2[1]} r={8} fill={accent} opacity={routeProgress > 0.85 ? 1 : 0.4} />
+          <circle cx={mapGeometry.p2[0]} cy={mapGeometry.p2[1]} r={22} fill={accent} opacity={0.22} />
+          <circle cx={mapGeometry.p2[0]} cy={mapGeometry.p2[1]} r={11} fill={accent} stroke="#FFFFFF" strokeWidth={3} opacity={routeProgress > 0.6 ? 1 : 0.65} />
           <text
             x={mapGeometry.p2[0]}
-            y={mapGeometry.p2[1] - 16}
+            y={mapGeometry.p2[1] - 24}
             textAnchor="middle"
             fill={textPrimary}
-            style={{ fontFamily: typographyFont, fontSize: '18px', fontWeight: 800 }}
+            style={{ fontFamily: typographyFont, fontSize: '22px', fontWeight: 900 }}
           >
             {destinationLabel}
           </text>
 
           {/* Moving Pulse Pin */}
-          <circle cx={currentPoint.x} cy={currentPoint.y} r={12} fill={accent} opacity={0.28} />
-          <circle cx={currentPoint.x} cy={currentPoint.y} r={6} fill="#FFFFFF" stroke={accent} strokeWidth={3} />
+          <circle cx={currentPoint.x} cy={currentPoint.y} r={16} fill={accent} opacity={0.32} />
+          <circle cx={currentPoint.x} cy={currentPoint.y} r={8} fill="#FFFFFF" stroke={accent} strokeWidth={4} />
         </svg>
       </div>
     </div>

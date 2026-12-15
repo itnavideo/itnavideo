@@ -215,8 +215,7 @@ export const LAYOUT_CATALOG: LayoutCatalogEntry[] = [
     maxDurationSec: 7,
     visualWeight: 'medium',
     visualVariants: 1,
-    status: 'disabled',
-    smokeTestNote: 'Task 1 crash: headLength=120 > length=72.',
+    status: 'enabled',
   },
 
   // ── Stat & Data ────────────────────────────────────────────────────────────

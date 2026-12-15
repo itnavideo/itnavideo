@@ -101,7 +101,7 @@ export const KineticKitScene: React.FC<KineticKitSceneProps> = ({
           pointerEvents: 'none',
         }}
       >
-        <Arrow length={72} fill={accent} />
+        <Arrow length={120} headLength={36} headWidth={32} shaftWidth={10} fill={accent} />
       </div>
 
       {/* Badge */}

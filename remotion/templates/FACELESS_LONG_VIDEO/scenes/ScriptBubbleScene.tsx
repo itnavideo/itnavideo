@@ -62,8 +62,8 @@ export function ScriptBubbleScene({
           borderRadius: '9999px',
           border: '1px solid rgba(2, 132, 199, 0.3)',
           backgroundColor: FACELESS_DESIGN_TOKENS.colors.accentBlueBg,
-          padding: '6px 20px',
-          fontSize: `${FACELESS_DESIGN_TOKENS.typography.sizes.annotationText}px`,
+          padding: '10px 28px',
+          fontSize: '20px',
           fontWeight: FACELESS_DESIGN_TOKENS.typography.weights.bold,
           textTransform: 'uppercase',
           letterSpacing: '0.12em',
@@ -80,7 +80,7 @@ export function ScriptBubbleScene({
       <div
         style={{
           width: '100%',
-          maxWidth: '920px',
+          maxWidth: '1240px',
           backgroundColor: FACELESS_DESIGN_TOKENS.colors.surfaceWhite,
           borderRadius: '28px',
           border: FACELESS_DESIGN_TOKENS.colors.borderHairline,
@@ -121,19 +121,19 @@ export function ScriptBubbleScene({
               ✦
             </span>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span
-                style={{
-                  fontFamily: headingFont,
-                  fontSize: '15px',
-                  fontWeight: FACELESS_DESIGN_TOKENS.typography.weights.bold,
-                  color: FACELESS_DESIGN_TOKENS.colors.textPrimary,
-                }}
-              >
-                Warm Contact / Friend
-              </span>
-              <span style={{ fontSize: '12px', color: FACELESS_DESIGN_TOKENS.colors.textMuted }}>
-                iMessage • Delivered
-              </span>
+                <span
+                  style={{
+                    fontFamily: headingFont,
+                    fontSize: '22px',
+                    fontWeight: FACELESS_DESIGN_TOKENS.typography.weights.bold,
+                    color: FACELESS_DESIGN_TOKENS.colors.textPrimary,
+                  }}
+                >
+                  Warm Contact / Friend
+                </span>
+                <span style={{ fontSize: '16px', color: FACELESS_DESIGN_TOKENS.colors.textMuted }}>
+                  iMessage • Delivered
+                </span>
             </div>
           </div>
 
@@ -154,15 +154,15 @@ export function ScriptBubbleScene({
         </div>
 
         {/* Message Bubble Body */}
-        <div style={{ padding: '36px 40px' }}>
+        <div style={{ padding: '48px 52px' }}>
           <div
             style={{
               backgroundColor: '#F1F5F9',
-              borderRadius: '20px 20px 20px 4px',
-              padding: '24px 28px',
+              borderRadius: '24px 24px 24px 6px',
+              padding: '36px 44px',
               fontFamily: bodyFont,
-              fontSize: `${FACELESS_DESIGN_TOKENS.typography.sizes.bodyText}px`,
-              lineHeight: 1.55,
+              fontSize: '34px',
+              lineHeight: 1.5,
               color: FACELESS_DESIGN_TOKENS.colors.textPrimary,
               letterSpacing: '-0.01em',
               boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
@@ -175,13 +175,13 @@ export function ScriptBubbleScene({
         {/* Footer Guidance */}
         <div
           style={{
-            padding: '16px 40px',
+            padding: '22px 52px',
             borderTop: FACELESS_DESIGN_TOKENS.colors.borderHairline,
             backgroundColor: '#FAFAFA',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            fontSize: '13px',
+            fontSize: '18px',
             color: FACELESS_DESIGN_TOKENS.colors.textSecondary,
           }}
         >
