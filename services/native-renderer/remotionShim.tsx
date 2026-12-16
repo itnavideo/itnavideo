@@ -410,11 +410,28 @@ export const NoReactInternals = {
   continueRender,
   cancelRender,
   ENABLE_V5_BREAKING_CHANGES: false,
+  validateDimension: (dim: unknown, propName: string, component: string) => {
+    if (typeof dim !== 'number' || !Number.isFinite(dim) || dim <= 0) {
+      throw new Error(`Invalid ${propName} (${String(dim)}) of ${component}`);
+    }
+  },
 };
 
 export const Internals = {
   useUnsafeVideoConfig: useVideoConfig,
   RemotionContext: RemotionShimContext,
+  useRemotionContexts: () => useContext(RemotionShimContext),
+  RemotionContextProvider: ({
+    contexts,
+    children,
+  }: {
+    contexts: RemotionShimConfig;
+    children?: React.ReactNode;
+  }) => (
+    <RemotionShimContext.Provider value={contexts}>
+      {children}
+    </RemotionShimContext.Provider>
+  ),
   Timeline: {
     TimelineContext: RemotionShimContext,
   },

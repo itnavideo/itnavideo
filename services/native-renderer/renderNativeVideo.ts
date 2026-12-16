@@ -308,7 +308,7 @@ export async function renderNativeVideo(
 
     const htmlShell = `<!DOCTYPE html><html><head><meta charset="utf-8" />
       <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
-      <style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:${width}px;height:${height}px;overflow:hidden}</style>
+      <style>*{box-sizing:border-box}html,body{width:${width}px;height:${height}px;margin:0;padding:0;overflow:hidden}</style>
       <script>window.__videoFrameMap=${JSON.stringify(videoExtract.frameMap)};</script>
       </head><body><div id="root"></div></body></html>`;
 
@@ -376,12 +376,27 @@ export async function renderNativeVideo(
           let prevBuf: Buffer | null = null;
 
           for (let f = startFrame; f < endFrame; f++) {
-            const stateHash = await page.evaluate((fr: number) => {
-              (window as unknown as { __setFrame: (n: number) => void }).__setFrame(fr);
+            const evalRes = await page.evaluate((fr: number) => {
+              const w = window as unknown as { __setFrame: (n: number) => void; __ready?: boolean };
+              w.__setFrame(fr);
               const rootEl = document.getElementById('root');
-              return rootEl ? rootEl.innerHTML : '';
+              const hasCanvas = rootEl ? rootEl.querySelector('canvas') !== null : false;
+              const html = rootEl ? rootEl.innerHTML : '';
+              return {
+                ready: w.__ready !== false,
+                stateHash: hasCanvas ? `${html}::canvas:${fr}` : html,
+              };
             }, f);
 
+            if (!evalRes.ready) {
+              await page.waitForFunction(
+                () => (window as unknown as { __ready?: boolean }).__ready !== false,
+                undefined,
+                { timeout: 3000 }
+              ).catch(() => {});
+            }
+
+            const stateHash = evalRes.stateHash;
             let frameBuf: Buffer;
             if (options.enableFrameCache && prevBuf && stateHash && stateHash === prevHash) {
               frameBuf = prevBuf;
