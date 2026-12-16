@@ -110,6 +110,25 @@ npm run deploy:cloud
 
 ---
 
+## 🎬 16:9 Render Engine Flag (`RENDER_ENGINE`)
+
+`gcp-renderer/render-worker.mjs` and `services/native-renderer/renderNativeVideo.ts` support switching the `FACELESS-LONG-VIDEO` 16:9 renderer via the `RENDER_ENGINE` environment variable. **Default remains `remotion`.**
+
+- **Default (`remotion`)**: Unset `RENDER_ENGINE` or set `RENDER_ENGINE=remotion`. Uses Remotion (`selectComposition` + `renderMedia`).
+- **Switch to Native Engine (`native`)**:
+  - Set `RENDER_ENGINE=native` on the Cloud Run job (`itnavideo-16x9-renderer`):
+    ```bash
+    gcloud run jobs update itnavideo-16x9-renderer --region us-central1 --update-env-vars RENDER_ENGINE=native
+    ```
+  - Optional tuning env vars: `NATIVE_RENDER_WORKERS` (default `min(8, cpuCores)`), `REMOTION_GL` (`swangle` or `angle`, default `swangle`), `PLAYWRIGHT_CHROME_CHANNEL` (set `chrome` on Windows; leave unset on Linux/Docker).
+- **Instant Rollback to Remotion**:
+  ```bash
+  gcloud run jobs update itnavideo-16x9-renderer --region us-central1 --update-env-vars RENDER_ENGINE=remotion
+  ```
+  (Or remove `RENDER_ENGINE` completely; any unset/non-`native` value routes back to `remotion`.)
+
+---
+
 ## 🔒 Security & Retention Guidelines
 
 1. **48-Hour Retention Lifecycle**: All uploaded source media and rendered 1080p MP4 master files expire and are automatically purged from AWS S3 storage after 48 hours.
