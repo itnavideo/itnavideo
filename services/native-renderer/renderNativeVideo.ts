@@ -2,8 +2,24 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+
+function runFfmpegAsync(args: string[]): Promise<{ status: number; stderr: string }> {
+  return new Promise((resolve) => {
+    const proc = spawn('ffmpeg', args);
+    let stderr = '';
+    proc.stderr.on('data', (d) => {
+      stderr += d.toString();
+    });
+    proc.on('close', (code) => {
+      resolve({ status: code ?? 1, stderr });
+    });
+    proc.on('error', (err) => {
+      resolve({ status: 1, stderr: err.message });
+    });
+  });
+}
 
 const require = createRequire('c:/Itnavideo Company/package.json');
 const esbuild = require('esbuild');
@@ -133,7 +149,7 @@ function buildAudioMixFilterAndArgs(
 ): { inputs: string[]; filterComplex: string; hasAudio: boolean } {
   const inputs: string[] = [];
   const filterParts: string[] = [];
-  let idx = 0;
+  let idx = 1; // Input 0 is videoOnlyMp4
 
   const hasVoice = Boolean(audio?.voiceUrl);
   const hasBgm = Boolean(audio?.bgmUrl);
@@ -144,10 +160,19 @@ function buildAudioMixFilterAndArgs(
   }
 
   let voiceLabel = '';
+  let voiceSidechainLabel = '';
   if (hasVoice && audio?.voiceUrl) {
     inputs.push('-i', audio.voiceUrl);
-    filterParts.push(`[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[voice]`);
-    voiceLabel = '[voice]';
+    if (hasBgm) {
+      filterParts.push(
+        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[voice][voice_sc]`
+      );
+      voiceLabel = '[voice]';
+      voiceSidechainLabel = '[voice_sc]';
+    } else {
+      filterParts.push(`[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[voice]`);
+      voiceLabel = '[voice]';
+    }
     idx++;
   }
 
@@ -159,7 +184,7 @@ function buildAudioMixFilterAndArgs(
       `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${durationSec},asetpts=PTS-STARTPTS,volume=${bgmVol}[bgm_raw]`
     );
     if (hasVoice) {
-      filterParts.push(`[bgm_raw][voice]sidechaincompress=threshold=0.02:ratio=6:attack=25:release=250[bgm_ducked]`);
+      filterParts.push(`[bgm_raw]${voiceSidechainLabel}sidechaincompress=threshold=0.02:ratio=6:attack=25:release=250[bgm_ducked]`);
       bgmLabel = '[bgm_ducked]';
     } else {
       bgmLabel = '[bgm_raw]';
@@ -205,14 +230,23 @@ function collectVideoUrls(inputProps: Record<string, unknown>): string[] {
   };
   addIfVideo(inputProps.backgroundVideoUrl);
   addIfVideo(inputProps.videoUrl);
-  const scenes = Array.isArray(inputProps.scenes) ? inputProps.scenes : [];
-  for (const s of scenes) {
-    if (s && typeof s === 'object') {
-      const rec = s as Record<string, unknown>;
-      addIfVideo(rec.backgroundVideoUrl);
-      addIfVideo(rec.videoUrl);
-      addIfVideo(rec.brollUrl);
-      addIfVideo(rec.assetUrl);
+  addIfVideo(inputProps.mediaUrl);
+  const lists = [
+    Array.isArray(inputProps.scenes) ? inputProps.scenes : [],
+    Array.isArray(inputProps.sceneBlueprint) ? inputProps.sceneBlueprint : [],
+    Array.isArray(inputProps.mediaLayers) ? inputProps.mediaLayers : [],
+  ];
+  for (const list of lists) {
+    for (const s of list) {
+      if (s && typeof s === 'object') {
+        const rec = s as Record<string, unknown>;
+        addIfVideo(rec.backgroundVideoUrl);
+        addIfVideo(rec.videoUrl);
+        addIfVideo(rec.brollUrl);
+        addIfVideo(rec.assetUrl);
+        addIfVideo(rec.mediaUrl);
+        addIfVideo(rec.src);
+      }
     }
   }
   return Array.from(urls);
@@ -251,11 +285,18 @@ async function preExtractVideoFrames(
     const subDirName = `vframes_${i}`;
     const outDir = path.join(workDir, subDirName);
     fs.mkdirSync(outDir, { recursive: true });
+    let localInput = vUrl;
+    if (/^https?:\/\//i.test(vUrl)) {
+      const dlPath = path.join(workDir, `vsrc_${i}.mp4`);
+      const resp = await fetch(vUrl);
+      if (resp.ok) {
+        fs.writeFileSync(dlPath, Buffer.from(await resp.arrayBuffer()));
+        localInput = dlPath;
+      }
+    }
     const pattern = path.join(outDir, 'f_%06d.jpg');
-    const res = spawnSync(
-      'ffmpeg',
-      ['-v', 'error', '-y', '-i', vUrl, '-vf', `fps=${fps}`, '-q:v', '4', pattern],
-      { encoding: 'utf8' }
+    const res = await runFfmpegAsync(
+      ['-v', 'error', '-y', '-i', localInput, '-vf', `fps=${fps}`, '-q:v', '4', pattern]
     );
     if (res.status === 0) {
       const files = fs.readdirSync(outDir).filter((f) => f.endsWith('.jpg')).sort();
@@ -396,6 +437,22 @@ export async function renderNativeVideo(
               ).catch(() => {});
             }
 
+            // Ensure any frame-synced <img> (e.g. OffthreadVideo b-roll frames) finishes decoding before capture
+            await page.evaluate(async () => {
+              const imgs = Array.from(document.images);
+              if (imgs.length === 0) return;
+              await Promise.all(
+                imgs.map((img) =>
+                  img.complete
+                    ? img.decode().catch(() => {})
+                    : new Promise<void>((res) => {
+                        img.addEventListener('load', () => img.decode().catch(() => {}).finally(res), { once: true });
+                        img.addEventListener('error', () => res(), { once: true });
+                      })
+                )
+              );
+            });
+
             const stateHash = evalRes.stateHash;
             let frameBuf: Buffer;
             if (options.enableFrameCache && prevBuf && stateHash && stateHash === prevHash) {
@@ -405,6 +462,7 @@ export async function renderNativeVideo(
               const { data } = await cdp.send('Page.captureScreenshot', {
                 format: 'jpeg',
                 quality: 90,
+                clip: { x: 0, y: 0, width, height, scale: 1 },
               });
               frameBuf = Buffer.from(data, 'base64');
               prevHash = stateHash;
@@ -438,10 +496,8 @@ export async function renderNativeVideo(
       validShards.map((p) => `file '${p.replace(/\\/g, '/')}'`).join('\n')
     );
     const videoOnlyMp4 = path.join(workDir, 'video_only.mp4');
-    const concatRes = spawnSync(
-      'ffmpeg',
-      ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatListPath, '-c', 'copy', videoOnlyMp4],
-      { encoding: 'utf8' }
+    const concatRes = await runFfmpegAsync(
+      ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatListPath, '-c', 'copy', videoOnlyMp4]
     );
     if (concatRes.status !== 0) {
       throw new Error(`ffmpeg concat failed: ${concatRes.stderr}`);
@@ -466,15 +522,13 @@ export async function renderNativeVideo(
         '-movflags', '+faststart',
         options.outputPath,
       ];
-      const muxRes = spawnSync('ffmpeg', muxArgs, { encoding: 'utf8' });
+      const muxRes = await runFfmpegAsync(muxArgs);
       if (muxRes.status !== 0) {
         throw new Error(`ffmpeg audio mux failed: ${muxRes.stderr}`);
       }
     } else {
-      const fastRes = spawnSync(
-        'ffmpeg',
-        ['-v', 'error', '-y', '-i', videoOnlyMp4, '-c', 'copy', '-movflags', '+faststart', options.outputPath],
-        { encoding: 'utf8' }
+      const fastRes = await runFfmpegAsync(
+        ['-v', 'error', '-y', '-i', videoOnlyMp4, '-c', 'copy', '-movflags', '+faststart', options.outputPath]
       );
       if (fastRes.status !== 0) {
         throw new Error(`ffmpeg faststart failed: ${fastRes.stderr}`);
