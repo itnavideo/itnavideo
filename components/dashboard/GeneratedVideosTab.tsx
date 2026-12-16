@@ -1,7 +1,7 @@
 "use client";
 import { toast } from "sonner";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthContext";
@@ -58,21 +58,31 @@ export default function GeneratedVideosTab({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [limitExceededInfo, setLimitExceededInfo] = useState<{ resetsIn: string } | null>(null);
 
+  useEffect(() => {
+    if (!selectedVideo && !limitExceededInfo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedVideo(null);
+        setLimitExceededInfo(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selectedVideo, limitExceededInfo]);
+
+  const buildDownloadProxyUrl = (mediaUrl: string, filename: string) => {
+    const cleanName = filename.endsWith(".mp4") ? filename : `${filename}.mp4`;
+    return `/api/download?url=${encodeURIComponent(mediaUrl)}&filename=${encodeURIComponent(cleanName)}`;
+  };
+
   const downloadDirectly = async (url: string, filename: string) => {
-    try {
-      const res = await fetch(url);
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch {
-      window.open(url, "_blank");
-    }
+    const proxyUrl = buildDownloadProxyUrl(url, filename);
+    const a = document.createElement("a");
+    a.href = proxyUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleClaimDownload = async (render: RenderRecord) => {
@@ -150,7 +160,7 @@ export default function GeneratedVideosTab({
             <span>Cloud Export Library</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Generated Videos
+            Your Videos & Downloads
           </h1>
           <p className="mt-1.5 text-sm text-slate-500 max-w-xl">
             Download or share your 1080p Full HD MP4 exports. Files remain available in cloud storage for 48 hours.
@@ -354,32 +364,59 @@ export default function GeneratedVideosTab({
             Pick a studio to generate your first 1080p video. All completed renders will appear here for 48 hours.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 text-left max-w-lg mx-auto">
-            <Link
-              href="/dashboard/faceless-video"
-              className="p-3.5 rounded-xl bg-white hover:border-orange-300 border border-neutral-200/80 transition group flex items-center justify-between"
-            >
-              <div>
-                <div className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
-                  Faceless Video (16:9)
+          <div className="mt-6 text-left">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5 text-center">
+              Quick-Start Workflows
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Link
+                href="/dashboard/faceless-video"
+                className="p-3.5 rounded-xl bg-white hover:border-orange-300 border border-neutral-200/80 transition group flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                      16:9 Faceless Explainer
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Voiceover to YouTube video · 1 Credit/min</div>
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">Voiceover to YouTube explainer</div>
-              </div>
-              <ArrowRight size={14} className="text-slate-400 group-hover:text-orange-600" />
-            </Link>
+                <ArrowRight size={14} className="shrink-0 text-slate-400 group-hover:text-orange-600" />
+              </Link>
 
-            <Link
-              href="/dashboard/auto-caption"
-              className="p-3.5 rounded-xl bg-white hover:border-orange-300 border border-neutral-200/80 transition group flex items-center justify-between"
-            >
-              <div>
-                <div className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
-                  Auto Caption (9:16)
+              <Link
+                href="/dashboard/auto-caption"
+                className="p-3.5 rounded-xl bg-white hover:border-emerald-300 border border-neutral-200/80 transition group flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                      9:16 Free Auto Captions
+                    </span>
+                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      FREE · 5/Day
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Karaoke subtitles for Reels & Shorts</div>
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">Free 5/day kinetic subtitles</div>
-              </div>
-              <ArrowRight size={14} className="text-slate-400 group-hover:text-orange-600" />
-            </Link>
+                <ArrowRight size={14} className="shrink-0 text-slate-400 group-hover:text-emerald-700" />
+              </Link>
+
+              <Link
+                href="/dashboard/talking-head-video"
+                className="p-3.5 rounded-xl bg-white hover:border-orange-300 border border-neutral-200/80 transition group flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                      16:9 YouTube Video
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Facecam jump-cuts & overlays · 1 Credit/min</div>
+                </div>
+                <ArrowRight size={14} className="shrink-0 text-slate-400 group-hover:text-orange-600" />
+              </Link>
+            </div>
           </div>
         </div>
       )}
@@ -392,7 +429,7 @@ export default function GeneratedVideosTab({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl rounded-2xl bg-white border border-neutral-200 p-4 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-3xl rounded-2xl bg-white border border-neutral-200 p-4 shadow-2xl overflow-hidden animate-dashboard-modal"
           >
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-800">Video Preview</span>
@@ -418,7 +455,7 @@ export default function GeneratedVideosTab({
       {/* Daily Free Download Limit Modal */}
       {limitExceededInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="relative w-full max-w-md rounded-2xl bg-white border border-neutral-200 p-6 text-slate-900 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-md rounded-2xl bg-white border border-neutral-200 p-6 text-slate-900 shadow-2xl space-y-4 animate-dashboard-modal">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-600">
                 <AlertCircle size={20} />

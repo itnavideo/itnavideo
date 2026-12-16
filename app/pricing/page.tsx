@@ -64,7 +64,7 @@ export default function PricingPage() {
             </div>
           </div>
 
-          <div className="pt-6">
+          <div className="pt-6 space-y-4">
             <Link
               href="/dashboard"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 px-8 py-4 text-sm font-black text-white shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
@@ -72,6 +72,9 @@ export default function PricingPage() {
               <span>Start Creating Free in Studio</span>
               <ArrowRight size={16} />
             </Link>
+            <p className="text-xs text-slate-500">
+              Stripe payment integration is coming soon to support flexible Pay-As-You-Go and credit-based usage alongside standard plans.
+            </p>
           </div>
         </div>
       </main>
@@ -263,7 +266,7 @@ export default function PricingPage() {
               },
               {
                 q: "What payment methods do you accept?",
-                a: "We support all major credit and debit cards worldwide (Visa, MasterCard, American Express), international Stripe, and Razorpay.",
+                a: "We support major credit and debit cards and Razorpay, with Stripe payment integration coming soon for flexible Pay-As-You-Go and credit-based usage.",
               },
               {
                 q: "Can I upgrade or change plans anytime?",
@@ -307,7 +310,7 @@ export default function PricingPage() {
           <Link href="/terms" className="hover:text-slate-900 transition">Terms</Link>
           <Link href="/privacy" className="hover:text-slate-900 transition">Privacy</Link>
           <Link href="/contact" className="hover:text-slate-900 transition">Contact</Link>
-          <span>© 2026 Itnavideo Inc.</span>
+          <span>© 2026 Itna Video Private Limited.</span>
         </div>
       </footer>
     </main>

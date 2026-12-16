@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { getOptimizedAvatarUrl } from '@/lib/utils';
 import {
   Star,
   CheckCircle2,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Zap,
   Cpu,
   Clock,
@@ -55,9 +53,9 @@ const CREATOR_STORIES: CreatorStory[] = [
     subscribers: '30+ Client Channels · UK',
     avatarUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018755/UK_Female_Video_Agency_Owner_adhqor.jpg',
     quote:
-      'The cloud render speed is unbelievable. Zero laptop freezing, no overheating fans. We process 30+ client reels every single day entirely on AWS Lambda without a single hiccup.',
-    keyMetric: '30+ Client Reels / Day on Lambda',
-    studioName: 'Face Head Video Studio',
+      'The cloud render speed is unbelievable. Zero laptop freezing, no overheating fans. We process 30+ client reels every single day in the cloud without a single hiccup.',
+    keyMetric: '30+ Client Reels / Day in Cloud',
+    studioName: 'Talking Head Video Studio',
     studioHref: '/dashboard/talking-head-shorts',
     aspectRatio: '9:16 Vertical',
     tagColor: 'text-purple-700 bg-purple-50 border-purple-200/80',
@@ -67,11 +65,11 @@ const CREATOR_STORIES: CreatorStory[] = [
     name: 'Layla Al-Mansoor',
     handle: '@laylacreates',
     channelType: 'Lifestyle & Tech Creator',
-    subscribers: '240K Followers · Riyadh',
+    subscribers: '240K Followers · Global',
     avatarUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018756/Saudi_Arabia_Female_Content_Creator_wycpcd.jpg',
     quote:
-      'The subtitle transcription accuracy is phenomenal. It handles spoken expressions, slang, and bilingual speech effortlessly without awkward translations or manual fixes.',
-    keyMetric: '±10ms Accurate Karaoke Subtitles',
+      'The subtitle transcription accuracy is phenomenal. It handles English, Russian, Hindi, and bilingual speech effortlessly without awkward phrasing or manual fixes.',
+    keyMetric: '±10ms Accurate Subtitles · 50+ Languages',
     studioName: 'Auto Caption & Subtitle Studio',
     studioHref: '/dashboard/auto-caption',
     aspectRatio: '9:16 & 16:9 Dual',
@@ -110,25 +108,7 @@ const CREATOR_STORIES: CreatorStory[] = [
 ];
 
 export default function TestimonialSection() {
-  const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
-
-  const activeStory = CREATOR_STORIES[activeIndex];
-
-  const handleNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % CREATOR_STORIES.length);
-  }, []);
-
-  const handlePrev = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + CREATOR_STORIES.length) % CREATOR_STORIES.length);
-  }, []);
-
-  // Auto-advance every 6 seconds unless paused
-  useEffect(() => {
-    if (isPaused) return;
-    const interval = setInterval(handleNext, 6000);
-    return () => clearInterval(interval);
-  }, [isPaused, handleNext]);
+  const featuredStories = CREATOR_STORIES.slice(0, 3);
 
   return (
     <section className="relative overflow-hidden bg-white py-16 sm:py-24 border-t border-slate-100">
@@ -160,176 +140,64 @@ export default function TestimonialSection() {
           </p>
         </div>
 
-        {/* ───────────────────────────────────────────────────────────── */}
-        {/* INTERACTIVE CREATOR SELECTOR TABS                             */}
-        {/* ───────────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2 pt-1 px-1 no-scrollbar">
-          {CREATOR_STORIES.map((story, idx) => {
-            const isActive = activeIndex === idx;
-            return (
-              <button
-                key={story.id}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                className={`group flex items-center gap-2.5 px-3.5 py-2 rounded-full border transition-all duration-200 cursor-pointer shrink-0 ${isActive
-                    ? 'bg-zinc-950 text-white border-zinc-900 shadow-sm scale-102'
-                    : 'bg-white hover:bg-zinc-50 text-zinc-700 border-zinc-200/80 hover:border-zinc-300'
-                  }`}
-              >
-                <div className="relative h-6 w-6 rounded-full overflow-hidden border border-white/30 shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getOptimizedAvatarUrl(story.avatarUrl, 48)}
-                    alt={story.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <span className="text-xs font-bold whitespace-nowrap">
-                  {story.name}
-                </span>
-                {isActive && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-orange-500 shrink-0 animate-pulse" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ───────────────────────────────────────────────────────────── */}
-        {/* HERO CREATOR SPOTLIGHT CARD (INTERACTIVE & RICH)              */}
-        {/* ───────────────────────────────────────────────────────────── */}
-        <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          className="relative overflow-hidden rounded-3xl border border-zinc-200/90 bg-gradient-to-br from-white via-zinc-50/40 to-orange-50/20 p-6 sm:p-10 shadow-[0_12px_40px_-15px_rgba(0,0,0,0.06)]"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-
-            {/* Left: Pull Quote & Creator Details (8 cols) */}
-            <div className="lg:col-span-8 space-y-6">
-
-              {/* Stars & Metric Badge */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} size={16} className="fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${activeStory.tagColor}`}>
-                  <Zap size={12} className="shrink-0" />
-                  <span>{activeStory.keyMetric}</span>
-                </span>
-              </div>
-
-              {/* Big High-Impact Quote */}
-              <div className="relative">
-                <Quote size={40} className="text-orange-500/15 absolute -top-4 -left-3 pointer-events-none" />
-                <p className="text-lg sm:text-2xl font-bold leading-relaxed text-zinc-950 font-sans tracking-tight">
-                  &ldquo;{activeStory.quote}&rdquo;
-                </p>
-              </div>
-
-              {/* Creator Attribution */}
-              <div className="flex items-center gap-4 pt-2">
-                <div className="relative h-13 w-13 rounded-full overflow-hidden border-2 border-orange-500/40 shadow-sm shrink-0 ring-4 ring-orange-500/10">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getOptimizedAvatarUrl(activeStory.avatarUrl, 100)}
-                    alt={activeStory.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-base sm:text-lg font-black text-zinc-950 tracking-tight">
-                      {activeStory.name}
-                    </h3>
-                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+        {/* Scannable 3-Card Creator Proof Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {featuredStories.map((story) => (
+            <article
+              key={story.id}
+              className="flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white p-6 shadow-xs transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-orange-300/80 hover:shadow-md motion-reduce:transition-none"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={14} className="fill-amber-400 text-amber-400" />
+                    ))}
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-zinc-600">
-                    {activeStory.channelType}
-                  </p>
-                  <p className="text-xs text-zinc-400 font-mono">
-                    {activeStory.subscribers}
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${story.tagColor}`}>
+                    <Zap size={11} className="shrink-0" />
+                    <span>{story.keyMetric}</span>
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <Quote size={28} className="text-orange-500/15 absolute -top-2 -left-1.5 pointer-events-none" />
+                  <p className="text-sm font-medium leading-relaxed text-zinc-800">
+                    &ldquo;{story.quote}&rdquo;
                   </p>
                 </div>
               </div>
 
-            </div>
-
-            {/* Right: Studio Action Box (4 cols) */}
-            <div className="lg:col-span-4 flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">
-                  Studio Workflow
-                </span>
-                <h4 className="text-base font-extrabold text-zinc-950">
-                  {activeStory.studioName}
-                </h4>
-                <div className="flex items-center gap-2 pt-1">
-                  <span className="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 text-[10px] font-mono font-bold">
-                    {activeStory.aspectRatio}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                    Cloud 30 FPS
-                  </span>
+              <div className="mt-6 pt-4 border-t border-zinc-100 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="relative h-10 w-10 rounded-full overflow-hidden border border-orange-500/30 shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getOptimizedAvatarUrl(story.avatarUrl, 80)}
+                      alt={story.name}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1">
+                      <h3 className="text-sm font-bold text-zinc-950 truncate">{story.name}</h3>
+                      <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                    </div>
+                    <p className="text-[11px] text-zinc-500 truncate">{story.subscribers}</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="pt-2 border-t border-zinc-100">
                 <Link
-                  href={activeStory.studioHref}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white text-xs font-bold shadow-sm transition-all active:scale-95 text-center cursor-pointer"
+                  href={story.studioHref}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors"
                 >
-                  <span>Open This Studio</span>
-                  <ArrowRight size={14} />
+                  <span>Try {story.studioName}</span>
+                  <ArrowRight size={13} />
                 </Link>
               </div>
-
-              {/* Slider Navigation Controls */}
-              <div className="flex items-center justify-between pt-2">
-                <div className="flex items-center gap-1">
-                  {CREATOR_STORIES.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setActiveIndex(i)}
-                      className="h-11 min-w-[28px] px-1 flex items-center justify-center cursor-pointer group"
-                      aria-label={`Go to story ${i + 1}`}
-                    >
-                      <span
-                        className={`h-2 rounded-full transition-all duration-300 ${activeIndex === i ? 'w-6 bg-orange-600' : 'w-2 bg-zinc-300 group-hover:bg-zinc-400'
-                          }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    aria-label="Previous story"
-                    className="h-11 w-11 rounded-full border border-zinc-200 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    aria-label="Next story"
-                    className="h-11 w-11 rounded-full border border-zinc-200 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
+            </article>
+          ))}
         </div>
 
         {/* ───────────────────────────────────────────────────────────── */}
@@ -343,7 +211,7 @@ export default function TestimonialSection() {
             </div>
             <h3 className="text-base font-bold text-zinc-950">Under 2 Minutes</h3>
             <p className="text-xs text-zinc-600 leading-relaxed font-normal">
-              Distributed AWS Lambda 30fps headless cloud rendering. No laptop fan noise, zero disk paging, and zero timeline lag.
+              Fast 1080p cloud rendering in minutes. No laptop fan noise, zero overheating, and zero timeline lag.
             </p>
           </div>
 
@@ -353,7 +221,7 @@ export default function TestimonialSection() {
             </div>
             <h3 className="text-base font-bold text-zinc-950">±10ms Accurate Subtitles</h3>
             <p className="text-xs text-zinc-600 leading-relaxed font-normal">
-              Groq Whisper word-level precision with 32 viral subtitle presets, automatic emoji accents, and dual language support.
+              Word-level speech sync with 32 viral subtitle presets across English, Russian, Hindi, and 50+ languages.
             </p>
           </div>
 

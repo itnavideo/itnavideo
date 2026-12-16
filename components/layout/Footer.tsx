@@ -216,7 +216,8 @@ export default function Footer() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Cloud rendering
             </span>
-            <span>© 2026 Itnavideo AI. Bangalore, India.</span>
+            <span>© 2026 Itna Video Private Limited · Incorporated Dec 15 · Bangalore, India.</span>
+            <span className="text-slate-400">· Stripe Pay-As-You-Go billing coming soon</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">

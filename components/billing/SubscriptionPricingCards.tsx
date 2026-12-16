@@ -35,65 +35,51 @@ function getPlanPricing(planId: string, currency: 'USD' | 'INR', isAnnual: boole
     if (planId === 'mini') {
       return {
         displayPrice: isAnnual ? '$4.17' : '$5',
+        periodLabel: '/month',
         savingsLine: isAnnual ? 'Save $10/year vs monthly' : 'Save $10/year with annual billing',
-        annualBilled: '$50/year',
       };
     }
     if (planId === 'starter') {
       return {
         displayPrice: isAnnual ? '$16.67' : '$20',
+        periodLabel: '/month',
         savingsLine: isAnnual ? 'Save $40/year vs monthly' : 'Save $40/year with annual billing',
-        annualBilled: '$200/year',
       };
     }
-    if (planId === 'growth') {
+    if (planId === 'payg') {
       return {
-        displayPrice: isAnnual ? '$40.83' : '$49',
-        savingsLine: isAnnual ? 'Save $98/year vs monthly' : 'Save $98/year with annual billing',
-        annualBilled: '$490/year',
-      };
-    }
-    if (planId === 'pro') {
-      return {
-        displayPrice: isAnnual ? '$82.50' : '$99',
-        savingsLine: isAnnual ? 'Save $198/year vs monthly' : 'Save $198/year with annual billing',
-        annualBilled: '$990/year',
+        displayPrice: '$10',
+        periodLabel: 'min. credit pack',
+        savingsLine: 'No monthly commitment · Stripe coming soon',
       };
     }
   } else {
     if (planId === 'mini') {
       return {
         displayPrice: isAnnual ? '₹416' : '₹499',
+        periodLabel: '/month',
         savingsLine: isAnnual ? 'Save ₹998/year vs monthly' : 'Save ₹998/year with annual billing',
-        annualBilled: '₹4,990/year',
       };
     }
     if (planId === 'starter') {
       return {
         displayPrice: isAnnual ? '₹1,667' : '₹2,000',
+        periodLabel: '/month',
         savingsLine: isAnnual ? 'Save ₹4,000/year vs monthly' : 'Save ₹4,000/year with annual billing',
-        annualBilled: '₹20,000/year',
       };
     }
-    if (planId === 'growth') {
+    if (planId === 'payg') {
       return {
-        displayPrice: isAnnual ? '₹3,750' : '₹4,500',
-        savingsLine: isAnnual ? 'Save ₹9,000/year vs monthly' : 'Save ₹9,000/year with annual billing',
-        annualBilled: '₹45,000/year',
-      };
-    }
-    if (planId === 'pro') {
-      return {
-        displayPrice: isAnnual ? '₹7,500' : '₹9,000',
-        savingsLine: isAnnual ? 'Save ₹18,000/year vs monthly' : 'Save ₹18,000/year with annual billing',
-        annualBilled: '₹90,000/year',
+        displayPrice: '₹999',
+        periodLabel: 'min. credit pack',
+        savingsLine: 'No monthly commitment · Stripe coming soon',
       };
     }
   }
   return {
     displayPrice: '$20',
+    periodLabel: '/month',
     savingsLine: 'Save $40/year with annual billing',
-    annualBilled: '$200/year',
   };
 }
 
@@ -116,7 +102,8 @@ export function SubscriptionPricingCards({
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') {
-        setCurrency('INR');
+        const timer = window.setTimeout(() => setCurrency('INR'), 0);
+        return () => window.clearTimeout(timer);
       }
     } catch {
       // Ignore timezone detection failures
@@ -299,10 +286,11 @@ export function SubscriptionPricingCards({
           </p>
         )}
 
-        {/* 4-Column Grid for Paid Plans (Mini, Starter, Growth, Pro) */}
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto items-stretch">
+        {/* 3-Column Grid (Creator Mini, Starter, Pay As You Go) */}
+        <div className="mt-12 grid gap-6 md:grid-cols-3 max-w-6xl mx-auto items-stretch">
           {pricingPlans.filter((plan) => plan.id !== "free").map((plan) => {
             const isPopular = plan.popular;
+            const isComingSoon = Boolean(plan.comingSoon);
             const pricing = getPlanPricing(plan.id, currency, billingCycle === 'annual');
             const planShortName = plan.name.split(" (")[0];
 
@@ -315,10 +303,15 @@ export function SubscriptionPricingCards({
                     : "border border-stone-200/90 shadow-xs hover:border-stone-300 hover:shadow-md"
                 }`}
               >
-                {/* Most Popular Floating Pill Badge */}
+                {/* Floating Pill Badge */}
                 {isPopular && (
                   <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 px-4 py-0.5 text-[11px] font-bold text-white shadow-md">
-                    Most Popular
+                    Best Value · Most Popular
+                  </span>
+                )}
+                {isComingSoon && (
+                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900 px-4 py-0.5 text-[11px] font-bold text-white shadow-md">
+                    Stripe Coming Soon
                   </span>
                 )}
 
@@ -331,12 +324,12 @@ export function SubscriptionPricingCards({
                     {pricing.displayPrice}
                   </span>
                   <span className="text-xs sm:text-sm font-semibold text-slate-500">
-                    /month
+                    {pricing.periodLabel}
                   </span>
                 </div>
 
-                {/* Green Savings Line (Exact Reference) */}
-                <p className="mt-2 text-xs font-bold text-emerald-600">
+                {/* Green / Info Savings Line */}
+                <p className={`mt-2 text-xs font-bold ${isComingSoon ? "text-sky-700" : "text-emerald-600"}`}>
                   {pricing.savingsLine}
                 </p>
 
@@ -359,19 +352,33 @@ export function SubscriptionPricingCards({
                 </ul>
 
                 {/* Action CTA Button */}
-                <button
-                  type="button"
-                  disabled={loading || Boolean(loadingPlan)}
-                  onClick={() => buyPlan(plan)}
-                  className={`mt-8 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 px-5 text-xs sm:text-sm font-bold text-white shadow-md active:scale-98 transition-all cursor-pointer ${
-                    isPopular
-                      ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-orange-500/30 hover:shadow-orange-500/40"
-                      : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20 hover:shadow-orange-500/30"
-                  }`}
-                >
-                  {loadingPlan === plan.id && <Loader2 size={16} className="animate-spin" />}
-                  {loadingPlan === plan.id ? "Preparing checkout..." : `Get Started with ${planShortName}`}
-                </button>
+                {isComingSoon ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMessage(
+                        "Stripe Pay As You Go credit packs (starting at $10 / ₹999) are launching soon. Meanwhile, you can start immediately with Creator Mini or Starter!"
+                      )
+                    }
+                    className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-100 py-3.5 px-5 text-xs sm:text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200/80 cursor-pointer"
+                  >
+                    <span>Stripe PAYG Coming Soon</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={loading || Boolean(loadingPlan)}
+                    onClick={() => buyPlan(plan)}
+                    className={`mt-8 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 px-5 text-xs sm:text-sm font-bold text-white shadow-md active:scale-98 transition-all cursor-pointer ${
+                      isPopular
+                        ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-orange-500/30 hover:shadow-orange-500/40"
+                        : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20 hover:shadow-orange-500/30"
+                    }`}
+                  >
+                    {loadingPlan === plan.id && <Loader2 size={16} className="animate-spin" />}
+                    {loadingPlan === plan.id ? "Preparing checkout..." : `Get Started with ${planShortName}`}
+                  </button>
+                )}
               </article>
             );
           })}

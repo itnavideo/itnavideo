@@ -7,6 +7,8 @@ export type PricingQuote = {
   priceVersion: string;
 };
 
+export type CreditKind = "free" | "subscription" | "topup";
+
 export type PricingPlan = {
   id: string;
   name: string;
@@ -14,6 +16,8 @@ export type PricingPlan = {
   monthlyVideoLimit: number;
   validDays: number;
   billingCycle: "monthly" | "annual";
+  creditKind: CreditKind;
+  comingSoon?: boolean;
   description: string;
   features: string[];
   button: string;
@@ -24,7 +28,47 @@ export type PricingPlan = {
   quotes: Partial<Record<BillingCurrency, PricingQuote>> & { INR: PricingQuote };
 };
 
-export const PRICE_VERSION = "2026-12-01-v7";
+export interface PaygTopUpPack {
+  id: string;
+  label: string;
+  credits: number;
+  usdCents: number;
+  inrPaise: number;
+  usdDisplay: string;
+  inrDisplay: string;
+}
+
+export const PAYG_TOPUP_PACKS: PaygTopUpPack[] = [
+  {
+    id: "payg-35",
+    label: "Starter Top-Up",
+    credits: 35,
+    usdCents: 1000,
+    inrPaise: 99900,
+    usdDisplay: "$10",
+    inrDisplay: "₹999",
+  },
+  {
+    id: "payg-90",
+    label: "Creator Top-Up",
+    credits: 90,
+    usdCents: 2500,
+    inrPaise: 249900,
+    usdDisplay: "$25",
+    inrDisplay: "₹2,499",
+  },
+  {
+    id: "payg-190",
+    label: "Studio Top-Up",
+    credits: 190,
+    usdCents: 5000,
+    inrPaise: 499900,
+    usdDisplay: "$50",
+    inrDisplay: "₹4,999",
+  },
+];
+
+export const PRICE_VERSION = "2026-12-17-v8";
 
 export const pricingPlans: PricingPlan[] = [
   {
@@ -34,6 +78,7 @@ export const pricingPlans: PricingPlan[] = [
     monthlyVideoLimit: 5,
     validDays: 3650,
     billingCycle: "monthly",
+    creditKind: "free",
     description: "5 free videos total across any studio (9:16 or 16:9). Use in 1 day or across multiple days.",
     features: [
       "5 total free videos (lifetime free quota)",
@@ -59,11 +104,12 @@ export const pricingPlans: PricingPlan[] = [
     monthlyVideoLimit: 25,
     validDays: 30,
     billingCycle: "monthly",
+    creditKind: "subscription",
     description: "25 Credits per month. Ideal entry pack for 25 Shorts or five 5-minute 16:9 videos.",
     features: [
       "25 Credits / month (1 Cr = 1 Short / 1 Min Long)",
       "25 × 9:16 Shorts OR 5 × 5-Min Long Videos",
-      "All 15 studios unlocked — zero watermark",
+      "All 15 active studios unlocked — zero watermark",
       "1080p Full HD cloud export",
       "30-day validity, top up anytime",
     ],
@@ -79,23 +125,24 @@ export const pricingPlans: PricingPlan[] = [
   },
   {
     id: "starter",
-    name: "Starter (Shorts & Long)",
+    name: "Starter",
     credits: 100,
     monthlyVideoLimit: 100,
     validDays: 30,
     billingCycle: "monthly",
-    description: "100 Credits per month. Create 100 Shorts or up to twenty 5-minute Long Videos.",
+    creditKind: "subscription",
+    description: "100 Credits per month — best value for consistent creators publishing 16:9 YouTube & 9:16 Reels.",
     features: [
       "100 Credits / month (1 Cr = 1 Short / 1 Min Long)",
       "100 × 9:16 Shorts OR 20 × 5-Min Long Videos",
-      "Auto Captions, Kinetic Typography & Whiteboard",
-      "Faceless Video Generator & Book Summary",
-      "1080p Full HD, zero watermark",
-      "30-day validity, top up anytime",
+      "All 15 active studios — zero watermark",
+      "Lowest per-credit rate across all plans",
+      "Priority cloud rendering & 1080p Full HD",
+      "30-day validity, pair with Pay As You Go anytime",
     ],
     button: "Buy Starter",
     href: "/pricing",
-    popular: false,
+    popular: true,
     billingPeriodLabel: "30-day pack",
     razorpayPlanEnv: "RAZORPAY_PLAN_STARTER",
     quotes: {
@@ -104,55 +151,31 @@ export const pricingPlans: PricingPlan[] = [
     },
   },
   {
-    id: "growth",
-    name: "Growth (Shorts + Long)",
-    credits: 250,
-    monthlyVideoLimit: 250,
-    validDays: 30,
+    id: "payg",
+    name: "Pay As You Go",
+    credits: 35,
+    monthlyVideoLimit: 35,
+    validDays: 180,
     billingCycle: "monthly",
-    description: "Best for active YouTubers & creators publishing weekly long-form & daily reels.",
+    creditKind: "topup",
+    comingSoon: true,
+    description: "On-demand credit packs starting at $10 / ₹999 (no subscription). Powered by upcoming Stripe billing.",
     features: [
-      "250 Credits / month (1 Cr = 1 Short / 1 Min Long)",
-      "Up to 250 Shorts OR 50 × 5-Min Long Videos",
-      "Faceless Video Generator (16:9 Cinema)",
-      "Book Summary & Image to Video AI",
-      "Long Video to Viral Clips & AI Audio Cleaner",
-      "1080p Full HD, Priority Cloud Queue",
+      "Minimum $10 / ₹999 credit pack (35 Credits)",
+      "Credit-pack wallet — no per-video card fees",
+      "No monthly commitment or recurring lock-in",
+      "180-day wallet validity (use alongside Starter)",
+      "All 15 active studios unlocked — zero watermark",
+      "Stripe global checkout integration coming soon",
     ],
-    button: "Buy Growth",
-    href: "/pricing",
-    popular: true,
-    billingPeriodLabel: "30-day pack",
-    razorpayPlanEnv: "RAZORPAY_PLAN_GROWTH",
-    quotes: {
-      USD: { currency: "USD", amount: 4900, displayPrice: "$49", priceVersion: PRICE_VERSION },
-      INR: { currency: "INR", amount: 450000, displayPrice: "₹4,500", priceVersion: PRICE_VERSION },
-    },
-  },
-  {
-    id: "pro",
-    name: "Pro Agency",
-    credits: 600,
-    monthlyVideoLimit: 600,
-    validDays: 30,
-    billingCycle: "monthly",
-    description: "High-volume power pack for agencies, media studios & multi-channel creators.",
-    features: [
-      "600 Credits / month (1 Cr = 1 Short / 1 Min Long)",
-      "Up to 600 Shorts OR 120 × 5-Min Long Videos",
-      "All 15 dedicated studio engines unlocked",
-      "Max 5-Minute Video Length (9,000 frames @ 30 FPS)",
-      "Turbo Fast-Lane Cloud Queue & Retake Detection",
-      "Full Commercial & Client Rights + VIP Support",
-    ],
-    button: "Buy Pro",
+    button: "Stripe Coming Soon",
     href: "/pricing",
     popular: false,
-    billingPeriodLabel: "30-day pack",
-    razorpayPlanEnv: "RAZORPAY_PLAN_PRO",
+    billingPeriodLabel: "Min. $10 / ₹999 pack",
+    razorpayPlanEnv: "",
     quotes: {
-      USD: { currency: "USD", amount: 9900, displayPrice: "$99", priceVersion: PRICE_VERSION },
-      INR: { currency: "INR", amount: 900000, displayPrice: "₹9,000", priceVersion: PRICE_VERSION },
+      USD: { currency: "USD", amount: 1000, displayPrice: "$10", priceVersion: PRICE_VERSION },
+      INR: { currency: "INR", amount: 99900, displayPrice: "₹999", priceVersion: PRICE_VERSION },
     },
   },
 ];
@@ -168,11 +191,11 @@ export function getPricingPlan(planId: string) {
   if (clean === "starter" || clean === "basic" || clean === "starter_pack" || clean === "starter-pack") {
     return pricingPlans.find((p) => p.id === "starter") || pricingPlans[2];
   }
-  if (clean === "growth" || clean === "growth_pack" || clean === "growth-999" || clean === "creator") {
-    return pricingPlans.find((p) => p.id === "growth") || pricingPlans[3];
+  if (clean === "payg" || clean === "pay-as-you-go" || clean === "topup" || clean === "top-up") {
+    return pricingPlans.find((p) => p.id === "payg") || pricingPlans[3];
   }
-  if (clean === "pro" || clean === "agency" || clean === "channel" || clean === "studio" || clean === "pro-1999") {
-    return pricingPlans.find((p) => p.id === "pro") || pricingPlans[4];
+  if (clean === "growth" || clean === "growth_pack" || clean === "growth-999" || clean === "creator" || clean === "pro" || clean === "agency" || clean === "channel" || clean === "studio" || clean === "pro-1999") {
+    return pricingPlans.find((p) => p.id === "starter") || pricingPlans[2];
   }
   return pricingPlans.find((plan) => plan.id === clean) || null;
 }

@@ -387,12 +387,21 @@ export default function Navbar() {
                     </Link>
 
                     <Link
-                      href="/billing"
+                      href="/dashboard?tab=history"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition"
+                    >
+                      <Film size={14} className="text-orange-600" />
+                      <span>Your Videos</span>
+                    </Link>
+
+                    <Link
+                      href="/pricing"
                       onClick={() => setUserMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition"
                     >
                       <CreditCard size={14} className="text-orange-600" />
-                      <span>Billing &amp; Videos</span>
+                      <span>Plans &amp; Billing</span>
                     </Link>
 
                     <div className="mt-1 pt-1 border-t border-gray-100">

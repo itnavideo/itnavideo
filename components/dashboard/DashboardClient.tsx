@@ -2,13 +2,14 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useAuth } from "@/components/auth/AuthContext";
 import DemoPreviewModal from "@/components/dashboard/DemoPreviewModal";
 import WelcomeModal from "@/components/auth/WelcomeModal";
-import type { DashboardTab } from "@/components/dashboard/DashboardSidebar";
+import DashboardSidebar, { type DashboardTab } from "@/components/dashboard/DashboardSidebar";
+import SupportModal from "@/components/dashboard/SupportModal";
+import Studio3DIcon from "@/components/dashboard/Studio3DIcons";
 import GeneratedVideosTab from "@/components/dashboard/GeneratedVideosTab";
 import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
 import AnnouncementsTab from "@/components/dashboard/AnnouncementsTab";
@@ -45,15 +46,11 @@ import {
   X,
   Video,
   Bell,
+  Menu,
+  LifeBuoy,
+  Clock,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-
-/** Dynamic Cloudinary compression & WebP/AVIF sizing for instant page loading */
-function optimizeCloudinary(url: string, width = 600): string {
-  if (!url || typeof url !== "string" || !url.includes("res.cloudinary.com")) return url;
-  if (url.includes("/f_auto,q_auto")) return url;
-  return url.replace("/image/upload/", `/image/upload/f_auto,q_auto:eco,w_${width}/`);
-}
 
 export interface VideoToolCard {
   id: string;
@@ -85,7 +82,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
   },
   {
     id: "faceless-video",
-    title: "Faceless Video (16:9)",
+    title: "Faceless Video",
     slug: "/dashboard/faceless-video",
     category: "long",
     aspectRatio: "16:9",
@@ -98,7 +95,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
   },
   {
     id: "youtube-subtitles",
-    title: "Auto Caption (16:9 YouTube)",
+    title: "YouTube Subtitles",
     slug: "/dashboard/youtube-subtitles",
     category: "long",
     aspectRatio: "16:9",
@@ -111,7 +108,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
   },
   {
     id: "talking-head-video",
-    title: "YouTube Video · Facecam (16:9)",
+    title: "YouTube Video · Facecam",
     slug: "/dashboard/talking-head-video",
     category: "long",
     aspectRatio: "16:9",
@@ -124,7 +121,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
   },
   {
     id: "screen-recording",
-    title: "Screen Recording AI (16:9 & 9:16)",
+    title: "Screen Recording AI",
     slug: "/dashboard/screen-recording",
     category: "long",
     aspectRatio: "16:9 & 9:16",
@@ -132,7 +129,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
     iconBgClass: "bg-slate-100 border border-slate-200",
     iconColorClass: "text-slate-700",
     description: "Upload multiple desktop or mobile recordings — AI trims dead air, applies semantic smart zoom & renders.",
-    badge: "Multi-Clip AI",
+    badge: "Coming Soon",
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png",
   },
   {
@@ -171,7 +168,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
     iconBgClass: "bg-slate-100 border border-slate-200",
     iconColorClass: "text-slate-700",
     description: "Beat-synced wedding highlight films powered by Librosa song analysis & Direct FFmpeg.",
-    badge: "Beat-Sync Highlight",
+    badge: "Coming Soon",
     imageCard: "/visuals/wedding-video-card.jpg",
   },
 ];
@@ -179,7 +176,7 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
 export const DASHBOARD_916_TOOLS: VideoToolCard[] = [
   {
     id: "faceless-shorts",
-    title: "Faceless Video (9:16 Shorts)",
+    title: "Faceless Shorts",
     slug: "/dashboard/faceless-shorts",
     category: "social",
     aspectRatio: "9:16",
@@ -192,7 +189,7 @@ export const DASHBOARD_916_TOOLS: VideoToolCard[] = [
   },
   {
     id: "auto-caption",
-    title: "Auto Caption (9:16 Shorts)",
+    title: "Auto Caption",
     slug: "/dashboard/auto-caption",
     category: "social",
     aspectRatio: "9:16",
@@ -205,7 +202,7 @@ export const DASHBOARD_916_TOOLS: VideoToolCard[] = [
   },
   {
     id: "talking-head-shorts",
-    title: "Talking Head Video (9:16 Shorts)",
+    title: "Talking Head Shorts",
     slug: "/dashboard/talking-head-shorts",
     category: "social",
     aspectRatio: "9:16",
@@ -309,54 +306,47 @@ const TOOL_BY_ID = new Map<string, VideoToolCard>(ALL_TOOLS.map((t) => [t.id, t]
 
 type DirectoryCategoryId =
   | "all"
-  | "flagship"
-  | "repurpose"
-  | "explainers"
-  | "audio";
+  | "widescreen"
+  | "vertical"
+  | "audio"
+  | "upcoming";
 
 interface DirectorySection {
   id: Exclude<DirectoryCategoryId, "all">;
   label: string;
   subtitle: string;
+  divider?: "16:9" | "9:16";
   toolIds: string[];
 }
 
 const DIRECTORY_SECTIONS: DirectorySection[] = [
   {
-    id: "flagship",
-    label: "Flagship Creation",
-    subtitle: "End-to-end 16:9 YouTube and 9:16 vertical storytelling studios",
+    id: "widescreen",
+    label: "16:9 Widescreen Studios",
+    subtitle: "Horizontal 1920×1080 studios for YouTube, explainers, and courses",
+    divider: "16:9",
     toolIds: [
       "faceless-video",
       "talking-head-video",
+      "youtube-subtitles",
+      "image-to-video",
+      "book-summary",
+    ],
+  },
+  {
+    id: "vertical",
+    label: "9:16 Vertical Shorts & Reels",
+    subtitle: "Vertical 1080×1920 studios for YouTube Shorts, Instagram Reels & TikTok",
+    divider: "9:16",
+    toolIds: [
       "faceless-shorts",
       "talking-head-shorts",
-      "ai-video-generator",
-    ],
-  },
-  {
-    id: "repurpose",
-    label: "Repurpose & Captions",
-    subtitle: "Subtitles, clip extraction, screen demos, and promo cuts",
-    toolIds: [
       "auto-caption",
-      "youtube-subtitles",
       "long-video-clips",
       "long-video-promo",
-      "screen-recording",
-    ],
-  },
-  {
-    id: "explainers",
-    label: "Specialized Explainers",
-    subtitle: "Visual formats for comparisons, books, doodles, and highlights",
-    toolIds: [
       "whiteboard-video",
       "compare-explainer",
       "split-screen-explainer",
-      "image-to-video",
-      "book-summary",
-      "wedding-video",
     ],
   },
   {
@@ -365,39 +355,217 @@ const DIRECTORY_SECTIONS: DirectorySection[] = [
     subtitle: "Broadcast voice cleanup and noise removal",
     toolIds: ["audio-cleaner"],
   },
+  {
+    id: "upcoming",
+    label: "Upcoming Soon",
+    subtitle: "Future studios currently in development (not yet available)",
+    toolIds: [
+      "screen-recording",
+      "wedding-video",
+      "ai-video-generator",
+    ],
+  },
 ];
 
-const FEATURED_STUDIO_ITEMS: Array<{
-  id: string;
-  label: string;
-  title: string;
-  subtitle: string;
-  cta: string;
-  tag?: string;
-}> = [
-  {
-    id: "faceless-video",
-    label: "16:9 YouTube Studio",
-    title: "Faceless Video – 16:9",
-    subtitle: "Turn voiceovers & scripts into 1080p YouTube explainers with creator-paced B-roll and micro-templates.",
-    cta: "Open Studio",
+function FormatVisualDivider({ variant }: { variant: "16:9" | "9:16" }) {
+  if (variant === "16:9") {
+    return (
+      <div className="pb-4 pt-2 animate-dashboard-enter">
+        <div className="flex items-center justify-center gap-4">
+          <div className="hidden sm:block h-px flex-1 bg-gradient-to-r from-transparent via-amber-300/70 to-amber-400/80" />
+          <div className="group/divider flex flex-col items-center text-center px-1 sm:px-2 max-w-full">
+            <div className="relative flex flex-col items-center">
+              <div className="hidden md:flex items-center gap-1.5 absolute -left-44 top-20 text-orange-600 transition-transform duration-200 ease-out group-hover/divider:translate-x-0.5 motion-reduce:transition-none">
+                <span
+                  style={{ fontFamily: 'var(--font-handwritten), "Caveat", cursive' }}
+                  className="text-2xl font-bold leading-none -rotate-3 whitespace-nowrap"
+                >
+                  For YouTube
+                </span>
+                <svg viewBox="0 0 36 18" className="h-4 w-8 shrink-0" fill="none" aria-hidden="true">
+                  <path
+                    d="M2 12C11 4 23 4 33 10M33 10L28 5.5M33 10L27.5 13.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <div className="relative flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-2 bottom-2 h-32 rounded-full bg-amber-300/35 blur-3xl"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="https://res.cloudinary.com/dhouh9idx/image/upload/v1797445031/Smiling_Man_at_Laptop_with_YouTube_Scene_cmnhwc.png"
+                  alt="Creator watching a 16:9 YouTube widescreen video on a laptop"
+                  loading="eager"
+                  decoding="async"
+                  className="relative z-10 h-44 w-auto max-w-full sm:h-64 lg:h-72 object-contain drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)] transition-transform duration-200 ease-out group-hover/divider:scale-[1.02] motion-reduce:transition-none"
+                />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <span className="rounded-md bg-orange-600 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white shadow-xs">
+                16:9
+              </span>
+              <p className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+                16:9 Widescreen Video Types
+              </p>
+            </div>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600">
+              Horizontal 1920×1080 format for YouTube, courses &amp; explainers
+            </p>
+          </div>
+          <div className="hidden sm:block h-px flex-1 bg-gradient-to-l from-transparent via-amber-300/70 to-amber-400/80" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-4 pt-2 animate-dashboard-enter">
+      <div className="flex items-center justify-center gap-4">
+        <div className="hidden sm:block h-px flex-1 bg-gradient-to-r from-transparent via-sky-300/70 to-sky-400/80" />
+        <div className="group/divider flex flex-col items-center text-center px-1 sm:px-2 max-w-full">
+          <div className="relative flex flex-col items-center">
+            <div className="hidden md:flex items-center gap-1.5 absolute -right-44 top-24 text-sky-600 transition-transform duration-200 ease-out group-hover/divider:-translate-x-0.5 motion-reduce:transition-none">
+              <svg viewBox="0 0 36 18" className="h-4 w-8 shrink-0" fill="none" aria-hidden="true">
+                <path
+                  d="M34 12C25 4 13 4 3 10M3 10L8 5.5M3 10L8.5 13.5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span
+                style={{ fontFamily: 'var(--font-handwritten), "Caveat", cursive' }}
+                className="text-2xl font-bold leading-none rotate-2 whitespace-nowrap"
+              >
+                Reels &amp; Shorts
+              </span>
+            </div>
+            <div className="relative flex items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-2 bottom-2 h-32 rounded-full bg-sky-300/35 blur-3xl"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://res.cloudinary.com/dhouh9idx/image/upload/v1797445031/Smiling_Woman_Presenting_Travel_App_hhe0fp.png"
+                alt="Creator presenting a 9:16 vertical Reel and Shorts video on mobile"
+                loading="lazy"
+                decoding="async"
+                className="relative z-10 h-52 w-auto sm:h-64 lg:h-72 object-contain drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)] transition-transform duration-200 ease-out group-hover/divider:scale-[1.02] motion-reduce:transition-none"
+              />
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <span className="rounded-md bg-sky-600 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white shadow-xs">
+              9:16
+            </span>
+            <p className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              9:16 Vertical Shorts &amp; Reels
+            </p>
+          </div>
+          <p className="mt-1 text-xs sm:text-sm text-slate-600">
+            Mobile 1080×1920 format for YouTube Shorts, Instagram Reels &amp; TikTok
+          </p>
+        </div>
+        <div className="hidden sm:block h-px flex-1 bg-gradient-to-l from-transparent via-sky-300/70 to-sky-400/80" />
+      </div>
+    </div>
+  );
+}
+
+type StudioWireframeKind =
+  | "landscape-scenes"
+  | "landscape-captions"
+  | "landscape-facecam"
+  | "portrait-scenes"
+  | "portrait-captions"
+  | "portrait-facecam"
+  | "portrait-whiteboard"
+  | "portrait-compare"
+  | "portrait-split"
+  | "audio-wave";
+
+const STUDIO_VISUAL_META: Record<
+  string,
+  { inputOutput: string; wireframe: StudioWireframeKind }
+> = {
+  "ai-video-generator": {
+    inputOutput: "Prompt / Idea → 16:9 Multi-Scene MP4",
+    wireframe: "landscape-scenes",
   },
-  {
-    id: "talking-head-video",
-    label: "16:9 Facecam Editor",
-    title: "YouTube Video – Facecam · 16:9",
-    subtitle: "Auto silence jump-cuts, smart zoom punch-ins, and face-safe creator overlays synced to your speech.",
-    cta: "Open Studio",
+  "faceless-video": {
+    inputOutput: "Audio / Script → 16:9 Scenes + B-Roll",
+    wireframe: "landscape-scenes",
   },
-  {
-    id: "auto-caption",
-    label: "9:16 Vertical Reels",
-    title: "Auto Caption – 9:16",
-    subtitle: "Viral word-by-word karaoke captions for Shorts, Reels, and TikTok with 32 preset styles.",
-    cta: "Start Free",
-    tag: "FREE · 5/Day",
+  "youtube-subtitles": {
+    inputOutput: "16:9 Video → Styled Word Subtitles",
+    wireframe: "landscape-captions",
   },
-];
+  "talking-head-video": {
+    inputOutput: "Facecam MP4 → Jump-Cuts + Overlays",
+    wireframe: "landscape-facecam",
+  },
+  "screen-recording": {
+    inputOutput: "Screen Clips → Smart-Zoom Tutorial",
+    wireframe: "landscape-facecam",
+  },
+  "image-to-video": {
+    inputOutput: "Photos + Script → 16:9 Motion Story",
+    wireframe: "landscape-scenes",
+  },
+  "book-summary": {
+    inputOutput: "Book Audio → 16:9 Chapter Visuals",
+    wireframe: "landscape-scenes",
+  },
+  "wedding-video": {
+    inputOutput: "Clips + Song → Beat-Synced Film",
+    wireframe: "landscape-scenes",
+  },
+  "faceless-shorts": {
+    inputOutput: "Voiceover → 9:16 Viral B-Roll Reel",
+    wireframe: "portrait-scenes",
+  },
+  "auto-caption": {
+    inputOutput: "Short Video → 9:16 Karaoke Captions",
+    wireframe: "portrait-captions",
+  },
+  "talking-head-shorts": {
+    inputOutput: "Facecam Clip → 9:16 Punch-In Reel",
+    wireframe: "portrait-facecam",
+  },
+  "whiteboard-video": {
+    inputOutput: "Voiceover → 9:16 Hand-Drawn Doodle",
+    wireframe: "portrait-whiteboard",
+  },
+  "compare-explainer": {
+    inputOutput: "2 Subjects → 9:16 Versus Scorebar",
+    wireframe: "portrait-compare",
+  },
+  "long-video-clips": {
+    inputOutput: "Long Video → 9:16 Highlight Clips",
+    wireframe: "portrait-facecam",
+  },
+  "long-video-promo": {
+    inputOutput: "Long Video → 9:16 Teaser Promo",
+    wireframe: "portrait-scenes",
+  },
+  "split-screen-explainer": {
+    inputOutput: "Facecam → 9:16 Top/Bottom Split",
+    wireframe: "portrait-split",
+  },
+  "audio-cleaner": {
+    inputOutput: "Raw Audio → Studio Clean WAV/MP3",
+    wireframe: "audio-wave",
+  },
+};
 
 interface RecentRender {
   id: string;
@@ -532,10 +700,21 @@ function getModeLabel(mode?: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
+function buildDownloadProxyUrl(mediaUrl: string, title?: string): string {
+  const safeBase =
+    (title || "itnavideo-export")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "itnavideo-export";
+  const filename = safeBase.endsWith(".mp4") ? safeBase : `${safeBase}-1080p.mp4`;
+  return `/api/download?url=${encodeURIComponent(mediaUrl)}&filename=${encodeURIComponent(filename)}`;
+}
+
 export default function DashboardClient() {
   const { user, logout } = useAuth();
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>("studios");
   const [activeCategory, setActiveCategory] = useState<DirectoryCategoryId>("all");
+  const [formatFilter, setFormatFilter] = useState<"all" | "16:9" | "9:16" | "free">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [remainingCredits, setRemainingCredits] = useState<number | null>(null);
   const [creditsLoadedForUser, setCreditsLoadedForUser] = useState<string | null>(null);
@@ -551,9 +730,12 @@ export default function DashboardClient() {
   const [formatModalTool, setFormatModalTool] = useState<UnifiedToolModalData | null>(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [openRenderMenuId, setOpenRenderMenuId] = useState<string | null>(null);
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Close dropdown menus on outside click or Escape
+  // Close dropdown menus & modals on Escape, and focus search with "/"
   useEffect(() => {
     const handlePointerDown = (e: MouseEvent) => {
       if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
@@ -569,6 +751,22 @@ export default function DashboardClient() {
         setAccountMenuOpen(false);
         setOpenRenderMenuId(null);
         setPreviewRender(null);
+        setMobileMenuOpen(false);
+        setSelectedDemoTool(null);
+        setFormatModalTool(null);
+        return;
+      }
+      if (
+        e.key === "/" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA" &&
+        document.activeElement?.tagName !== "SELECT"
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", handlePointerDown);
@@ -728,6 +926,9 @@ export default function DashboardClient() {
           .map((id) => TOOL_BY_ID.get(id))
           .filter((t): t is VideoToolCard => Boolean(t))
           .filter((t) => {
+            if (formatFilter === "16:9" && !t.aspectRatio.includes("16:9")) return false;
+            if (formatFilter === "9:16" && !t.aspectRatio.includes("9:16")) return false;
+            if (formatFilter === "free" && !t.badge?.startsWith("FREE")) return false;
             if (!q) return true;
             return (
               t.title.toLowerCase().includes(q) ||
@@ -738,128 +939,239 @@ export default function DashboardClient() {
         return { ...sec, tools };
       })
       .filter((sec) => sec.tools.length > 0);
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, formatFilter, searchQuery]);
 
   const firstName = getUserDisplayName(user);
   const initials = getUserInitials(user);
 
-  const renderStudioCard = (tool: VideoToolCard) => {
-    const Icon = tool.icon;
+  const hasActiveFilters =
+    activeCategory !== "all" || formatFilter !== "all" || searchQuery.trim().length > 0;
+  const totalMatchingStudios = visibleSections.reduce((sum, s) => sum + s.tools.length, 0);
+
+  const getCardToneClasses = (
+    tool: VideoToolCard,
+    isFree: boolean,
+    isComingSoon: boolean,
+    sectionVariant: "widescreen" | "vertical" | "default" = "default"
+  ) => {
+    if (isComingSoon) {
+      return "border-dashed border-slate-300 bg-slate-50/90";
+    }
+    if (tool.category === "utility") {
+      return "border-violet-200/90 bg-gradient-to-br from-violet-50/80 via-white to-purple-50/50 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md";
+    }
+    if (sectionVariant === "widescreen") {
+      return isFree
+        ? "border-amber-200/90 bg-gradient-to-br from-amber-50/75 via-white to-emerald-50/45 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md"
+        : "border-amber-200/90 bg-gradient-to-br from-amber-50/75 via-white to-orange-50/55 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md";
+    }
+    if (sectionVariant === "vertical") {
+      return isFree
+        ? "border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-emerald-50/45 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
+        : "border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-indigo-50/50 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md";
+    }
+    return "border-slate-200/90 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md";
+  };
+
+  const renderStudioCard = (
+    tool: VideoToolCard,
+    sectionVariant: "widescreen" | "vertical" | "default" = "default",
+    extraClassName = ""
+  ) => {
     const isFree = tool.badge?.startsWith("FREE");
     const isComingSoon = tool.badge === "Coming Soon";
+    const isLandscape = tool.aspectRatio.includes("16:9");
+    const isVertical = tool.aspectRatio.includes("9:16");
+    const isWidescreenCard = sectionVariant === "widescreen";
+    const isVerticalCard = sectionVariant === "vertical";
+    const costLabel = isFree
+      ? "FREE · 5/Day"
+      : isComingSoon
+      ? "Coming Soon"
+      : isLandscape
+      ? "1 Credit / min"
+      : isVertical
+      ? "1 Credit"
+      : "1 Credit";
+    const visualMeta = STUDIO_VISUAL_META[tool.id] || {
+      inputOutput: "Media / Script → 1080p Cloud Export",
+      wireframe: isVertical ? "portrait-scenes" : "landscape-scenes",
+    };
 
-    return (
-      <Link
-        key={tool.id}
-        href={tool.slug}
-        className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40"
-      >
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
-          {tool.imageCard ? (
-            <Image
-              src={optimizeCloudinary(tool.imageCard, 640)}
-              alt={tool.title}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-slate-50">
-              <Icon className="h-8 w-8 text-slate-400" />
-            </div>
-          )}
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
-            <span className="rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-slate-800 shadow-sm backdrop-blur-sm">
+    const aspectGeometryClass = isWidescreenCard
+      ? "min-h-[215px]"
+      : isVerticalCard
+      ? "sm:min-h-[340px]"
+      : "min-h-[220px]";
+
+    const cardBody = (
+      <>
+        <div
+          className={`flex items-start justify-between gap-3 ${
+            isVerticalCard ? "flex-col gap-3" : ""
+          }`}
+        >
+          <Studio3DIcon
+            toolId={tool.id}
+            className={
+              tool.id === "audio-cleaner"
+                ? "h-16 w-16 shrink-0 drop-shadow-xs transition-transform duration-200 ease-out group-hover:scale-105 group-hover:-rotate-1 motion-reduce:transition-none"
+                : "h-14 w-14 shrink-0 drop-shadow-xs transition-transform duration-200 ease-out group-hover:scale-105 group-hover:-rotate-1 motion-reduce:transition-none"
+            }
+          />
+
+          <div
+            className={`flex flex-wrap items-center gap-1.5 ${
+              isVerticalCard ? "justify-start" : "justify-end"
+            }`}
+          >
+            <span className="rounded-md border border-slate-200/80 bg-white/90 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-slate-700 transition-colors duration-150 group-hover:border-slate-300">
               {tool.aspectRatio}
             </span>
-            {isFree && (
-              <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
-                FREE · 5/Day
+            {isFree ? (
+              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
+                {costLabel}
               </span>
-            )}
-            {isComingSoon && (
-              <span className="rounded-md bg-slate-900/80 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
-                Coming Soon
+            ) : isComingSoon ? (
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                {costLabel}
+              </span>
+            ) : (
+              <span className="rounded-md bg-amber-50/90 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/15">
+                {costLabel}
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col justify-between p-4">
-          <div>
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tool.iconBgClass}`}>
-                  <Icon className={`h-4 w-4 ${tool.iconColorClass}`} />
-                </div>
-                <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
-                  {tool.title}
-                </h3>
-              </div>
-              <ArrowRight className="mt-1.5 h-4 w-4 shrink-0 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-orange-600" />
-            </div>
-            <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-slate-600">
-              {tool.description}
-            </p>
-          </div>
+        <h3
+          className={`mt-4 text-[15px] font-semibold tracking-tight text-slate-900 ${
+            isComingSoon ? "" : "group-hover:text-orange-600 transition-colors"
+          }`}
+        >
+          {tool.title}
+        </h3>
+        <p className="mt-1.5 inline-block max-w-full rounded-md border border-slate-200/70 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-600 break-words">
+          {visualMeta.inputOutput}
+        </p>
+        <p
+          className={`mt-2 text-[13px] leading-relaxed text-slate-600 ${
+            isVerticalCard ? "line-clamp-3" : "line-clamp-2"
+          }`}
+        >
+          {tool.description}
+        </p>
+      </>
+    );
+
+    return (
+      <div
+        key={tool.id}
+        className={`group flex h-full flex-col justify-between rounded-2xl border p-5 transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out ${
+          isComingSoon ? "" : "active:translate-y-0"
+        } motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${aspectGeometryClass} ${getCardToneClasses(
+          tool,
+          Boolean(isFree),
+          isComingSoon,
+          sectionVariant
+        )} ${extraClassName}`}
+      >
+        {isComingSoon ? (
+          <div className="block">{cardBody}</div>
+        ) : (
+          <Link
+            href={tool.slug}
+            className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-xl"
+          >
+            {cardBody}
+          </Link>
+        )}
+
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <button
+            type="button"
+            onClick={() =>
+              setSelectedDemoTool({
+                ...tool,
+                aspectBadge: tool.aspectRatio,
+                badge: tool.badge,
+                highlights: [visualMeta.inputOutput, tool.description],
+              } as VideoToolCard & { aspectBadge: string; badge?: string; highlights: string[] })
+            }
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-[background-color,color,transform] duration-150 ease-out hover:bg-slate-100 hover:text-slate-800 active:scale-95 motion-reduce:transition-none cursor-pointer"
+          >
+            <Play className="h-3 w-3 transition-transform duration-150 group-hover:scale-105" />
+            <span>Example</span>
+          </button>
+
+          {isComingSoon ? (
+            <span className="inline-flex items-center rounded-md bg-slate-200/70 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+              Planned · In Development
+            </span>
+          ) : (
+            <Link
+              href={tool.slug}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 group-hover:text-orange-600 transition-colors duration-150"
+            >
+              <span>{isFree ? "Start Free" : "Open Studio"}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-orange-600 motion-reduce:transition-none" />
+            </Link>
+          )}
         </div>
-      </Link>
+      </div>
     );
   };
 
+  const activeTabLabel =
+    dashboardTab === "studios"
+      ? "Dashboard"
+      : dashboardTab === "history"
+      ? "Your Videos"
+      : "Updates";
+
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-screen bg-white text-slate-900 overflow-x-hidden">
       <Suspense fallback={null}>
         <QueryRedirectHandler />
       </Suspense>
 
-      {/* Sticky Single-Row Light Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-5 min-w-0">
-            <Link href="/dashboard" className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-lg">
-              <BrandLogo />
-            </Link>
+      <DashboardSidebar
+        activeTab={dashboardTab}
+        onSelectTab={setDashboardTab}
+        onOpenSupport={() => setSupportModalOpen(true)}
+        rendersCount={recentRenders.length}
+        remainingCredits={remainingCredits}
+        creditsLoading={creditsLoading}
+        isFreeAccessMode={PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-            <nav aria-label="Dashboard sections" className="flex items-center gap-1 rounded-xl bg-slate-100/80 p-1">
+      <div className="lg:pl-[260px] flex min-h-screen flex-col">
+        {/* Sticky Top Utility Bar */}
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
-                onClick={() => setDashboardTab("studios")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
-                  dashboardTab === "studios"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open navigation menu"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 lg:hidden cursor-pointer shrink-0"
               >
-                <LayoutGrid className="h-3.5 w-3.5 hidden sm:inline" />
-                <span>Studios</span>
+                <Menu className="h-4 w-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => setDashboardTab("history")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
-                  dashboardTab === "history"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+              <Link
+                href="/dashboard"
+                className="shrink-0 lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-lg"
               >
-                <Film className="h-3.5 w-3.5 hidden sm:inline" />
-                <span>Generated Videos</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDashboardTab("announcements")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
-                  dashboardTab === "announcements"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Bell className="h-3.5 w-3.5 hidden sm:inline" />
-                <span>Updates</span>
-              </button>
-            </nav>
-          </div>
+                <BrandLogo />
+              </Link>
+              <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500">
+                <span className="font-medium text-slate-400">Workspace</span>
+                <span className="text-slate-300">/</span>
+                <span className="font-semibold text-slate-900">{activeTabLabel}</span>
+              </div>
+            </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? (
@@ -901,7 +1213,7 @@ export default function DashboardClient() {
               {accountMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5"
+                  className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5 animate-dashboard-enter"
                 >
                   {user?.email && (
                     <div className="border-b border-slate-100 px-3 py-2.5">
@@ -928,8 +1240,19 @@ export default function DashboardClient() {
                       }}
                       className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
-                      <span>Generated Videos</span>
+                      <span>Your Videos</span>
                       <Film className="h-3.5 w-3.5 text-slate-400" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setSupportModalOpen(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <span>Support</span>
+                      <LifeBuoy className="h-3.5 w-3.5 text-slate-400" />
                     </button>
                   </div>
                   <div className="border-t border-slate-100 pt-1">
@@ -955,296 +1278,136 @@ export default function DashboardClient() {
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {dashboardTab === "studios" && (
-          <div className="space-y-10">
+          <div key="studios" className="space-y-10 animate-dashboard-enter">
             {/* Compact Welcome Header */}
-            <section className="flex flex-col justify-between gap-5 border-b border-slate-200/80 pb-7 sm:flex-row sm:items-end">
+            <section className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end">
               <div className="space-y-1.5">
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   {firstName ? `Welcome back, ${firstName}` : "Creator Workspace"}
                 </h1>
                 <p className="max-w-2xl text-sm text-slate-600">
-                  Pick a studio to generate 1080p YouTube explainers, facecam edits, or vertical captions in the cloud.
+                  Create 1080p YouTube videos, facecam edits, or vertical reels—and download your cloud exports below.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="group/cta flex flex-wrap items-center gap-3 shrink-0">
+                <div className="hidden sm:flex items-center gap-1.5 text-orange-600 transition-transform duration-200 ease-out group-hover/cta:translate-x-0.5 motion-reduce:transition-none">
+                  <span
+                    style={{ fontFamily: 'var(--font-handwritten), "Caveat", cursive' }}
+                    className="text-xl font-bold leading-none -rotate-2 whitespace-nowrap"
+                  >
+                    Start in 1 click
+                  </span>
+                  <svg viewBox="0 0 36 18" className="h-4 w-8 shrink-0" fill="none" aria-hidden="true">
+                    <path
+                      d="M2 12C11 4 23 4 33 10M33 10L28 5.5M33 10L27.5 13.5"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
                 <Link
                   href="/dashboard/faceless-video"
-                  className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+                  className="group inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-orange-700 hover:shadow-md active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
                 >
-                  <span>New Faceless Video</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <span>Create Video</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </Link>
-                <Link
-                  href="/dashboard/auto-caption"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <span>Auto Caption</span>
-                  <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                    Free
+              </div>
+            </section>
+
+            {/* Compact Workspace Summary Strip */}
+            <section aria-label="Workspace summary" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {/* Credits & Plan */}
+              <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 border-t-2 border-t-orange-500 bg-gradient-to-b from-orange-50/40 to-white p-4 transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Credits & Plan
                   </span>
-                </Link>
-              </div>
-            </section>
-
-            {/* Featured Studios */}
-            <section aria-labelledby="featured-studios-heading" className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 id="featured-studios-heading" className="text-base font-semibold tracking-tight text-slate-900">
-                    Featured Studios
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Most used workflows across YouTube, Reels, and Shorts
-                  </p>
+                  <Zap className="h-4 w-4 text-orange-600" />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                {FEATURED_STUDIO_ITEMS.map((item) => {
-                  const tool = TOOL_BY_ID.get(item.id);
-                  if (!tool) return null;
-                  return (
-                    <Link
-                      key={item.id}
-                      href={tool.slug}
-                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#FAFAFA] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40"
-                    >
-                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
-                        {tool.imageCard && (
-                          <Image
-                            src={optimizeCloudinary(tool.imageCard, 720)}
-                            alt={item.title}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 33vw"
-                            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
-                        )}
-                        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
-                          <span className="rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-sm">
-                            {item.label}
-                          </span>
-                          {item.tag && (
-                            <span className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
-                              {item.tag}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-1 flex-col justify-between p-5">
-                        <div>
-                          <h3 className="text-base font-semibold tracking-tight text-slate-900 group-hover:text-orange-600 transition-colors">
-                            {item.title}
-                          </h3>
-                          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
-                            {item.subtitle}
-                          </p>
-                        </div>
-                        <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600">
-                          <span>{item.cta}</span>
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Recent Cloud Renders (always visible on Studios tab) */}
-            <section aria-labelledby="recent-renders-heading" className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 id="recent-renders-heading" className="text-base font-semibold tracking-tight text-slate-900">
-                    Recent Cloud Renders
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Your latest exported videos ready to preview or download
-                  </p>
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  {PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS ? (
+                    <span className="text-xl font-bold tracking-tight text-slate-900">
+                      Free Access
+                    </span>
+                  ) : creditsLoading ? (
+                    <span className="h-7 w-24 animate-pulse rounded bg-slate-200" />
+                  ) : (
+                    <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                      {remainingCredits !== null ? `${remainingCredits} Credits` : "—"}
+                    </span>
+                  )}
+                  <Link
+                    href="/pricing"
+                    className="text-xs font-semibold text-orange-600 hover:text-orange-700 transition-colors"
+                  >
+                    Add Credits →
+                  </Link>
                 </div>
-                {recentRenders.length > 0 && (
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  1 credit = 1 min (16:9) · 1 credit flat (9:16)
+                </p>
+              </div>
+
+              {/* Free Daily Quota */}
+              <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 border-t-2 border-t-emerald-500 bg-gradient-to-b from-emerald-50/40 to-white p-4 transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Free Daily Allowance
+                  </span>
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/15">
+                    5 Free / Day
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm font-semibold text-slate-900">
+                    Auto Caption & YouTube Subtitles
+                  </p>
+                  <span
+                    style={{ fontFamily: 'var(--font-handwritten), "Caveat", cursive' }}
+                    className="shrink-0 text-[17px] font-bold leading-none text-emerald-700 -rotate-2"
+                  >
+                    No credits needed!
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  No credits required on subtitle tools (watermarked on free tier)
+                </p>
+              </div>
+
+              {/* Your Videos & Downloads */}
+              <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 border-t-2 border-t-sky-500 bg-gradient-to-b from-sky-50/40 to-white p-4 transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Your Videos & Downloads
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+                    <Clock className="h-3 w-3 text-sky-500" />
+                    48h Cloud Storage
+                  </span>
+                </div>
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  {historyLoading ? (
+                    <span className="h-7 w-20 animate-pulse rounded bg-slate-200" />
+                  ) : (
+                    <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                      {recentRenders.length} {recentRenders.length === 1 ? "Video" : "Videos"}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => setDashboardTab("history")}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-orange-600 transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-sky-700 hover:text-sky-800 transition-colors cursor-pointer"
                   >
-                    <span>View all</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    Open Downloads →
                   </button>
-                )}
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Exports auto-expire after 48 hours—download MP4s promptly
+                </p>
               </div>
-
-              {historyLoading ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {[0, 1, 2, 3].map((idx) => (
-                    <div
-                      key={idx}
-                      className="overflow-hidden rounded-2xl border border-slate-200/80 bg-[#FAFAFA] p-3"
-                    >
-                      <div className="aspect-video w-full animate-pulse rounded-xl bg-slate-200/80" />
-                      <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-slate-200/80" />
-                      <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-slate-200/60" />
-                    </div>
-                  ))}
-                </div>
-              ) : historyError ? (
-                <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-red-200 bg-red-50/50 p-5 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3">
-                    <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">Could not load recent renders</p>
-                      <p className="text-xs text-slate-600">{historyError}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={fetchHistory}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Retry</span>
-                  </button>
-                </div>
-              ) : recentRenders.length === 0 ? (
-                <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-dashed border-slate-200 bg-[#FAFAFA] p-6 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500">
-                      <Film className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">No cloud renders yet</p>
-                      <p className="text-xs text-slate-500">
-                        Generate your first video in Faceless Video or Auto Caption to see it here.
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/dashboard/auto-caption"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                  >
-                    <span>Try Auto Caption Free</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {recentRenders.slice(0, 4).map((render) => {
-                    const videoUrl = render.outputUrl || render.outputFile || "";
-                    const renderTitle = render.title || getModeLabel(render.mode);
-                    const aspect = render.aspectRatio || (render.mode?.toLowerCase().includes("short") || render.mode === "autoCaption" ? "9:16" : "16:9");
-                    const isMenuOpen = openRenderMenuId === render.renderId;
-
-                    return (
-                      <div
-                        key={render.renderId}
-                        className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all hover:border-slate-300 hover:shadow-sm"
-                      >
-                        <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
-                          {videoUrl ? (
-                            <video
-                              src={`${videoUrl}#t=0.5`}
-                              muted
-                              playsInline
-                              preload="metadata"
-                              className="h-full w-full object-cover opacity-90"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400">
-                              <Film className="h-6 w-6" />
-                            </div>
-                          )}
-                          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5">
-                            <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-slate-800 shadow-xs">
-                              {aspect}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-xs">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                              Ready
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-1 flex-col justify-between p-3.5">
-                          <div>
-                            <h3 className="truncate text-sm font-semibold text-slate-900" title={renderTitle}>
-                              {renderTitle}
-                            </h3>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              {getModeLabel(render.mode)} · {formatRenderTimestamp(render.createdAt)}
-                            </p>
-                          </div>
-
-                          <div className="mt-3 flex items-center gap-1.5 pt-2 border-t border-slate-100">
-                            {videoUrl && (
-                              <button
-                                type="button"
-                                onClick={() => setPreviewRender(render)}
-                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-200/80 transition-colors cursor-pointer"
-                              >
-                                <Play className="h-3 w-3" />
-                                <span>Preview</span>
-                              </button>
-                            )}
-                            {videoUrl && (
-                              <a
-                                href={videoUrl}
-                                download
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 transition-colors"
-                              >
-                                <Download className="h-3 w-3" />
-                                <span>Download</span>
-                              </a>
-                            )}
-                            {videoUrl && (
-                              <div className="relative" data-render-menu>
-                                <button
-                                  type="button"
-                                  aria-label="More actions"
-                                  onClick={() =>
-                                    setOpenRenderMenuId((prev) =>
-                                      prev === render.renderId ? null : render.renderId
-                                    )
-                                  }
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 cursor-pointer"
-                                >
-                                  <MoreHorizontal className="h-3.5 w-3.5" />
-                                </button>
-                                {isMenuOpen && (
-                                  <div className="absolute right-0 bottom-full mb-1.5 z-20 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenRenderMenuId(null);
-                                        setQrModalVideo({ url: videoUrl, title: renderTitle });
-                                      }}
-                                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-                                    >
-                                      <QrCode className="h-3.5 w-3.5 text-slate-500" />
-                                      <span>Phone QR</span>
-                                    </button>
-                                    <a
-                                      href={videoUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={() => setOpenRenderMenuId(null)}
-                                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                                    >
-                                      <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
-                                      <span>Open</span>
-                                    </a>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
             </section>
 
             {/* Complete Studio Directory */}
@@ -1259,25 +1422,50 @@ export default function DashboardClient() {
                   </p>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                  {/* Quick Format Filters */}
+                  <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#FAFAFA] p-1">
+                    {(
+                      [
+                        { id: "all", label: "All Formats" },
+                        { id: "16:9", label: "16:9" },
+                        { id: "9:16", label: "9:16" },
+                        { id: "free", label: "Free · 5/Day" },
+                      ] as const
+                    ).map((fmt) => (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => setFormatFilter(fmt.id)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none cursor-pointer ${
+                          formatFilter === fmt.id
+                            ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {fmt.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Category Pills */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
                         { id: "all", label: "All" },
-                        { id: "flagship", label: "Flagship Creation" },
-                        { id: "repurpose", label: "Repurpose & Captions" },
-                        { id: "explainers", label: "Specialized Explainers" },
+                        { id: "widescreen", label: "16:9 Widescreen" },
+                        { id: "vertical", label: "9:16 Shorts & Reels" },
                         { id: "audio", label: "Audio Studio" },
+                        { id: "upcoming", label: "Upcoming Soon" },
                       ] as const
                     ).map((cat) => (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setActiveCategory(cat.id)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none cursor-pointer ${
                           activeCategory === cat.id
-                            ? "bg-slate-900 text-white"
+                            ? "bg-slate-900 text-white shadow-xs"
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                         }`}
                       >
@@ -1290,14 +1478,15 @@ export default function DashboardClient() {
                   <div className="relative w-full sm:w-64">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                     <input
+                      ref={searchInputRef}
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search studios..."
                       aria-label="Search studios"
-                      className="w-full rounded-xl border border-slate-200 bg-[#FAFAFA] py-2 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/15"
+                      className="w-full rounded-xl border border-slate-200 bg-[#FAFAFA] py-2 pl-9 pr-9 text-xs text-slate-900 placeholder:text-slate-400 transition-[border-color,background-color,box-shadow] duration-150 ease-out focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/15"
                     />
-                    {searchQuery && (
+                    {searchQuery ? (
                       <button
                         type="button"
                         aria-label="Clear search"
@@ -1306,13 +1495,54 @@ export default function DashboardClient() {
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
+                    ) : (
+                      <kbd className="pointer-events-none hidden sm:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-400">
+                        /
+                      </kbd>
                     )}
                   </div>
                 </div>
               </div>
 
+              {hasActiveFilters && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#FAFAFA] px-3.5 py-2 text-xs animate-dashboard-enter">
+                  <div className="flex flex-wrap items-center gap-2 text-slate-600">
+                    <span>
+                      Showing <strong className="font-semibold text-slate-900">{totalMatchingStudios}</strong>{" "}
+                      {totalMatchingStudios === 1 ? "studio" : "studios"}
+                    </span>
+                    {formatFilter !== "all" && (
+                      <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
+                        Format: {formatFilter === "free" ? "Free · 5/Day" : formatFilter}
+                      </span>
+                    )}
+                    {activeCategory !== "all" && (
+                      <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
+                        Category: {DIRECTORY_SECTIONS.find((s) => s.id === activeCategory)?.label || activeCategory}
+                      </span>
+                    )}
+                    {searchQuery.trim() && (
+                      <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
+                        Search: &ldquo;{searchQuery.trim()}&rdquo;
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setActiveCategory("all");
+                      setFormatFilter("all");
+                    }}
+                    className="font-semibold text-orange-600 hover:text-orange-700 cursor-pointer"
+                  >
+                    Reset filters
+                  </button>
+                </div>
+              )}
+
               {visibleSections.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-200 bg-[#FAFAFA] px-6 py-12 text-center">
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-[#FAFAFA] px-6 py-12 text-center animate-dashboard-enter">
                   <p className="text-sm font-semibold text-slate-900">
                     No studios match &ldquo;{searchQuery}&rdquo;
                   </p>
@@ -1324,30 +1554,69 @@ export default function DashboardClient() {
                     onClick={() => {
                       setSearchQuery("");
                       setActiveCategory("all");
+                      setFormatFilter("all");
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-[background-color,transform] duration-150 ease-out hover:bg-slate-50 active:scale-[0.98] cursor-pointer"
                   >
                     <span>Reset filters</span>
                   </button>
                 </div>
               ) : (
-                <div className="space-y-10">
-                  {visibleSections.map((section) => (
-                    <div key={section.id} className="space-y-4">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-900">{section.label}</h3>
-                          <p className="text-xs text-slate-500">{section.subtitle}</p>
+                <div
+                  key={`${activeCategory}-${formatFilter}-${Boolean(searchQuery.trim())}`}
+                  className="space-y-10 animate-dashboard-enter"
+                >
+                  {visibleSections.map((section) => {
+                    const count = section.tools.length;
+                    const sectionVariant: "widescreen" | "vertical" | "default" =
+                      section.id === "widescreen"
+                        ? "widescreen"
+                        : section.id === "vertical"
+                        ? "vertical"
+                        : "default";
+
+                    const gridClass =
+                      section.id === "widescreen"
+                        ? "grid grid-cols-1 gap-5 md:grid-cols-2"
+                        : section.id === "vertical"
+                        ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                        : count === 1
+                        ? "grid grid-cols-1 gap-4 max-w-xl"
+                        : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
+
+                    const sectionZoneClass =
+                      section.id === "widescreen"
+                        ? "rounded-2xl sm:rounded-3xl border border-amber-200/80 bg-gradient-to-b from-amber-50/65 via-orange-50/25 to-amber-50/45 p-4 sm:p-7 space-y-5"
+                        : section.id === "vertical"
+                        ? "rounded-2xl sm:rounded-3xl border border-sky-200/80 bg-gradient-to-b from-sky-50/65 via-indigo-50/25 to-sky-50/45 p-4 sm:p-7 space-y-5"
+                        : section.id === "audio"
+                        ? "rounded-2xl sm:rounded-3xl border border-violet-200/80 bg-gradient-to-b from-violet-50/60 to-purple-50/30 p-4 sm:p-7 space-y-5"
+                        : "rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-slate-100/75 p-4 sm:p-7 space-y-5";
+
+                    return (
+                      <div key={section.id} className={sectionZoneClass}>
+                        {section.divider && <FormatVisualDivider variant={section.divider} />}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-slate-900">{section.label}</h3>
+                            <p className="text-xs text-slate-600">{section.subtitle}</p>
+                          </div>
+                          <span className="text-xs font-medium text-slate-500">
+                            {count} {count === 1 ? "studio" : "studios"}
+                          </span>
                         </div>
-                        <span className="text-xs font-medium text-slate-400">
-                          {section.tools.length} {section.tools.length === 1 ? "studio" : "studios"}
-                        </span>
+                        <div className={gridClass}>
+                          {section.tools.map((tool, idx) => {
+                            const extraSpanClass =
+                              section.id === "widescreen" && count === 5 && idx === 4
+                                ? "md:col-span-2 md:mx-auto md:w-full md:max-w-[calc(50%-0.625rem)]"
+                                : "";
+                            return renderStudioCard(tool, sectionVariant, extraSpanClass);
+                          })}
+                        </div>
                       </div>
-                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        {section.tools.map((tool) => renderStudioCard(tool))}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -1355,16 +1624,22 @@ export default function DashboardClient() {
         )}
 
         {dashboardTab === "history" && (
-          <GeneratedVideosTab
-            renders={recentRenders}
-            onOpenStudio={() => setDashboardTab("studios")}
-            loading={historyLoading}
-            error={historyError}
-            onRetry={fetchHistory}
-          />
+          <div key="history" className="animate-dashboard-enter">
+            <GeneratedVideosTab
+              renders={recentRenders}
+              onOpenStudio={() => setDashboardTab("studios")}
+              loading={historyLoading}
+              error={historyError}
+              onRetry={fetchHistory}
+            />
+          </div>
         )}
 
-        {dashboardTab === "announcements" && <AnnouncementsTab />}
+        {dashboardTab === "announcements" && (
+          <div key="announcements" className="animate-dashboard-enter">
+            <AnnouncementsTab />
+          </div>
+        )}
       </main>
 
       {/* Inline Recent Render Preview Modal */}
@@ -1374,7 +1649,7 @@ export default function DashboardClient() {
           onClick={() => setPreviewRender(null)}
         >
           <div
-            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl animate-dashboard-modal"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
@@ -1419,10 +1694,11 @@ export default function DashboardClient() {
                 <span>Phone QR</span>
               </button>
               <a
-                href={previewRender.outputUrl || previewRender.outputFile}
+                href={buildDownloadProxyUrl(
+                  previewRender.outputUrl || previewRender.outputFile || "",
+                  previewRender.title || getModeLabel(previewRender.mode)
+                )}
                 download
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-700"
               >
                 <Download className="h-3.5 w-3.5" />
@@ -1454,7 +1730,14 @@ export default function DashboardClient() {
         />
       )}
 
+      <SupportModal
+        isOpen={supportModalOpen}
+        onClose={() => setSupportModalOpen(false)}
+        userEmail={user?.email}
+      />
+
       <WelcomeModal />
+      </div>
     </div>
   );
 }

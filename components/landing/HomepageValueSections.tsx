@@ -24,7 +24,7 @@ export function HomepageTrustStrip() {
   const facts = [
     { label: `${HOMEPAGE_WORKFLOW_COUNT} AI Video Types`, Icon: ListChecks },
     { label: 'Ultra-Fast Cloud Rendering', Icon: Cloud },
-    { label: 'Global Accents & Dialects', Icon: Languages },
+    { label: 'English, Russian & 50+ Languages', Icon: Languages },
     { label: '1080p Full HD Export', Icon: CheckCircle2 },
   ];
 

@@ -18,6 +18,36 @@ import { supabase } from '@/lib/supabase/client';
 import { trackViewPricing, trackBeginCheckout, trackPurchase } from '@/lib/analytics/gtag';
 import { trackEvent } from '@/components/analytics/PostHogProvider';
 
+type PricingRazorpayPayment = {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+};
+
+type PricingRazorpayFailure = {
+  error?: { description?: string; reason?: string };
+};
+
+type PricingRazorpayInstance = {
+  open: () => void;
+  on: (event: 'payment.failed', callback: (response: PricingRazorpayFailure) => void) => void;
+};
+
+type PricingRazorpayConstructor = new (options: {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  theme: { color: string };
+  notes: Record<string, string>;
+  modal: { ondismiss: () => void };
+  handler: (payment: PricingRazorpayPayment) => void;
+}) => PricingRazorpayInstance;
+
+type PricingRazorpayWindow = Window & { Razorpay?: PricingRazorpayConstructor };
+
 type PricingSectionClientProps = {
   proPrice?: string;
   businessPrice?: string;
@@ -32,7 +62,7 @@ async function getSessionHeaders() {
 }
 
 function loadRazorpayScript() {
-  if (typeof window !== 'undefined' && (window as any).Razorpay) return Promise.resolve(true);
+  if (typeof window !== 'undefined' && (window as PricingRazorpayWindow).Razorpay) return Promise.resolve(true);
 
   return new Promise<boolean>((resolve) => {
     const existingScript = document.querySelector<HTMLScriptElement>(
@@ -69,83 +99,87 @@ async function readJson<T>(response: Response) {
 const PLAN_CARDS = [
   {
     id: 'free',
-    name: 'Free Trial',
+    name: 'Free Plan',
     priceINRMonthly: 0,
     priceINRAnnual: 0,
     priceUSDMonthly: 0,
     priceUSDAnnual: 0,
-    description: 'Try ItnaVideo free. No credit card required.',
-    credits: '1 Free Credit',
-    videoCapacity: '1 Short Video (up to 90s)',
-    videoTypes: 'All 11 AI Video Studios',
-    shortLimit: '1 × 9:16 Short (up to 90s)',
-    longLimit: 'Not Included (Requires Basic)',
+    description: 'Try ItnaVideo free. 5 free videos total — no credit card required.',
+    credits: '5 Free Videos',
+    videoCapacity: '9:16 Shorts or 16:9 Long',
+    videoTypes: 'All 15 Active Video Studios',
+    shortLimit: 'Use all 5 in 1 day or across days',
+    longLimit: '1080p Full HD (with watermark)',
     quality: '1080p Full HD',
-    watermark: 'No Watermark',
+    watermark: 'Itnavideo Watermark',
     renderSpeed: 'Standard Queue',
     ctaINR: 'Get Started Free',
     ctaUSD: 'Get Started Free',
     popular: false,
+    comingSoon: false,
+  },
+  {
+    id: 'mini',
+    name: 'Creator Mini',
+    priceINRMonthly: 499,
+    priceINRAnnual: 416,
+    priceUSDMonthly: 5,
+    priceUSDAnnual: 4,
+    description: 'Accessible entry pack to test full watermark-free quality.',
+    credits: '25 Credits',
+    videoCapacity: '25 Shorts or 5 × 5-Min Long',
+    videoTypes: 'All 15 Active Video Studios',
+    shortLimit: '25 × 9:16 Shorts (1 credit each)',
+    longLimit: '5 × 5-Min 16:9 Videos (1 cr/min)',
+    quality: '1080p Full HD',
+    watermark: 'No Watermark',
+    renderSpeed: 'Fast Render Queue',
+    ctaINR: 'Get Mini — ₹499',
+    ctaUSD: 'Get Mini — $5',
+    popular: false,
+    comingSoon: false,
   },
   {
     id: 'starter',
     name: 'Starter',
-    priceINRMonthly: 499,
-    priceINRAnnual: 399,
-    priceUSDMonthly: 19.99,
-    priceUSDAnnual: 9.99,
-    description: 'Ultra-affordable starter pack for new creators.',
+    priceINRMonthly: 2000,
+    priceINRAnnual: 1667,
+    priceUSDMonthly: 20,
+    priceUSDAnnual: 17,
+    description: 'Best value monthly pack for creators publishing weekly.',
     credits: '100 Credits',
-    videoCapacity: '100 Shorts or 20 Long videos (5m)',
-    videoTypes: 'All 11 AI Video Studios',
-    shortLimit: '100 × 9:16 Shorts (up to 90s — 1 credit)',
-    longLimit: '20 × 16:9 Widescreen (up to 3 min — 2 credits)',
-    quality: '1080p Full HD',
-    watermark: 'No Watermark',
-    renderSpeed: 'Fast Render Queue',
-    ctaINR: 'Get Basic — ₹499',
-    ctaUSD: 'Get Basic — $6',
-    popular: false,
-  },
-  {
-    id: 'growth',
-    name: 'Growth',
-    priceINRMonthly: 999,
-    priceINRAnnual: 799,
-    priceUSDMonthly: 12,
-    priceUSDAnnual: 9,
-    description: 'Best value for active creators publishing weekly.',
-    credits: '90 Credits',
-    videoCapacity: '90 Shorts or 45 Widescreen videos',
-    videoTypes: 'All 11 AI Video Studios',
-    shortLimit: '90 × 9:16 Shorts (up to 90s — 1 credit)',
-    longLimit: '45 × 16:9 Widescreen (up to 3 min — 2 credits)',
+    videoCapacity: '100 Shorts or 20 × 5-Min Long',
+    videoTypes: 'All 15 Active Video Studios',
+    shortLimit: '100 × 9:16 Shorts (1 credit each)',
+    longLimit: '20 × 5-Min 16:9 Videos (1 cr/min)',
     quality: '1080p Full HD',
     watermark: 'No Watermark',
     renderSpeed: 'Priority Render Queue',
-    ctaINR: 'Get Growth — ₹999',
-    ctaUSD: 'Get Growth — $12',
+    ctaINR: 'Get Starter — ₹2,000',
+    ctaUSD: 'Get Starter — $20',
     popular: true,
+    comingSoon: false,
   },
   {
-    id: 'pro',
-    name: 'Pro Agency',
-    priceINRMonthly: 1999,
-    priceINRAnnual: 1599,
-    priceUSDMonthly: 24,
-    priceUSDAnnual: 19,
-    description: 'High-volume power pack for agencies & multi-channel creators.',
-    credits: '200 Credits',
-    videoCapacity: '200 Shorts or 100 Widescreen videos',
-    videoTypes: 'All 11 AI Video Studios',
-    shortLimit: '200 × 9:16 Shorts (up to 90s — 1 credit)',
-    longLimit: '100 × 16:9 Widescreen (up to 3 min — 2 credits)',
+    id: 'payg',
+    name: 'Pay As You Go',
+    priceINRMonthly: 999,
+    priceINRAnnual: 999,
+    priceUSDMonthly: 10,
+    priceUSDAnnual: 10,
+    description: 'On-demand credit top-ups via Stripe (no monthly subscription).',
+    credits: 'From 35 Credits',
+    videoCapacity: 'Min. $10 / ₹999 Credit Pack',
+    videoTypes: 'All 15 Active Video Studios',
+    shortLimit: 'Top up 35 / 90 / 190 credits anytime',
+    longLimit: '180-day wallet validity (no lock-in)',
     quality: '1080p Full HD',
     watermark: 'No Watermark',
-    renderSpeed: 'Ultra-Fast Priority Queue',
-    ctaINR: 'Get Pro — ₹1,999',
-    ctaUSD: 'Get Pro — $24',
+    renderSpeed: 'Fast Render Queue',
+    ctaINR: 'Stripe Coming Soon',
+    ctaUSD: 'Stripe Coming Soon',
     popular: false,
+    comingSoon: true,
   },
 ];
 
@@ -153,43 +187,39 @@ const COMPARISON_ROWS = [
   {
     category: 'Video Workflows',
     items: [
-      { name: 'Auto Caption Generator (9:16)', free: '1 Trial', starter: true, growth: true, pro: true },
-      { name: 'Compare Explainer (9:16)', free: '1 Trial', starter: true, growth: true, pro: true },
-      { name: 'Whiteboard Animation (9:16)', free: '1 Trial', starter: true, growth: true, pro: true },
-      { name: 'Kinetic Motion Video (9:16)', free: '1 Trial', starter: true, growth: true, pro: true },
-      { name: 'Long Video Promotion (9:16)', free: '1 Trial', starter: true, growth: true, pro: true },
-      { name: 'Long Video Clips (9:16)', free: false, starter: true, growth: true, pro: true },
-      { name: 'YouTube Subtitle Generator (16:9)', free: false, starter: true, growth: true, pro: true },
-      { name: 'Image to Video AI (16:9)', free: false, starter: true, growth: true, pro: true },
-      { name: 'Faceless Video (16:9)', free: false, starter: true, growth: true, pro: true },
-      { name: 'AI Audio Cleaner', free: '1 Trial', starter: true, growth: true, pro: true },
-      { name: 'Book Summary Video (16:9)', free: false, starter: true, growth: true, pro: true },
+      { name: 'Auto Caption Generator (9:16)', free: 'Free · 5/Day', mini: true, starter: true, payg: true },
+      { name: 'YouTube Subtitle Generator (16:9)', free: 'Free · 5/Day', mini: true, starter: true, payg: true },
+      { name: 'Faceless Video & Talking Head (16:9)', free: '5-Video Trial', mini: true, starter: true, payg: true },
+      { name: 'Faceless Shorts & Talking Head Shorts (9:16)', free: '5-Video Trial', mini: true, starter: true, payg: true },
+      { name: 'Long Video Clips & Promo (9:16)', free: '5-Video Trial', mini: true, starter: true, payg: true },
+      { name: 'Whiteboard, Compare & Split Screen (9:16)', free: '5-Video Trial', mini: true, starter: true, payg: true },
+      { name: 'Image to Video & Book Summary (16:9)', free: '5-Video Trial', mini: true, starter: true, payg: true },
+      { name: 'AI Audio Cleaner', free: '5-Video Trial', mini: true, starter: true, payg: true },
     ],
   },
   {
-    category: 'Usage & Video Limits',
+    category: 'Usage & Credit Economics',
     items: [
-      { name: 'Videos Included', free: '3 Videos', starter: '75 Videos', growth: '130 Videos', pro: '260 Videos' },
-      { name: '9:16 Shorts & Reels (TikTok / Reels / Shorts)', free: '1 trial/day', starter: '75 videos', growth: '130 videos', pro: '260 videos' },
-      { name: '16:9 YouTube Videos (up to 12 min)', free: '—', starter: '~18 videos', growth: '~32 videos', pro: '~65 videos' },
-      { name: 'Max Short Duration (9:16)', free: '3 min', starter: '3 min', growth: '3 min', pro: '3 min' },
-      { name: 'Max Long Video Duration (16:9)', free: '—', starter: '12 min', growth: '12 min', pro: '12 min' },
+      { name: 'Credits Included', free: '5 Free Total', mini: '25 Credits', starter: '100 Credits', payg: '35+ Credits / Pack' },
+      { name: '9:16 Shorts & Reels (1 credit each)', free: 'Up to 5', mini: '25 videos', starter: '100 videos', payg: '35+ videos' },
+      { name: '16:9 Widescreen (1 credit / min)', free: 'Up to 5 min', mini: '25 mins', starter: '100 mins', payg: '35+ mins' },
+      { name: 'Billing Type', free: 'Free', mini: 'Monthly / Annual', starter: 'Monthly / Annual', payg: 'One-Time Credit Pack' },
     ],
   },
   {
     category: 'Output & Quality',
     items: [
-      { name: 'Export Resolution', free: '1080p Full HD', starter: '1080p Full HD', growth: '1080p Full HD', pro: '1080p Full HD' },
-      { name: 'Itnavideo Watermark', free: 'Included', starter: 'No Watermark', growth: 'No Watermark', pro: 'No Watermark' },
-      { name: 'Aspect Ratios Supported', free: '9:16 Portrait', starter: '9:16 & 16:9', growth: '9:16 & 16:9', pro: '9:16 & 16:9' },
-      { name: 'Render Queue Priority', free: 'Standard Queue', starter: 'Fast Queue', growth: 'Priority Queue', pro: 'Ultra-Fast VIP' },
+      { name: 'Export Resolution', free: '1080p Full HD', mini: '1080p Full HD', starter: '1080p Full HD', payg: '1080p Full HD' },
+      { name: 'Itnavideo Watermark', free: 'Included', mini: 'No Watermark', starter: 'No Watermark', payg: 'No Watermark' },
+      { name: 'Aspect Ratios Supported', free: '9:16 & 16:9', mini: '9:16 & 16:9', starter: '9:16 & 16:9', payg: '9:16 & 16:9' },
+      { name: 'Render Queue Priority', free: 'Standard Queue', mini: 'Fast Queue', starter: 'Priority Queue', payg: 'Fast Queue' },
     ],
   },
   {
-    category: 'Support & Features',
+    category: 'Billing & Support',
     items: [
-      { name: 'Support Level', free: 'Community', starter: 'Email Support', growth: 'Priority Email', pro: 'VIP Dedicated Support' },
-      { name: 'Cloud AWS Lambda Rendering', free: true, starter: true, growth: true, pro: true },
+      { name: 'Support Level', free: 'Email Support', mini: 'Email Support', starter: 'Priority Email', payg: 'Email Support' },
+      { name: 'Payment Gateway', free: 'No Card Needed', mini: 'Razorpay / Stripe Soon', starter: 'Razorpay / Stripe Soon', payg: 'Stripe Coming Soon' },
     ],
   },
 ];
@@ -208,12 +238,11 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
       if (tz.includes('Calcutta') || tz.includes('Kolkata') || tz.includes('Asia/Colombo')) {
-        setCurrency('INR');
-      } else {
-        setCurrency('USD');
+        const timer = window.setTimeout(() => setCurrency('INR'), 0);
+        return () => window.clearTimeout(timer);
       }
     } catch {
-      setCurrency('USD');
+      // Ignore timezone detection failures
     }
   }, []);
 
@@ -221,6 +250,13 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
     async (planId: string) => {
       if (planId === "free") {
         router.push(user ? "/dashboard" : "/signup");
+        return;
+      }
+      if (planId === "payg") {
+        setMessage({
+          type: "info",
+          text: "Stripe Pay As You Go credit packs (min. $10 / ₹999) are launching soon. Start today with Creator Mini or Starter!",
+        });
         return;
       }
 
@@ -235,7 +271,8 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
 
       try {
         const scriptReady = await loadRazorpayScript();
-        if (!scriptReady || !(window as any).Razorpay) {
+        const Razorpay = (window as PricingRazorpayWindow).Razorpay;
+        if (!scriptReady || !Razorpay) {
           throw new Error("Could not load Razorpay checkout. Please refresh and try again.");
         }
 
@@ -260,16 +297,19 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
           throw new Error(order.error || "Could not prepare checkout order.");
         }
 
+        const planCredits =
+          planId === 'starter' ? 100 : planId === 'mini' ? 25 : planId === 'payg' ? 35 : 5;
+
         // GA4 Funnel Step: Begin Checkout
         trackBeginCheckout({
           packId: planId,
           packName: order.planName || planId,
           price: (order.amount || 0) / 100,
           currency: order.currency || "USD",
-          credits: planId === 'pro' ? 260 : planId === 'growth' ? 130 : planId === 'starter' ? 75 : 3,
+          credits: planCredits,
         });
 
-        const razorpay = new (window as any).Razorpay({
+        const razorpay = new Razorpay({
           key: order.key_id,
           amount: order.amount,
           currency: order.currency,
@@ -285,7 +325,7 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
               setMessage({ type: "info", text: "Payment cancelled. You can try again anytime." });
             },
           },
-          handler: async (payment: any) => {
+          handler: async (payment) => {
             try {
               const verification = await readJson<{
                 ok: boolean;
@@ -311,7 +351,7 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                 packName: order.planName || planId,
                 price: (order.amount || 0) / 100,
                 currency: order.currency || "USD",
-                credits: planId === 'pro' ? 260 : planId === 'growth' ? 130 : planId === 'starter' ? 75 : 3,
+                credits: planCredits,
               });
 
               setMessage({
@@ -332,7 +372,7 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
           },
         });
 
-        razorpay.on("payment.failed", (response: any) => {
+        razorpay.on("payment.failed", (response) => {
           const reason = response.error?.description || response.error?.reason || "Payment failed. Please try again.";
           trackEvent("payment_failed", { planId, billingCycle, stage: "razorpay", reason });
           setLoadingPlan(null);
@@ -621,9 +661,9 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
           {/* Quick Examples */}
           <div className="mt-6 pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-slate-400 text-[11px]">
             <span className="font-bold text-white">Example Capacity:</span>
-            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Basic (40 Credits)</strong> = 40 Shorts OR 20 Widescreen</span>
-            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Growth (90 Credits)</strong> = 90 Shorts OR 45 Widescreen</span>
-            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Pro (200 Credits)</strong> = 200 Shorts OR 100 Widescreen</span>
+            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Creator Mini (25 Credits)</strong> = 25 Shorts OR 25 Min 16:9</span>
+            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Starter (100 Credits)</strong> = 100 Shorts OR 100 Min 16:9</span>
+            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Pay As You Go (From $10 / ₹999)</strong> = 35+ Credit Packs</span>
           </div>
         </div>
 
@@ -654,10 +694,10 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                 <thead>
                   <tr className="border-b border-white/[0.08] bg-[#151821]">
                     <th className="p-4 font-black text-white font-sans">Features &amp; Workflows</th>
-                    <th className="p-4 font-black text-slate-300 text-center font-sans">Free Trial</th>
-                    <th className="p-4 font-black text-slate-300 text-center font-sans">Starter</th>
-                    <th className="p-4 font-black text-purple-300 text-center font-sans bg-purple-500/10">Growth (Popular)</th>
-                    <th className="p-4 font-black text-white text-center font-sans">Pro Plan</th>
+                    <th className="p-4 font-black text-slate-300 text-center font-sans">Free Plan</th>
+                    <th className="p-4 font-black text-slate-300 text-center font-sans">Creator Mini</th>
+                    <th className="p-4 font-black text-purple-300 text-center font-sans bg-purple-500/10">Starter (Best Value)</th>
+                    <th className="p-4 font-black text-white text-center font-sans">Pay As You Go</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05]">
@@ -683,30 +723,30 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                             )}
                           </td>
 
-                          {/* Starter */}
+                          {/* Creator Mini */}
                           <td className="p-3.5 text-center text-slate-300 font-medium">
+                            {typeof row.mini === 'boolean' ? (
+                              row.mini ? <Check size={16} className="text-purple-300 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
+                            ) : (
+                              <span className="font-bold text-white">{row.mini}</span>
+                            )}
+                          </td>
+
+                          {/* Starter */}
+                          <td className="p-3.5 text-center bg-purple-500/5 font-bold text-purple-300">
                             {typeof row.starter === 'boolean' ? (
                               row.starter ? <Check size={16} className="text-purple-300 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
                             ) : (
-                              <span className="font-bold text-white">{row.starter}</span>
+                              <span className="font-extrabold text-purple-300">{row.starter}</span>
                             )}
                           </td>
 
-                          {/* Growth */}
-                          <td className="p-3.5 text-center bg-purple-500/5 font-bold text-purple-300">
-                            {typeof row.growth === 'boolean' ? (
-                              row.growth ? <Check size={16} className="text-purple-300 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
-                            ) : (
-                              <span className="font-extrabold text-purple-300">{row.growth}</span>
-                            )}
-                          </td>
-
-                          {/* Pro */}
+                          {/* Pay As You Go */}
                           <td className="p-3.5 text-center text-white font-extrabold">
-                            {typeof (row as any).pro === 'boolean' ? (
-                              (row as any).pro ? <Check size={16} className="text-emerald-400 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
+                            {typeof row.payg === 'boolean' ? (
+                              row.payg ? <Check size={16} className="text-emerald-400 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
                             ) : (
-                              <span className="font-extrabold text-white">{(row as any).pro}</span>
+                              <span className="font-extrabold text-white">{row.payg}</span>
                             )}
                           </td>
                         </tr>

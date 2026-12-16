@@ -4,6 +4,7 @@ import Hero from '@/components/landing/Hero';
 import {
   HomepageFinalCta,
   HomepageTrustStrip,
+  PlatformJourney,
 } from '@/components/landing/HomepageValueSections';
 import StickyMobileActionBar from '@/components/landing/StickyMobileActionBar';
 import { pricingPlans } from '@/lib/billing/plans';
@@ -11,7 +12,6 @@ import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 
 // Code-split below-the-fold sections for sub-2s mobile Speed Index
 const BusyBusinessShowcase = nextDynamic(() => import('@/components/landing/BusyBusinessShowcase'), { ssr: true });
-const PlatformMarqueeTicker = nextDynamic(() => import('@/components/landing/PlatformMarqueeTicker'), { ssr: true });
 const TenStudiosHubArchitecture = nextDynamic(() => import('@/components/landing/TenStudiosHubArchitecture'), { ssr: true });
 const TestimonialSection = nextDynamic(() => import('@/components/landing/TestimonialSection'), { ssr: true });
 const HomepageFeedbackBanner = nextDynamic(() => import('@/components/feedback/HomepageFeedbackBanner'), { ssr: true });
@@ -137,7 +137,7 @@ const jsonLd = [
         name: 'Can I use bilingual audio, different accents, or regional speech?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Itnavideo transcribes spoken audio in English, Hindi, Hinglish, and regional accents with dialect awareness, pairing concepts with relevant HD B-roll and phonetic word-synced subtitles.',
+          text: 'Yes. Itnavideo transcribes spoken audio in English, Russian, Hindi, and 50+ global languages with dialect awareness, pairing concepts with relevant HD B-roll and phonetic word-synced subtitles.',
         },
       },
       {
@@ -171,7 +171,7 @@ export default function LandingPage() {
       <Hero />
       <HomepageTrustStrip />
       <BusyBusinessShowcase />
-      <PlatformMarqueeTicker />
+      <PlatformJourney />
       <TenStudiosHubArchitecture />
       <TestimonialSection />
       <HomepagePricing />

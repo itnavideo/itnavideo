@@ -33,6 +33,7 @@ export interface StudioItem {
   badge?: string;
   isFree?: boolean;
   aspectRatio: '9:16' | '16:9' | '9:16 & 16:9' | 'Audio';
+  comingSoon?: boolean;
   imageCard: string;
   icon: LucideIcon;
   iconBgClass: string;
@@ -156,13 +157,14 @@ export const ALL_15_STUDIOS: StudioItem[] = [
   },
 
 
-  // 6b. Screen Recording AI (Dual Aspect 16:9 & 9:16)
+  // 6b. Screen Recording AI (Coming Soon)
   {
     id: 'screen-recording',
     title: 'Screen Recording AI',
     description: 'Upload multiple desktop or mobile screen recordings — AI trims setup/idle screens, applies semantic smart zoom, and renders.',
     category: 'explainers',
-    badge: 'Multi-Clip AI',
+    badge: 'Coming Soon',
+    comingSoon: true,
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png',
     icon: Scissors,
@@ -173,21 +175,21 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     keywords: ['screen recording', 'tutorial', 'coding', 'walkthrough', 'smart zoom', 'mobile', 'desktop', '16:9', '9:16'],
   },
 
-  // 6. Face Head Video (9:16 Vertical / AI Shorts Polisher)
+  // 6. Talking Head Video (9:16 Vertical)
   {
     id: 'ai-shorts-polisher',
-    title: 'Face Head Video',
+    title: 'Talking Head Video',
     description: 'Face-tracked smart zoom punch-ins (+12%), silence trimmer (>0.4s), and kinetic word emphasis for talking head reels.',
     category: 'shorts',
-    badge: 'Face Head Video',
+    badge: '9:16 Talking Head',
     aspectRatio: '9:16',
-    imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744108/Professional_Studio_Presenter_with_Dream_Plan_Grow_Decor_vooqtc.png',
+    imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793737273/Enthusiastic_Creator_Explaining_Ideas_nvg1do.png',
     icon: Scissors,
     iconBgClass: 'bg-amber-500/10 border border-amber-500/20',
     iconColorClass: 'text-amber-600',
     publicHref: '/talking-head-shorts',
     singleHref: '/dashboard/talking-head-shorts',
-    keywords: ['face head', 'face head video', 'talking head', 'shorts polisher', 'reels', 'zoom', 'silence', 'punch in'],
+    keywords: ['talking head', 'talking head video', 'shorts polisher', 'reels', 'zoom', 'silence', 'punch in'],
   },
 
   // 7. Whiteboard Animation (Dual Aspect)
@@ -309,13 +311,14 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     keywords: ['book summary', 'audiobook', 'lessons', 'quotes', 'chapters', 'education'],
   },
 
-  // 14. AI Video Generator (Dual Aspect)
+  // 14. AI Video Generator (Coming Soon)
   {
     id: 'ai-video-generator',
     title: 'AI Video Generator',
     description: 'Prompt-to-production studio: AI plans complete scenes, matches footage, records voiceover, and builds kinetic captions.',
     category: 'popular',
-    badge: 'Autonomous AI',
+    badge: 'Coming Soon',
+    comingSoon: true,
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794750594/AI_Video_Generator_Studio_j1fbid.png',
     icon: Wand2,
@@ -326,13 +329,14 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     keywords: ['ai video generator', 'prompt to video', 'text to video', 'autonomous', 'generator'],
   },
 
-  // 15. Wedding Video (16:9 Google Cloud Run)
+  // 15. Wedding Video (Coming Soon)
   {
     id: 'wedding-video',
     title: 'Wedding Video',
     description: 'Upload 15–20 wedding clips + 1 song. Beat-synced cuts, warm wedding LUT color grading, and smooth highlight pacing.',
     category: 'cinema',
-    badge: '16:9 Wedding Film',
+    badge: 'Coming Soon',
+    comingSoon: true,
     aspectRatio: '16:9',
     imageCard: '/visuals/wedding-video-card.jpg',
     icon: Heart,
@@ -371,6 +375,7 @@ export default function TenStudiosHubArchitecture() {
   const [selectedToolForModal, setSelectedToolForModal] = useState<UnifiedToolModalData | null>(null);
 
   const handleCardClick = (studio: StudioItem) => {
+    if (studio.comingSoon) return;
     if (studio.modalData) {
       setSelectedToolForModal(studio.modalData);
       return;
@@ -382,17 +387,27 @@ export default function TenStudiosHubArchitecture() {
     router.push('/dashboard');
   };
 
-  const renderStudioCard = (studio: StudioItem) => {
+  const renderStudioCard = (studio: StudioItem, layoutVariant: 'widescreen' | 'shorts' = 'widescreen') => {
     const Icon = studio.icon;
+    const isVertical = layoutVariant === 'shorts';
+    const isComingSoon = Boolean(studio.comingSoon);
     return (
       <div
         key={studio.id}
         onClick={() => handleCardClick(studio)}
-        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-white hover:border-orange-500/40 hover:shadow-[0_20px_40px_-15px_rgba(249,115,22,0.14)] transition-all duration-300 hover:-translate-y-1.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] cursor-pointer text-left"
+        className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-300 text-left ${
+          isComingSoon
+            ? 'border-dashed border-zinc-300 bg-zinc-50/90 cursor-default'
+            : 'border-zinc-200/90 bg-white hover:border-orange-500/40 hover:shadow-[0_20px_40px_-15px_rgba(249,115,22,0.14)] hover:-translate-y-1.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] cursor-pointer'
+        }`}
       >
         <div>
-          {/* Curated Preview Canvas */}
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100 border-b border-zinc-100">
+          {/* Curated Preview Canvas (True 16:9 vs 9:16 Aspect Ratio) */}
+          <div
+            className={`relative w-full overflow-hidden bg-zinc-100 border-b border-zinc-100 ${
+              isVertical ? 'aspect-[9/16]' : 'aspect-[16/9]'
+            }`}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={getOptimizedCloudinaryUrl(studio.imageCard, 640)}
@@ -411,6 +426,8 @@ export default function TenStudiosHubArchitecture() {
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md border ${
                   studio.isFree
                     ? 'bg-emerald-600/90 text-white border-emerald-400/30'
+                    : isComingSoon
+                    ? 'bg-slate-800/85 text-slate-100 border-white/15'
                     : 'bg-zinc-950/80 text-white border-white/10'
                 }`}
               >
@@ -462,14 +479,20 @@ export default function TenStudiosHubArchitecture() {
             <span>What It Does</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => handleCardClick(studio)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-orange-600 text-zinc-700 hover:text-white transition-all duration-200 text-xs font-bold cursor-pointer group/btn"
-          >
-            <span>Create</span>
-            <ArrowRight size={13} className="transition-transform group-hover/btn:translate-x-0.5" />
-          </button>
+          {isComingSoon ? (
+            <span className="inline-flex items-center rounded-full bg-zinc-200/80 px-3 py-1 text-[11px] font-semibold text-zinc-600">
+              Planned · In Development
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleCardClick(studio)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-orange-600 text-zinc-700 hover:text-white transition-all duration-200 text-xs font-bold cursor-pointer group/btn"
+            >
+              <span>Create</span>
+              <ArrowRight size={13} className="transition-transform group-hover/btn:translate-x-0.5" />
+            </button>
+          )}
         </div>
       </div>
     );
@@ -505,57 +528,67 @@ export default function TenStudiosHubArchitecture() {
           </p>
         </div>
 
-        {/* All 16 Studios Directly Visible in Normal Scroll (No Filter Tabs Required) */}
-        <div className="space-y-12">
+        {/* All Studios Directly Visible in Natural Vertical Scroll (Generous Separation Between 16:9 & 9:16) */}
+        <div className="space-y-16 sm:space-y-24">
           {/* Group 1: 16:9 Widescreen, Dual-Format & Audio Studios */}
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-600">
-                  <Monitor size={16} />
+          <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-b from-amber-50/55 via-orange-50/20 to-white p-6 sm:p-10 shadow-xs space-y-7">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-amber-200/70 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-600">
+                  <Monitor size={18} />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
-                    16:9 Widescreen &amp; Cinema Studios
-                  </h3>
-                  <p className="text-xs text-zinc-500">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-orange-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">
+                      16:9 WIDESCREEN
+                    </span>
+                    <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
+                      16:9 Widescreen &amp; Cinema Studios
+                    </h3>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-600">
                     YouTube videos, Wedding Highlights, Book Summaries &amp; dual-format tools
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
+              <span className="inline-flex items-center rounded-full border border-orange-200 bg-white px-3.5 py-1 text-xs font-bold text-orange-700 shadow-2xs">
                 {WIDESCREEN_AND_CORE_STUDIOS.length} Studios
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-              {WIDESCREEN_AND_CORE_STUDIOS.map(renderStudioCard)}
+              {WIDESCREEN_AND_CORE_STUDIOS.map((studio) => renderStudioCard(studio, 'widescreen'))}
             </div>
           </div>
 
           {/* Group 2: 9:16 Vertical Shorts & Reels Studios */}
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600">
-                  <Smartphone size={16} />
+          <div className="rounded-3xl border border-sky-200/80 bg-gradient-to-b from-sky-50/55 via-indigo-50/20 to-white p-6 sm:p-10 shadow-xs space-y-7">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-sky-200/70 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-600">
+                  <Smartphone size={18} />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
-                    9:16 Vertical Shorts &amp; Reels Studios
-                  </h3>
-                  <p className="text-xs text-zinc-500">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-sky-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">
+                      9:16 VERTICAL
+                    </span>
+                    <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
+                      9:16 Vertical Shorts &amp; Reels Studios
+                    </h3>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-600">
                     Built for YouTube Shorts, Instagram Reels &amp; TikTok
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700">
+              <span className="inline-flex items-center rounded-full border border-sky-200 bg-white px-3.5 py-1 text-xs font-bold text-sky-700 shadow-2xs">
                 {SHORTS_STUDIOS.length} Studios
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-              {SHORTS_STUDIOS.map(renderStudioCard)}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {SHORTS_STUDIOS.map((studio) => renderStudioCard(studio, 'shorts'))}
             </div>
           </div>
         </div>

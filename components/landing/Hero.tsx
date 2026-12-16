@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
@@ -43,9 +43,26 @@ const CREATOR_AVATARS = [
   'https://res.cloudinary.com/dhouh9idx/image/upload/v1793018756/Dubai_Male_Digital_Entrepreneur_zqsgit.jpg',
 ];
 
+const HERO_SUPPORTING_PHRASES = [
+  'Turn voiceovers into 16:9 YouTube videos.',
+  'Turn raw facecam into 9:16 Reels & Shorts.',
+  'Get studio captions, B-roll & visuals in minutes.',
+] as const;
+
 export default function Hero() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [phraseIndex, setPhraseIndex] = useState(0);
   const { user, loading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % HERO_SUPPORTING_PHRASES.length);
+    }, 3800);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -110,6 +127,35 @@ export default function Hero() {
         <p className="mx-auto mt-4 sm:mt-5 max-w-2xl text-base sm:text-xl font-normal leading-relaxed text-zinc-600 font-sans px-3">
           Upload audio or video. Get a complete, studio-quality video in minutes with AI.
         </p>
+
+        {/* Subtle Fixed-Height Rotating Supporting Phrase (CLS = 0) */}
+        <div
+          aria-live="off"
+          className="relative mx-auto mt-3.5 h-7 sm:h-8 max-w-xl overflow-hidden px-3"
+        >
+          {HERO_SUPPORTING_PHRASES.map((phrase, idx) => {
+            const isActive = idx === phraseIndex;
+            const isPrev = idx === (phraseIndex - 1 + HERO_SUPPORTING_PHRASES.length) % HERO_SUPPORTING_PHRASES.length;
+            return (
+              <p
+                key={phrase}
+                aria-hidden={!isActive}
+                className={`absolute inset-x-3 top-0 flex h-full items-center justify-center truncate text-xs sm:text-sm font-semibold text-orange-600/90 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                  isActive
+                    ? 'opacity-100 translate-y-0'
+                    : isPrev
+                    ? 'opacity-0 -translate-y-2 pointer-events-none'
+                    : 'opacity-0 translate-y-2 pointer-events-none'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                  <span className="truncate">{phrase}</span>
+                </span>
+              </p>
+            );
+          })}
+        </div>
 
         {/* ───────────────────────────────────────────────────────────── */}
         {/* DUAL CTA BUTTONS & HANDWRITTEN ANNOTATION (INSPIRED DESIGN)   */}

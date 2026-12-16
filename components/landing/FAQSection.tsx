@@ -40,14 +40,14 @@ const faqs: FAQItem[] = [
   },
   {
     question: "Which AI video types are available?",
-    answer: "Our 15 video studios include AI Video Generator, Faceless Video, Talking Head Video (16:9), Book Summary Video, Image to Video AI, YouTube Subtitles (16:9 Widescreen), Auto Caption Generator, Talking Head Video (9:16), Split-Screen Explainer, Whiteboard Animation, Compare Explainer, Faceless Shorts, Long Video to Clips, Long Video Promo (9:16 Shorts), and AI Audio Cleaner.",
+    answer: "Live studios include Faceless Video, Talking Head Video (16:9), Book Summary Video, Image to Video AI, YouTube Subtitles (16:9 Widescreen), Auto Caption Generator, Talking Head Video (9:16), Split-Screen Explainer, Whiteboard Animation, Compare Explainer, Faceless Shorts, Long Video to Clips, Long Video Promo (9:16 Shorts), and AI Audio Cleaner — with AI Video Generator, Screen Recording AI, and Wedding Video coming soon.",
     category: 'workflows',
     categoryLabel: 'Video Workflows',
     action: { label: 'Explore All Dedicated Studio Pages & Specs', href: '/video-types' },
   },
   {
-    question: "Can I use bilingual audio, different accents, or regional speech?",
-    answer: "Yes! You can upload voiceovers in English, bilingual speech, or regional accents. Itnavideo transcribes spoken audio with dialect awareness, pairing visual concepts with relevant HD stock B-roll and visuals, while rendering clean, phonetic word-synced subtitles.",
+    question: "Can I use English, Russian, Hindi, or other global languages?",
+    answer: "Yes! You can upload voiceovers in English, Russian, Hindi, and 50+ global languages with dialect awareness. Itnavideo transcribes spoken audio accurately, pairs visual concepts with relevant HD B-roll and visuals, and renders clean word-synced subtitles.",
     category: 'product',
     categoryLabel: 'Product & AI',
   },
