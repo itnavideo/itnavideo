@@ -55,7 +55,7 @@ function ApprovedTemplateCard({
     playing: false,
     version: 0,
   });
-  const [headline, setHeadline] = useState<string>(def.defaults.headline);
+  const [headline, setHeadline] = useState<string>(def?.defaults?.headline ?? '');
 
   const isPlaying =
     globalPlaySignal && globalPlaySignal.version > localPlay.version
@@ -198,9 +198,10 @@ export default function MicroTemplatesPreviewClient() {
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
 
   const visibleTemplates = useMemo(() => {
-    if (filterMode === 'all') return approvedTemplates;
-    if (filterMode === 'batch2') return approvedTemplates.filter((t) => t.batch === 2);
-    return approvedTemplates.filter((t) => t.category === filterMode);
+    const safeList = approvedTemplates.filter((t) => Boolean(t && t.defaults));
+    if (filterMode === 'all') return safeList;
+    if (filterMode === 'batch2') return safeList.filter((t) => t.batch === 2);
+    return safeList.filter((t) => t.category === filterMode);
   }, [approvedTemplates, filterMode]);
   const [fontFamily, setFontFamily] = useState<string>('Montserrat');
   const [bgTheme, setBgTheme] = useState<'transparent' | 'solid-white' | 'warm-cream' | 'dark-studio'>('transparent');

@@ -121,7 +121,7 @@ const jsonLd = [
         name: 'How does credit pricing and the welcome bonus work?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'New users get a welcome bonus to try up to 5 free videos across any studio. On paid plans, all 9:16 vertical videos (up to 90s) cost 1 credit, 16:9 widescreen videos cost 1 credit per minute (up to 5 credits max), and paid exports are 100% watermark-free.',
+          text: 'New users get a one-time welcome bonus of 2 free videos across any studio. On paid plans, all 9:16 vertical videos (up to 90s) cost 1 credit, 16:9 widescreen videos cost 1 credit per minute (up to 5 credits max), and paid exports are 100% watermark-free.',
         },
       },
       {

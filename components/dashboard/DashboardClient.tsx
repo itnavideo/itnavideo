@@ -18,6 +18,7 @@ import FormatSelectorModal, {
 } from "@/components/dashboard/shared/FormatSelectorModal";
 import { PLATFORM_MODE_CONFIG } from "@/lib/config/platformMode";
 import { DailyDownloadBadge } from "@/components/dashboard/DailyDownloadBadge";
+import { trackEvent } from "@/components/analytics/PostHogProvider";
 import {
   Captions,
   Smartphone,
@@ -39,7 +40,6 @@ import {
   Subtitles,
   Download,
   ExternalLink,
-  MoreHorizontal,
   QrCode,
   RefreshCw,
   AlertCircle,
@@ -49,6 +49,8 @@ import {
   Menu,
   LifeBuoy,
   Clock,
+  Check,
+  Loader2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -103,7 +105,6 @@ export const DASHBOARD_169_TOOLS: VideoToolCard[] = [
     iconBgClass: "bg-emerald-50 border border-emerald-200",
     iconColorClass: "text-emerald-700",
     description: "Generate accurate, styled 16:9 subtitles and captions for YouTube widescreen videos.",
-    badge: "FREE · 5/Day",
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1792946360/youtube_subtitles_generator_who62l.png",
   },
   {
@@ -197,7 +198,6 @@ export const DASHBOARD_916_TOOLS: VideoToolCard[] = [
     iconBgClass: "bg-emerald-50 border border-emerald-200",
     iconColorClass: "text-emerald-700",
     description: "Add viral animated captions with word-by-word highlights and emoji accents.",
-    badge: "FREE · 5/Day",
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png",
   },
   {
@@ -579,6 +579,7 @@ interface RecentRender {
   templateName?: string;
   createdAt?: string;
   aspectRatio?: string;
+  status?: string;
 }
 
 const ROUTE_MAP: Record<string, string> = {
@@ -714,7 +715,16 @@ export default function DashboardClient() {
   const { user, logout } = useAuth();
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>("studios");
   const [activeCategory, setActiveCategory] = useState<DirectoryCategoryId>("all");
-  const [formatFilter, setFormatFilter] = useState<"all" | "16:9" | "9:16" | "free">("all");
+  const [formatFilter, setFormatFilter] = useState<"all" | "16:9" | "9:16">("all");
+  const [notifiedStudios, setNotifiedStudios] = useState<Record<string, boolean>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem("itnavideo_upcoming_notify");
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [remainingCredits, setRemainingCredits] = useState<number | null>(null);
   const [creditsLoadedForUser, setCreditsLoadedForUser] = useState<string | null>(null);
@@ -843,6 +853,7 @@ export default function DashboardClient() {
             templateName: typeof r.templateName === "string" ? r.templateName : getModeLabel(mode),
             createdAt: typeof r.createdAt === "string" ? r.createdAt : undefined,
             aspectRatio: typeof r.aspectRatio === "string" ? r.aspectRatio : undefined,
+            status: typeof r.status === "string" ? r.status : undefined,
           };
         });
         setRecentRenders(normalized);
@@ -904,6 +915,7 @@ export default function DashboardClient() {
             templateName: typeof r.templateName === "string" ? r.templateName : getModeLabel(mode),
             createdAt: typeof r.createdAt === "string" ? r.createdAt : undefined,
             aspectRatio: typeof r.aspectRatio === "string" ? r.aspectRatio : undefined,
+            status: typeof r.status === "string" ? r.status : undefined,
           };
         });
         setRecentRenders(normalized);
@@ -928,7 +940,6 @@ export default function DashboardClient() {
           .filter((t) => {
             if (formatFilter === "16:9" && !t.aspectRatio.includes("16:9")) return false;
             if (formatFilter === "9:16" && !t.aspectRatio.includes("9:16")) return false;
-            if (formatFilter === "free" && !t.badge?.startsWith("FREE")) return false;
             if (!q) return true;
             return (
               t.title.toLowerCase().includes(q) ||
@@ -943,6 +954,41 @@ export default function DashboardClient() {
 
   const firstName = getUserDisplayName(user);
   const initials = getUserInitials(user);
+
+  const activeRenders = useMemo(
+    () =>
+      recentRenders.filter((r) =>
+        ["queued", "processing", "rendering", "pending", "in_progress"].includes(
+          (r.status || "").toLowerCase()
+        )
+      ),
+    [recentRenders]
+  );
+
+  useEffect(() => {
+    if (!user?.id || activeRenders.length === 0) return;
+    const timer = window.setInterval(() => {
+      void loadHistoryForUser(user.id);
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [user?.id, activeRenders.length, loadHistoryForUser]);
+
+  const toggleNotifyStudio = (tool: VideoToolCard) => {
+    setNotifiedStudios((prev) => {
+      const next = { ...prev, [tool.id]: !prev[tool.id] };
+      try {
+        window.localStorage.setItem("itnavideo_upcoming_notify", JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      trackEvent("upcoming_studio_notify", {
+        toolId: tool.id,
+        title: tool.title,
+        subscribed: Boolean(next[tool.id]),
+      });
+      return next;
+    });
+  };
 
   const hasActiveFilters =
     activeCategory !== "all" || formatFilter !== "all" || searchQuery.trim().length > 0;
@@ -1105,9 +1151,27 @@ export default function DashboardClient() {
           </button>
 
           {isComingSoon ? (
-            <span className="inline-flex items-center rounded-md bg-slate-200/70 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-              Planned · In Development
-            </span>
+            <button
+              type="button"
+              onClick={() => toggleNotifyStudio(tool)}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-95 cursor-pointer border ${
+                notifiedStudios[tool.id]
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-600"
+              }`}
+            >
+              {notifiedStudios[tool.id] ? (
+                <>
+                  <Check className="h-3 w-3" />
+                  <span>Notified</span>
+                </>
+              ) : (
+                <>
+                  <Bell className="h-3 w-3" />
+                  <span>Notify Me</span>
+                </>
+              )}
+            </button>
           ) : (
             <Link
               href={tool.slug}
@@ -1317,6 +1381,45 @@ export default function DashboardClient() {
               </div>
             </section>
 
+            {/* Active / In-Progress Render Banner */}
+            {activeRenders.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-orange-200/90 bg-gradient-to-r from-orange-50 via-amber-50/70 to-white px-4 py-3.5 shadow-xs animate-dashboard-enter">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white shadow-xs">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                      {activeRenders.length === 1
+                        ? `1 video rendering in progress: ${activeRenders[0].title || activeRenders[0].templateName || "Cloud Export"}`
+                        : `${activeRenders.length} videos rendering in progress in the cloud`}
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      Auto-updating every 10s — your finished 1080p MP4 will appear in Your Videos.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={fetchHistory}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${historyRetrying ? "animate-spin" : ""}`} />
+                    <span>Refresh</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDashboardTab("history")}
+                    className="inline-flex items-center gap-1 rounded-xl bg-orange-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-orange-700 transition-colors cursor-pointer"
+                  >
+                    <span>View Status</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Compact Workspace Summary Strip */}
             <section aria-label="Workspace summary" className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {/* Credits & Plan */}
@@ -1351,29 +1454,29 @@ export default function DashboardClient() {
                 </p>
               </div>
 
-              {/* Free Daily Quota */}
+              {/* New-User Free Trial */}
               <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 border-t-2 border-t-emerald-500 bg-gradient-to-b from-emerald-50/40 to-white p-4 transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Free Daily Allowance
+                    New-User Free Trial
                   </span>
                   <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/15">
-                    5 Free / Day
+                    2 Free · One-Time
                   </span>
                 </div>
                 <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-semibold text-slate-900">
-                    Auto Caption & YouTube Subtitles
+                    Any Studio (16:9 or 9:16)
                   </p>
                   <span
                     style={{ fontFamily: 'var(--font-handwritten), "Caveat", cursive' }}
                     className="shrink-0 text-[17px] font-bold leading-none text-emerald-700 -rotate-2"
                   >
-                    No credits needed!
+                    2 videos on signup!
                   </span>
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-500">
-                  No credits required on subtitle tools (watermarked on free tier)
+                  One-time trial for new users · watermarked on free tier
                 </p>
               </div>
 
@@ -1430,7 +1533,6 @@ export default function DashboardClient() {
                         { id: "all", label: "All Formats" },
                         { id: "16:9", label: "16:9" },
                         { id: "9:16", label: "9:16" },
-                        { id: "free", label: "Free · 5/Day" },
                       ] as const
                     ).map((fmt) => (
                       <button
@@ -1513,7 +1615,7 @@ export default function DashboardClient() {
                     </span>
                     {formatFilter !== "all" && (
                       <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
-                        Format: {formatFilter === "free" ? "Free · 5/Day" : formatFilter}
+                        Format: {formatFilter}
                       </span>
                     )}
                     {activeCategory !== "all" && (

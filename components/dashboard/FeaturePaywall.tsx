@@ -43,7 +43,7 @@ export function FeaturePaywall({ featureName, description, className = '' }: Fea
           </h2>
           <p className="mt-2 text-sm text-white/85 leading-relaxed">
             {description ||
-              `Rendering and AI scene planning cost real compute — you've used your 5 free videos. Upgrade to Starter ($20 / ₹2,000) to unlock unlimited studio access.`}
+              `Rendering and AI scene planning cost real compute — you've used your 2 free trial videos. Upgrade to Creator Mini ($5 / ₹499) or Starter ($20 / ₹2,000) to continue creating.`}
           </p>
         </div>
 

@@ -103,7 +103,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     title: 'YouTube Subtitles',
     description: 'Add animated word-by-word karaoke captions with 32 presets. Choose between 16:9 YouTube Subtitles or 9:16 Auto Captions.',
     category: 'cinema',
-    badge: 'FREE · 5/Day',
+    badge: '2 Free Trial',
     isFree: true,
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946360/youtube_subtitles_generator_who62l.png',
@@ -114,8 +114,8 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     modalData: {
       id: 'youtube-subtitles',
       title: 'YouTube Subtitles & Auto Captions',
-      description: 'Select your subtitle format. Both formats include 5 free renders every day with 32 presets and Groq Whisper precision.',
-      categoryBadge: '100% Free Daily Tier',
+      description: 'Select your subtitle format. New users get 2 free trial videos one-time across any studio with 32 presets and Whisper precision.',
+      categoryBadge: 'New Users · 2 Free Videos',
       options: [
         {
           aspectRatio: '16:9',
@@ -123,7 +123,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
           sublabel: 'YouTube Videos · Landscape Captions',
           resolution: '1920×1080 Full HD',
           duration: 'Up to 5 Minutes',
-          pricing: 'FREE · 5/Day',
+          pricing: '1 Credit / min (2 Free Trial)',
           isFree: true,
           image: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946360/youtube_subtitles_generator_who62l.png',
           href: '/dashboard/youtube-subtitles',
@@ -140,7 +140,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
           sublabel: 'Instagram Reels · Shorts · TikTok Vertical',
           resolution: '1080×1920 Full HD',
           duration: 'Up to 90 Seconds',
-          pricing: 'FREE · 5/Day',
+          pricing: '1 Credit (2 Free Trial)',
           isFree: true,
           image: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png',
           href: '/dashboard/auto-caption',

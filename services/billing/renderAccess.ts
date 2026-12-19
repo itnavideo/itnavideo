@@ -81,7 +81,7 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
     console.warn("[renderAccess] Entitlement read bypassed:", error);
   }
 
-  // ── FREE PLAN ALLOWANCE: 5 total videos across ANY studio (9:16 or 16:9), usable in 1 day or many days ──
+  // ── FREE TRIAL ALLOWANCE: 2 total videos one-time for new users across ANY studio (9:16 or 16:9) ──
   if (isEntitlementActive(entitlement) && entitlement) {
     const creditWindow = getEntitlementCreditWindow(entitlement);
     return accessForWindow(cleanUserId, entitlement.planId, entitlement.planName, true, creditWindow.startAt, creditWindow.endAt, entitlement.monthlyVideoLimit, requiredCreditUnits);
@@ -120,7 +120,7 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
     console.warn("[renderAccess] Free signup credit bypassed:", error);
   }
 
-  const FREE_TOTAL_VIDEO_LIMIT = 5;
+  const FREE_TOTAL_VIDEO_LIMIT = 2;
   const ledger = await readUsageLedger(cleanUserId);
   const totalFreeVideosUsed = ledger.renders.filter((r) => r.status !== "released").length;
 
@@ -128,7 +128,7 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
     return {
       allowed: true,
       planId: "free-signup-credit",
-      planName: "Free Plan (5 Videos)",
+      planName: "Free Trial (2 Videos)",
       activePaidPlan: false,
       used: totalFreeVideosUsed,
       limit: FREE_TOTAL_VIDEO_LIMIT,
@@ -140,7 +140,7 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
   return deniedAccess(
     "credits-required",
     "Free limit reached",
-    "You have used all 5 free videos. Upgrade to Starter ($20 / ₹2,000) to continue creating!"
+    "You have used all 2 free trial videos. Upgrade to Creator Mini ($5 / ₹499) or Starter ($20 / ₹2,000) to continue creating!"
   );
 }
 

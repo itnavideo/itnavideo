@@ -44,6 +44,29 @@ interface GeneratedVideosTabProps {
   onRetry?: () => void;
 }
 
+function getExpiryBadge(createdAt?: string): { label: string; toneClass: string } | null {
+  if (!createdAt) return null;
+  const createdMs = new Date(createdAt).getTime();
+  if (Number.isNaN(createdMs)) return null;
+  const hoursLeft = (createdMs + 48 * 60 * 60 * 1000 - Date.now()) / (60 * 60 * 1000);
+  if (hoursLeft <= 0) {
+    return { label: "Expired (>48h)", toneClass: "bg-rose-50 text-rose-700 border-rose-200" };
+  }
+  if (hoursLeft < 1) {
+    return { label: "Expires in <1h", toneClass: "bg-amber-50 text-amber-800 border-amber-200" };
+  }
+  if (hoursLeft <= 6) {
+    return {
+      label: `Expires in ${Math.ceil(hoursLeft)}h`,
+      toneClass: "bg-amber-50 text-amber-800 border-amber-200",
+    };
+  }
+  return {
+    label: `Expires in ${Math.floor(hoursLeft)}h`,
+    toneClass: "bg-sky-50 text-sky-700 border-sky-200",
+  };
+}
+
 export default function GeneratedVideosTab({
   renders,
   onOpenStudio,
@@ -231,6 +254,11 @@ export default function GeneratedVideosTab({
           {renders.map((render, index) => {
             const downloadLink = render.downloadUrl || render.videoUrl || "#";
             const isCopied = copiedId === render.id;
+            const normalizedStatus = (render.status || "").toLowerCase();
+            const isRendering = ["queued", "processing", "rendering", "pending", "in_progress"].includes(
+              normalizedStatus
+            );
+            const expiry = isRendering ? null : getExpiryBadge(render.createdAt);
             return (
               <div
                 key={render.id || index}
@@ -280,26 +308,45 @@ export default function GeneratedVideosTab({
                       )}
                     </div>
 
-                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/95 text-emerald-700 border border-emerald-200 shadow-2xs">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>Ready</span>
+                    <span
+                      className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border shadow-2xs ${
+                        isRendering
+                          ? "text-orange-700 border-orange-200"
+                          : "text-emerald-700 border-emerald-200"
+                      }`}
+                    >
+                      {isRendering ? (
+                        <Loader2 size={11} className="animate-spin text-orange-600" />
+                      ) : (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      )}
+                      <span>{isRendering ? "Rendering..." : "Ready"}</span>
                     </span>
                   </div>
 
                   {/* Metadata */}
-                  <div className="space-y-1 mb-4">
+                  <div className="space-y-1.5 mb-4">
                     <h3 className="text-sm font-bold text-slate-900 line-clamp-1">
                       {render.templateName || render.title || "Itnavideo Export"}
                     </h3>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <Clock size={12} className="text-slate-400 shrink-0" />
-                      <span>
-                        {render.createdAt
-                          ? new Date(render.createdAt).toLocaleDateString()
-                          : "Recently rendered"}
-                      </span>
-                      <span>·</span>
-                      <span>1080p MP4</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                      <div className="flex items-center gap-1.5">
+                        <Clock size={12} className="text-slate-400 shrink-0" />
+                        <span>
+                          {render.createdAt
+                            ? new Date(render.createdAt).toLocaleDateString()
+                            : "Recently rendered"}
+                        </span>
+                        <span>·</span>
+                        <span>1080p MP4</span>
+                      </div>
+                      {expiry && (
+                        <span
+                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${expiry.toneClass}`}
+                        >
+                          {expiry.label}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -391,10 +438,10 @@ export default function GeneratedVideosTab({
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                      9:16 Free Auto Captions
+                      9:16 Auto Captions
                     </span>
                     <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      FREE · 5/Day
+                      2 Free Trial
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">Karaoke subtitles for Reels & Shorts</div>

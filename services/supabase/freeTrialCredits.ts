@@ -2,8 +2,8 @@ import { createSupabaseServerClient, isSupabaseServerConfigured } from "@/lib/su
 import { getAppSettingFromServer, setAppSettingFromServer } from "@/services/supabase/siteStore";
 
 const FREE_SIGNUP_CREDIT_PREFIX = "free_signup_credit";
-const FREE_SIGNUP_CREDIT_AMOUNT = 5;        // New users get 5 total free videos (any studio, 9:16 or 16:9)
-const FREE_DAILY_VIDEO_LIMIT = 5;
+const FREE_SIGNUP_CREDIT_AMOUNT = 2;        // New users get 2 free videos one-time (any studio, 9:16 or 16:9)
+const FREE_DAILY_VIDEO_LIMIT = 2;
 const FREE_SIGNUP_CREDIT_ROLLOUT_AT = "2026-07-04T00:00:00.000Z";
 const FREE_SIGNUP_CREDIT_EXPIRES_AT = "2099-12-31T23:59:59.000Z";
 
@@ -53,7 +53,7 @@ export async function ensureFreeSignupCreditForUser(userId: string) {
       transaction: {
         type: "free_signup_credit",
         amount: FREE_SIGNUP_CREDIT_AMOUNT,
-        reason: "New user free trial — 1 free credit (9:16 Short up to 90s)",
+        reason: "New user one-time trial — 2 free videos across any studio",
         createdAt: now,
       },
     };
@@ -78,7 +78,7 @@ export async function ensureFreeSignupCreditForUser(userId: string) {
       transaction: {
         type: "free_signup_credit",
         amount: FREE_SIGNUP_CREDIT_AMOUNT,
-        reason: "New user free trial — 1 free credit (9:16 Short up to 90s)",
+        reason: "New user one-time trial — 2 free videos across any studio",
         createdAt: now,
       },
     };

@@ -231,7 +231,7 @@ export default function TestimonialSection() {
             </div>
             <h3 className="text-base font-bold text-zinc-950">1 Minute = 1 Credit</h3>
             <p className="text-xs text-zinc-600 leading-relaxed font-normal">
-              Transparent economics with zero hidden fees. Includes 5 free renders every single day with no credit card required.
+              Transparent economics with zero hidden fees. New users get 2 free videos one-time across any studio with no credit card required.
             </p>
           </div>
 

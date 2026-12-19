@@ -384,14 +384,14 @@ export function SubscriptionPricingCards({
           })}
         </div>
 
-        {/* Free Plan Highlight Banner */}
+        {/* Free Trial Highlight Banner */}
         <div className="mt-10 mx-auto max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50/70 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
             <p className="text-sm font-black text-slate-900">
-              Free Plan for New Users — 5 Free Videos Total (Any Studio)
+              New-User Free Trial — 2 Free Videos (One-Time, Any Studio)
             </p>
             <p className="text-xs text-slate-600 mt-0.5">
-              Create 5 videos across any 9:16 Short or 16:9 Long studio. Use all 5 in one day or spread across days.
+              New accounts get 2 free videos one-time across any 9:16 Short or 16:9 Long studio.
             </p>
           </div>
           <button
@@ -399,7 +399,7 @@ export function SubscriptionPricingCards({
             onClick={() => router.push(user ? "/dashboard" : "/signup")}
             className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs font-bold shadow-sm transition cursor-pointer"
           >
-            Start 5 Free Videos
+            Start 2 Free Videos
           </button>
         </div>
 

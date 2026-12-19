@@ -73,7 +73,7 @@ export function isFreeTierUser(
     return false;
   }
 
-  // 2. If user has active remaining credits (paid plan OR 5-video new-user free trial), unlock all studios
+  // 2. If user has active remaining credits (paid plan OR 2-video new-user free trial), unlock all studios
   if (
     typeof ent.usage?.remaining === 'number' &&
     ent.usage.remaining > 0
@@ -114,7 +114,7 @@ export function isFeatureLockedForUser(
     return false;
   }
   if (!isFreeTierUser(ent, userEmail, userId)) return false; // paid/founder users can access everything
-  // New users get 5 total free videos across ANY studio (9:16 or 16:9)
+  // New users get 2 total free videos one-time across ANY studio (9:16 or 16:9)
   if (typeof ent?.usage?.remaining === 'number' && ent.usage.remaining > 0) {
     return false;
   }
