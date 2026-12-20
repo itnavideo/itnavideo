@@ -21,7 +21,7 @@ function runFfmpegAsync(args: string[]): Promise<{ status: number; stderr: strin
   });
 }
 
-const require = createRequire('c:/Itnavideo Company/package.json');
+const require = createRequire(import.meta.url);
 const esbuild = require('esbuild');
 const { chromium } = require('playwright');
 
