@@ -21,7 +21,7 @@ function loadEnvLocal() {
 const env = loadEnvLocal();
 const awsKey = env.REMOTION_AWS_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID || '';
 const awsSecret = env.REMOTION_AWS_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY || '';
-const bucket = env.REMOTION_LAMBDA_BUCKET_NAME || env.AWS_ASSET_BUCKET || 'remotionlambda-useast1-2zq6twaok1';
+const bucket = env.R2_BUCKET || env.AWS_ASSET_BUCKET || 'itnavideo-media-assets';
 
 if (!awsKey || !awsSecret) {
   console.error('Missing AWS credentials in .env.local');
@@ -34,7 +34,7 @@ execSync(`gcloud builds submit --project ${PROJECT} --region ${REGION} --config 
 });
 
 console.log(`2. Deploying Cloud Run Job ${JOB_NAME} (${REGION})...`);
-const envFlags = `S3_BUCKET=${bucket},AWS_REGION=us-east-1,AWS_ACCESS_KEY_ID=${awsKey},AWS_SECRET_ACCESS_KEY=${awsSecret},REMOTION_CONCURRENCY=6`;
+const envFlags = `S3_BUCKET=${bucket},AWS_REGION=us-east-1,AWS_ACCESS_KEY_ID=${awsKey},AWS_SECRET_ACCESS_KEY=${awsSecret},NATIVE_GL=swangle`;
 const cmd = [
   `gcloud run jobs deploy ${JOB_NAME}`,
   `--project ${PROJECT}`,

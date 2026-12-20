@@ -425,11 +425,17 @@ export async function renderNativeVideo(
       ...(glMode === 'swangle' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
     ];
 
+    const tLaunch0 = Date.now();
     const browser = await chromium.launch({
-      channel: process.env.PLAYWRIGHT_CHROME_CHANNEL || 'chrome',
+      ...(process.env.PLAYWRIGHT_CHROME_CHANNEL
+        ? { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL }
+        : process.platform === 'win32'
+          ? { channel: 'chrome' }
+          : {}),
       headless: true,
       args: browserArgs,
     });
+    const launchSec = Number(((Date.now() - tLaunch0) / 1000).toFixed(2));
 
     let totalCaptured = 0;
     let totalReused = 0;
@@ -608,6 +614,7 @@ export async function renderNativeVideo(
       frames: totalFrames,
       workers,
       esbuildSec,
+      launchSec,
       captureSec,
       concatSec,
       audioMixSec,

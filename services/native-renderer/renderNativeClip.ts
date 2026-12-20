@@ -31,7 +31,15 @@ export async function renderNativeHtmlToMp4(options: {
   const totalFrames = Math.max(1, Math.round(options.durationSec * fps));
 
   const t0 = Date.now();
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch({
+    ...(process.env.PLAYWRIGHT_CHROME_CHANNEL
+      ? { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL }
+      : process.platform === 'win32'
+        ? { channel: 'chrome' }
+        : {}),
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
 
   try {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });

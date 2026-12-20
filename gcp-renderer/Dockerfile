@@ -52,6 +52,8 @@ COPY lib ./lib
 COPY constants ./constants
 COPY public ./public
 COPY gcp-renderer ./gcp-renderer
+COPY components ./components
+COPY Media ./Media
 COPY ["Visual Library", "./Visual Library"]
 
 ENV NODE_OPTIONS="--max-old-space-size=6144"

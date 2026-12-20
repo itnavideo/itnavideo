@@ -4,13 +4,14 @@ FROM public.ecr.aws/lambda/nodejs:20
 RUN dnf install -y \
     alsa-lib atk cups-libs gtk3 ipa-gothic-fonts libXcomposite libXcursor \
     libXdamage libXext libXi libXrandr libXScrnSaver libXtst pango nss \
-    mesa-libgbm ffmpeg tar xz \
+    mesa-libgbm tar xz \
     && dnf clean all
 
 WORKDIR ${LAMBDA_TASK_ROOT}
 
 COPY package.json package-lock.json* ./
 RUN npm install --legacy-peer-deps --no-audit
+RUN ln -sf "${LAMBDA_TASK_ROOT}/node_modules/ffmpeg-static/ffmpeg" /usr/local/bin/ffmpeg
 RUN npx playwright install chromium
 
 COPY tsconfig.json next.config.mjs ./
@@ -20,6 +21,9 @@ COPY lib ./lib
 COPY constants ./constants
 COPY public ./public
 COPY aws-renderer ./aws-renderer
+COPY components ./components
+COPY Media ./Media
+COPY ["Visual Library", "./Visual Library"]
 
 CMD ["aws-renderer/lambda-handler.handler"]
 
