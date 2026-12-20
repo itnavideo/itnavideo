@@ -46,8 +46,12 @@ export async function POST(request: Request) {
     }
     const cleanKey = rawKey.replace(/^\/+/, '');
     const safeOwnerSegment = effectiveUserId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'guest';
-    const isOwnUpload = cleanKey.startsWith(`uploads/raw/${safeOwnerSegment}/`);
-    const isFinalRender = sessionUserId !== '' && cleanKey.startsWith('renders/final/');
+    const isOwnUpload =
+      cleanKey.startsWith(`uploads/${safeOwnerSegment}/`) ||
+      cleanKey.startsWith(`uploads/raw/${safeOwnerSegment}/`);
+    const isFinalRender =
+      sessionUserId !== '' &&
+      (cleanKey.startsWith('outputs/') || cleanKey.startsWith('renders/final/'));
     if (!isOwnUpload && !isFinalRender) {
       return NextResponse.json({ok: false, error: 'Forbidden media key.'}, {status: 403});
     }

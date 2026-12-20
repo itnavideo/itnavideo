@@ -43,18 +43,18 @@ WORKDIR /app
 
 COPY package.json package-lock.json* ./
 RUN npm install --legacy-peer-deps --no-audit
+RUN npx playwright install chromium
 
-COPY tsconfig.json remotion.config.ts next.config.mjs ./
+COPY tsconfig.json next.config.mjs ./
 COPY remotion ./remotion
 COPY services ./services
 COPY lib ./lib
 COPY constants ./constants
 COPY public ./public
 COPY gcp-renderer ./gcp-renderer
+COPY ["Visual Library", "./Visual Library"]
 
 ENV NODE_OPTIONS="--max-old-space-size=6144"
-RUN npx remotion bundle remotion/entries/cloudrun-16x9.tsx --out-dir /app/remotion-bundle
-
 ENV NODE_ENV=production
 CMD ["node", "gcp-renderer/render-worker.mjs"]
 

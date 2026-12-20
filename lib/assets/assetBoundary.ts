@@ -29,9 +29,10 @@ export const USER_UPLOAD_CATEGORIES: readonly UserUploadCategory[] = [
 
 export const PLATFORM_VISUAL_LIBRARY_PREFIX = 'visual-library/';
 export const PLATFORM_MEDIA_PREFIX = 'media/';
-export const TEMP_MEDIA_UPLOAD_PREFIX = 'uploads/raw/';
-export const TEMP_MEDIA_RENDER_PREFIX = 'renders/final/';
+export const TEMP_MEDIA_UPLOAD_PREFIX = 'uploads/';
+export const TEMP_MEDIA_RENDER_PREFIX = 'outputs/';
 export const TEMP_MEDIA_EXPIRATION_DAYS = 2;
+export const OUTPUT_MEDIA_EXPIRATION_DAYS = 7;
 
 export function buildUserUploadPrefix(
   userId: string,

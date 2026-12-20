@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import * as fs from 'node:fs';
 import path from 'node:path';
-import type { AwsRegion } from '@remotion/lambda/client';
+import { toAssetUrl } from '@/lib/assets/assetBaseUrl';
+type AwsRegion = string;
 import { compileCaptionEditPlanToWords, type CaptionEditPlan } from '@/lib/editing/nonDestructiveEditPlan';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { resolveYoutubeAudio } from '@/lib/media/youtubeResolver';
@@ -1611,7 +1612,7 @@ export async function POST(request: Request) {
       const rawCaptions = body.captions;
       const videoDuration = Math.min(300, Math.max(15, readFiniteNumber(body.durationSeconds, 45)));
       const subtitleStyle = readString(body.subtitleStyle) || readString(body.captionThemeId) || 'pop-word';
-      const finalBgmUrl = customBgmUrl || readString(body.bgmUrl) || 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/parasail-silent-partner.mp3';
+      const finalBgmUrl = customBgmUrl || readString(body.bgmUrl) || toAssetUrl('assets/reusable/music/parasail-silent-partner.mp3');
       const finalBgmVolume = typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.35;
 
       const scenes = Array.isArray(rawScenes) && rawScenes.length > 0

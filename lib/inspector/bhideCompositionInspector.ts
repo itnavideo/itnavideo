@@ -12,7 +12,7 @@ export interface InspectorAuditResult {
   passed: boolean;
   videoType: string;
   appliedFixes: string[];
-  compositionProps: Record<string, any>;
+  compositionProps: Record<string, unknown>;
 }
 
 export interface InspectorLayerChecklist {
@@ -27,7 +27,7 @@ export interface InspectorLayerChecklist {
 }
 
 // Studio Default BGM and SFX assets hosted on high-availability S3 CDN
-const S3_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
+const S3_BASE = 'https://media.itnavideo.com';
 
 const DEFAULT_BGM_MAP: Record<string, string> = {
   // Whiteboard / Stickman
@@ -109,7 +109,7 @@ const DEFAULT_SFX_MAP: Record<string, string> = {
  */
 export function inspectAndAutoFixComposition(
   videoType: string,
-  rawProps: Record<string, any>
+  rawProps: Record<string, unknown>
 ): InspectorAuditResult {
   const fixes: string[] = [];
   const props = { ...rawProps };

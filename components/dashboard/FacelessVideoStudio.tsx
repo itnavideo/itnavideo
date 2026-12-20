@@ -83,7 +83,7 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepsBar as StudioStepper } from "@/components/dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
-import { Player, type PlayerRef } from "@remotion/player";
+import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
 import { splitCaptionChunksToShortPills } from "@/Visual Library/engine/captions/videocaptions";
 import { THIRTY_TWO_CAPTION_STYLES } from "@/Visual Library/engine/captions/captionStyles";

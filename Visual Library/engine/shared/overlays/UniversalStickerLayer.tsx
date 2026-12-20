@@ -15,7 +15,9 @@ export interface UniversalStickerLayerProps {
   stickerPackId?: string;
 }
 
-const S3_REMOTION_BASE_URL = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
+import { ASSET_BASE_URL } from '@/lib/assets/assetBaseUrl';
+
+const S3_REMOTION_BASE_URL = ASSET_BASE_URL;
 
 function resolveStickerSrc(rawSrc?: string): string {
   if (!rawSrc || typeof rawSrc !== 'string') return '';

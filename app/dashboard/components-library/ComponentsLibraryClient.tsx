@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Player } from '@remotion/player';
+import { Player } from '@/components/preview/PreviewComingSoon';
 import {
   Search,
   SlidersHorizontal,

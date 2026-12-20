@@ -25,17 +25,6 @@ const require = createRequire('c:/Itnavideo Company/package.json');
 const esbuild = require('esbuild');
 const { chromium } = require('playwright');
 
-export type RenderEngineMode = 'remotion' | 'native';
-
-/**
- * Reads RENDER_ENGINE flag. Default stays 'remotion' unless explicitly set to 'native'.
- */
-export function resolveRenderEngine(): RenderEngineMode {
-  return String(process.env.RENDER_ENGINE || '').toLowerCase().trim() === 'native'
-    ? 'native'
-    : 'remotion';
-}
-
 export interface NativeAudioInput {
   voiceUrl?: string;
   bgmUrl?: string;
@@ -49,6 +38,7 @@ export interface NativeAudioInput {
 }
 
 export interface NativeVideoRenderOptions {
+  compositionId?: string;
   inputProps: Record<string, unknown>;
   outputPath: string;
   durationSec: number;
@@ -76,8 +66,50 @@ export interface NativeVideoRenderMetrics {
   fileSizeBytes: number;
 }
 
-async function buildShimAppBundle(
+function resolveTemplateEntry(repoRoot: string, compositionId?: string): { filePath: string; exportName: string } {
+  const id = String(compositionId || 'FACELESS-LONG-VIDEO').toUpperCase();
+  const templatesDir = path.join(repoRoot, 'remotion/templates');
+  switch (id) {
+    case 'FACELESS-VIDEO':
+      return { filePath: path.join(templatesDir, 'FACELESS_VIDEO/template.tsx'), exportName: 'FacelessVideoTemplate' };
+    case 'FACELESS-SHORTS':
+      return { filePath: path.join(templatesDir, 'FACELESS_SHORTS/template.tsx'), exportName: 'FacelessShortsTemplate' };
+    case 'BOOK-SUMMARY':
+      return { filePath: path.join(templatesDir, 'BOOK_SUMMARY/template.tsx'), exportName: 'BookSummaryTemplate' };
+    case 'IMAGE-TO-VIDEO-AI':
+    case 'IMAGE-TO-VIDEO':
+      return { filePath: path.join(templatesDir, 'IMAGE_TO_VIDEO_AI/template.tsx'), exportName: 'ImageToVideoAiTemplate' };
+    case 'AI-VIDEO-GENERATOR':
+      return { filePath: path.join(templatesDir, 'AI_VIDEO_GENERATOR/template.tsx'), exportName: 'AiVideoGeneratorTemplate' };
+    case 'AI-VIDEO-POLISHER':
+      return { filePath: path.join(templatesDir, 'AI_VIDEO_POLISHER/template.tsx'), exportName: 'AiVideoPolisher' };
+    case 'SCREEN-RECORDING':
+      return { filePath: path.join(templatesDir, 'SCREEN_RECORDING/template.tsx'), exportName: 'ScreenRecordingTemplate' };
+    case 'SPLIT-SCREEN-EXPLAINER':
+      return { filePath: path.join(templatesDir, 'SPLIT_SCREEN_EXPLAINER/template.tsx'), exportName: 'SplitScreenExplainerTemplate' };
+    case 'LONG-VIDEO-PROMO':
+      return { filePath: path.join(templatesDir, 'LONG_VIDEO_PROMO/template.tsx'), exportName: 'LongVideoPromo' };
+    case 'WHITEBOARD-VIDEO':
+      return { filePath: path.join(templatesDir, 'WHITEBOARD_VIDEO/template.tsx'), exportName: 'WhiteboardVideo' };
+    case 'COMPARE-EXPLAINER':
+    case 'COMPARISONIMAGES':
+      return { filePath: path.join(templatesDir, 'COMPARE_EXPLAINER/template.tsx'), exportName: 'CompareExplainer' };
+    case 'AUTO-CAPTION-GENERATOR':
+    case 'AUTO_CAPTION_GENERATOR':
+    case 'AUTO-CAPTION-GENERATOR-LANDSCAPE':
+    case 'YOUTUBE-SUBTITLE-GENERATOR':
+      return { filePath: path.join(templatesDir, 'AUTO_CAPTION_GENERATOR/template.tsx'), exportName: 'AutoCaptionGenerator' };
+    case 'AI-SHORTS-POLISHER':
+      return { filePath: path.join(templatesDir, 'AI_SHORTS_POLISHER/template.tsx'), exportName: 'AiShortsPolisher' };
+    case 'FACELESS-LONG-VIDEO':
+    default:
+      return { filePath: path.join(templatesDir, 'FACELESS_LONG_VIDEO/template.tsx'), exportName: 'FacelessLongVideoTemplate' };
+  }
+}
+
+async function buildEngineAppBundle(
   repoRoot: string,
+  compositionId: string | undefined,
   inputProps: Record<string, unknown>,
   totalFrames: number,
   fps: number,
@@ -86,39 +118,45 @@ async function buildShimAppBundle(
 ): Promise<{ js: string; esbuildSec: number }> {
   const t0 = Date.now();
   const tmpEntry = path.join(os.tmpdir(), `native_entry_${process.pid}_${Date.now()}.tsx`);
+  const template = resolveTemplateEntry(repoRoot, compositionId);
+  const runtimePath = path.join(repoRoot, 'services/engine/runtime.tsx');
   const entryCode = `
     import React from 'react';
     import { createRoot } from 'react-dom/client';
     import { flushSync } from 'react-dom';
-    import { RemotionShimContext } from ${JSON.stringify(path.join(repoRoot, 'services/native-renderer/remotionShim.tsx'))};
-    import { FacelessLongVideoTemplate } from ${JSON.stringify(path.join(repoRoot, 'remotion/templates/FACELESS_LONG_VIDEO/template.tsx'))};
+    import { EngineContext } from ${JSON.stringify(runtimePath)};
+    import { ${template.exportName} as TargetTemplate } from ${JSON.stringify(template.filePath)};
 
     const props = ${JSON.stringify(inputProps)};
     function App({ frame }: { frame: number }) {
       return (
-        <RemotionShimContext.Provider value={{ frame, fps: ${fps}, width: ${width}, height: ${height}, durationInFrames: ${totalFrames}, offsetFrame: 0 }}>
+        <EngineContext.Provider value={{ frame, fps: ${fps}, width: ${width}, height: ${height}, durationInFrames: ${totalFrames}, offsetFrame: 0 }}>
           <div style={{ position: 'relative', width: ${width}, height: ${height}, overflow: 'hidden' }}>
-            <FacelessLongVideoTemplate {...(props as any)} />
+            <TargetTemplate {...(props as any)} />
           </div>
-        </RemotionShimContext.Provider>
+        </EngineContext.Provider>
       );
     }
 
     const root = createRoot(document.getElementById('root')!);
-    flushSync(() => root.render(<App frame={0} />));
     (window as any).__setFrame = (f: number) => {
       flushSync(() => root.render(<App frame={f} />));
     };
+    flushSync(() => root.render(<App frame={0} />));
   `;
   fs.writeFileSync(tmpEntry, entryCode);
   try {
-    const shimPath = path.join(repoRoot, 'services/native-renderer/remotionShim.tsx');
+    const engineDir = path.join(repoRoot, 'services/engine');
     const res = await esbuild.build({
       entryPoints: [tmpEntry],
       bundle: true,
       minify: true,
       write: false,
       format: 'iife',
+      define: {
+        'process.env.NODE_ENV': '"production"',
+        'process.env': '{}',
+      },
       absWorkingDir: repoRoot,
       nodePaths: [path.join(repoRoot, 'node_modules')],
       alias: {
@@ -126,9 +164,32 @@ async function buildShimAppBundle(
       },
       plugins: [
         {
-          name: 'remotion-shim-resolver',
-          setup(build: { onResolve: (opts: { filter: RegExp }, cb: () => { path: string }) => void }) {
-            build.onResolve({ filter: /^remotion(\/.*)?$/ }, () => ({ path: shimPath }));
+          name: 'itna-engine-resolver',
+          setup(build: {
+            onResolve: (opts: { filter: RegExp }, cb: (args: { path: string }) => { path: string; namespace?: string }) => void;
+            onLoad: (opts: { filter: RegExp; namespace: string }, cb: (args: { path: string }) => { contents: string; loader: string; resolveDir: string }) => void;
+          }) {
+            build.onResolve({ filter: /^remotion(\/.*)?$/ }, () => ({ path: path.join(engineDir, 'runtime.tsx') }));
+            build.onResolve({ filter: /^@remotion\/shapes$/ }, () => ({ path: path.join(engineDir, 'shapes.tsx') }));
+            build.onResolve({ filter: /^@remotion\/lottie$/ }, () => ({ path: path.join(engineDir, 'lottie.tsx') }));
+            build.onResolve({ filter: /^@remotion\/paths$/ }, () => ({ path: path.join(engineDir, 'paths.ts') }));
+            build.onResolve({ filter: /^@remotion\/three$/ }, () => ({ path: path.join(engineDir, 'three.tsx') }));
+            build.onResolve({ filter: /^@remotion\/noise$/ }, () => ({ path: path.join(engineDir, 'noise.ts') }));
+            build.onResolve({ filter: /^@remotion\/motion-blur$/ }, () => ({ path: path.join(engineDir, 'motion-blur.tsx') }));
+            build.onResolve({ filter: /^@remotion\/media-utils$/ }, () => ({ path: path.join(engineDir, 'media-utils.ts') }));
+            build.onResolve({ filter: /^@remotion\/transitions(\/.*)?$/ }, () => ({ path: path.join(engineDir, 'transitions.tsx') }));
+            build.onResolve({ filter: /^@remotion\/google-fonts\/.+$/ }, (args) => ({
+              path: args.path,
+              namespace: 'itna-gfonts',
+            }));
+            build.onLoad({ filter: /.*/, namespace: 'itna-gfonts' }, (args) => {
+              const fontName = args.path.replace(/^@remotion\/google-fonts\//, '');
+              return {
+                resolveDir: engineDir,
+                loader: 'ts',
+                contents: `import { createGoogleFontLoader } from './google-fonts';\nexport const loadFont = createGoogleFontLoader(${JSON.stringify(fontName)});\n`,
+              };
+            });
           },
         },
       ],
@@ -312,7 +373,7 @@ async function preExtractVideoFrames(
 
 /**
  * Full multi-worker native video renderer:
- * 1) esbuild + remotionShim bundle
+ * 1) esbuild + native engine runtime bundle
  * 2) N parallel Chromium pages sharding frame ranges -> shard_i.mp4
  * 3) ffmpeg concat (-c copy) + audio mix (voice + sidechain ducked BGM + adelay SFX + loudnorm) + +faststart
  */
@@ -324,7 +385,10 @@ export async function renderNativeVideo(
   const width = options.width ?? 1920;
   const height = options.height ?? 1080;
   const totalFrames = Math.max(1, Math.round(options.durationSec * fps));
-  const defaultWorkers = Math.max(1, Math.min(8, Number(process.env.NATIVE_RENDER_WORKERS) || os.cpus().length));
+  const cpuLimit = Math.max(1, os.cpus().length);
+  const memGb = os.totalmem() / (1024 * 1024 * 1024);
+  const memLimit = Math.max(1, Math.floor(memGb / 1.5));
+  const defaultWorkers = Math.max(1, Math.min(8, Number(process.env.NATIVE_RENDER_WORKERS) || Math.min(cpuLimit, memLimit)));
   const workers = Math.max(1, Math.min(totalFrames, options.workers ?? defaultWorkers));
   const glMode = options.gl ?? 'angle';
 
@@ -336,8 +400,9 @@ export async function renderNativeVideo(
     const videoExtract = await preExtractVideoFrames(collectVideoUrls(options.inputProps), workDir, fps);
     closeVideoServer = videoExtract.closeServer;
 
-    const { js: bundleJs, esbuildSec } = await buildShimAppBundle(
+    const { js: bundleJs, esbuildSec } = await buildEngineAppBundle(
       repoRoot,
+      options.compositionId,
       options.inputProps,
       totalFrames,
       fps,
@@ -537,6 +602,20 @@ export async function renderNativeVideo(
     const audioMixSec = Number(((Date.now() - tAudio0) / 1000).toFixed(2));
     const totalSec = Number(((Date.now() - tAll0) / 1000).toFixed(2));
     const fileSizeBytes = fs.statSync(options.outputPath).size;
+    const peakRssMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
+    console.log('[NATIVE_RENDER_TIMINGS]', {
+      compositionId: options.compositionId || 'FACELESS-LONG-VIDEO',
+      frames: totalFrames,
+      workers,
+      esbuildSec,
+      captureSec,
+      concatSec,
+      audioMixSec,
+      totalSec,
+      effectiveFps: Number((totalFrames / Math.max(0.01, totalSec)).toFixed(2)),
+      peakRssMb,
+      fileSizeBytes,
+    });
 
     return {
       outputPath: options.outputPath,

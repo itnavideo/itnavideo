@@ -9,7 +9,5 @@ steps:
       - '.'
 images:
   - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/itnavideo-16x9-renderer:latest'
-options:
-  machineType: 'E2_HIGHCPU_8'
 timeout: '1800s'
 

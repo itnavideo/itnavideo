@@ -29,7 +29,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: '19th-floor-bobby-richards.mp3',
     localPath: '/assets/reusable/music/19th-floor-bobby-richards.mp3',
     s3Key: 'assets/reusable/music/19th-floor-bobby-richards.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/19th-floor-bobby-richards.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/19th-floor-bobby-richards.mp3',
   },
   {
     id: 'illusions-anno-domini-beats',
@@ -42,7 +42,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'illusions-anno-domini-beats.mp3',
     localPath: '/assets/reusable/music/illusions-anno-domini-beats.mp3',
     s3Key: 'assets/reusable/music/illusions-anno-domini-beats.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/illusions-anno-domini-beats.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/illusions-anno-domini-beats.mp3',
   },
   {
     id: 'true-messiah-dj-freedem',
@@ -55,7 +55,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'true-messiah-dj-freedem.mp3',
     localPath: '/assets/reusable/music/true-messiah-dj-freedem.mp3',
     s3Key: 'assets/reusable/music/true-messiah-dj-freedem.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/true-messiah-dj-freedem.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/true-messiah-dj-freedem.mp3',
   },
   {
     id: 'not-for-nothing-otis-mcdonald',
@@ -68,7 +68,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'not-for-nothing-otis-mcdonald.mp3',
     localPath: '/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3',
     s3Key: 'assets/reusable/music/not-for-nothing-otis-mcdonald.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3',
   },
   {
     id: 'book-the-rental-wit-it-rage',
@@ -81,7 +81,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'book-the-rental-wit-it-rage.mp3',
     localPath: '/assets/reusable/music/book-the-rental-wit-it-rage.mp3',
     s3Key: 'assets/reusable/music/book-the-rental-wit-it-rage.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/book-the-rental-wit-it-rage.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/book-the-rental-wit-it-rage.mp3',
   },
   {
     id: 'something-is-going-on-godmode',
@@ -94,7 +94,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'something-is-going-on-godmode.mp3',
     localPath: '/assets/reusable/music/something-is-going-on-godmode.mp3',
     s3Key: 'assets/reusable/music/something-is-going-on-godmode.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/something-is-going-on-godmode.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/something-is-going-on-godmode.mp3',
   },
   {
     id: 'that-one-bar-scene-rkvc',
@@ -107,7 +107,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'that-one-bar-scene-rkvc.mp3',
     localPath: '/assets/reusable/music/that-one-bar-scene-rkvc.mp3',
     s3Key: 'assets/reusable/music/that-one-bar-scene-rkvc.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/that-one-bar-scene-rkvc.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/that-one-bar-scene-rkvc.mp3',
   },
   {
     id: 'crock-pot-diamond-ortiz',
@@ -120,7 +120,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'crock-pot-diamond-ortiz.mp3',
     localPath: '/assets/reusable/music/crock-pot-diamond-ortiz.mp3',
     s3Key: 'assets/reusable/music/crock-pot-diamond-ortiz.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/crock-pot-diamond-ortiz.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/crock-pot-diamond-ortiz.mp3',
   },
   {
     id: 'parasail-silent-partner',
@@ -133,7 +133,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'parasail-silent-partner.mp3',
     localPath: '/assets/reusable/music/parasail-silent-partner.mp3',
     s3Key: 'assets/reusable/music/parasail-silent-partner.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/parasail-silent-partner.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/parasail-silent-partner.mp3',
   },
   {
     id: 'crimson-fly-huma-huma',
@@ -146,7 +146,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'crimson-fly-huma-huma.mp3',
     localPath: '/assets/reusable/music/crimson-fly-huma-huma.mp3',
     s3Key: 'assets/reusable/music/crimson-fly-huma-huma.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/crimson-fly-huma-huma.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/crimson-fly-huma-huma.mp3',
   },
   {
     id: 'what-it-is-silent-partner',
@@ -159,7 +159,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'what-it-is-silent-partner.mp3',
     localPath: '/assets/reusable/music/what-it-is-silent-partner.mp3',
     s3Key: 'assets/reusable/music/what-it-is-silent-partner.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/what-it-is-silent-partner.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/what-it-is-silent-partner.mp3',
   },
   {
     id: 'vishnu-patrick-patrikios',
@@ -172,7 +172,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'vishnu-patrick-patrikios.mp3',
     localPath: '/assets/reusable/music/vishnu-patrick-patrikios.mp3',
     s3Key: 'assets/reusable/music/vishnu-patrick-patrikios.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/vishnu-patrick-patrikios.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/vishnu-patrick-patrikios.mp3',
   },
   {
     id: 'dutty-vibe-tracks',
@@ -185,7 +185,7 @@ export const YOUTUBE_BGM_TRACKS: BgmTrack[] = [
     fileName: 'dutty-vibe-tracks.mp3',
     localPath: '/assets/reusable/music/dutty-vibe-tracks.mp3',
     s3Key: 'assets/reusable/music/dutty-vibe-tracks.mp3',
-    s3Url: 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music/dutty-vibe-tracks.mp3',
+    s3Url: 'https://media.itnavideo.com/assets/reusable/music/dutty-vibe-tracks.mp3',
   },
 ];
 

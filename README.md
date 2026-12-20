@@ -1,6 +1,8 @@
 # Itnavideo — Enterprise AI Video Creation & Cloud Rendering Platform
 
-Itnavideo is an enterprise-grade AI video creation and programmatic rendering SaaS platform. It enables content creators, marketing agencies, educators, and businesses to transform spoken audio, raw footage, and scripts into high-retention 9:16 vertical shorts and 16:9 widescreen 1080p documentary videos. Powered by cloud-native transcription, intelligent visual matching, dynamic kinetic typography, and distributed Remotion rendering on AWS Lambda.
+Itnavideo is an enterprise-grade AI video creation and programmatic rendering SaaS platform. It enables content creators, marketing agencies, educators, and businesses to transform spoken audio, raw footage, and scripts into high-retention 9:16 vertical shorts and 16:9 widescreen 1080p documentary videos. Powered by cloud-native transcription, intelligent visual matching, dynamic kinetic typography, and our native Chromium + FFmpeg cloud rendering engine on Google Cloud Run and AWS.
+
+This project previously used Remotion; fully removed.
 
 ---
 
@@ -17,7 +19,7 @@ Itnavideo is an enterprise-grade AI video creation and programmatic rendering Sa
 > [!IMPORTANT]
 > ### 🚨 Mandatory "Check First, Update After" Policy
 > Every studio engine in Itnavideo executes a distinct, isolated processing pipeline and UI workflow.
-> 1. **Before Any Code Changes**: Open the dedicated `.md` spec file in [`docs/video-types/`](./docs/video-types/) to review its exact inputs, limits, Remotion composition props, and pipeline steps.
+> 1. **Before Any Code Changes**: Open the dedicated `.md` spec file in [`docs/video-types/`](./docs/video-types/) to review its exact inputs, limits, composition props, and pipeline steps.
 > 2. **After Any Code Changes**: Immediately sync the corresponding `.md` spec file to keep platform documentation 100% accurate.
 
 | # | Video Studio | Spec File | Aspect Ratio | Max Video Duration | Credit Pricing | Core Pipeline & Output |

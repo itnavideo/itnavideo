@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { toAssetUrl } from "@/lib/assets/assetBaseUrl";
 import {
   Music,
   Play,
@@ -84,7 +85,7 @@ export function WhiteboardMusicDrawer({
       audioRef.current.pause();
     }
 
-    const audioUrl = `https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/${track.path}`;
+    const audioUrl = toAssetUrl(track.path);
     const newAudio = new Audio(audioUrl);
     newAudio.volume = Math.max(0.75, Math.min(1.0, (volume || 0.12) * 5));
     newAudio.play().catch((err) => {

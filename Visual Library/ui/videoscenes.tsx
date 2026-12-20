@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Player, type PlayerRef } from "@remotion/player";
+import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
 import { usePreviewPreload } from "./usePreviewPreload";
 import {
   ArrowRight,

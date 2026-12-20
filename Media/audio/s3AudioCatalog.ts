@@ -53,10 +53,9 @@ const SFX_CATALOG: S3AudioAsset[] = [
   { id: 'end-stinger',         title: 'End Stinger',           url: `${SFX_BASE}/end-stinger.wav`,         kind: 'sound-effect', tags: ['end', 'stinger', 'cta', 'subscribe', 'outro'] },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BGM — served from AWS S3 bucket
-// ─────────────────────────────────────────────────────────────────────────────
-const S3_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/music';
+import { ASSET_BASE_URL } from '@/lib/assets/assetBaseUrl';
+
+const S3_BASE = `${ASSET_BASE_URL}/assets/reusable/music`;
 
 export const BGM_CATALOG: S3AudioAsset[] = [
   { id: 'parasail',       title: 'Calm Lofi (Recommended)', url: `${S3_BASE}/parasail-silent-partner.mp3`,          kind: 'background-music', tags: ['lofi', 'calm', 'warm', 'relaxed'], mood: 'lofi', category: 'Lo-Fi', description: 'Warm, relaxing lo-fi guitar' },

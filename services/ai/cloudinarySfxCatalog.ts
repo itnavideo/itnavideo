@@ -145,7 +145,7 @@ function getVolumeForRole(role: SfxRole): number {
   }
 }
 
-const S3_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
+const S3_BASE = 'https://media.itnavideo.com';
 
 export const DEFAULT_SFX_URLS: Record<SfxRole, string> = {
   DRAMATIC_HOOK: `${S3_BASE}/assets/reusable/sound-effects/cinematic-boom.wav`,

@@ -1,7 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { clamp, springProgress } from './nativeMotion';
+import { clamp, springProgress } from '../native-renderer/nativeMotion';
 
-export interface RemotionShimConfig {
+/**
+ * Itnavideo Native Video Engine Runtime
+ * Original React frame-driven timeline & asset-readiness runtime.
+ */
+
+export interface EngineFrameConfig {
   frame: number;
   fps: number;
   width: number;
@@ -10,32 +15,32 @@ export interface RemotionShimConfig {
   offsetFrame: number;
 }
 
-export interface NativeAudioCue {
+export interface EngineAudioCue {
   src: string;
   startFrame: number;
   durationInFrames?: number;
   volume: number;
 }
 
-interface NativeShimRuntime {
-  delayHandles: Set<number>;
+interface EngineRuntimeState {
+  holdHandles: Set<number>;
   nextHandle: number;
   pendingImages: Set<string>;
-  audioCues: NativeAudioCue[];
+  audioCues: EngineAudioCue[];
   videoFrameMap: Record<string, string[]>;
   updateReady: () => void;
 }
 
-function getRuntime(): NativeShimRuntime {
+function getRuntime(): EngineRuntimeState {
   const g = globalThis as unknown as {
-    __nativeShimRuntime?: NativeShimRuntime;
+    __itnaEngineRuntime?: EngineRuntimeState;
     __ready?: boolean;
-    __audioCues?: NativeAudioCue[];
+    __audioCues?: EngineAudioCue[];
     __videoFrameMap?: Record<string, string[]>;
   };
-  if (!g.__nativeShimRuntime) {
-    const rt: NativeShimRuntime = {
-      delayHandles: new Set<number>(),
+  if (!g.__itnaEngineRuntime) {
+    const rt: EngineRuntimeState = {
+      holdHandles: new Set<number>(),
       nextHandle: 1,
       pendingImages: new Set<string>(),
       audioCues: g.__audioCues || [],
@@ -46,17 +51,17 @@ function getRuntime(): NativeShimRuntime {
           !document.fonts ||
           document.fonts.status === 'loaded';
         g.__ready =
-          rt.delayHandles.size === 0 && rt.pendingImages.size === 0 && fontsOk;
+          rt.holdHandles.size === 0 && rt.pendingImages.size === 0 && fontsOk;
         g.__audioCues = rt.audioCues;
       },
     };
-    g.__nativeShimRuntime = rt;
+    g.__itnaEngineRuntime = rt;
     g.__ready = false;
   }
-  return g.__nativeShimRuntime;
+  return g.__itnaEngineRuntime;
 }
 
-export const RemotionShimContext = createContext<RemotionShimConfig>({
+export const EngineContext = createContext<EngineFrameConfig>({
   frame: 0,
   fps: 30,
   width: 1920,
@@ -65,28 +70,28 @@ export const RemotionShimContext = createContext<RemotionShimConfig>({
   offsetFrame: 0,
 });
 
-export function useCurrentFrame(): number {
-  return useContext(RemotionShimContext).frame;
+export function useFrame(): number {
+  return useContext(EngineContext).frame;
 }
 
-export function useVideoConfig(): {
+export function useVideoInfo(): {
   fps: number;
   width: number;
   height: number;
   durationInFrames: number;
   id: string;
 } {
-  const ctx = useContext(RemotionShimContext);
+  const ctx = useContext(EngineContext);
   return {
     fps: ctx.fps,
     width: ctx.width,
     height: ctx.height,
     durationInFrames: ctx.durationInFrames,
-    id: 'NATIVE-SHIM',
+    id: 'ITNA-NATIVE-ENGINE',
   };
 }
 
-export const Easing = {
+export const EasingCurve = {
   linear: (t: number) => t,
   ease: (t: number) => t * t * (3 - 2 * t),
   exp: (t: number) => (t <= 0 ? 0 : Math.pow(2, 10 * (t - 1))),
@@ -98,6 +103,7 @@ export const Easing = {
   back: (s = 1.70158) => (t: number) => t * t * ((s + 1) * t - s),
   elastic: () => (t: number) => t,
   bounce: (t: number) => t,
+  step1: (t: number) => (t >= 1 ? 1 : 0),
   in: (fn: (t: number) => number) => fn,
   out: (fn: (t: number) => number) => (t: number) => 1 - fn(1 - t),
   inOut: (fn: (t: number) => number) => (t: number) =>
@@ -110,7 +116,7 @@ export const Easing = {
   },
 };
 
-export function interpolate(
+export function lerp(
   input: number,
   inputRange: readonly number[],
   outputRange: readonly number[],
@@ -141,10 +147,12 @@ export function interpolate(
   return outMin + t * (outMax - outMin);
 }
 
-export function spring(params: {
+export function springValue(params: {
   frame: number;
   fps: number;
-  config?: { damping?: number; stiffness?: number; mass?: number };
+  from?: number;
+  to?: number;
+  config?: { damping?: number; stiffness?: number; mass?: number; overshootClamping?: boolean };
   delay?: number;
   durationInFrames?: number;
 }): number {
@@ -152,10 +160,13 @@ export function spring(params: {
   const damping = params.config?.damping ?? 14;
   const stiffness = params.config?.stiffness ?? 120;
   const mass = params.config?.mass ?? 1;
-  return springProgress(f, params.fps || 30, damping, stiffness, mass);
+  const p = springProgress(f, params.fps || 30, damping, stiffness, mass);
+  const from = params.from ?? 0;
+  const to = params.to ?? 1;
+  return from + p * (to - from);
 }
 
-export function measureSpring(params: {
+export function measureSpringDuration(params: {
   fps?: number;
   config?: { damping?: number; stiffness?: number; mass?: number };
 }): number {
@@ -169,7 +180,7 @@ export function measureSpring(params: {
   return Math.max(1, Math.round(settleSec * fps));
 }
 
-export const AbsoluteFill: React.FC<
+export const Layer: React.FC<
   React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode }
 > = ({ style, children, ...rest }) => (
   <div
@@ -188,17 +199,19 @@ export const AbsoluteFill: React.FC<
   </div>
 );
 
-export const Sequence: React.FC<{
+export const Timeline: React.FC<{
   from?: number;
   durationInFrames?: number;
+  name?: string;
+  layout?: string;
   children?: React.ReactNode;
 }> = ({ from = 0, durationInFrames, children }) => {
-  const ctx = useContext(RemotionShimContext);
+  const ctx = useContext(EngineContext);
   const localFrame = ctx.frame - from;
   if (localFrame < 0) return null;
   if (durationInFrames !== undefined && localFrame >= durationInFrames) return null;
   return (
-    <RemotionShimContext.Provider
+    <EngineContext.Provider
       value={{
         ...ctx,
         frame: localFrame,
@@ -207,18 +220,18 @@ export const Sequence: React.FC<{
       }}
     >
       {children}
-    </RemotionShimContext.Provider>
+    </EngineContext.Provider>
   );
 };
 
-const SeriesSequence: React.FC<{
+const ClipSeriesItem: React.FC<{
   durationInFrames: number;
   offset?: number;
   children?: React.ReactNode;
 }> = ({ children }) => <>{children}</>;
 
-export const Series: React.FC<{ children?: React.ReactNode }> & {
-  Sequence: typeof SeriesSequence;
+export const ClipSeries: React.FC<{ children?: React.ReactNode }> & {
+  Sequence: typeof ClipSeriesItem;
 } = ({ children }) => {
   const arr = React.Children.toArray(children);
   const items = arr.reduce<Array<{ node: React.ReactNode; from: number; dur: number; end: number }>>(
@@ -238,24 +251,24 @@ export const Series: React.FC<{ children?: React.ReactNode }> & {
   return (
     <>
       {items.map((item, idx) => (
-        <Sequence key={idx} from={item.from} durationInFrames={item.dur}>
+        <Timeline key={idx} from={item.from} durationInFrames={item.dur}>
           {item.node}
-        </Sequence>
+        </Timeline>
       ))}
     </>
   );
 };
-Series.Sequence = SeriesSequence;
+ClipSeries.Sequence = ClipSeriesItem;
 
-export const Loop: React.FC<{
+export const LoopLayer: React.FC<{
   durationInFrames: number;
   times?: number;
   children?: React.ReactNode;
 }> = ({ durationInFrames, children }) => {
-  const ctx = useContext(RemotionShimContext);
+  const ctx = useContext(EngineContext);
   const dur = Math.max(1, durationInFrames || 1);
   return (
-    <RemotionShimContext.Provider
+    <EngineContext.Provider
       value={{
         ...ctx,
         frame: ((ctx.frame % dur) + dur) % dur,
@@ -263,25 +276,25 @@ export const Loop: React.FC<{
       }}
     >
       {children}
-    </RemotionShimContext.Provider>
+    </EngineContext.Provider>
   );
 };
 
-export const Freeze: React.FC<{
+export const FreezeLayer: React.FC<{
   frame: number;
   active?: boolean;
   children?: React.ReactNode;
 }> = ({ frame, active = true, children }) => {
-  const ctx = useContext(RemotionShimContext);
+  const ctx = useContext(EngineContext);
   if (!active) return <>{children}</>;
   return (
-    <RemotionShimContext.Provider value={{ ...ctx, frame }}>
+    <EngineContext.Provider value={{ ...ctx, frame }}>
       {children}
-    </RemotionShimContext.Provider>
+    </EngineContext.Provider>
   );
 };
 
-export const Img: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({ src, onLoad, onError, ...rest }) => {
+export const ImgAsset: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({ src, onLoad, onError, ...rest }) => {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!src || typeof src !== 'string') return;
@@ -295,8 +308,10 @@ export const Img: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({ src, 
   }, [src, done]);
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       {...rest}
+      alt={rest.alt ?? ''}
       src={src}
       onLoad={(e) => {
         if (typeof src === 'string') {
@@ -320,29 +335,37 @@ export const Img: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({ src, 
   );
 };
 
-export const OffthreadVideo: React.FC<{
+export const VideoAsset: React.FC<{
   src?: string;
   style?: React.CSSProperties;
   startFrom?: number;
+  endAt?: number;
+  muted?: boolean;
+  volume?: number | ((f: number) => number);
+  playbackRate?: number;
 }> = ({ src, style, startFrom = 0 }) => {
-  const ctx = useContext(RemotionShimContext);
+  const ctx = useContext(EngineContext);
   const rt = getRuntime();
   const frames = src ? rt.videoFrameMap[src] : undefined;
   const idx = Math.max(0, ctx.frame + startFrom);
   if (frames && frames.length > 0) {
     const frameUrl = frames[Math.min(frames.length - 1, idx)];
+    // eslint-disable-next-line @next/next/no-img-element
     return <img src={frameUrl} style={{ objectFit: 'cover', width: '100%', height: '100%', ...style }} alt="" />;
   }
   return <div data-native-video-src={src || ''} style={{ width: '100%', height: '100%', backgroundColor: '#0F172A', ...style }} />;
 };
 
-export const Video = OffthreadVideo;
-
-export const Audio: React.FC<{
+export const AudioAsset: React.FC<{
   src?: string;
   volume?: number | ((f: number) => number);
+  startFrom?: number;
+  endAt?: number;
+  loop?: boolean;
+  loopVolumeCurveBehavior?: string;
+  playbackRate?: number;
 }> = ({ src, volume = 1 }) => {
-  const ctx = useContext(RemotionShimContext);
+  const ctx = useContext(EngineContext);
   useEffect(() => {
     if (!src) return;
     const rt = getRuntime();
@@ -363,81 +386,66 @@ export const Audio: React.FC<{
   return null;
 };
 
-export const Composition: React.FC<Record<string, unknown>> = () => null;
-export const staticFile = (p: string) => p;
+export const registerTemplate: React.FC<{
+  id?: string;
+  component?: React.ComponentType<any>;
+  durationInFrames?: number;
+  fps?: number;
+  width?: number;
+  height?: number;
+  defaultProps?: Record<string, any>;
+  calculateMetadata?: (opts: {
+    props: Record<string, any>;
+    defaultProps: Record<string, any>;
+    abortSignal: AbortSignal;
+    compositionId: string;
+  }) => Promise<Record<string, unknown>> | Record<string, unknown>;
+  [key: string]: unknown;
+}> = () => null;
+export const registerRoot = (_Root: React.ComponentType<any>) => {};
+export const useCurrentScale = (_opts?: unknown) => 1;
+export const staticAsset = (p: string) => p;
 
-export function delayRender(_label?: string): number {
+export function holdRender(_label?: string): number {
   const rt = getRuntime();
   const id = rt.nextHandle++;
-  rt.delayHandles.add(id);
+  rt.holdHandles.add(id);
   rt.updateReady();
   return id;
 }
 
-export function continueRender(handle: number): void {
+export function releaseRender(handle: number): void {
   const rt = getRuntime();
-  rt.delayHandles.delete(handle);
+  rt.holdHandles.delete(handle);
   rt.updateReady();
 }
 
-export function cancelRender(_err?: unknown): void {
+export function abortRender(_err?: unknown): void {
   const rt = getRuntime();
-  rt.delayHandles.clear();
+  rt.holdHandles.clear();
   rt.updateReady();
 }
 
-export function prefetch(_src: string): { free: () => void; waitUntilDone: () => Promise<string> } {
+export function preloadAsset(_src: string, _options?: Record<string, unknown>): { free: () => void; waitUntilDone: () => Promise<string> } {
   return {
     free: () => {},
     waitUntilDone: async () => '',
   };
 }
 
-export function getRemotionEnvironment() {
+export function getEngineEnvironment() {
   return { isRendering: true, isStudio: false, isPlayer: false };
 }
 
-export function useRemotionEnvironment() {
+export function useEngineEnvironment() {
   return { isRendering: true, isStudio: false, isPlayer: false };
 }
 
-export function useDelayRender() {
-  return { delayRender, continueRender, cancelRender };
+export function useRenderHold() {
+  return { delayRender: holdRender, continueRender: releaseRender, cancelRender: abortRender };
 }
 
-export const NoReactInternals = {
-  delayRender,
-  continueRender,
-  cancelRender,
-  ENABLE_V5_BREAKING_CHANGES: false,
-  validateDimension: (dim: unknown, propName: string, component: string) => {
-    if (typeof dim !== 'number' || !Number.isFinite(dim) || dim <= 0) {
-      throw new Error(`Invalid ${propName} (${String(dim)}) of ${component}`);
-    }
-  },
-};
-
-export const Internals = {
-  useUnsafeVideoConfig: useVideoConfig,
-  RemotionContext: RemotionShimContext,
-  useRemotionContexts: () => useContext(RemotionShimContext),
-  RemotionContextProvider: ({
-    contexts,
-    children,
-  }: {
-    contexts: RemotionShimConfig;
-    children?: React.ReactNode;
-  }) => (
-    <RemotionShimContext.Provider value={contexts}>
-      {children}
-    </RemotionShimContext.Provider>
-  ),
-  Timeline: {
-    TimelineContext: RemotionShimContext,
-  },
-};
-
-export function interpolateColors(
+export function lerpColor(
   input: number,
   inputRange: readonly number[],
   outputRange: readonly string[]
@@ -479,8 +487,7 @@ export function interpolateColors(
   return a < 1 ? `rgba(${r}, ${g}, ${b}, ${a})` : `rgb(${r}, ${g}, ${b})`;
 }
 
-/** Deterministic seeded PRNG matching Remotion's random(seed) contract */
-export function random(seed: string | number): number {
+export function randomSeeded(seed: string | number): number {
   const s = String(seed ?? '');
   let h = 2166136261 >>> 0;
   for (let i = 0; i < s.length; i++) {
@@ -494,3 +501,66 @@ export function random(seed: string | number): number {
   h += h << 5;
   return (h >>> 0) / 4294967296;
 }
+
+// ---------------------------------------------------------------------------
+// Temporary compatibility aliases (kept strictly inside engine runtime)
+// ---------------------------------------------------------------------------
+export const useCurrentFrame = useFrame;
+export const useVideoConfig = useVideoInfo;
+export const interpolate = lerp;
+export const interpolateColors = lerpColor;
+export const spring = springValue;
+export const measureSpring = measureSpringDuration;
+export const Easing = EasingCurve;
+export const AbsoluteFill = Layer;
+export const Sequence = Timeline;
+export const Series = ClipSeries;
+export const Loop = LoopLayer;
+export const Freeze = FreezeLayer;
+export const Img = ImgAsset;
+export const OffthreadVideo = VideoAsset;
+export const Video = VideoAsset;
+export const Audio = AudioAsset;
+export const Composition = registerTemplate;
+export const staticFile = staticAsset;
+export const random = randomSeeded;
+export const delayRender = holdRender;
+export const continueRender = releaseRender;
+export const cancelRender = abortRender;
+export const prefetch = preloadAsset;
+export const getRemotionEnvironment = getEngineEnvironment;
+export const useRemotionEnvironment = useEngineEnvironment;
+export const useDelayRender = useRenderHold;
+
+export const NoReactInternals = {
+  delayRender: holdRender,
+  continueRender: releaseRender,
+  cancelRender: abortRender,
+  ENABLE_V5_BREAKING_CHANGES: false,
+  validateDimension: (dim: unknown, propName: string, component: string) => {
+    if (typeof dim !== 'number' || !Number.isFinite(dim) || dim <= 0) {
+      throw new Error(`Invalid ${propName} (${String(dim)}) of ${component}`);
+    }
+  },
+};
+
+export const Internals = {
+  useUnsafeVideoConfig: useVideoInfo,
+  RemotionContext: EngineContext,
+  useRemotionContexts: () => useContext(EngineContext),
+  RemotionContextProvider: ({
+    contexts,
+    children,
+  }: {
+    contexts: EngineFrameConfig;
+    children?: React.ReactNode;
+  }) => (
+    <EngineContext.Provider value={contexts}>
+      {children}
+    </EngineContext.Provider>
+  ),
+  Timeline: {
+    TimelineContext: EngineContext,
+  },
+};
+

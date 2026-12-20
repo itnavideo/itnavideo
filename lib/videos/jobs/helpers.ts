@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { getRenderProgress, renderMediaOnLambda, type AwsRegion } from '@remotion/lambda/client';
+type AwsRegion = string;
+import { startAwsNative9x16Render } from '@/lib/aws-renderer/client';
 import { isGcp16x9RendererEnabled, isLandscape16x9Composition, startGcp16x9Render } from '@/lib/gcp-renderer/client';
 import { resolveRenderTarget } from '@/services/render-routing/renderRouter';
 import { runPreRenderQualityCheck } from '@/services/video-pipeline/preRenderQualityCheck';
@@ -491,13 +492,7 @@ function readLambdaConfig():
 }
 
 function normalizeServeUrl(value: string) {
-  const latestSiteUrl =
-    'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/sites/itnavideo-render-30fps/index.html';
-  if (!value) return latestSiteUrl;
-  if (value.includes('itnavideo-video-explainer') || value.includes('apsouth1')) {
-    return latestSiteUrl;
-  }
-  return value.includes('/sites/') ? value : latestSiteUrl;
+  return value || '';
 }
 
 async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
@@ -581,81 +576,8 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
     }
     return await startGcp16x9Render(cleanRequest);
   }
-  if (!cleanRequest.functionName || !cleanRequest.serveUrl || !cleanRequest.region) {
-    throw new Error(
-      `Missing AWS Lambda render configuration for 9:16 job (${cleanRequest.composition}). Verify functionName, serveUrl, and region.`
-    );
-  }
-  console.log(`[RENDER_ROUTE] -> aws-lambda (${routingDecision.reason})`);
-
-  // AWS us-east-1 unreserved account concurrency is 10; burst-invoking multiple workers
-  // can trigger "Rate Exceeded" inside the orchestrator Lambda. Default to concurrency: 1
-  // (1 orchestrator + 1 worker = 2 Lambdas total) unless REMOTION_LAMBDA_CONCURRENCY is raised.
-  const configuredConcurrency = Number(process.env.REMOTION_LAMBDA_CONCURRENCY) || 1;
-  const maxAccountConcurrency = Math.max(1, Math.min(2, configuredConcurrency));
-  const safeConcurrency = Math.min(maxAccountConcurrency, frameCount > 3600 ? 1 : 2);
-
-  const uniqueConcurrencies = [...new Set([safeConcurrency, 1])];
-  const attempts: LambdaRenderRequest[] = uniqueConcurrencies.map((concurrency) => ({
-    ...cleanRequest,
-    concurrency,
-    maxRetries: 6,
-  }));
-
-  let lastError: unknown;
-
-  for (let index = 0; index < attempts.length; index += 1) {
-    try {
-      console.log(`[RENDER_INVOKE_ATTEMPT] Attempt ${index + 1}/${attempts.length}`, {
-        concurrency: (attempts[index] as any).concurrency,
-        maxRetries: attempts[index].maxRetries,
-        composition: attempts[index].composition,
-        frameCount,
-      });
-      const result = await renderMediaOnLambda(attempts[index]);
-      // Verify the orchestrator did not immediately hit an async Rate Exceeded when spawning workers
-      await sleep(3000);
-      let fatalVerifyError: Error | null = null;
-      try {
-        const check = await getRenderProgress({
-          renderId: result.renderId,
-          bucketName: result.bucketName,
-          functionName: attempts[index].functionName,
-          region: attempts[index].region,
-        });
-        const firstErrMsg = check.errors?.[0]?.message || '';
-        if (check.fatalErrorEncountered) {
-          if (isTemporaryRenderCapacityError(firstErrMsg)) {
-            throw new Error(firstErrMsg);
-          }
-          console.error('[RENDER_VERIFY_FATAL]', {
-            composition: attempts[index].composition,
-            renderId: result.renderId,
-            error: firstErrMsg || 'Fatal render error reported immediately after Lambda invoke.',
-          });
-          fatalVerifyError = new Error(firstErrMsg || 'Fatal render error reported by AWS Lambda.');
-        }
-      } catch (verifyErr) {
-        if (isTemporaryRenderCapacityError(verifyErr)) {
-          throw verifyErr;
-        }
-      }
-      if (fatalVerifyError) {
-        throw fatalVerifyError;
-      }
-      return result;
-    } catch (error) {
-      lastError = error;
-      console.warn(`[RENDER_INVOKE_ERROR] Attempt ${index + 1} failed:`, error instanceof Error ? error.message : error);
-      if (!isTemporaryRenderCapacityError(error) || index === attempts.length - 1) {
-        throw error;
-      }
-      // Progressive backoff: 4s, 8s, 12s so AWS token bucket refills
-      await sleep([4000, 8000, 12000][index] ?? 12000);
-    }
-  }
-
-  throw lastError;
+  console.log(`[RENDER_ROUTE] -> aws-native-9x16 (${routingDecision.reason})`);
+  return await startAwsNative9x16Render(cleanRequest);
 }
 
 function isTemporaryRenderCapacityError(error: unknown) {

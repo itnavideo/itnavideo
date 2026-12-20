@@ -1,7 +1,25 @@
-import { renderMediaOnLambda } from '@remotion/lambda/client';
 import type { ReelTemplateName } from '@/services/ai/reelPlanner';
 
-export type LambdaRenderRequest = Parameters<typeof renderMediaOnLambda>[0];
+export interface NativeRenderRequest {
+  region?: string;
+  functionName?: string;
+  serveUrl?: string;
+  composition: string;
+  inputProps?: Record<string, unknown>;
+  codec?: string;
+  imageFormat?: string;
+  jpegQuality?: number;
+  maxRetries?: number;
+  concurrency?: number;
+  privacy?: string;
+  outName?: string;
+  frameRange?: [number, number] | number[] | null;
+  deleteAfter?: string;
+  timeoutInMilliseconds?: number;
+  [key: string]: unknown;
+}
+
+export type LambdaRenderRequest = NativeRenderRequest;
 
 // BO4 Fix: 'audioClean' removed from ReelMode — Audio Cleaner uses separate API routes
 // (/api/audio-clean/analyze and /api/audio-clean), never /api/videos/jobs.

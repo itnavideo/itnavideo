@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useMemo } from "react";
-import { Player, type PlayerRef } from "@remotion/player";
+import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
 import { WhiteboardVideo } from "@/remotion/templates/WHITEBOARD_VIDEO/template";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import {

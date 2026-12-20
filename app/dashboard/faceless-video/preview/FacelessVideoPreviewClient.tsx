@@ -2,13 +2,8 @@
 
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import type { PlayerRef } from "@remotion/player";
+import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
 import { usePreviewPreload } from "@/Visual Library/ui/usePreviewPreload";
-
-const Player = dynamic(() => import("@remotion/player").then((m) => m.Player), {
-  ssr: false,
-}) as typeof import("@remotion/player").Player;
 import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
 import type { SceneBlueprintItem } from "@/services/ai/sceneBlueprintTypes";
 import {

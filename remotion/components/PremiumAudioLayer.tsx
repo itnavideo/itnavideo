@@ -57,7 +57,9 @@ type PremiumAudioLayerProps = {
   enabled?: boolean;
 };
 
-const S3_SFX_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/sound-effects';
+import { ASSET_BASE_URL } from '../../lib/assets/assetBaseUrl';
+
+const S3_SFX_BASE = `${ASSET_BASE_URL}/assets/reusable/sound-effects`;
 
 const SFX_PATHS: Record<PremiumSoundCueType, string> = {
   'soft-click': `${S3_SFX_BASE}/soft-click.wav`,

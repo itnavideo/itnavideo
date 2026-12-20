@@ -1,6 +1,8 @@
-import {GetObjectCommand, PutBucketLifecycleConfigurationCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
+import {GetObjectCommand, HeadObjectCommand, PutBucketLifecycleConfigurationCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {randomUUID} from 'node:crypto';
+
+import {ASSET_BASE_URL} from '@/lib/assets/assetBaseUrl';
 
 import {
   TEMP_MEDIA_EXPIRATION_DAYS,
@@ -33,7 +35,39 @@ export function getAwsRegion() {
 }
 
 export function getTemporaryMediaBucket() {
+  if (isR2StorageConfigured()) {
+    return getR2Bucket();
+  }
   return clean(process.env.REMOTION_LAMBDA_BUCKET_NAME || process.env.AWS_ASSET_BUCKET);
+}
+
+export function isR2StorageConfigured() {
+  return Boolean(
+    clean(process.env.R2_ENDPOINT) &&
+      clean(process.env.R2_ACCESS_KEY_ID) &&
+      clean(process.env.R2_SECRET_ACCESS_KEY),
+  );
+}
+
+export function getR2Bucket() {
+  return clean(process.env.R2_BUCKET) || 'itnavideo-media-assets';
+}
+
+export function getR2PublicBaseUrl() {
+  return ASSET_BASE_URL;
+}
+
+export function getR2Client() {
+  const endpoint = clean(process.env.R2_ENDPOINT);
+  const accessKeyId = clean(process.env.R2_ACCESS_KEY_ID);
+  const secretAccessKey = clean(process.env.R2_SECRET_ACCESS_KEY);
+
+  return new S3Client({
+    region: 'auto',
+    endpoint,
+    forcePathStyle: true,
+    credentials: {accessKeyId, secretAccessKey},
+  });
 }
 
 export function getS3Client() {
@@ -44,6 +78,13 @@ export function getS3Client() {
     region: getAwsRegion(),
     credentials: accessKeyId && secretAccessKey ? {accessKeyId, secretAccessKey} : undefined,
   });
+}
+
+function getActiveMediaClientAndBucket() {
+  if (isR2StorageConfigured()) {
+    return {client: getR2Client(), bucket: getR2Bucket(), isR2: true};
+  }
+  return {client: getS3Client(), bucket: requiredBucket(), isR2: false};
 }
 
 export async function createUploadUrl({
@@ -57,7 +98,7 @@ export async function createUploadUrl({
   mode: 'audio' | 'video' | 'image';
   userId: string;
 }) {
-  const bucket = requiredBucket();
+  const {client, bucket} = getActiveMediaClientAndBucket();
   // AW3 Fix: lifecycle applied at deploy time via `npm run aws:s3:lifecycle`, not per-request.
   const safeFileName = sanitizeFileName(fileName);
   const key = `${TEMP_MEDIA_UPLOAD_PREFIX}${sanitizeSegment(userId)}/${Date.now()}-${randomUUID().slice(0, 8)}-${mode}-${safeFileName}`;
@@ -67,7 +108,7 @@ export async function createUploadUrl({
     ContentType: contentType,
   });
 
-  const uploadUrl = await getSignedUrl(getS3Client(), command, {expiresIn: 15 * 60});
+  const uploadUrl = await getSignedUrl(client, command, {expiresIn: 15 * 60});
   return {bucket, key, uploadUrl};
 }
 
@@ -86,11 +127,11 @@ export async function uploadTemporaryMediaObject({
   userId: string;
   purpose?: string;
 }) {
-  const bucket = requiredBucket();
+  const {client, bucket} = getActiveMediaClientAndBucket();
   // AW3 Fix: lifecycle applied at deploy time, not on every request.
   const safeFileName = sanitizeFileName(fileName);
   const key = `${TEMP_MEDIA_UPLOAD_PREFIX}${sanitizeSegment(userId)}/${Date.now()}-${randomUUID().slice(0, 8)}-${sanitizeSegment(purpose)}-${mode}-${safeFileName}`;
-  await getS3Client().send(
+  await client.send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
@@ -101,15 +142,69 @@ export async function uploadTemporaryMediaObject({
   return {bucket, key};
 }
 
-export async function createReadUrl(key: string, expiresInSeconds = 48 * 60 * 60) {
+export async function createReadUrl(
+  key: string,
+  expiresInSeconds = 48 * 60 * 60,
+  options?: {preferS3?: boolean},
+) {
   if (!key) return '';
   if (key.startsWith('http://') || key.startsWith('https://')) {
     return key;
   }
-  const bucket = requiredBucket();
+  const cleanKey = key.replace(/^\/+/, '');
+  if (isR2StorageConfigured() && !options?.preferS3) {
+    if (
+      cleanKey.startsWith(TEMP_MEDIA_UPLOAD_PREFIX) ||
+      cleanKey.startsWith(TEMP_MEDIA_RENDER_PREFIX) ||
+      cleanKey.startsWith('renders/')
+    ) {
+      const command = new GetObjectCommand({Bucket: getR2Bucket(), Key: cleanKey});
+      return getSignedUrl(getR2Client(), command, {expiresIn: expiresInSeconds});
+    }
+    const encodedPath = cleanKey.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+    return `${getR2PublicBaseUrl()}/${encodedPath}`;
+  }
+  const s3Bucket = clean(process.env.REMOTION_LAMBDA_BUCKET_NAME || process.env.AWS_ASSET_BUCKET) || requiredBucket();
   // AW3 Fix: lifecycle applied at deploy time, not on every read URL call.
-  const command = new GetObjectCommand({Bucket: bucket, Key: key});
+  const command = new GetObjectCommand({Bucket: s3Bucket, Key: cleanKey});
   return getSignedUrl(getS3Client(), command, {expiresIn: expiresInSeconds});
+}
+
+export async function mirrorS3RenderToR2(s3BucketName: string, key: string): Promise<string | null> {
+  if (!isR2StorageConfigured() || !key) return null;
+  if (key.startsWith('http://') || key.startsWith('https://')) return key;
+  const cleanKey = key.replace(/^\/+/, '');
+  const r2 = getR2Client();
+  const r2Bucket = getR2Bucket();
+  const encodedPath = cleanKey.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+  const publicUrl = `${getR2PublicBaseUrl()}/${encodedPath}`;
+
+  try {
+    await r2.send(new HeadObjectCommand({Bucket: r2Bucket, Key: cleanKey}));
+    return publicUrl;
+  } catch {
+    // Not yet mirrored to R2; copy from S3 below.
+  }
+
+  try {
+    const s3Res = await getS3Client().send(new GetObjectCommand({Bucket: s3BucketName, Key: cleanKey}));
+    if (!s3Res.Body) return null;
+    const bytes = await s3Res.Body.transformToByteArray();
+    await r2.send(
+      new PutObjectCommand({
+        Bucket: r2Bucket,
+        Key: cleanKey,
+        Body: bytes,
+        ContentLength: bytes.byteLength,
+        ContentType: s3Res.ContentType || 'video/mp4',
+        ContentDisposition: 'attachment',
+      }),
+    );
+    return publicUrl;
+  } catch (err) {
+    console.warn('[R2_MIRROR_WARN]', err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 let lifecycleApplied = false;

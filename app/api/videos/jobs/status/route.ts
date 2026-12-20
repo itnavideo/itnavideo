@@ -1,9 +1,10 @@
 import {NextResponse} from 'next/server';
-import {getRenderProgress, type AwsRegion} from '@remotion/lambda/client';
+type AwsRegion = string;
+import {getAwsNative9x16RenderProgress} from '@/lib/aws-renderer/client';
 import {getGcp16x9RenderProgress} from '@/lib/gcp-renderer/client';
 import {recordRenderUsageFromServer, releaseReservedRenderUsageFromServer} from '@/services/billing/renderAccess';
 import {settleRenderJobAtomically} from '@/services/supabase/renderJobsLedger';
-import {createReadUrl} from '@/lib/aws/mediaStorage';
+import {createReadUrl, isR2StorageConfigured, mirrorS3RenderToR2} from '@/lib/aws/mediaStorage';
 import {isJobCancelled} from '@/lib/jobs/cancellationRegistry';
 
 export const runtime = 'nodejs';
@@ -46,21 +47,11 @@ export async function GET(request: Request) {
   }
 
   const isGcpRender = renderId.startsWith('gcp-');
-  if (!isGcpRender && !functionName) {
-    return NextResponse.json({ok: false, error: 'The render system is not configured yet.'}, {status: 503});
-  }
 
   try {
     const progress = isGcpRender
       ? await getGcp16x9RenderProgress(renderId, bucketName)
-      : await getRenderProgress({
-          region,
-          functionName,
-          bucketName,
-          renderId,
-          logLevel: 'info',
-          skipLambdaInvocation: true,
-        });
+      : await getAwsNative9x16RenderProgress(renderId, bucketName);
 
     if ((progress as { cancelled?: boolean }).cancelled) {
       return NextResponse.json({
@@ -163,9 +154,16 @@ export async function GET(request: Request) {
     let outputFile = progress.outputFile;
     if (progress.done && progress.outKey) {
       try {
-        outputFile = await createReadUrl(progress.outKey, 48 * 60 * 60);
+        if (renderId.startsWith('gcp-')) {
+          outputFile = await createReadUrl(progress.outKey, 48 * 60 * 60);
+        } else if (isR2StorageConfigured()) {
+          const r2Url = await mirrorS3RenderToR2(bucketName, progress.outKey);
+          outputFile = r2Url || (await createReadUrl(progress.outKey, 48 * 60 * 60, {preferS3: true}));
+        } else {
+          outputFile = await createReadUrl(progress.outKey, 48 * 60 * 60, {preferS3: true});
+        }
       } catch (signErr) {
-        console.warn('Could not presign outKey, falling back to progress.outputFile:', signErr);
+        console.warn('Could not resolve final output URL, falling back to progress.outputFile:', signErr);
       }
     }
 

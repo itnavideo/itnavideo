@@ -1,0 +1,13 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'gcp-renderer/Dockerfile'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/itnavideo-staging/itnavideo-16x9-renderer-staging:latest'
+      - '.'
+images:
+  - 'us-central1-docker.pkg.dev/$PROJECT_ID/itnavideo-staging/itnavideo-16x9-renderer-staging:latest'
+timeout: '1800s'
+

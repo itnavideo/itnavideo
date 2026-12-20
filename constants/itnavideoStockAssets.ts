@@ -1,3 +1,8 @@
+import {
+  R2_ASSETS_BASE_URL,
+  resolveToR2AssetUrl,
+} from '@/lib/generated/r2ImageCatalog';
+
 export interface ItnaVideoStockAsset {
   id: string;
   title: string;
@@ -10,63 +15,24 @@ export interface ItnaVideoStockAsset {
   negativeTags?: string[];
 }
 
-export const S3_REMOTION_BASE_URL = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
-export const GCS_ASSETS_BASE_URL = 'https://storage.googleapis.com/itnavideo-assets';
+export const S3_REMOTION_BASE_URL = R2_ASSETS_BASE_URL;
+export const GCS_ASSETS_BASE_URL = R2_ASSETS_BASE_URL;
 
 export function toAbsoluteS3AssetUrl(url?: string): string {
-  if (!url || typeof url !== 'string') return '';
-  const trimmed = url.trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
-    return trimmed;
-  }
-  const cleanPath = trimmed.replace(/^\/+/, '');
-  // Decode each segment first to normalise already-%20-encoded paths (e.g. from assets.json),
-  // then re-encode cleanly — this prevents double-encoding (%20 → %2520) on 2D asset filenames
-  // that contain spaces. Realistic paths have no spaces so were never affected.
-  const encodedPath = cleanPath
-    .split('/')
-    .map((segment) => encodeURIComponent(decodeURIComponent(segment)))
-    .join('/');
-  return `${S3_REMOTION_BASE_URL}/${encodedPath}`;
+  return resolveToR2AssetUrl(url);
 }
 
 /**
- * Resolves a media path to the aspect-ratio-appropriate cloud bucket:
- * - 16:9 widescreen reusable assets -> Google Cloud Storage (`itnavideo-assets`)
- * - 9:16 vertical assets -> AWS S3 (`remotionlambda-useast1-2zq6twaok1`)
+ * Resolves a media path to Cloudflare R2 (`https://media.itnavideo.com`):
+ * - Transparent PNGs -> `/images/transparent/...`
+ * - Normal opaque images -> `/images/normal/...`
+ * - Music, SFX & other reusable assets -> `/...`
  */
 export function toAbsoluteCloudAssetUrl(
   url?: string,
-  aspectRatio: '16:9' | '9:16' = '9:16'
+  _aspectRatio: '16:9' | '9:16' = '9:16'
 ): string {
-  if (!url || typeof url !== 'string') return '';
-  const trimmed = url.trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
-    return trimmed;
-  }
-
-  if (aspectRatio === '16:9') {
-    const s3ReusablePrefix = `${S3_REMOTION_BASE_URL}/assets/reusable/`;
-    if (trimmed.startsWith(s3ReusablePrefix)) {
-      return `${GCS_ASSETS_BASE_URL}/assets/reusable/${trimmed.slice(s3ReusablePrefix.length)}`;
-    }
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-    const cleanPath = trimmed.replace(/^\/+/, '');
-    const encodedPath = cleanPath
-      .split('/')
-      .map((segment) => encodeURIComponent(decodeURIComponent(segment)))
-      .join('/');
-    if (cleanPath.startsWith('assets/reusable/')) {
-      return `${GCS_ASSETS_BASE_URL}/${encodedPath}`;
-    }
-    return `${S3_REMOTION_BASE_URL}/${encodedPath}`;
-  }
-
-  return toAbsoluteS3AssetUrl(trimmed);
+  return resolveToR2AssetUrl(url);
 }
 
 export function getAssetStyle(url: string): 'realistic' | '2d' | '3d' {

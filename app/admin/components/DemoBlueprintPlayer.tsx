@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Player } from '@remotion/player';
+import { Player } from '@/components/preview/PreviewComingSoon';
 import { FacelessVideoTemplate } from '@/remotion/templates/FACELESS_VIDEO/template';
 import { DemoPresetBlueprint } from '@/services/templates/templateLibrary';
 import { DEFAULT_FPS, secondsToFrames } from '@/remotion/constants';

@@ -137,9 +137,7 @@ function scoreAssets(
  */
 export async function loadAssetLibrary(): Promise<AssetMetadata[]> {
   try {
-    const s3Bucket = process.env.REMOTION_LAMBDA_BUCKET_NAME || process.env.AWS_ASSET_BUCKET || 'remotionlambda-useast1-2zq6twaok1';
-    const s3Region = process.env.AWS_REGION || process.env.REMOTION_AWS_REGION || 'us-east-1';
-    const s3BaseUrl = `https://${s3Bucket}.s3.${s3Region}.amazonaws.com/itnavideo/images`;
+    const s3BaseUrl = `${(process.env.R2_PUBLIC_BASE_URL || 'https://media.itnavideo.com').replace(/\/+$/, '')}/itnavideo/images`;
 
     // Try loading from local assets.json first (has indexed metadata)
     const serveUrl = process.env.REMOTION_LAMBDA_SERVE_URL;

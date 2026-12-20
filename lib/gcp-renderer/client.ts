@@ -66,9 +66,9 @@ export async function startGcp16x9Render(request: LambdaRenderRequest): Promise<
   const gcpProject = (process.env.GCP_PROJECT_ID || 'geometric-hull-501707-m2').trim();
   const gcpRegion = (process.env.GCP_RENDER_REGION || 'us-central1').trim();
   const bucketName = (
-    process.env.REMOTION_LAMBDA_BUCKET_NAME ||
+    process.env.R2_BUCKET ||
     process.env.AWS_ASSET_BUCKET ||
-    'remotionlambda-useast1-2zq6twaok1'
+    'itnavideo-media-assets'
   ).trim();
   const awsRegion = request.region || process.env.REMOTION_AWS_REGION || 'us-east-1';
 
@@ -220,9 +220,9 @@ export async function cancelGcp16x9Render(renderId: string, bucketName?: string)
 }> {
   const targetBucket = (
     bucketName ||
-    process.env.REMOTION_LAMBDA_BUCKET_NAME ||
+    process.env.R2_BUCKET ||
     process.env.AWS_ASSET_BUCKET ||
-    'remotionlambda-useast1-2zq6twaok1'
+    'itnavideo-media-assets'
   ).trim();
   const awsRegion = process.env.REMOTION_AWS_REGION || process.env.AWS_REGION || 'us-east-1';
   const s3 = getS3Client(awsRegion);

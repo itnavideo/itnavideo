@@ -3,9 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { renderMedia, selectComposition } from '@remotion/renderer';
 
-const BUNDLE_DIR = '/app/remotion-bundle';
 const renderId = process.env.RENDER_ID || '';
 const compositionId = process.env.COMPOSITION_ID || 'FACELESS-VIDEO';
 const propsKey = process.env.PROPS_KEY || '';
@@ -63,18 +61,38 @@ function reportStatus(payload, terminal = false) {
 
 const S3_ASSET_HOST = `https://${bucket}.s3.${region}.amazonaws.com/assets/reusable/`;
 const GCS_ASSET_HOST = `https://storage.googleapis.com/${process.env.GCP_ASSET_BUCKET || 'itnavideo-assets'}/assets/reusable/`;
+const GCS_ROOT_HOST = `https://storage.googleapis.com/${process.env.GCP_ASSET_BUCKET || 'itnavideo-assets'}/`;
+const R2_PUBLIC_BASE = (process.env.R2_PUBLIC_BASE_URL || 'https://media.itnavideo.com').replace(/\/+$/, '');
+const R2_ASSET_HOST = `${R2_PUBLIC_BASE}/`;
+const R2_BUCKET = process.env.R2_BUCKET || 'itnavideo-media-assets';
+const r2Client =
+  process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
+    ? new S3Client({
+        region: 'auto',
+        endpoint: process.env.R2_ENDPOINT,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID,
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+        },
+      })
+    : null;
 
-function rewriteReusableAssetsToGcs(value) {
+function rewriteReusableAssetsToR2(value) {
   if (typeof value === 'string') {
-    return value.includes(S3_ASSET_HOST) ? value.replaceAll(S3_ASSET_HOST, GCS_ASSET_HOST) : value;
+    let next = value;
+    if (next.includes(S3_ASSET_HOST)) next = next.replaceAll(S3_ASSET_HOST, R2_ASSET_HOST);
+    if (next.includes(GCS_ASSET_HOST)) next = next.replaceAll(GCS_ASSET_HOST, R2_ASSET_HOST);
+    if (next.includes(GCS_ROOT_HOST)) next = next.replaceAll(GCS_ROOT_HOST, R2_ASSET_HOST);
+    return next;
   }
   if (Array.isArray(value)) {
-    return value.map(rewriteReusableAssetsToGcs);
+    return value.map(rewriteReusableAssetsToR2);
   }
   if (value && typeof value === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = rewriteReusableAssetsToGcs(v);
+      out[k] = rewriteReusableAssetsToR2(v);
     }
     return out;
   }
@@ -84,7 +102,7 @@ function rewriteReusableAssetsToGcs(value) {
 async function readProps() {
   const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: propsKey }));
   const text = await res.Body.transformToString('utf8');
-  return rewriteReusableAssetsToGcs(JSON.parse(text));
+  return rewriteReusableAssetsToR2(JSON.parse(text));
 }
 
 const PREFETCH_MEDIA_RE = /\.(mp3|wav|m4a|aac|ogg|png|jpe?g|webp|gif|mp4|mov|webm)(\?|$)/i;
@@ -275,95 +293,35 @@ async function main() {
     assetServer = prefetched.server;
     const prefetchMs = Date.now() - prefetchStart;
 
-    const configuredConcurrency = Number(process.env.REMOTION_CONCURRENCY ?? 6);
-    const workerConcurrency = Math.min(8, Math.max(1, Number.isFinite(configuredConcurrency) ? Math.floor(configuredConcurrency) : 6));
-    let lastProgressPush = 0;
-
-    const glRenderer = process.env.REMOTION_GL || 'swangle';
-    const chromiumOptions = { gl: glRenderer };
-    const renderEngine = String(process.env.RENDER_ENGINE || '').toLowerCase().trim() === 'native'
-      ? 'native'
-      : 'remotion';
-
-    let selectMs = 0;
-    let renderMs = 0;
-
-    if (renderEngine === 'native' && compositionId === 'FACELESS-LONG-VIDEO') {
-      const renderStart = Date.now();
-      const { tsImport } = await import('tsx/esm/api');
-      const { renderNativeVideo } = await tsImport('../services/native-renderer/renderNativeVideo.ts', import.meta.url);
-      const scenes = Array.isArray(inputProps?.scenes) ? inputProps.scenes : [];
-      const derivedDuration = scenes.reduce((mx, s) => Math.max(mx, Number(s?.endSeconds ?? 0)), 0);
-      const durationSec = Math.max(
-        1,
-        Number(inputProps?.durationSeconds ?? inputProps?.durationInSeconds ?? (derivedDuration || 60))
-      );
-      await renderNativeVideo({
-        inputProps,
-        outputPath: outPath,
-        durationSec,
-        fps: 30,
-        width: 1920,
-        height: 1080,
-        gl: glRenderer === 'angle' ? 'angle' : 'swangle',
-        audio: {
-          voiceUrl: typeof inputProps?.audioUrl === 'string' ? inputProps.audioUrl : undefined,
-          bgmUrl: typeof inputProps?.bgmUrl === 'string' ? inputProps.bgmUrl : undefined,
-          bgmVolume: typeof inputProps?.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
-          sfxEvents: Array.isArray(inputProps?.sfxEvents) ? inputProps.sfxEvents : undefined,
-        },
-      });
-      renderMs = Date.now() - renderStart;
-    } else {
-      const selectStart = Date.now();
-      const composition = await selectComposition({
-        serveUrl: BUNDLE_DIR,
-        id: compositionId,
-        inputProps,
-        chromiumOptions,
-      });
-      selectMs = Date.now() - selectStart;
-      const renderStart = Date.now();
-
-      await renderMedia({
-        composition,
-        serveUrl: BUNDLE_DIR,
-        codec: 'h264',
-        audioCodec: 'aac',
-        crf: 23,
-        imageFormat: 'jpeg',
-        jpegQuality: 92,
-        x264Preset: 'veryfast',
-        chromiumOptions,
-        ffmpegOverride: ({ type, args }) => {
-          if (type !== 'stitcher' || args.includes('-movflags')) return args;
-          const next = [...args];
-          next.splice(Math.max(0, next.length - 1), 0, '-movflags', '+faststart');
-          return next;
-        },
-        outputLocation: outPath,
-        inputProps,
-        ...(frameEnd > frameStart ? { frameRange: [frameStart, frameEnd] } : {}),
-        concurrency: workerConcurrency,
-        timeoutInMilliseconds: 90000,
-        onProgress: async ({ progress }) => {
-          const clamped = Math.max(lastProgress, Math.max(0.08, Math.min(0.95, progress)));
-          lastProgress = clamped;
-          lastProgressAt = Date.now();
-          if (lastProgressAt - lastProgressPush < 2500 && progress < 0.99) return;
-          lastProgressPush = lastProgressAt;
-          reportStatus({
-            overallProgress: clamped,
-            done: false,
-            outputFile: null,
-            errors: [],
-            fatalErrorTimestamp: null,
-            lambdasInvoked: 1,
-          });
-        },
-      });
-      renderMs = Date.now() - renderStart;
-    }
+    const glRenderer = process.env.NATIVE_GL || 'swangle';
+    const selectMs = 0;
+    const renderStart = Date.now();
+    const { tsImport } = await import('tsx/esm/api');
+    const { renderNativeVideo } = await tsImport('../services/native-renderer/renderNativeVideo.ts', import.meta.url);
+    const scenes = Array.isArray(inputProps?.scenes) ? inputProps.scenes : [];
+    const derivedDuration = scenes.reduce((mx, s) => Math.max(mx, Number(s?.endSeconds ?? 0)), 0);
+    const durationSec = Math.max(
+      1,
+      Number(inputProps?.durationSeconds ?? inputProps?.durationInSeconds ?? (derivedDuration || 60))
+    );
+    const isPortrait = String(inputProps?.aspectRatio || '') === '9:16';
+    await renderNativeVideo({
+      compositionId,
+      inputProps,
+      outputPath: outPath,
+      durationSec,
+      fps: 30,
+      width: isPortrait ? 1080 : 1920,
+      height: isPortrait ? 1920 : 1080,
+      gl: glRenderer === 'angle' ? 'angle' : 'swangle',
+      audio: {
+        voiceUrl: typeof inputProps?.audioUrl === 'string' ? inputProps.audioUrl : undefined,
+        bgmUrl: typeof inputProps?.bgmUrl === 'string' ? inputProps.bgmUrl : undefined,
+        bgmVolume: typeof inputProps?.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
+        sfxEvents: Array.isArray(inputProps?.sfxEvents) ? inputProps.sfxEvents : undefined,
+      },
+    });
+    const renderMs = Date.now() - renderStart;
 
     lastProgress = 0.97;
     lastProgressAt = Date.now();
@@ -379,21 +337,27 @@ async function main() {
     const uploadStart = Date.now();
     const mp4Stat = fs.statSync(outPath);
     const mp4Stream = fs.createReadStream(outPath);
-    await s3.send(new PutObjectCommand({
-      Bucket: bucket,
-      Key: outName,
+    const uploadClient = r2Client || s3;
+    const uploadBucket = r2Client ? R2_BUCKET : bucket;
+    const cleanOutKey = outName.replace(/^\/+/, '');
+    await uploadClient.send(new PutObjectCommand({
+      Bucket: uploadBucket,
+      Key: cleanOutKey,
       Body: mp4Stream,
       ContentLength: mp4Stat.size,
       ContentType: 'video/mp4',
       ContentDisposition: 'attachment; filename="itnavideo-16x9.mp4"',
     }));
     const uploadMs = Date.now() - uploadStart;
+    const reportedOutputFile = r2Client
+      ? `${R2_PUBLIC_BASE}/${cleanOutKey.split('/').map((s) => encodeURIComponent(s)).join('/')}`
+      : outName;
 
     clearInterval(heartbeatTimer);
     await reportStatus({
       overallProgress: 1,
       done: true,
-      outputFile: outName,
+      outputFile: reportedOutputFile,
       outputSizeInBytes: mp4Stat.size,
       errors: [],
       fatalErrorTimestamp: null,

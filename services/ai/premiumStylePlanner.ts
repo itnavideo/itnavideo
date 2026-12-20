@@ -110,7 +110,7 @@ type TimedText = {
   type?: string;
 };
 
-const S3_SFX_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com/assets/reusable/sound-effects';
+const S3_SFX_BASE = 'https://media.itnavideo.com/assets/reusable/sound-effects';
 
 const SFX_PATHS: Record<PremiumSoundCueType, string> = {
   'soft-click': `${S3_SFX_BASE}/soft-click.wav`,

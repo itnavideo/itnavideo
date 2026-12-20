@@ -12,7 +12,7 @@ import { VisualSourceSelector } from "@/Visual Library/ui/VisualSourceSelector";
 import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
-import type { PlayerRef } from "@remotion/player";
+import type { PlayerRef } from "@/components/preview/PreviewComingSoon";
 import type { SafeZonePlatform } from "@/components/dashboard/PlatformSafeZoneOverlay";
 import {
   Sparkles, Upload, UploadCloud, Volume2, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, AlertTriangle, RefreshCw, Tv, X, FileText, RotateCcw, Tag, Music, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, Clock, ChevronLeft, ChevronRight, Plus, ArrowRight, ArrowLeft, Search, Wand2, Bookmark, BookmarkCheck, Star, SlidersHorizontal, ShieldCheck, Mic, } from "lucide-react";

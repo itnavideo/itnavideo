@@ -2,7 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import Link from "next/link";
-import { Player, type PlayerRef } from "@remotion/player";
+import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
 import {
   Play,
   Pause,
