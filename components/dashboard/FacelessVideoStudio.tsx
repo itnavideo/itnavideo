@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { VideoBackgroundColorPicker } from "@/Visual Library/ui/VideoBackgroundColorPicker";
 import {
   BackgroundMusic,
@@ -84,7 +85,8 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import { StudioStepsBar as StudioStepper } from "@/components/dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
-import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
+import { FacelessLongVideoTemplate, type FacelessLongVideoProps } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
+import { FacelessCapCutEditor } from "@/components/editor/FacelessCapCutEditor";
 import { splitCaptionChunksToShortPills } from "@/Visual Library/engine/captions/videocaptions";
 import { THIRTY_TWO_CAPTION_STYLES } from "@/Visual Library/engine/captions/captionStyles";
 import {
@@ -322,6 +324,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [sceneBlueprint, setSceneBlueprint] = useState<any[]>(initialSceneBlueprint || []);
   const [brollUrls, setBrollUrls] = useState<Record<number, string>>(initialBrollUrls || {});
   const [sfxEvents, setSfxEvents] = useState<any[]>([]);
+  const [editorLayerOverrides, setEditorLayerOverrides] = useState<{
+    textLayers?: any[];
+    imageLayers?: any[];
+    mediaLayers?: any[];
+  }>({});
   const createdBlobUrlsRef = useRef<Set<string>>(new Set());
 
   const createTrackedBlobUrl = (file: File, previousUrl?: string): string => {
@@ -1284,6 +1291,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       duckingStrength,
       duckingDb: duckingStrength === "gentle" ? -8 : duckingStrength === "podcast" ? -20 : -14,
       sceneTransitionStyle,
+      textLayers: editorLayerOverrides.textLayers,
+      imageLayers: editorLayerOverrides.imageLayers,
+      mediaLayers: editorLayerOverrides.mediaLayers,
     };
 
     onGenerate(payload);
@@ -1332,9 +1342,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           </div>
         </div>
 
-        {/* Compact Creators vs Manual Mode Switcher */}
+        {/* Animated Creators vs Manual Mode Switcher */}
         <div
-          className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/90 shrink-0 mx-auto sm:mx-0"
+          className="relative inline-flex items-center p-1 rounded-xl bg-slate-100/90 border border-orange-200/80 shadow-xs ring-2 ring-orange-500/10 shrink-0 mx-auto sm:mx-0"
           role="group"
           aria-label="Workflow mode"
         >
@@ -1346,24 +1356,43 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 setCurrentStep(2);
               }
             }}
-            className={`px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition cursor-pointer ${
+            className={`relative z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition-colors cursor-pointer ${
               workflowMode === "creators"
-                ? "bg-white text-orange-600 shadow-xs border border-orange-200"
+                ? "text-orange-600"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Creators
+            {workflowMode === "creators" && (
+              <motion.span
+                layoutId="facelessWorkflowModePill"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                className="absolute inset-0 -z-10 rounded-[10px] bg-white shadow-xs border border-orange-200"
+              />
+            )}
+            <Sparkles size={12} className={workflowMode === "creators" ? "text-orange-500 animate-pulse" : "text-slate-400"} />
+            <span>Creators</span>
+            <span className="rounded-full bg-orange-100 text-orange-700 px-1.5 py-0.5 text-[9px] font-black leading-none">
+              FAST
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setWorkflowMode("manual")}
-            className={`px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition cursor-pointer ${
+            className={`relative z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold transition-colors cursor-pointer ${
               workflowMode === "manual"
-                ? "bg-white text-slate-900 shadow-xs border border-slate-200"
+                ? "text-slate-900"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Manual
+            {workflowMode === "manual" && (
+              <motion.span
+                layoutId="facelessWorkflowModePill"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                className="absolute inset-0 -z-10 rounded-[10px] bg-white shadow-xs border border-slate-200"
+              />
+            )}
+            <Sliders size={12} className={workflowMode === "manual" ? "text-orange-600" : "text-slate-400"} />
+            <span>Manual</span>
           </button>
         </div>
       </div>
@@ -1420,46 +1449,83 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
                     {/* Essential Action Zone: Clear Up-Front Choice Between Creators & Manual */}
                     <div className="pt-3 sm:pt-5 space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+                        </span>
+                        <span>Choose Your Workflow</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <motion.button
                           type="button"
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.35, ease: "easeOut" }}
+                          whileHover={{ y: -3, scale: 1.015 }}
+                          whileTap={{ scale: 0.985 }}
                           onClick={() => {
                             setWorkflowMode("creators");
                             setCurrentStep(1);
                           }}
-                          className="flex flex-col items-start gap-1.5 p-4 rounded-2xl bg-gradient-to-br from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 text-white text-left shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer group"
+                          className="relative overflow-hidden flex flex-col items-start gap-2 p-4 rounded-2xl bg-gradient-to-br from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 text-white text-left shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 ring-2 ring-orange-400/40 transition-shadow cursor-pointer group"
                         >
-                          <div className="w-full flex items-center justify-between gap-2">
+                          {/* Subtle periodic light-sweep shimmer to draw attention */}
+                          <motion.span
+                            aria-hidden="true"
+                            initial={{ x: "-120%" }}
+                            animate={{ x: ["-120%", "220%"] }}
+                            transition={{
+                              repeat: Infinity,
+                              repeatDelay: 3.2,
+                              duration: 1.4,
+                              ease: "easeInOut",
+                            }}
+                            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                          />
+                          <div className="relative z-10 w-full flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-sm font-black">
-                              <Sparkles size={15} />
+                              <Sparkles size={15} className="animate-pulse" />
                               <span>Start with Creators</span>
                             </span>
-                            <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform shrink-0" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-xs px-2 py-0.5 text-[10px] font-extrabold text-white">
+                              <span>1-Click</span>
+                              <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform shrink-0" />
+                            </span>
                           </div>
-                          <span className="text-[11px] font-medium text-orange-50/95 leading-snug">
+                          <span className="relative z-10 text-[11px] font-medium text-orange-50/95 leading-snug">
                             Upload audio → Pick a Creator → Straight to Edit &amp; Download
                           </span>
-                        </button>
+                        </motion.button>
 
-                        <button
+                        <motion.button
                           type="button"
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.35, delay: 0.08, ease: "easeOut" }}
+                          whileHover={{ y: -3, scale: 1.015 }}
+                          whileTap={{ scale: 0.985 }}
                           onClick={() => {
                             setWorkflowMode("manual");
                             setCurrentStep(1);
                           }}
-                          className="flex flex-col items-start gap-1.5 p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-orange-300 hover:bg-orange-50/30 text-slate-900 text-left shadow-2xs active:scale-[0.99] transition-all cursor-pointer group"
+                          className="flex flex-col items-start gap-2 p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-orange-400 hover:bg-orange-50/30 hover:shadow-md text-slate-900 text-left shadow-2xs transition-colors cursor-pointer group"
                         >
                           <div className="w-full flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-sm font-black">
-                              <Sliders size={15} className="text-orange-600" />
+                              <Sliders size={15} className="text-orange-600 group-hover:rotate-12 transition-transform" />
                               <span>Start Manual</span>
                             </span>
-                            <ArrowRight size={15} className="text-slate-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all shrink-0" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 group-hover:bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-600 group-hover:text-orange-700 transition-colors">
+                              <span>Full Control</span>
+                              <ArrowRight size={12} className="text-slate-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all shrink-0" />
+                            </span>
                           </div>
                           <span className="text-[11px] font-medium text-slate-500 leading-snug">
                             Full step-by-step control over music, captions, fonts &amp; canvas
                           </span>
-                        </button>
+                        </motion.button>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
@@ -2645,45 +2711,79 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   </div>
                 )}
 
-                {/* Main Storyboard + Live Preview Area (Shared VideoScenes) */}
-                <VideoScenes
-                  compositionComponent={FacelessLongVideoTemplate as any}
-                  inputProps={step8PreviewInputProps}
-                  durationInFrames={Math.max(150, Math.ceil(totalSceneDurationSec * 30))}
-                  compositionWidth={1920}
-                  compositionHeight={1080}
-                  fps={30}
-                  playerRef={step8PlayerRef}
-                  currentFrame={step8CurrentFrame}
-                  sceneBlueprint={sceneBlueprint}
-                  brollUrls={brollUrls}
-                  totalDurationSec={totalSceneDurationSec}
-                  selectedSceneNum={selectedSceneForAssetSwap}
-                  replanningSceneIndex={replanningSceneIndex}
-                  isPlanning={isPlanning}
-                  planningMessage={planningMessage}
-                  hasSelectedFile={Boolean(selectedFile)}
-                  transitionStyle={sceneTransitionStyle}
-                  onTransitionStyleChange={(style) => setSceneTransitionStyle(style)}
-                  onSelectAndSeekScene={handleSelectAndSeekScene}
-                  onReplanScene={handleReplanSingleScene}
-                  onEditScene={handleOpenEditModal}
-                  onUploadSceneImage={(sceneNum) => {
-                    setUploadTargetSceneNum(sceneNum);
-                    sceneImageInputRef.current?.click();
+                {/* CapCut-Style 16:9 Timeline Video Editor */}
+                <FacelessCapCutEditor
+                  initialProps={step8PreviewInputProps as FacelessLongVideoProps & { topicTitle?: string }}
+                  userId="faceless_editor_user"
+                  isRendering={isGenerating}
+                  onSyncCompiledProps={(compiled) => {
+                    if (Array.isArray(compiled.sceneBlueprint)) {
+                      setSceneBlueprint(compiled.sceneBlueprint);
+                      onSceneBlueprintChange?.(compiled.sceneBlueprint);
+                    }
+                    if (compiled.brollUrls && typeof compiled.brollUrls === "object" && !Array.isArray(compiled.brollUrls)) {
+                      setBrollUrls(compiled.brollUrls);
+                    }
+                    if (Array.isArray(compiled.sfxEvents)) {
+                      setSfxEvents(compiled.sfxEvents);
+                    }
+                    setEditorLayerOverrides({
+                      textLayers: compiled.textLayers,
+                      imageLayers: compiled.imageLayers,
+                      mediaLayers: compiled.mediaLayers,
+                    });
+                    if (compiled.fontFamily) onFontFamilyChange?.(compiled.fontFamily);
+                    if (compiled.backgroundTheme) onBackgroundThemeChange?.(compiled.backgroundTheme);
+                    if (compiled.subtitleStyle) onSubtitleStyleChange?.(compiled.subtitleStyle);
+                    if (compiled.captionPosition) onCaptionPositionChange?.(compiled.captionPosition);
                   }}
-                  onRemoveSceneAsset={handleRemoveAssetFromScene}
-                  savedBrollLibrary={savedBrollLibrary}
-                  onSaveSceneBrollToLibrary={handleOpenSaveBrollModal}
-                  onAssignBrollFromLibrary={(sceneNum, url) => handleAssignAssetToCurrentOrTarget(url, sceneNum)}
-                  onDeleteBrollFromLibrary={handleDeleteBrollFromLibrary}
-                  sfxEvents={facelessEnableSfx ? sfxEvents : []}
-                  bgmEnabled={isBgmActive && selectedBgmTrack !== "none"}
-                  onTriggerPlanning={selectedFile ? () => triggerTranscription(selectedFile) : undefined}
-                  onGoToUploadStep={() => setCurrentStep(1)}
-                  formatSec={formatSec}
-                  showCardEditButton={false}
-                  showTransitionSelector={false}
+                  onExportVideo={(compiled) => {
+                    onGenerate({
+                      sceneBlueprint: compiled.sceneBlueprint || sceneBlueprint,
+                      brollUrls: (compiled.brollUrls as Record<number, string>) || brollUrls,
+                      transcript: editableTranscript || transcriptText,
+                      segments: transcriptSegments,
+                      durationSeconds: compiled.durationSeconds || audioDurationSec || 60,
+                      topicTitle: compiled.topicTitle || topicTitle.trim() || "",
+                      backgroundTheme: compiled.backgroundTheme || activeBackgroundTheme || backgroundTheme || "solid-white",
+                      canvasTexture: compiled.canvasTexture || canvasTexture,
+                      motionBlurShutterAngle: compiled.motionBlurShutterAngle ?? motionBlurShutterAngle,
+                      renderQualityMode,
+                      brandColorLock: brandColorLock.enabled ? brandColorLock : undefined,
+                      fontFamily: compiled.fontFamily || activeFont,
+                      accentFont: compiled.accentFont || activeAccentFont,
+                      creatorStyle: activeCreatorBundleId || undefined,
+                      bgmEnabled: Boolean(compiled.bgmUrl),
+                      bgmSourceMode,
+                      customBgmFile: (bgmSourceMode === "custom" && customBgmUrl) ? customBgmFile : null,
+                      visualTheme: activeVisualTheme,
+                      showCaptions: compiled.showCaptions !== false,
+                      subtitleStyle: compiled.subtitleStyle || subtitleStyle,
+                      captionAnimationStyle: compiled.captionAnimationStyle || captionAnimationStyle,
+                      captionPosition: compiled.captionPosition || captionPosition,
+                      facelessBgmMood,
+                      bgmVolume: compiled.bgmVolume ?? 0,
+                      facelessBgmVolume: compiled.bgmVolume ?? 0,
+                      facelessEnableSfx: Boolean(compiled.enableSfx),
+                      sfxEvents: compiled.sfxEvents || [],
+                      facelessPacingStyle,
+                      assetSourceMode,
+                      aspectRatio: "16:9",
+                      bgmUrl: compiled.bgmUrl || "",
+                      bgmTrackId: compiled.bgmUrl ? selectedBgmTrack : "none",
+                      userMediaClips,
+                      sceneCustomImageFiles,
+                      removeAiWatermark,
+                      autoDucking: compiled.autoDucking ?? autoDucking,
+                      duckingStrength,
+                      duckingDb: compiled.duckingDb ?? -14,
+                      sceneTransitionStyle: compiled.sceneTransitionStyle || sceneTransitionStyle,
+                      textLayers: compiled.textLayers,
+                      imageLayers: compiled.imageLayers,
+                      mediaLayers: compiled.mediaLayers,
+                    });
+                  }}
+                  onBackToSetup={() => setCurrentStep(1)}
                 />
 
                 <FrameByFramePreviewPanel

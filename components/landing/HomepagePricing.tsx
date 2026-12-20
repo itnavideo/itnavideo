@@ -21,7 +21,7 @@ export default async function HomepagePricing() {
             One Plan. <span className="bg-gradient-to-r from-[#FF5722] to-[#FFA000] bg-clip-text text-transparent">Everything You Need.</span>
           </h2>
           <p className="text-slate-600 text-lg max-w-2xl mx-auto font-medium">
-            Get 100 Credits every month. Use them for 100 Shorts or twenty 5-minute Long Videos. Mix and match however you like.
+            Get 120 Credits every month. Use them for 120 Shorts or twenty-four 5-minute Long Videos. Mix and match however you like.
           </p>
         </div>
 
@@ -44,15 +44,15 @@ export default async function HomepagePricing() {
             <div className="space-y-4 flex-1">
               <div className="flex gap-3">
                 <Check size={20} className="text-emerald-500 shrink-0" />
-                <span className="text-sm font-semibold text-slate-700">100 Credits per month</span>
+                <span className="text-sm font-semibold text-slate-700">120 Credits per month</span>
               </div>
               <div className="flex gap-3">
                 <Check size={20} className="text-emerald-500 shrink-0" />
-                <span className="text-sm font-semibold text-slate-700">Make up to 100 Shorts (9:16)</span>
+                <span className="text-sm font-semibold text-slate-700">Make up to 120 Shorts (9:16)</span>
               </div>
               <div className="flex gap-3">
                 <Check size={20} className="text-emerald-500 shrink-0" />
-                <span className="text-sm font-semibold text-slate-700">Make up to 20 Long Videos (16:9, 5m)</span>
+                <span className="text-sm font-semibold text-slate-700">Make up to 24 Long Videos (16:9, 5m)</span>
               </div>
               <div className="flex gap-3">
                 <Check size={20} className="text-emerald-500 shrink-0" />
@@ -90,11 +90,11 @@ export default async function HomepagePricing() {
             <div className="space-y-4 flex-1">
               <div className="flex gap-3">
                 <Check size={20} className="text-[#FFA000] shrink-0" />
-                <span className="text-sm font-semibold text-white">100 Credits per month</span>
+                <span className="text-sm font-semibold text-white">120 Credits per month</span>
               </div>
               <div className="flex gap-3">
                 <Check size={20} className="text-[#FFA000] shrink-0" />
-                <span className="text-sm font-semibold text-white">Make up to 100 Shorts (9:16)</span>
+                <span className="text-sm font-semibold text-white">Make up to 120 Shorts (9:16)</span>
               </div>
               <div className="flex gap-3">
                 <Check size={20} className="text-[#FFA000] shrink-0" />

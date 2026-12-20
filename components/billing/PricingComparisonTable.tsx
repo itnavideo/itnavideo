@@ -95,7 +95,7 @@ export function PricingComparisonTable({
           name: "Monthly Credits Included",
           tooltip: "Credits reset every 30 days. Unused credits don't rollover, but you can top up anytime.",
           free: "0 Credits (Paid Plans Only)",
-          basic: "100 Credits",
+          basic: "120 Credits",
           growth: "250 Credits",
           pro: "600 Credits",
           highlight: true,
@@ -349,7 +349,7 @@ export function PricingComparisonTable({
         ? currency === "USD" ? "$16.60" : "₹832"
         : currency === "USD" ? "$19.99" : "₹999",
       period: isAnnual ? "/mo (annual)" : "/month",
-      credits: "100 Credits",
+      credits: "120 Credits",
       cta: "Choose Starter",
       isPopular: false,
     },

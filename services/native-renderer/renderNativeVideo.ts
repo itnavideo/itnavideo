@@ -49,6 +49,8 @@ export interface NativeVideoRenderOptions {
   gl?: 'angle' | 'swangle';
   audio?: NativeAudioInput;
   enableFrameCache?: boolean;
+  jpegQuality?: number;
+  x264Preset?: string;
 }
 
 export interface NativeVideoRenderMetrics {
@@ -385,12 +387,22 @@ export async function renderNativeVideo(
   const width = options.width ?? 1920;
   const height = options.height ?? 1080;
   const totalFrames = Math.max(1, Math.round(options.durationSec * fps));
+  const isLandscape16x9 = width > height;
   const cpuLimit = Math.max(1, os.cpus().length);
   const memGb = os.totalmem() / (1024 * 1024 * 1024);
   const memLimit = Math.max(1, Math.floor(memGb / 1.5));
   const defaultWorkers = Math.max(1, Math.min(8, Number(process.env.NATIVE_RENDER_WORKERS) || Math.min(cpuLimit, memLimit)));
   const workers = Math.max(1, Math.min(totalFrames, options.workers ?? defaultWorkers));
   const glMode = options.gl ?? 'angle';
+  const frameCacheEnabled =
+    options.enableFrameCache ??
+    (process.env.NATIVE_FRAME_CACHE ? process.env.NATIVE_FRAME_CACHE !== '0' : isLandscape16x9);
+  const jpegQuality = Math.min(
+    100,
+    Math.max(50, options.jpegQuality ?? (Number(process.env.NATIVE_JPEG_QUALITY) || 90))
+  );
+  const x264Preset =
+    options.x264Preset || (isLandscape16x9 ? process.env.NATIVE_X264_PRESET || 'superfast' : 'veryfast');
 
   const tAll0 = Date.now();
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'itnavideo-native-'));
@@ -473,7 +485,7 @@ export async function renderNativeVideo(
             '-framerate', String(fps),
             '-i', 'pipe:0',
             '-c:v', 'libx264',
-            '-preset', 'veryfast',
+            '-preset', x264Preset,
             '-crf', '23',
             '-pix_fmt', 'yuv420p',
             shardMp4,
@@ -488,15 +500,57 @@ export async function renderNativeVideo(
           let prevBuf: Buffer | null = null;
 
           for (let f = startFrame; f < endFrame; f++) {
-            const evalRes = await page.evaluate((fr: number) => {
-              const w = window as unknown as { __setFrame: (n: number) => void; __ready?: boolean };
+            const evalRes = await page.evaluate(async (fr: number) => {
+              const w = window as unknown as {
+                __setFrame: (n: number) => void;
+                __ready?: boolean;
+                __decodedImgSrcs?: Set<string>;
+              };
               w.__setFrame(fr);
+              if (!w.__decodedImgSrcs) w.__decodedImgSrcs = new Set<string>();
+
+              const imgs = document.images;
+              if (imgs.length > 0) {
+                const pending: Promise<void>[] = [];
+                for (let i = 0; i < imgs.length; i++) {
+                  const img = imgs[i];
+                  const src = img.currentSrc || img.src || '';
+                  if (img.complete && src && w.__decodedImgSrcs.has(src)) continue;
+                  pending.push(
+                    img.complete
+                      ? img.decode().catch(() => {}).then(() => { if (src) w.__decodedImgSrcs!.add(src); })
+                      : new Promise<void>((res) => {
+                          img.addEventListener(
+                            'load',
+                            () => img.decode().catch(() => {}).finally(() => { if (src) w.__decodedImgSrcs!.add(src); res(); }),
+                            { once: true }
+                          );
+                          img.addEventListener('error', () => res(), { once: true });
+                        })
+                  );
+                }
+                if (pending.length > 0) await Promise.all(pending);
+              }
+
               const rootEl = document.getElementById('root');
               const hasCanvas = rootEl ? rootEl.querySelector('canvas') !== null : false;
-              const html = rootEl ? rootEl.innerHTML : '';
+              let stateHash = '';
+              if (rootEl) {
+                if (hasCanvas) {
+                  stateHash = `canvas:${fr}`;
+                } else {
+                  const html = rootEl.innerHTML;
+                  let h = 2166136261;
+                  for (let i = 0; i < html.length; i++) {
+                    h ^= html.charCodeAt(i);
+                    h = Math.imul(h, 16777619);
+                  }
+                  stateHash = `${html.length}:${h >>> 0}`;
+                }
+              }
               return {
                 ready: w.__ready !== false,
-                stateHash: hasCanvas ? `${html}::canvas:${fr}` : html,
+                stateHash,
               };
             }, f);
 
@@ -508,31 +562,15 @@ export async function renderNativeVideo(
               ).catch(() => {});
             }
 
-            // Ensure any frame-synced <img> (e.g. OffthreadVideo b-roll frames) finishes decoding before capture
-            await page.evaluate(async () => {
-              const imgs = Array.from(document.images);
-              if (imgs.length === 0) return;
-              await Promise.all(
-                imgs.map((img) =>
-                  img.complete
-                    ? img.decode().catch(() => {})
-                    : new Promise<void>((res) => {
-                        img.addEventListener('load', () => img.decode().catch(() => {}).finally(res), { once: true });
-                        img.addEventListener('error', () => res(), { once: true });
-                      })
-                )
-              );
-            });
-
             const stateHash = evalRes.stateHash;
             let frameBuf: Buffer;
-            if (options.enableFrameCache && prevBuf && stateHash && stateHash === prevHash) {
+            if (frameCacheEnabled && prevBuf && stateHash && stateHash === prevHash) {
               frameBuf = prevBuf;
               totalReused++;
             } else {
               const { data } = await cdp.send('Page.captureScreenshot', {
                 format: 'jpeg',
-                quality: 90,
+                quality: jpegQuality,
                 clip: { x: 0, y: 0, width, height, scale: 1 },
               });
               frameBuf = Buffer.from(data, 'base64');
@@ -613,6 +651,12 @@ export async function renderNativeVideo(
       compositionId: options.compositionId || 'FACELESS-LONG-VIDEO',
       frames: totalFrames,
       workers,
+      cpuCount: os.cpus().length,
+      frameCacheEnabled,
+      jpegQuality,
+      x264Preset,
+      framesCaptured: totalCaptured,
+      framesReusedFromCache: totalReused,
       esbuildSec,
       launchSec,
       captureSec,

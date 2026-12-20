@@ -12,6 +12,7 @@ WORKDIR ${LAMBDA_TASK_ROOT}
 COPY package.json package-lock.json* ./
 RUN npm install --legacy-peer-deps --no-audit
 RUN ln -sf "${LAMBDA_TASK_ROOT}/node_modules/ffmpeg-static/ffmpeg" /usr/local/bin/ffmpeg
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN npx playwright install chromium
 
 COPY tsconfig.json next.config.mjs ./

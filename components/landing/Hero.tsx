@@ -86,7 +86,7 @@ export default function Hero() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-white pt-12 pb-12 sm:pt-18 sm:pb-16 px-4 sm:px-6 lg:px-8 text-zinc-950 border-b border-zinc-200/80">
+    <section className="relative overflow-hidden bg-white pt-8 pb-8 sm:pt-11 sm:pb-10 px-4 sm:px-6 lg:px-8 text-zinc-950 border-b border-zinc-200/80">
 
       {/* ───────────────────────────────────────────────────────────── */}
       {/* ATMOSPHERIC STUDIO LIGHTING & WARM AMBER-ORANGE AURAS         */}
@@ -114,8 +114,14 @@ export default function Hero() {
       {/* ───────────────────────────────────────────────────────────── */}
       <div className="relative z-10 mx-auto max-w-5xl text-center">
 
+        {/* Context Positioning Pill */}
+        <div className="mb-3.5 inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-orange-50/80 px-3.5 py-1 text-xs font-bold text-orange-700 shadow-2xs">
+          <Sparkles size={13} className="text-orange-500" />
+          <span>16:9 YouTube · 9:16 Reels · 15+ AI Studios</span>
+        </div>
+
         {/* High-Impact Executive Headline with Radiant Sunset Orange Accent */}
-        <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[80px] font-black tracking-[-0.04em] text-zinc-950 leading-[1.08] sm:leading-[1.04] max-w-4xl mx-auto font-sans">
+        <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-black tracking-[-0.04em] text-zinc-950 leading-[1.06] sm:leading-[1.02] max-w-4xl mx-auto font-sans">
           Don&apos;t edit,{' '}
           <br className="hidden sm:inline" />
           <span className="bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 bg-clip-text text-transparent">
@@ -124,14 +130,14 @@ export default function Hero() {
         </h1>
 
         {/* Sophisticated Editorial Subtitle */}
-        <p className="mx-auto mt-4 sm:mt-5 max-w-2xl text-base sm:text-xl font-normal leading-relaxed text-zinc-600 font-sans px-3">
+        <p className="mx-auto mt-3 sm:mt-4 max-w-2xl text-base sm:text-xl font-normal leading-relaxed text-zinc-600 font-sans px-3">
           Upload audio or video. Get a complete, studio-quality video in minutes with AI.
         </p>
 
-        {/* Subtle Fixed-Height Rotating Supporting Phrase (CLS = 0) */}
+        {/* Subtle Fixed-Height Handwritten Rotating Supporting Phrase (CLS = 0) */}
         <div
           aria-live="off"
-          className="relative mx-auto mt-3.5 h-7 sm:h-8 max-w-xl overflow-hidden px-3"
+          className="relative mx-auto mt-2.5 h-11 sm:h-12 max-w-xl overflow-hidden px-3"
         >
           {HERO_SUPPORTING_PHRASES.map((phrase, idx) => {
             const isActive = idx === phraseIndex;
@@ -140,7 +146,8 @@ export default function Hero() {
               <p
                 key={phrase}
                 aria-hidden={!isActive}
-                className={`absolute inset-x-3 top-0 flex h-full items-center justify-center truncate text-xs sm:text-sm font-semibold text-orange-600/90 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                style={{ fontFamily: 'var(--font-caveat), "Caveat", cursive' }}
+                className={`absolute inset-x-3 top-0 flex h-full items-center justify-center truncate text-2xl sm:text-[28px] font-bold tracking-wide text-orange-600 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
                   isActive
                     ? 'opacity-100 translate-y-0'
                     : isPrev
@@ -148,9 +155,22 @@ export default function Hero() {
                     : 'opacity-0 translate-y-2 pointer-events-none'
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 truncate">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                <span className="relative inline-flex items-center px-1.5 truncate">
                   <span className="truncate">{phrase}</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 220 10"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute -bottom-0.5 left-0 h-2 w-full text-amber-400/75"
+                  >
+                    <path
+                      d="M2 7 C 60 2, 160 2, 218 6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </span>
               </p>
             );
@@ -160,7 +180,7 @@ export default function Hero() {
         {/* ───────────────────────────────────────────────────────────── */}
         {/* DUAL CTA BUTTONS & HANDWRITTEN ANNOTATION (INSPIRED DESIGN)   */}
         {/* ───────────────────────────────────────────────────────────── */}
-        <div className="mt-8 sm:mt-10 flex flex-col items-center">
+        <div className="mt-5 sm:mt-6 flex flex-col items-center">
           {/* Dual Action Buttons Row + Handwritten Annotation */}
           {authLoading ? (
             /* Skeleton placeholder while checking auth session to prevent guest-CTA flicker */
@@ -181,14 +201,22 @@ export default function Hero() {
                   Welcome Back{user.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}!
                 </span>
               </div>
-              <Link
-                href="/dashboard"
-                className="w-full sm:w-auto group inline-flex items-center justify-center gap-2.5 rounded-full sm:rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 px-8 sm:px-9 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-white shadow-[0_12px_28px_-6px_rgba(249,115,22,0.45),0_4px_16px_rgba(249,115,22,0.2)] hover:shadow-[0_16px_36px_-6px_rgba(249,115,22,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-              >
-                <LayoutDashboard size={18} className="text-white" />
-                <span>Go to Dashboard</span>
-                <ArrowRight size={17} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
-              </Link>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
+                <Link
+                  href="/dashboard"
+                  className="w-full sm:w-auto group inline-flex items-center justify-center gap-2.5 rounded-full sm:rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:via-amber-500 hover:to-orange-600 px-8 sm:px-9 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-white shadow-[0_12px_28px_-6px_rgba(249,115,22,0.45),0_4px_16px_rgba(249,115,22,0.2)] hover:shadow-[0_16px_36px_-6px_rgba(249,115,22,0.6)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+                >
+                  <LayoutDashboard size={18} className="text-white" />
+                  <span>Go to Dashboard</span>
+                  <ArrowRight size={17} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
+                </Link>
+                <a
+                  href="#video-types"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full sm:rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 px-6 py-3.5 sm:py-4 text-sm sm:text-base font-bold text-zinc-700 shadow-2xs transition-all duration-200 cursor-pointer"
+                >
+                  <span>Explore Studios ↓</span>
+                </a>
+              </div>
             </div>
           ) : (
             <div className="relative flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto z-10">
@@ -234,11 +262,19 @@ export default function Hero() {
                 <span>Get Started for Free</span>
                 <ArrowRight size={17} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
               </Link>
+
+              {/* Button 3: Explore Studios */}
+              <a
+                href="#video-types"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full sm:rounded-2xl border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 px-5 py-3.5 sm:py-4 text-sm font-bold text-zinc-700 shadow-2xs transition-all duration-200 cursor-pointer"
+              >
+                <span>Explore Studios ↓</span>
+              </a>
             </div>
           )}
 
           {/* Social Proof Strip: Creator Avatars + 5 Gold Stars */}
-          <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-3">
             <div className="flex -space-x-2 overflow-hidden items-center py-0.5">
               {CREATOR_AVATARS.map((avatar, idx) => (
                 <img
@@ -264,7 +300,7 @@ export default function Hero() {
         {/* ───────────────────────────────────────────────────────────── */}
         {/* STREAMLINED TRUST STRIP & PLAN PERKS                          */}
         {/* ───────────────────────────────────────────────────────────── */}
-        <div className="mt-5 sm:mt-6 flex items-center justify-center">
+        <div className="mt-4 flex items-center justify-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 rounded-full bg-zinc-100 px-4 sm:px-5 py-2 text-xs font-medium text-zinc-600">
             <span className="font-bold shrink-0 text-orange-600">
               New Users: 2 Free Videos One-Time (Any Studio)

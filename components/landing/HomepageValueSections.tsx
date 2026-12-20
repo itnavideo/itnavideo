@@ -22,7 +22,7 @@ import { HOMEPAGE_WORKFLOW_COUNT } from '@/constants/homepageWorkflows';
 
 export function HomepageTrustStrip() {
   const facts = [
-    { label: `${HOMEPAGE_WORKFLOW_COUNT} AI Video Types`, Icon: ListChecks },
+    { label: '15+ AI Video Studios', Icon: ListChecks },
     { label: 'Ultra-Fast Cloud Rendering', Icon: Cloud },
     { label: 'English, Russian & 50+ Languages', Icon: Languages },
     { label: '1080p Full HD Export', Icon: CheckCircle2 },
@@ -75,36 +75,44 @@ function StepIcon4() {
 }
 
 export function PlatformJourney() {
+  const [activeStep, setActiveStep] = useState<number>(0);
+
   const steps = [
     {
       number: 'STEP 01',
       title: '1. Smart Input & Ingest',
       sub: 'Drop your voiceover audio, podcast recording, or video files.',
       tag: 'Smart Input & B-Roll',
-      IconComponent: StepIcon1,
+      imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797791740/Glossy_3D_Media_Upload_Hub_m3pdpw.png',
+      imageAlt: 'Step 1: Smart Media Upload Hub',
     },
     {
       number: 'STEP 02',
       title: '2. AI Storyboard & Visual Matcher',
       sub: 'Cloud speech-to-text with semantic visual matching: spoken ideas are paired with rich cinematic B-roll and visual assets.',
       tag: 'Auto B-Roll & SFX',
-      IconComponent: StepIcon2,
+      imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797791741/AI_Speech-to-Video_Workflow_eulmxa.png',
+      imageAlt: 'Step 2: AI Speech-to-Video Workflow',
     },
     {
       number: 'STEP 03',
       title: '3. Storyboard Review',
       sub: 'Inspect scene visuals, subtitle styles, and timings before cloud render.',
       tag: 'Interactive Review',
-      IconComponent: StepIcon3,
+      imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797791741/Futuristic_Video_Editor_Preview_Interface_xxddoy.png',
+      imageAlt: 'Step 3: Video Editor Preview Interface',
     },
     {
       number: 'STEP 04',
       title: '4. 1080p Cloud Export',
       sub: 'Download crisp 1080p Full HD MP4 video ready to publish.',
       tag: '30 FPS Full HD',
-      IconComponent: StepIcon4,
+      imageUrl: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797791741/Glossy_1080p_Video_Download_Workflow_djtfwi.png',
+      imageAlt: 'Step 4: 1080p Video Download Workflow',
     },
   ];
+
+  const current = steps[activeStep] || steps[0];
 
   return (
     <section className="relative border-b border-stone-200/80 bg-white px-4 py-16 sm:px-6 sm:py-24 overflow-hidden text-slate-900">
@@ -121,32 +129,39 @@ export function PlatformJourney() {
           </p>
         </div>
 
-        {/* 2-Column Responsive Layout: Left 5 Steps List, Right 7 Visual Mockup */}
+        {/* 2-Column Interactive Layout: Left 4 Steps with Small Transparent Thumbnails, Right Clean Showcase */}
         <div className="mt-12 sm:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* Left Column: 4 Creation Steps Vertical List */}
-          <div className="lg:col-span-5 space-y-3.5">
-            {steps.map(({ number, title, sub, tag, IconComponent }, idx) => {
-              const isActive = idx === 0;
+          {/* Left Column: 4 Interactive Creation Steps */}
+          <div className="lg:col-span-6 space-y-3">
+            {steps.map(({ number, title, sub, tag, imageUrl, imageAlt }, idx) => {
+              const isActive = idx === activeStep;
               return (
-                <div
+                <button
                   key={number}
-                  className={`group relative flex items-start gap-4 rounded-2xl border p-4 sm:p-5 transition-all duration-200 ${
+                  type="button"
+                  onClick={() => setActiveStep(idx)}
+                  onMouseEnter={() => setActiveStep(idx)}
+                  className={`w-full text-left group relative flex items-center gap-4 rounded-2xl border p-3.5 sm:p-4 transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'border-orange-500/40 bg-orange-50/20 shadow-xs ring-1 ring-orange-500/20'
-                      : 'border-stone-200/80 bg-white shadow-xs hover:border-orange-500/30 hover:shadow-sm'
+                      ? 'border-orange-500/40 bg-orange-50/25 shadow-xs ring-1 ring-orange-500/15'
+                      : 'border-stone-200/80 bg-white hover:border-orange-500/30 hover:shadow-xs'
                   }`}
                 >
-                  {/* Step Icon */}
-                  <IconComponent />
+                  {/* Small Transparent Step Visual (no extra border or background box) */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageUrl}
+                    alt={imageAlt}
+                    className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 object-contain select-none transition-transform duration-200 group-hover:scale-105"
+                  />
 
                   {/* Step Content */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1.5">
+                    <div className="flex items-center gap-2 mb-1">
                       <span className="px-2 py-0.5 rounded-full border border-orange-500/20 bg-orange-500/10 font-mono text-[10px] font-bold text-orange-700">
                         {number}
                       </span>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border border-stone-200/80 bg-stone-50 text-slate-700">
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border border-stone-200/80 bg-stone-50 text-slate-600">
                         {tag}
                       </span>
                     </div>
@@ -155,49 +170,36 @@ export function PlatformJourney() {
                     }`}>
                       {title}
                     </h3>
-                    <p className="mt-1 text-xs text-slate-600 leading-relaxed font-normal">
+                    <p className="mt-0.5 text-xs text-slate-600 leading-relaxed font-normal">
                       {sub}
                     </p>
                   </div>
 
                   {/* Stage Indicator */}
-                  <div className="shrink-0 hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400 group-hover:text-orange-600 self-center">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#FF5722]" />
-                    <span>Stage {idx + 1}/4</span>
+                  <div className="shrink-0 hidden sm:flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                    <span className={`h-2 w-2 rounded-full ${isActive ? 'bg-[#FF5722]' : 'bg-stone-300'}`} />
+                    <span>{idx + 1}/4</span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
 
-          {/* Right Column: Cloudinary Image 2 Mockup Showcase */}
-          <div className="lg:col-span-7">
-            <div className="group relative overflow-hidden rounded-3xl border border-stone-200/80 bg-white p-3 sm:p-5 shadow-xs transition-all duration-300 hover:border-orange-500/30 hover:shadow-sm">
-              {/* SaaS Window Chrome */}
-              <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-slate-500 border-b border-stone-100 mb-3 sm:mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-orange-500" />
-                  <span className="uppercase tracking-wider font-extrabold text-orange-700">
-                    Smart Media Input &amp; B-Roll Matcher
-                  </span>
-                </div>
-                <span className="text-slate-400 font-semibold text-[11px] hidden sm:inline">
-                  Waveform &amp; Scene Alignment
-                </span>
-              </div>
-
-              {/* Crisp Visual Container */}
-              <div className="relative overflow-hidden rounded-2xl bg-white p-1 sm:p-2 border border-stone-100">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://res.cloudinary.com/dhouh9idx/image/upload/v1792056190/Step_1_Smart_Input_B-Roll_Matcher_Visual_How_It_Works_ybdykd.png"
-                  alt="Smart Input &amp; B-Roll Matcher Workflow"
-                  className="w-full h-auto object-contain rounded-xl select-none"
-                />
-              </div>
+          {/* Right Column: Clean Transparent Visual Showcase (no extra box border or background fill) */}
+          <div className="lg:col-span-6 flex flex-col items-center justify-center text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={current.imageUrl}
+              alt={current.imageAlt}
+              className="w-full max-w-md max-h-[380px] h-auto object-contain select-none transition-all duration-300"
+            />
+            <div className="mt-4 flex flex-col items-center gap-1.5">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-orange-600">
+                {current.number} · {current.tag}
+              </span>
+              <p className="text-sm font-bold text-slate-800">{current.title}</p>
             </div>
           </div>
-
         </div>
       </div>
     </section>

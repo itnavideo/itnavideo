@@ -35,6 +35,7 @@ export interface StudioItem {
   aspectRatio: '9:16' | '16:9' | '9:16 & 16:9' | 'Audio';
   comingSoon?: boolean;
   imageCard: string;
+  shortsImageCard?: string;
   icon: LucideIcon;
   iconBgClass: string;
   iconColorClass: string;
@@ -107,6 +108,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     isFree: true,
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946360/youtube_subtitles_generator_who62l.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png',
     icon: Subtitles,
     iconBgClass: 'bg-emerald-500/10 border border-emerald-500/20',
     iconColorClass: 'text-emerald-600',
@@ -167,6 +169,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     comingSoon: true,
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1793737269/Movies_Money_and_Big_Growth_ucpt53.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797794437/Laptop_Video_Zoom_Recording_Concept_puptly.png',
     icon: Scissors,
     iconBgClass: 'bg-orange-500/10 border border-orange-500/20',
     iconColorClass: 'text-orange-600',
@@ -201,6 +204,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Doodle Explainer',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794743849/Money_Saving_Tips_Infographic_sxwtuz.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792950977/file_00000000a8388211b1207dad39960dc7_ahvk9g.png',
     icon: PenTool,
     iconBgClass: 'bg-emerald-500/10 border border-emerald-500/20',
     iconColorClass: 'text-emerald-600',
@@ -218,6 +222,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Versus Split',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744487/Option_A_vs_Option_B__Laptop_Comparison_tucwjk.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946197/file_0000000035a48208ab4068beb2a66a7d_kctvo9.png',
     icon: Columns,
     iconBgClass: 'bg-violet-500/10 border border-violet-500/20',
     iconColorClass: 'text-violet-600',
@@ -235,6 +240,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Creator Split',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744816/Smart_Investing__Build_Wealth_Wisely_aqdjgj.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792945581/file_0000000039948211a5955d513e5d104a_wzrget.png',
     icon: LayoutGrid,
     iconBgClass: 'bg-teal-500/10 border border-teal-500/20',
     iconColorClass: 'text-teal-600',
@@ -252,6 +258,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'AI Hook Cutter',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794744492/Long_Video_to_Multiple_Clips_Workflow_terxja.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946357/viral_video_clips_rllgec.png',
     icon: Scissors,
     iconBgClass: 'bg-amber-500/10 border border-amber-500/20',
     iconColorClass: 'text-amber-600',
@@ -269,6 +276,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Teaser Promo',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794745139/Promote_Your_Long_Video_w9w9ab.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946358/longvideopromo_o0qheb.png',
     icon: Film,
     iconBgClass: 'bg-pink-500/10 border border-pink-500/20',
     iconColorClass: 'text-pink-600',
@@ -286,6 +294,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Parallax Motion',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946349/imagetovideoai_w3hyci.jpg',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797794956/From_Financial_Worry_to_New_Beginnings_nsdvsr.png',
     icon: Sparkles,
     iconBgClass: 'bg-orange-500/10 border border-orange-500/20',
     iconColorClass: 'text-orange-600',
@@ -303,6 +312,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Cinema Chapters',
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1792946358/book_summary_video_zbs4em.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797794602/Modern_Book_Summary_Learning_Scene_n26khy.png',
     icon: BookOpen,
     iconBgClass: 'bg-rose-500/10 border border-rose-500/20',
     iconColorClass: 'text-rose-600',
@@ -321,6 +331,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     comingSoon: true,
     aspectRatio: '9:16 & 16:9',
     imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1794750594/AI_Video_Generator_Studio_j1fbid.png',
+    shortsImageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797794742/AI_Video_Creation_Flow_nhczbm.png',
     icon: Wand2,
     iconBgClass: 'bg-orange-500/10 border border-orange-500/20',
     iconColorClass: 'text-orange-500',
@@ -338,7 +349,7 @@ export const ALL_15_STUDIOS: StudioItem[] = [
     badge: 'Coming Soon',
     comingSoon: true,
     aspectRatio: '16:9',
-    imageCard: '/visuals/wedding-video-card.jpg',
+    imageCard: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1797793748/SHOW682_20_1_g6eb2v.webp',
     icon: Heart,
     iconBgClass: 'bg-rose-500/10 border border-rose-500/20',
     iconColorClass: 'text-rose-600',
@@ -365,10 +376,11 @@ export const ALL_15_STUDIOS: StudioItem[] = [
   },
 ];
 
-const SHORTS_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio === '9:16');
-const WIDESCREEN_AND_CORE_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio !== '9:16');
-const SHORTS_COUNT = ALL_15_STUDIOS.filter((s) => s.aspectRatio.includes('9:16')).length;
-const WIDESCREEN_COUNT = ALL_15_STUDIOS.filter((s) => s.aspectRatio.includes('16:9')).length;
+const WIDESCREEN_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio.includes('16:9'));
+const SHORTS_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio.includes('9:16'));
+const AUDIO_STUDIOS = ALL_15_STUDIOS.filter((s) => s.aspectRatio === 'Audio');
+const SHORTS_COUNT = SHORTS_STUDIOS.length;
+const WIDESCREEN_COUNT = WIDESCREEN_STUDIOS.length;
 
 export default function TenStudiosHubArchitecture() {
   const router = useRouter();
@@ -391,6 +403,7 @@ export default function TenStudiosHubArchitecture() {
     const Icon = studio.icon;
     const isVertical = layoutVariant === 'shorts';
     const isComingSoon = Boolean(studio.comingSoon);
+    const cardImageUrl = isVertical && studio.shortsImageCard ? studio.shortsImageCard : studio.imageCard;
     return (
       <div
         key={studio.id}
@@ -410,7 +423,7 @@ export default function TenStudiosHubArchitecture() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={getOptimizedCloudinaryUrl(studio.imageCard, 640)}
+              src={getOptimizedCloudinaryUrl(cardImageUrl, 640)}
               alt={studio.title}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               loading="lazy"
@@ -528,9 +541,9 @@ export default function TenStudiosHubArchitecture() {
           </p>
         </div>
 
-        {/* All Studios Directly Visible in Natural Vertical Scroll (Generous Separation Between 16:9 & 9:16) */}
+        {/* All Studios Directly Visible in Natural Vertical Scroll (16:9 -> 9:16 -> Audio, No Tabs, No Read More) */}
         <div className="space-y-16 sm:space-y-24">
-          {/* Group 1: 16:9 Widescreen, Dual-Format & Audio Studios */}
+          {/* Group 1: 16:9 Widescreen Studios */}
           <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-b from-amber-50/55 via-orange-50/20 to-white p-6 sm:p-10 shadow-xs space-y-7">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-amber-200/70 pb-4">
               <div className="flex items-center gap-3">
@@ -547,17 +560,17 @@ export default function TenStudiosHubArchitecture() {
                     </h3>
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-600">
-                    YouTube videos, Wedding Highlights, Book Summaries &amp; dual-format tools
+                    YouTube videos, Wedding Highlights, Book Summaries &amp; widescreen explainers
                   </p>
                 </div>
               </div>
               <span className="inline-flex items-center rounded-full border border-orange-200 bg-white px-3.5 py-1 text-xs font-bold text-orange-700 shadow-2xs">
-                {WIDESCREEN_AND_CORE_STUDIOS.length} Studios
+                {WIDESCREEN_STUDIOS.length} Studios
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-              {WIDESCREEN_AND_CORE_STUDIOS.map((studio) => renderStudioCard(studio, 'widescreen'))}
+              {WIDESCREEN_STUDIOS.map((studio) => renderStudioCard(studio, 'widescreen'))}
             </div>
           </div>
 
@@ -589,6 +602,37 @@ export default function TenStudiosHubArchitecture() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {SHORTS_STUDIOS.map((studio) => renderStudioCard(studio, 'shorts'))}
+            </div>
+          </div>
+
+          {/* Group 3: Audio Studio (Bottom) */}
+          <div className="rounded-3xl border border-teal-200/80 bg-gradient-to-b from-teal-50/50 via-emerald-50/15 to-white p-6 sm:p-10 shadow-xs space-y-7">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-teal-200/70 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-600">
+                  <Music2 size={18} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-teal-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">
+                      AUDIO STUDIO
+                    </span>
+                    <h3 className="text-lg sm:text-xl font-black text-zinc-950 tracking-tight">
+                      Audio Cleanup &amp; Mastering Studio
+                    </h3>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-600">
+                    Studio-grade noise removal, voice enhancement &amp; loudness mastering
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-teal-200 bg-white px-3.5 py-1 text-xs font-bold text-teal-700 shadow-2xs">
+                {AUDIO_STUDIOS.length} Studio
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+              {AUDIO_STUDIOS.map((studio) => renderStudioCard(studio, 'widescreen'))}
             </div>
           </div>
         </div>
