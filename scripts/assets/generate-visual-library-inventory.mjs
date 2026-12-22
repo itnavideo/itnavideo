@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automatically generates Visual Library/engine/CREATIVE_ASSETS.md
+ * Automatically generates video-components/CREATIVE_ASSETS.md
  * from the live Creative Assets codebase & S3 asset manifests.
  *
  * Run: npm run visual-library:sync
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const cwd = process.cwd();
-const outPath = path.join(cwd, 'Visual Library/engine/CREATIVE_ASSETS.md');
+const outPath = path.join(cwd, 'video-components/CREATIVE_ASSETS.md');
 
 function readText(rel) {
   const full = path.join(cwd, rel);
@@ -34,7 +34,7 @@ function listTsxFiles(relDir) {
 }
 
 // 1. Curated Components from 16x9/library/registry.ts
-const registrySrc = readText('Visual Library/engine/16x9/library/registry.ts');
+const registrySrc = readText('video-components/16x9/library/registry.ts');
 const registryEntries = [];
 for (const m of registrySrc.matchAll(/\{\s*id:\s*'([^']+)',\s*name:\s*'([^']+)',\s*category:\s*'([^']+)'/g)) {
   registryEntries.push({ id: m[1], name: m[2], category: m[3] });
@@ -42,40 +42,40 @@ for (const m of registrySrc.matchAll(/\{\s*id:\s*'([^']+)',\s*name:\s*'([^']+)',
 
 // 2. Text Elements, Graphics, Infographics, Overlays, Animations, Captions
 const textFiles = [
-  ...listTsxFiles('Visual Library/engine/text'),
-  ...listTsxFiles('Visual Library/engine/16x9/text'),
-  ...listTsxFiles('Visual Library/engine/16x9/callouts'),
+  ...listTsxFiles('video-components/text'),
+  ...listTsxFiles('video-components/16x9/text'),
+  ...listTsxFiles('video-components/16x9/callouts'),
 ];
 const graphicsFiles = [
-  ...listTsxFiles('Visual Library/engine/graphics'),
-  ...listTsxFiles('Visual Library/engine/shared/graphics'),
+  ...listTsxFiles('video-components/graphics'),
+  ...listTsxFiles('video-components/shared/graphics'),
 ];
-const infographicFiles = listTsxFiles('Visual Library/engine/shared/infographics');
-const overlayFiles = listTsxFiles('Visual Library/engine/shared/overlays');
-const animationFiles = listTsxFiles('Visual Library/engine/animations');
-const captionFiles = listTsxFiles('Visual Library/engine/captions');
+const infographicFiles = listTsxFiles('video-components/shared/infographics');
+const overlayFiles = listTsxFiles('video-components/shared/overlays');
+const animationFiles = listTsxFiles('video-components/animations');
+const captionFiles = listTsxFiles('video-components/captions');
 
 // Caption style IDs from captions/captionStyles.tsx
-const captionSrc = readText('Visual Library/engine/captions/captionStyles.tsx');
+const captionSrc = readText('video-components/captions/captionStyles.tsx');
 const captionIds = Array.from(captionSrc.matchAll(/id:\s*'([^']+)'/g)).map((m) => m[1]);
 
 // 3. Fonts (fontCatalog.ts + assets.json fonts)
-const fontCatalogSrc = readText('Visual Library/engine/fonts/fontCatalog.ts');
+const fontCatalogSrc = readText('video-components/fonts/fontCatalog.ts');
 const curatedFonts = Array.from(fontCatalogSrc.matchAll(/name:\s*'([^']+)'/g)).map((m) => m[1]);
 
 // 4. Colors & Backgrounds (backgroundColors.ts + BackgroundCatalog.ts)
-const bgColorsSrc = readText('Visual Library/engine/backgrounds/backgroundColors.ts');
+const bgColorsSrc = readText('video-components/backgrounds/backgroundColors.ts');
 const bgColorNames = Array.from(
   bgColorsSrc.matchAll(/id:\s*'([^']+)',\s*\r?\n\s*name:\s*'([^']+)',\s*\r?\n\s*category:\s*'([^']+)',\s*\r?\n\s*hex:\s*'([^']+)'/g)
 ).map((m) => `${m[2]} (\`${m[4]}\`, ${m[3]})`);
 
-const bgCatalogSrc = readText('Visual Library/engine/backgrounds/BackgroundCatalog.ts');
+const bgCatalogSrc = readText('video-components/backgrounds/BackgroundCatalog.ts');
 const bgCatalogThemes = Array.from(
   bgCatalogSrc.matchAll(/id:\s*'([^']+)',\s*\r?\n\s*name:\s*'([^']+)'/g)
 ).map((m) => `${m[2]} (\`${m[1]}\`)`);
 
 // 5. Audio (SFX & BGM from s3AudioCatalog.ts + assets.json)
-const audioSrc = readText('Visual Library/engine/audio/s3AudioCatalog.ts');
+const audioSrc = readText('video-components/audio/s3AudioCatalog.ts');
 const sfxItems = [];
 const bgmItems = [];
 for (const m of audioSrc.matchAll(/\{\s*id:\s*'([^']+)',\s*title:\s*'([^']+)',[\s\S]*?kind:\s*'(sound-effect|background-music)'/g)) {
@@ -180,19 +180,19 @@ const md = `# CREATIVE ASSETS — Master Inventory
 
 | Category | Total Count | Primary Source |
 | :--- | ---: | :--- |
-| **Visual Components (Registry)** | ${registryEntries.length} | \`Visual Library/engine/16x9/library/registry.ts\` |
-| **Text Elements** | ${textFiles.length} | \`Visual Library/engine/text/\`, \`16x9/text/\`, \`16x9/callouts/\` |
-| **Graphics & Icons** | ${graphicsFiles.length} | \`Visual Library/engine/graphics/\`, \`shared/graphics/\` |
-| **Infographics** | ${infographicFiles.length} | \`Visual Library/engine/shared/infographics/\` |
-| **Overlays & Layer Effects** | ${overlayFiles.length} | \`Visual Library/engine/shared/overlays/\` |
-| **Animations & Transitions** | ${animationFiles.length} | \`Visual Library/engine/animations/\` |
-| **Caption Presets** | ${captionIds.length} | \`Visual Library/engine/captions/captionStyles.ts\` |
-| **Curated Google Fonts** | ${curatedFonts.length} | \`Visual Library/engine/fonts/fontCatalog.ts\` |
+| **Visual Components (Registry)** | ${registryEntries.length} | \`video-components/16x9/library/registry.ts\` |
+| **Text Elements** | ${textFiles.length} | \`video-components/text/\`, \`16x9/text/\`, \`16x9/callouts/\` |
+| **Graphics & Icons** | ${graphicsFiles.length} | \`video-components/graphics/\`, \`shared/graphics/\` |
+| **Infographics** | ${infographicFiles.length} | \`video-components/shared/infographics/\` |
+| **Overlays & Layer Effects** | ${overlayFiles.length} | \`video-components/shared/overlays/\` |
+| **Animations & Transitions** | ${animationFiles.length} | \`video-components/animations/\` |
+| **Caption Presets** | ${captionIds.length} | \`video-components/captions/captionStyles.ts\` |
+| **Curated Google Fonts** | ${curatedFonts.length} | \`video-components/fonts/fontCatalog.ts\` |
 | **S3 Font Files** | ${s3Fonts.length} | \`public/assets/assets.json\` |
-| **Background Colors & Swatches** | ${bgColorNames.length} | \`Visual Library/engine/backgrounds/backgroundColors.ts\` |
-| **Background Themes (Catalog)** | ${bgCatalogThemes.length} | \`Visual Library/engine/backgrounds/BackgroundCatalog.ts\` |
-| **Sound Effects (SFX)** | ${sfxItems.length} | \`Visual Library/engine/audio/s3AudioCatalog.ts\` |
-| **Background Music (BGM)** | ${bgmItems.length} | \`Visual Library/engine/audio/s3AudioCatalog.ts\` |
+| **Background Colors & Swatches** | ${bgColorNames.length} | \`video-components/backgrounds/backgroundColors.ts\` |
+| **Background Themes (Catalog)** | ${bgCatalogThemes.length} | \`video-components/backgrounds/BackgroundCatalog.ts\` |
+| **Sound Effects (SFX)** | ${sfxItems.length} | \`video-components/audio/s3AudioCatalog.ts\` |
+| **Background Music (BGM)** | ${bgmItems.length} | \`video-components/audio/s3AudioCatalog.ts\` |
 | **S3 Images (Total)** | ${totalImages} | \`public/assets/assets.json\` & \`cloud-assets-manifest.json\` |
 | **S3 Video Clips** | ${videoClips.length} | \`public/assets/assets.json\` & \`cloud-assets-manifest.json\` |
 

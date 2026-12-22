@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Auto-Generated Single Source of Truth**: This file is automatically maintained by `scripts/generate-visual-library-inventory.mjs`.
 > Run `npm run visual-library:sync` after adding, modifying, or removing any asset (also runs automatically on build and git commit).
-> **Last Synced:** 2026-12-20
+> **Last Synced:** 2026-12-22
 
 ---
 
@@ -11,19 +11,19 @@
 
 | Category | Total Count | Primary Source |
 | :--- | ---: | :--- |
-| **Visual Components (Registry)** | 76 | `Visual Library/engine/16x9/library/registry.ts` |
-| **Text Elements** | 8 | `Visual Library/engine/text/`, `16x9/text/`, `16x9/callouts/` |
-| **Graphics & Icons** | 31 | `Visual Library/engine/graphics/`, `shared/graphics/` |
-| **Infographics** | 8 | `Visual Library/engine/shared/infographics/` |
-| **Overlays & Layer Effects** | 21 | `Visual Library/engine/shared/overlays/` |
-| **Animations & Transitions** | 5 | `Visual Library/engine/animations/` |
-| **Caption Presets** | 12 | `Visual Library/engine/captions/captionStyles.ts` |
-| **Curated Google Fonts** | 26 | `Visual Library/engine/fonts/fontCatalog.ts` |
+| **Visual Components (Registry)** | 76 | `video-components/16x9/library/registry.ts` |
+| **Text Elements** | 8 | `video-components/text/`, `16x9/text/`, `16x9/callouts/` |
+| **Graphics & Icons** | 31 | `video-components/graphics/`, `shared/graphics/` |
+| **Infographics** | 8 | `video-components/shared/infographics/` |
+| **Overlays & Layer Effects** | 21 | `video-components/shared/overlays/` |
+| **Animations & Transitions** | 5 | `video-components/animations/` |
+| **Caption Presets** | 12 | `video-components/captions/captionStyles.ts` |
+| **Curated Google Fonts** | 26 | `video-components/fonts/fontCatalog.ts` |
 | **S3 Font Files** | 129 | `public/assets/assets.json` |
-| **Background Colors & Swatches** | 9 | `Visual Library/engine/backgrounds/backgroundColors.ts` |
-| **Background Themes (Catalog)** | 85 | `Visual Library/engine/backgrounds/BackgroundCatalog.ts` |
-| **Sound Effects (SFX)** | 0 | `Visual Library/engine/audio/s3AudioCatalog.ts` |
-| **Background Music (BGM)** | 0 | `Visual Library/engine/audio/s3AudioCatalog.ts` |
+| **Background Colors & Swatches** | 9 | `video-components/backgrounds/backgroundColors.ts` |
+| **Background Themes (Catalog)** | 85 | `video-components/backgrounds/BackgroundCatalog.ts` |
+| **Sound Effects (SFX)** | 0 | `video-components/audio/s3AudioCatalog.ts` |
+| **Background Music (BGM)** | 0 | `video-components/audio/s3AudioCatalog.ts` |
 | **S3 Images (Total)** | 1524 | `public/assets/assets.json` & `cloud-assets-manifest.json` |
 | **S3 Video Clips** | 100 | `public/assets/assets.json` & `cloud-assets-manifest.json` |
 
