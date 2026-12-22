@@ -13,7 +13,7 @@ import { AutoCaptionDualTabStudio } from "@/components/dashboard/autocaption/Aut
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
 import { useMainPipeline } from "@/components/dashboard/main-pipeline";
-import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
+import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import {
   saveActiveRenderJob,
   getActiveRenderJob,

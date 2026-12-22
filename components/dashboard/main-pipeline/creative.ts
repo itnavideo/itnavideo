@@ -11,17 +11,17 @@ export {
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
   type BackgroundMusicProps,
-} from "@/Visual Library/ui/BackgroundMusic";
-export { SoundEffects, type SoundEffectsProps } from "@/Visual Library/ui/SoundEffects";
-export { VideoFontPicker, type VideoFontPickerProps } from "@/Visual Library/ui/VideoFontPicker";
+} from "@/UILibrary/BackgroundMusic";
+export { SoundEffects, type SoundEffectsProps } from "@/UILibrary/SoundEffects";
+export { VideoFontPicker, type VideoFontPickerProps } from "@/UILibrary/VideoFontPicker";
 export {
   VideoBackgroundColorPicker,
   type VideoBackgroundColorPickerProps,
-} from "@/Visual Library/ui/VideoBackgroundColorPicker";
+} from "@/UILibrary/VideoBackgroundColorPicker";
 export {
   VideoCaptionStylePicker,
   type VideoCaptionStylePickerProps,
-} from "@/Visual Library/ui/VideoCaptionStylePicker";
+} from "@/UILibrary/VideoCaptionStylePicker";
 export { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 export {
   DurationWindowModal,
@@ -51,5 +51,5 @@ export {
   type MotionTimeline,
   type EvaluatedMotionProps,
   type KineticWordState,
-} from "@/Visual Library";
+} from "@/video-components/visualLibraryIndex";
 

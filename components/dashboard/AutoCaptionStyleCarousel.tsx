@@ -18,12 +18,12 @@ import {
   ChevronUp,
   ExternalLink,
 } from "lucide-react";
-import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
+import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import {
   SHORTS_PRESET_ORDER,
   LONG_FORM_PRESET_ORDER,
   PREVIEW_CONFIG,
-} from "@/Visual Library/ui/SubtitleStylePicker";
+} from "@/UILibrary/SubtitleStylePicker";
 import previewTranscripts from "@/lib/cloudinary/autocaption-transcripts.json";
 import { getCaptionStyleCatalogItem } from "@/lib/cloudinary/captionCatalog";
 

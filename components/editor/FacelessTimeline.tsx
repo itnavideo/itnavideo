@@ -14,8 +14,10 @@ import {
   Copy,
   Trash2,
   Type,
+  Scissors,
+  Layers,
 } from 'lucide-react';
-import type { EditorLayer, EditorTrack, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
+import type { EditorLayer, EditorTrack, EditorTrackKind, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
 
 interface FacelessTimelineProps {
   project: FacelessEditorProject;
@@ -26,6 +28,8 @@ interface FacelessTimelineProps {
   onToggleTrackProp: (trackId: string, prop: 'visible' | 'locked' | 'muted') => void;
   onMoveOrTrimLayer: (layerId: string, startSec: number, endSec: number) => void;
   onAddTextLayer: () => void;
+  onAddTrack: (kind: EditorTrackKind) => void;
+  onSplitSelected: () => void;
   onDuplicateSelected: () => void;
   onDeleteSelected: () => void;
   onToggleLayerVisibility: (layerId: string) => void;
@@ -62,12 +66,15 @@ export const FacelessTimeline: React.FC<FacelessTimelineProps> = ({
   onToggleTrackProp,
   onMoveOrTrimLayer,
   onAddTextLayer,
+  onAddTrack,
+  onSplitSelected,
   onDuplicateSelected,
   onDeleteSelected,
   onToggleLayerVisibility,
   onToggleLayerLock,
 }) => {
   const [pxPerSec, setPxPerSec] = useState<number>(28);
+  const [addTrackKind, setAddTrackKind] = useState<EditorTrackKind>('text');
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const fps = project.fps || 30;
   const totalSec = Math.max(10, project.durationSeconds);
@@ -157,7 +164,7 @@ export const FacelessTimeline: React.FC<FacelessTimelineProps> = ({
     <div className="flex flex-col h-full bg-[#0E1117] border border-zinc-800/80 rounded-xl overflow-hidden select-none">
       {/* Timeline Toolbar */}
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-zinc-800/80 bg-[#131720] text-xs">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={onAddTextLayer}
@@ -168,8 +175,47 @@ export const FacelessTimeline: React.FC<FacelessTimelineProps> = ({
             Add Text
           </button>
 
+          <div className="inline-flex items-center rounded-md border border-zinc-700/80 bg-zinc-900/80 overflow-hidden">
+            <select
+              value={addTrackKind}
+              onChange={(e) => setAddTrackKind(e.target.value as EditorTrackKind)}
+              aria-label="Track component type"
+              className="bg-transparent px-2 py-1 text-[11px] text-zinc-200 outline-none cursor-pointer"
+            >
+              <option value="text" className="bg-zinc-900">Text Track</option>
+              <option value="media" className="bg-zinc-900">Media Track</option>
+              <option value="video-scene" className="bg-zinc-900">Scene / Graphic Track</option>
+              <option value="effects" className="bg-zinc-900">Effects Track</option>
+              <option value="sfx" className="bg-zinc-900">SFX Track</option>
+              <option value="music" className="bg-zinc-900">Music Track</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => onAddTrack(addTrackKind)}
+              title="Add new layer track for selected component"
+              className="inline-flex items-center gap-1 px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold border-l border-zinc-700/80 cursor-pointer"
+            >
+              <Layers className="h-3 w-3 text-orange-400" />
+              + Track
+            </button>
+          </div>
+
           {activeLayer ? (
             <>
+              <button
+                type="button"
+                disabled={
+                  !activeLayer.capabilities.canTrim ||
+                  currentSec <= activeLayer.startSec + 0.2 ||
+                  currentSec >= activeLayer.endSec - 0.2
+                }
+                onClick={onSplitSelected}
+                title="Split Layer at Playhead"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-zinc-800 text-zinc-200 disabled:opacity-35 cursor-pointer"
+              >
+                <Scissors className="h-3.5 w-3.5 text-sky-400" />
+                <span className="text-[11px]">Split</span>
+              </button>
               <button
                 type="button"
                 onClick={() => onToggleLayerVisibility(activeLayer.id)}

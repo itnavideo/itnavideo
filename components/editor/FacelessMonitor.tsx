@@ -13,7 +13,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { EngineContext } from '@/services/engine/runtime';
-import { FacelessLongVideoTemplate } from '@/remotion/templates/FACELESS_LONG_VIDEO/template';
+import { FacelessLongVideoTemplate } from '@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder';
 import type { EditorLayer, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
 import { projectToFacelessProps } from '@/lib/editor/facelessProjectCompiler';
 

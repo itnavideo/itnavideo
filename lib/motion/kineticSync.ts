@@ -13,8 +13,8 @@
  * - Subtle Fade → quiet, emotional, documentary narratives
  */
 
-import type { MotionPreset } from '../../services/ai/sceneDirector';
-import { DEFAULT_FPS } from '../../remotion/constants';
+import type { MotionPreset } from '@/services/ai/video-planner/sceneDirector';
+import { DEFAULT_FPS } from '../../VideoTypes/constants';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

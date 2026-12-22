@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
-import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import {
@@ -12,11 +12,11 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
-import { VideoCaptionStylePicker } from "@/Visual Library/ui/VideoCaptionStylePicker";
-import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
+import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { SoundEffects } from "@/UILibrary/SoundEffects";
+import { VideoCaptionStylePicker } from "@/UILibrary/VideoCaptionStylePicker";
+import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
 export const SPLIT_STEPS = [

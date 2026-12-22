@@ -394,8 +394,8 @@ function buildTraceExcludes() {
       '**/itnavideo_*.mp4',
       './**/itnavideo_*.mp4',
       '**/node_modules/@remotion/compositor-*/**/*',
-      'remotion/templates/**/*',
-      './remotion/templates/**/*',
+      'VideoTypes/**/*',
+      './VideoTypes/**/*',
       '*.log',
       './*.log',
   ];

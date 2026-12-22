@@ -4,11 +4,11 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, Play } from "lucide-react";
-import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
+import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import {
   CaptionPreviewText,
   PREVIEW_CONFIG,
-} from "@/Visual Library/ui/SubtitleStylePicker";
+} from "@/UILibrary/SubtitleStylePicker";
 import previewTranscripts from "@/lib/cloudinary/autocaption-transcripts.json";
 import {
   getPreviewCaptionAtTime,

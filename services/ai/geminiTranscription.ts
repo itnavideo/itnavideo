@@ -1,5 +1,5 @@
 import { normalizeTranscriptForPlanner } from './hinglishTranscript';
-import type { ReelTranscriptSegment, ReelWord } from './reelPlanner';
+import type { ReelTranscriptSegment, ReelWord } from './VideoPlanner';
 import { prepareTranscriptionMedia } from './groqTranscription';
 
 export type GeminiTranscriptionResult = {

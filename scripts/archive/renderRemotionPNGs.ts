@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
-import { CAPTION_PRESET_CONFIGS } from '../../remotion/captions/registry/captionPresets';
+import { CAPTION_PRESET_CONFIGS } from '../../VideoTypes/captions/registry/captionPresets';
 
 const outputDir = path.join(process.cwd(), 'public', 'caption-tests', 'png');
 
@@ -46,7 +46,7 @@ keepPresets.forEach(([presetId, config]) => {
     const propsFilePath = path.join(outputDir, `${presetId}-props.json`);
     fs.writeFileSync(propsFilePath, inputProps, 'utf-8');
 
-    const cmd = `npx remotion still remotion/index.tsx AUTO-CAPTION-GENERATOR "${outputPath}" --frame=45 --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
+    const cmd = `npx remotion still VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${outputPath}" --frame=45 --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
     execSync(cmd, { stdio: 'inherit' });
 
     if (fs.existsSync(propsFilePath)) {

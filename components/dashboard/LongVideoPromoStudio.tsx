@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
-import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import {
@@ -12,7 +12,7 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
 
 export const PROMO_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },

@@ -46,15 +46,16 @@ RUN npm install --legacy-peer-deps --no-audit
 RUN npx playwright install chromium
 
 COPY tsconfig.json next.config.mjs ./
-COPY remotion ./remotion
+COPY VideoTypes ./VideoTypes
 COPY services ./services
 COPY lib ./lib
 COPY constants ./constants
 COPY public ./public
 COPY gcp-renderer ./gcp-renderer
 COPY components ./components
+COPY video-components ./video-components
 COPY Media ./Media
-COPY ["Visual Library", "./Visual Library"]
+COPY UILibrary ./UILibrary
 
 ENV NODE_OPTIONS="--max-old-space-size=6144"
 ENV NODE_ENV=production

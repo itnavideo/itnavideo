@@ -17,7 +17,7 @@ import {
   resolveApprovedMicroTemplateForBeat,
   type MicroTemplateId,
   type MicroTemplateSfxHint,
-} from '@/Visual Library';
+} from '@/video-components/visualLibraryIndex';
 
 export type ServerOverlayMode = 'skia-png-sequence' | 'ass-ffmpeg-native';
 

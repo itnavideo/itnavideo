@@ -8,7 +8,7 @@ import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } f
 import { resolveYoutubeAudio } from '@/lib/media/youtubeResolver';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
-import { createReelPlan, VIDEO_TYPE_REGISTRY, validateAndRepairReelPlan, type ReelTemplateName, type ReelTranscriptSegment, type ReelWord } from '@/services/ai/reelPlanner';
+import { createReelPlan, VIDEO_TYPE_REGISTRY, validateAndRepairReelPlan, type ReelTemplateName, type ReelTranscriptSegment, type ReelWord } from '@/services/ai/VideoPlanner';
 import { readUnifiedAssets } from '@/services/ai/assetPicker';
 import { hasHindiUrduScript, hasRomanHinglish } from '@/services/ai/hinglishTranscript';
 import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
@@ -17,12 +17,12 @@ import { createRenderJobRecord } from '@/services/supabase/renderJobsLedger';
 import { calculateRenderCreditUnits, formatCreditUnits, LONG_FORM_CAPTION_MAX_SECONDS } from '@/lib/billing/creditPricing';
 import { createPlanningMediaClip } from '@/services/media/mediaClipper';
 import { buildEnergyTimeline, findBeatPeaks } from '@/lib/audio/energyTimeline';
-import { createPremiumSoundCues, createPremiumStyleLock } from '@/services/ai/premiumStylePlanner';
+import { createPremiumSoundCues, createPremiumStyleLock } from '@/services/ai/video-planner/premiumStylePlanner';
 import { planCompareStickers, buildCompareScenes } from '@/services/ai/compareStickerPlanner';
-import { planScenes } from '@/services/ai/sceneDirector';
+import { planScenes } from '@/services/ai/video-planner/sceneDirector';
 import { matchAssetsToScenes, loadAssetLibrary } from '@/services/ai/assetMatcher';
 import { enhanceScenePlanWithIntelligence } from '@/services/ai/visualIntelligence';
-import { makeDirectorDecision, buildVisualContinuity, checkConstraints, type VisualContinuity, type DirectorDecision } from '@/services/ai/directorBrain';
+import { makeDirectorDecision, buildVisualContinuity, checkConstraints, type VisualContinuity, type DirectorDecision } from '@/services/ai/video-planner/directorBrain';
 import { getOptimalFramesPerLambda } from '@/lib/media/optimizeUpload';
 import { detectScenes } from '@/services/ai/sceneDetector';
 import { planWhiteboardVideo, buildWhiteboardSegments } from '@/services/ai/whiteboardPlanner';
@@ -31,13 +31,13 @@ import { resolveBlueprintAssets } from '@/services/ai/assetResolver';
 import { toAbsoluteS3AssetUrl, toAbsoluteCloudAssetUrl, ITNAVIDEO_STOCK_ASSETS } from '@/constants/itnavideoStockAssets';
 import { cleanFaceCamSilenceAndFillers } from '@/services/ai/faceCamSilenceCleaner';
 import { extractFaceKeyframes } from '@/services/vision/faceTracker';
-import { generateStructuredSceneBlueprint, generateFacelessStickerEvents } from '@/services/ai/aiScenePlanner';
-import { planFacelessGraphics } from '@/services/ai/facelessGraphicPlanner';
+import { generateStructuredSceneBlueprint, generateFacelessStickerEvents } from '@/services/ai/VideoPlanner';
+import { planFacelessGraphics } from '@/services/ai/video-planner/facelessGraphicPlanner';
 import { runFacelessShortsProductionCrew } from '@/services/ai/facelessShortsProductionCrew';
 import { planBrollForScenes } from '@/services/ai/brollMatcher';
 import { planImagesFromLibraryForScenes } from '@/services/ai/aiImageLibraryMatcher';
-import { planSemanticImageToVideoTimeline, planVisualIntelligenceTimeline } from '@/services/ai/visualPlanner';
-import { SUBTITLE_PRESETS } from '@/remotion/types/subtitles';
+import { planSemanticImageToVideoTimeline, planVisualIntelligenceTimeline } from '@/services/ai/VideoPlanner';
+import { SUBTITLE_PRESETS } from '@/VideoTypes/types/subtitles';
 import { inspectAndAutoFixComposition } from '@/lib/inspector/bhideCompositionInspector';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
 
@@ -52,7 +52,7 @@ function getFontForLanguage(lang?: string): string {
 }
 import { generateSFXEvents } from '@/services/ai/sfxEngine';
 import { BGM_CATALOG } from '@/Media/audio/s3AudioCatalog';
-import { runFacelessSequentialCheckin } from '@/services/ai/facelessPipelineOrchestrator';
+import { runFacelessSequentialCheckin } from '@/services/ai/video-planner/facelessPipelineOrchestrator';
 import { detectChaptersFromTranscript } from '@/services/ai/chapterDetector';
 import { smartMatchUploadedImagesToScenes, planUserUploadedAssetsForFacelessScenes } from '@/services/ai/smartMediaMatcher';
 import { analyzeMultipleImages, analyzeBatchImagesInSingleCall, generateDeterministicAnalysis, matchScriptToAnalyzedImages, isGenericFilename, type AnalyzedImage } from '@/services/ai/imageUnderstanding';
@@ -2644,8 +2644,9 @@ export async function POST(request: Request) {
               transcriptChunks.length ? transcriptChunks : [{ text: renderWindow.transcript, start: 0, end: renderWindow.durationSeconds, words: allWords.length > 0 ? allWords : undefined }],
               { title: videoTitle, headingFont, bodyFont, accentFont, creatorStyle, backgroundTheme, aspectRatio: targetAspectRatio, videoType: targetVideoType }
             );
-          const graphicScenes = planFacelessGraphics(blueprint.scenes);
-          blueprint.scenes = graphicScenes;
+          if (targetVideoType === 'facelessShorts') {
+            blueprint.scenes = planFacelessGraphics(blueprint.scenes);
+          }
 
           // Execute 16-Specialist Production Crew strictly for 9:16 Vertical Shorts
           if (targetVideoType === 'facelessShorts') {
@@ -2876,21 +2877,9 @@ export async function POST(request: Request) {
             strippedBlobCount,
           });
 
-          const creativeAssetsPlan =
-            targetVideoType === 'facelessVideo'
-              ? buildFacelessCreativeAssetsPlan(normalizedHealedScenes, canonicalBrollUrls, {
-                  aspectRatio: targetAspectRatio,
-                  videoTitle,
-                  captionsEnabled:
-                    body.showCaptions !== false && body.enableCaptions !== false,
-                  headingFont,
-                  bodyFont,
-                  backgroundTheme,
-                  visualTheme,
-                  bgmMood: readString(body.facelessBgmMood) || readString(body.bgmMood) || undefined,
-                  autoAttachS3Images: false,
-                })
-              : undefined;
+          // Single-owner VideoPlanner pipeline for 16:9 facelessVideo:
+          // do not generate a competing CreativeAssetsVideoPlan that hijacks template.tsx scenes.
+          const creativeAssetsPlan = undefined as ReturnType<typeof buildFacelessCreativeAssetsPlan> | undefined;
 
           const requestedTrackId = readString(body.bgmTrackId).toLowerCase().trim();
           const normalizedBgmMood = readString(body.facelessBgmMood).toLowerCase().trim();

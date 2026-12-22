@@ -108,7 +108,7 @@ VIDEO TYPE 1: YOUTUBE SUBTITLE GENERATOR (16:9 LANDSCAPE)
 â€¢ Dashboard View: app/dashboard/page.tsx & components/dashboard/DashboardStudio.tsx
 â€¢ Planner Registry: services/ai/reelPlanner.ts (skipPlanner: true, needsCaptionStylePicker: true)
 â€¢ Backend Controller: app/api/reels/jobs/route.ts (Fast-Path Dispatch lines 536â€“695)
-â€¢ Remotion Template: remotion/templates/AUTO_CAPTION_GENERATOR/template.tsx
+â€¢ Remotion Template: VideoTypes/AUTO_CAPTION_GENERATOR/VideoBuilder.tsx
 
 3. ENGINE WORKFLOW:
 â€¢ Step 1 â€” Direct Upload: User uploads long landscape video (up to 500MB) via /api/media/presign.
@@ -134,7 +134,7 @@ VIDEO TYPE 2: AUTO CAPTION GENERATOR (9:16 VERTICAL REELS)
 â€¢ Interactive Video Player: components/dashboard/AutoCaptionBeforeAfterPlayer.tsx
 â€¢ Luxury Style Carousel: components/dashboard/AutoCaptionStyleCarousel.tsx
 â€¢ Subtitle Style Engine: components/ui/SubtitleStylePicker.tsx
-â€¢ Remotion Template: remotion/templates/AUTO_CAPTION_GENERATOR/template.tsx
+â€¢ Remotion Template: VideoTypes/AUTO_CAPTION_GENERATOR/VideoBuilder.tsx
 
 3. TOP COMPETITOR STYLES SUPPORTED (70+ Presets):
 â€¢ Creator 3: Alex Hormozi style lime pop with dark shadow and bold punch.
@@ -172,7 +172,7 @@ VIDEO TYPE 3: COMPARE EXPLAINER VIDEO (9:16 VERTICAL)
 â€¢ Dashboard Studio: components/dashboard/CompareExplainerStudio.tsx
 â€¢ Pose Planning Service: services/ai/compareStickerPlanner.ts
 â€¢ Backend Controller: app/api/reels/jobs/route.ts
-â€¢ Remotion Template: remotion/templates/COMPARE_EXPLAINER/template.tsx
+â€¢ Remotion Template: VideoTypes/COMPARE_EXPLAINER/VideoBuilder.tsx
 
 3. ACTUAL 9-STAGE WALL-CLOCK TIMING PROFILE (Total: 2m 44s):
 â€¢ Stage 1 (Upload & Ingestion): 4.13s â€” Voiceover + 2 images stream to S3.
@@ -200,7 +200,7 @@ VIDEO TYPE 4: LONG VIDEO PROMO (9:16 VERTICAL)
 2. CONNECTED CODEBASE FILES:
 â€¢ Dashboard Studio: components/dashboard/LongVideoPromoStudio.tsx
 â€¢ Registry Config: services/ai/reelPlanner.ts (skipTranscription: true, skipPlanner: true)
-â€¢ Remotion Template: remotion/templates/LONG_VIDEO_PROMO/template.tsx
+â€¢ Remotion Template: VideoTypes/LONG_VIDEO_PROMO/VideoBuilder.tsx
 
 3. OPTIMIZED PIPELINE (ZERO-SPEECH BYPASS):
 â€¢ Bypasses Whisper transcription completely â€” zero latency, zero API rate limits.
@@ -222,7 +222,7 @@ VIDEO TYPE 5: WHITEBOARD VIDEO / AUTO DRAW (9:16 VERTICAL)
 2. CONNECTED CODEBASE FILES:
 â€¢ Dashboard Studio: components/dashboard/WhiteboardStudio.tsx
 â€¢ AI Scene Planner: services/ai/whiteboardPlanner.ts
-â€¢ Remotion Template: remotion/templates/WHITEBOARD_VIDEO/template.tsx
+â€¢ Remotion Template: VideoTypes/WHITEBOARD_VIDEO/VideoBuilder.tsx
 â€¢ Line-Art Stickers: public/assets/stickman/
 
 3. DYNAMIC AI WORKFLOW:
@@ -246,7 +246,7 @@ VIDEO TYPE 6: TYPOGRAPHY VIDEO (9:16 VERTICAL)
 â€¢ Dashboard Studio: components/dashboard/TypographyStudio.tsx
 â€¢ Pipeline Service: services/ai/typographyPipeline.ts
 â€¢ Planner: services/ai/typographyPlanner.ts
-â€¢ Remotion Template: remotion/templates/TYPOGRAPHY_VIDEO/template.tsx
+â€¢ Remotion Template: VideoTypes/TYPOGRAPHY_VIDEO/VideoBuilder.tsx
 
 3. KINETIC TYPOGRAPHY MECHANICS:
 â€¢ Extracts word audio timing and frequency peaks.
@@ -269,7 +269,7 @@ VIDEO TYPE 7: LONG VIDEO CLIPS (16:9 TO 9:16 VERTICAL)
 â€¢ Dashboard Studio: components/dashboard/LongVideoClipsStudio.tsx
 â€¢ Clip Selection Service: services/ai/clipSelector.ts
 â€¢ Face Cam Vision Tracker: services/vision/faceTracker.ts
-â€¢ Remotion Template: remotion/templates/LONG_VIDEO_CLIPS/template.tsx
+â€¢ Remotion Template: VideoTypes/LONG_VIDEO_CLIPS/VideoBuilder.tsx
 
 3. PROCESSING PIPELINE:
 â€¢ Hook Detection: Analyzes transcript sentiment and audio energy to detect viral moments.
@@ -293,7 +293,7 @@ VIDEO TYPE 8: FACELESS VIDEO (16:9 LANDSCAPE)
 â€¢ Scene Director AI: services/ai/sceneDirector.ts
 â€¢ Asset Matcher: services/ai/assetMatcher.ts
 â€¢ Stock Assets Library: constants/itnavideoStockAssets.ts
-â€¢ Remotion Template: remotion/templates/FACELESS_VIDEO/template.tsx
+â€¢ Remotion Template: VideoTypes/FACELESS_VIDEO/VideoBuilder.tsx
 
 3. AI DIRECTOR & ASSET ENGINE:
 â€¢ AI Prompt to Script: Directs scene shots, narration script, and emotional beats.
@@ -315,7 +315,7 @@ VIDEO TYPE 9: IMAGE TO VIDEO AI (16:9 LANDSCAPE)
 2. CONNECTED CODEBASE FILES:
 â€¢ Dashboard Studio: components/dashboard/ImageToVideoStudio.tsx
 â€¢ Backend Router: app/api/reels/jobs/route.ts
-â€¢ Remotion Template: remotion/templates/IMAGE_TO_VIDEO_AI/template.tsx
+â€¢ Remotion Template: VideoTypes/IMAGE_TO_VIDEO_AI/VideoBuilder.tsx
 
 3. ACTUAL WALL-CLOCK TIMING PROFILE:
 â€¢ Stage 1 (Direct Ingestion): 5.01s â€” Uploads audio and slide image files.
@@ -393,9 +393,9 @@ Remotion is an open-source framework that creates MP4 videos using React, HTML, 
 â€¢ FFmpeg joins screenshots sequentially and muxes audio into high-definition H.264 MP4.
 
 2. CONNECTED CONFIGURATION FILES:
-â€¢ Composition Registry: remotion/index.tsx (all 10 templates registered via registerRoot).
+â€¢ Composition Registry: VideoTypes/index.tsx (all 10 templates registered via registerRoot).
 â€¢ Configuration: remotion.config.ts (concurrency settings, output formats, and Tailwind injection).
-â€¢ Templates Directory: remotion/templates/ (strictly code-only, zero binary assets).
+â€¢ Templates Directory: VideoTypes/ (strictly code-only, zero binary assets).
 `,
 
   't.w0m66fser49m': `================================================================================
@@ -584,7 +584,7 @@ SECTION 2: MASTER ARCHITECTURE & WORK TREE (DOCS/ DIRECTORY)
 â€¢ Kaha use hota hai: Enforces exact naming match between:
   - Dashboard Mode ID (e.g. autoCaption)
   - Remotion Composition ID (e.g. AUTO-CAPTION-GENERATOR)
-  - Template Folder Name (e.g. remotion/templates/AUTO_CAPTION_GENERATOR/)
+  - Template Folder Name (e.g. VideoTypes/AUTO_CAPTION_GENERATOR/)
 
 9. docs/ASSET_PREPROCESSING_PIPELINE.md
 â€¢ Kab use hota hai: Stickman stickers, sound effects (SFX), ya background music add karte waqt.

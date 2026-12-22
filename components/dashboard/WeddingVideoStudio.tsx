@@ -32,7 +32,7 @@ import { OptionCardGrid } from "@/components/dashboard/design/OptionCardGrid";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
-} from "@/Visual Library/ui/BackgroundMusic";
+} from "@/UILibrary/BackgroundMusic";
 import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { resolveRenderTarget } from "@/services/render-routing/renderRouter";
 import {

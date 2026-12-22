@@ -8,7 +8,7 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { ImageToVideoStudio, type ImageToVideoAssetMode } from "@/components/dashboard/ImageToVideoStudio";
-import { ITNAVIDEO_LIBRARY_BGM } from "@/Visual Library/ui/BackgroundMusic";
+import { ITNAVIDEO_LIBRARY_BGM } from "@/UILibrary/BackgroundMusic";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import { MainPipelineCancelModal, useMainPipeline } from "@/components/dashboard/main-pipeline";

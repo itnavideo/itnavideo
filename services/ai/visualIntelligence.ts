@@ -12,7 +12,7 @@
  */
 
 import { GoogleGenAI } from '@google/genai';
-import type { MotionPreset, TransitionType, SceneIntent, DirectedScene } from './sceneDirector';
+import type { MotionPreset, TransitionType, SceneIntent, DirectedScene } from './video-planner/sceneDirector';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

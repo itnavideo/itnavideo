@@ -2,7 +2,7 @@ import {
   planCreativeAssetsForScenes,
   type BridgeSceneInput,
 } from '@/services/ai/visualLibraryBridge';
-import type { AspectRatio, SceneCompositionPlan } from '@/Visual Library/engine/core/types';
+import type { AspectRatio, SceneCompositionPlan } from '@/video-components/core/types';
 import type {
   DirectorSceneIntent,
   PlacedGraphicLayer,

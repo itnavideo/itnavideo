@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { CAPTION_PRESET_CONFIGS } from '../../remotion/captions/registry/captionPresets';
+import { CAPTION_PRESET_CONFIGS } from '../../VideoTypes/captions/registry/captionPresets';
 
 const outputDir = path.join(process.cwd(), 'public', 'caption-tests');
 

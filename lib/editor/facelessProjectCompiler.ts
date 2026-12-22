@@ -1,24 +1,132 @@
-import type { FacelessLongVideoProps } from '@/remotion/templates/FACELESS_LONG_VIDEO/template';
+import type { FacelessLongVideoProps } from '@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
-import type { DynamicTextLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay';
-import type { DynamicImageLayer } from '@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay';
+import type { DynamicTextLayer } from '@/video-components/shared/overlays/MultiLayerTextOverlay';
+import type { DynamicImageLayer } from '@/video-components/shared/overlays/MultiLayerImageOverlay';
 import type {
   EditorLayer,
+  EditorLayerKind,
   EditorTrack,
+  EditorTrackKind,
   FacelessEditorProject,
 } from './facelessProjectTypes';
 
 const DEFAULT_TRACKS: EditorTrack[] = [
-  { id: 'track-text', kind: 'text', name: 'Text & Titles', order: 1, visible: true, locked: false },
-  { id: 'track-media', kind: 'media', name: 'Images & B-Roll', order: 2, visible: true, locked: false },
-  { id: 'track-scenes', kind: 'video-scene', name: 'Scenes & Graphics', order: 3, visible: true, locked: false },
-  { id: 'track-effects', kind: 'effects', name: 'Effects & Transitions', order: 4, visible: true, locked: false },
+  { id: 'track-text', kind: 'text', name: 'Text 1', order: 1, visible: true, locked: false },
+  { id: 'track-media', kind: 'media', name: 'Media 1', order: 2, visible: true, locked: false },
+  { id: 'track-scenes', kind: 'video-scene', name: 'Scenes & Graphics 1', order: 3, visible: true, locked: false },
+  { id: 'track-effects', kind: 'effects', name: 'Effects & Transitions 1', order: 4, visible: true, locked: false },
   { id: 'track-captions', kind: 'caption', name: 'Captions', order: 5, visible: true, locked: false },
   { id: 'track-bg', kind: 'background', name: 'Background', order: 6, visible: true, locked: false },
   { id: 'track-voice', kind: 'voiceover', name: 'Voiceover', order: 7, visible: true, locked: false, muted: false },
-  { id: 'track-music', kind: 'music', name: 'Background Music', order: 8, visible: true, locked: false, muted: false },
-  { id: 'track-sfx', kind: 'sfx', name: 'Sound Effects', order: 9, visible: true, locked: false, muted: false },
+  { id: 'track-music', kind: 'music', name: 'Music 1', order: 8, visible: true, locked: false, muted: false },
+  { id: 'track-sfx', kind: 'sfx', name: 'SFX 1', order: 9, visible: true, locked: false, muted: false },
 ];
+
+const TRACK_BASE_NAMES: Record<EditorTrackKind, string> = {
+  text: 'Text',
+  media: 'Media',
+  'video-scene': 'Scenes & Graphics',
+  effects: 'Effects & Transitions',
+  caption: 'Captions',
+  background: 'Background',
+  voiceover: 'Voiceover',
+  music: 'Music',
+  sfx: 'SFX',
+};
+
+export function layerKindToTrackKind(kind: EditorLayerKind): EditorTrackKind {
+  switch (kind) {
+    case 'text':
+      return 'text';
+    case 'media':
+      return 'media';
+    case 'scene':
+    case 'graphic':
+    case 'webgl':
+      return 'video-scene';
+    case 'effect':
+    case 'transition':
+      return 'effects';
+    case 'caption':
+      return 'caption';
+    case 'background':
+      return 'background';
+    case 'voiceover':
+      return 'voiceover';
+    case 'music':
+      return 'music';
+    case 'sfx':
+      return 'sfx';
+  }
+}
+
+export function createTrackForKind(
+  tracks: EditorTrack[],
+  kind: EditorTrackKind
+): { tracks: EditorTrack[]; newTrack: EditorTrack } {
+  const sameKind = tracks.filter((t) => t.kind === kind);
+  const nextNum = sameKind.length + 1;
+  const baseName = TRACK_BASE_NAMES[kind] || 'Track';
+  const isAudio = kind === 'voiceover' || kind === 'music' || kind === 'sfx';
+  const newTrack: EditorTrack = {
+    id: `track-${kind}-${nextNum}-${Date.now().toString(36).slice(-4)}`,
+    kind,
+    name: `${baseName} ${nextNum}`,
+    order: 0,
+    visible: true,
+    locked: false,
+    ...(isAudio ? { muted: false } : {}),
+  };
+
+  const sorted = [...tracks].sort((a, b) => a.order - b.order);
+  const lastIdx = sorted.map((t) => t.kind).lastIndexOf(kind);
+  if (lastIdx >= 0) {
+    sorted.splice(lastIdx + 1, 0, newTrack);
+  } else {
+    sorted.unshift(newTrack);
+  }
+
+  const reindexed = sorted.map((t, i) => ({ ...t, order: i + 1 }));
+  return { tracks: reindexed, newTrack: reindexed.find((t) => t.id === newTrack.id)! };
+}
+
+export function resolveNonOverlappingTrack(
+  tracks: EditorTrack[],
+  layers: EditorLayer[],
+  layerKind: EditorLayerKind,
+  startSec: number,
+  endSec: number,
+  preferredTrackId?: string
+): { tracks: EditorTrack[]; trackId: string } {
+  const trackKind = layerKindToTrackKind(layerKind);
+  const candidates = tracks
+    .filter((t) => t.kind === trackKind)
+    .sort((a, b) => a.order - b.order);
+
+  if (preferredTrackId) {
+    const pref = candidates.find((t) => t.id === preferredTrackId);
+    if (pref) {
+      candidates.splice(candidates.indexOf(pref), 1);
+      candidates.unshift(pref);
+    }
+  }
+
+  const eps = 0.05;
+  for (const tr of candidates) {
+    const overlaps = layers.some(
+      (l) =>
+        l.trackId === tr.id &&
+        l.startSec < endSec - eps &&
+        l.endSec > startSec + eps
+    );
+    if (!overlaps) {
+      return { tracks, trackId: tr.id };
+    }
+  }
+
+  const created = createTrackForKind(tracks, trackKind);
+  return { tracks: created.tracks, trackId: created.newTrack.id };
+}
 
 const WEBGL_OR_3D_LAYOUTS = new Set(['three_globe', 'map_flyover']);
 const PROCEDURAL_GRAPHIC_LAYOUTS = new Set([
@@ -110,6 +218,7 @@ export function facelessPropsToProject(
   const fps = 30;
 
   let cursorSec = 0;
+  let tracks: EditorTrack[] = DEFAULT_TRACKS.map((t) => ({ ...t }));
   const layers: EditorLayer[] = [];
 
   const computedTotalDuration = scenes.reduce((max, s, idx) => {
@@ -167,9 +276,12 @@ export function facelessPropsToProject(
     const { kind, capabilities } = resolveSceneKindAndCapabilities(sc);
     const mediaUrl = sc.assetUrl || sc.brollUrl || getBrollForScene(props.brollUrls, sNum, idx);
 
+    const sceneTrackRes = resolveNonOverlappingTrack(tracks, layers, kind, startSec, endSec, 'track-scenes');
+    tracks = sceneTrackRes.tracks;
+
     layers.push({
       id: `layer-scene-${sNum}-${idx}`,
-      trackId: 'track-scenes',
+      trackId: sceneTrackRes.trackId,
       kind,
       name: `Scene ${sNum}: ${sc.heading || sc.layoutType || 'Visual'}`,
       startSec,
@@ -207,9 +319,11 @@ export function facelessPropsToProject(
 
     if (mediaUrl) {
       const isVid = /\.(mp4|mov|webm|mkv)(\?|$)/i.test(mediaUrl);
+      const mediaTrackRes = resolveNonOverlappingTrack(tracks, layers, 'media', startSec, endSec, 'track-media');
+      tracks = mediaTrackRes.tracks;
       layers.push({
         id: `layer-scene-media-${sNum}-${idx}`,
-        trackId: 'track-media',
+        trackId: mediaTrackRes.trackId,
         kind: 'media',
         name: `Scene ${sNum} Media`,
         startSec,
@@ -239,11 +353,15 @@ export function facelessPropsToProject(
     }
   });
 
-  // 3. Explicit custom text overlays (if any already exist)
+  // 3. Explicit custom text overlays (auto-stack overlapping overlays onto separate Text tracks)
   (props.textLayers || []).forEach((tl, idx) => {
+    const tStart = tl.startSeconds ?? 0;
+    const tEnd = tStart + (tl.durationSeconds ?? 4);
+    const textTrackRes = resolveNonOverlappingTrack(tracks, layers, 'text', tStart, tEnd, 'track-text');
+    tracks = textTrackRes.tracks;
     layers.push({
       id: tl.id || `layer-text-${idx}`,
-      trackId: 'track-text',
+      trackId: textTrackRes.trackId,
       kind: 'text',
       name: `Text: ${(tl.text || 'Overlay').slice(0, 24)}`,
       startSec: tl.startSeconds ?? 0,
@@ -283,11 +401,15 @@ export function facelessPropsToProject(
     });
   });
 
-  // 4. Explicit custom image overlays (if any)
+  // 4. Explicit custom image overlays (auto-stack overlapping overlays onto separate Media tracks)
   (props.imageLayers || []).forEach((il, idx) => {
+    const iStart = il.startSeconds ?? 0;
+    const iEnd = iStart + (il.durationSeconds ?? 4);
+    const imgTrackRes = resolveNonOverlappingTrack(tracks, layers, 'media', iStart, iEnd, 'track-media');
+    tracks = imgTrackRes.tracks;
     layers.push({
       id: il.id || `layer-img-${idx}`,
-      trackId: 'track-media',
+      trackId: imgTrackRes.trackId,
       kind: 'media',
       name: `Overlay Image ${idx + 1}`,
       startSec: il.startSeconds ?? 0,
@@ -415,16 +537,19 @@ export function facelessPropsToProject(
     });
   }
 
-  // 8. SFX track
+  // 8. SFX track (auto-stack overlapping SFX onto separate SFX tracks)
   (props.sfxEvents || []).forEach((sfx, idx) => {
     const startSec = Math.max(0, (sfx.startFrame || 0) / fps);
+    const endSec = Math.min(durationSeconds, startSec + 1.5);
+    const sfxTrackRes = resolveNonOverlappingTrack(tracks, layers, 'sfx', startSec, endSec, 'track-sfx');
+    tracks = sfxTrackRes.tracks;
     layers.push({
       id: sfx.id || `layer-sfx-${idx}`,
-      trackId: 'track-sfx',
+      trackId: sfxTrackRes.trackId,
       kind: 'sfx',
       name: `SFX: ${sfx.sfxType || 'whoosh'}`,
       startSec,
-      endSec: Math.min(durationSeconds, startSec + 1.5),
+      endSec,
       visible: true,
       locked: false,
       opacity: 1,
@@ -482,7 +607,7 @@ export function facelessPropsToProject(
       creatorHandle: props.creatorHandle,
       watermark: props.watermark,
     },
-    tracks: DEFAULT_TRACKS,
+    tracks,
     layers,
     updatedAt: new Date().toISOString(),
   };
@@ -580,9 +705,15 @@ export function projectToFacelessProps(
     };
   });
 
-  // Explicit freeform text layers
+  // Explicit freeform text layers (sorted by track order & zIndex for deterministic stacking)
   const textLayers: DynamicTextLayer[] = project.layers
     .filter((l) => l.kind === 'text' && isLayerActive(l) && l.text)
+    .sort((a, b) => {
+      const oa = trackMap.get(a.trackId)?.order ?? 99;
+      const ob = trackMap.get(b.trackId)?.order ?? 99;
+      if (oa !== ob) return ob - oa;
+      return (a.zIndex ?? 0) - (b.zIndex ?? 0);
+    })
     .map((l) => ({
       id: l.id,
       text: l.text!.content,
@@ -605,18 +736,24 @@ export function projectToFacelessProps(
       outAnimation: (l.text!.outAnimation as DynamicTextLayer['outAnimation']) || 'fade-out',
     }));
 
-  // Audio layers
+  // Audio layers (check each layer's own trackId mute/visibility state)
   const voiceLayer = project.layers.find((l) => l.kind === 'voiceover');
-  const voiceTrackMuted = trackMap.get('track-voice')?.muted;
+  const voiceTrackMuted = voiceLayer ? trackMap.get(voiceLayer.trackId)?.muted : false;
   const voiceActive = voiceLayer && isLayerActive(voiceLayer) && !voiceTrackMuted && !voiceLayer.audio?.muted;
 
   const musicLayer = project.layers.find((l) => l.kind === 'music');
-  const musicTrackMuted = trackMap.get('track-music')?.muted;
+  const musicTrackMuted = musicLayer ? trackMap.get(musicLayer.trackId)?.muted : false;
   const musicActive = musicLayer && isLayerActive(musicLayer) && !musicTrackMuted && !musicLayer.audio?.muted;
 
-  const sfxTrackMuted = trackMap.get('track-sfx')?.muted;
   const sfxEvents = project.layers
-    .filter((l) => l.kind === 'sfx' && isLayerActive(l) && !sfxTrackMuted && !l.audio?.muted && l.audio?.src)
+    .filter(
+      (l) =>
+        l.kind === 'sfx' &&
+        isLayerActive(l) &&
+        !trackMap.get(l.trackId)?.muted &&
+        !l.audio?.muted &&
+        l.audio?.src
+    )
     .map((l) => ({
       id: l.id,
       sfxType: l.name.replace(/^SFX:\s*/i, ''),

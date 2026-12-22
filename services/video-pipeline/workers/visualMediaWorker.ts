@@ -1,6 +1,6 @@
 import { pickS3Image16x9 } from '@/Media/images/s3Images16x9';
 import { pickS3Image9x16 } from '@/Media/images/s3Images9x16';
-import type { AspectRatio } from '@/Visual Library/engine/core/types';
+import type { AspectRatio } from '@/video-components/core/types';
 import type { DirectorSceneIntent, PlacedVisualLayer } from '../types';
 
 /**

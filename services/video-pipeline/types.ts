@@ -3,7 +3,7 @@ import type {
   CreativeAssetIntent,
   NarrativeBeat,
   SceneCompositionPlan,
-} from '@/Visual Library/engine/core/types';
+} from '@/video-components/core/types';
 
 export type VideoMode =
   | 'facelessVideo'

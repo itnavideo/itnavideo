@@ -45,10 +45,10 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
-import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/Visual Library/ui/BackgroundMusic";
+import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { SoundEffects } from "@/UILibrary/SoundEffects";
+import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/UILibrary/BackgroundMusic";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
@@ -56,7 +56,7 @@ import {
   WHITEBOARD_FONTS_CATALOG,
   MARKER_COLOR_PALETTE,
   HAND_DRAWING_STYLES,
-} from "@/Visual Library/engine/9x16/whiteboardCatalog";
+} from "@/video-components/9x16/whiteboardCatalog";
 export { WHITEBOARD_FONTS_CATALOG, MARKER_COLOR_PALETTE, HAND_DRAWING_STYLES };
 
 export const WHITEBOARD_STEPS = [
@@ -66,7 +66,7 @@ export const WHITEBOARD_STEPS = [
   { step: 3, title: "Style", desc: "Hand, Marker & Fonts" },
 ] as const;
 
-import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
+import { WAVE_BARS } from "@/UILibrary/waveformBars";
 
 export interface WhiteboardStudioProps {
   selectedFile: File | null;

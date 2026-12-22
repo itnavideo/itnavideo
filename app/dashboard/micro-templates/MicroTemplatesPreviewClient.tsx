@@ -14,7 +14,7 @@ import {
   type MainPipelineVisualContext,
   type MicroTemplateCategory,
   type MicroTemplateDefinition,
-} from '@/Visual Library';
+} from '@/video-components/visualLibraryIndex';
 
 const FONT_CHOICES = [
   'Montserrat',

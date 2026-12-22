@@ -16,12 +16,12 @@ import {
   type ReelVideoTypeName,
   type ReelTranscriptSegment,
   type ReelWord,
-} from '@/services/ai/reelPlanner';
+} from '@/services/ai/VideoPlanner';
 import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
 import { buildEnergyTimeline, findBeatPeaks } from '@/lib/audio/energyTimeline';
 import { planCompareStickers } from '@/services/ai/compareStickerPlanner';
-import { createPremiumSoundCues, createPremiumStyleLock } from '@/services/ai/premiumStylePlanner';
-import { SUBTITLE_PRESETS } from '@/remotion/types/subtitles';
+import { createPremiumSoundCues, createPremiumStyleLock } from '@/services/ai/video-planner/premiumStylePlanner';
+import { SUBTITLE_PRESETS } from '@/VideoTypes/types/subtitles';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

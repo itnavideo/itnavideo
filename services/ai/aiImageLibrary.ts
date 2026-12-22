@@ -1,7 +1,7 @@
 import { readUnifiedAssets } from './assetPicker';
 import { toAbsoluteS3AssetUrl } from '@/constants/itnavideoStockAssets';
-import { getAllCreativeAssets } from '@/Visual Library/engine/core/registry';
-import type { AspectRatio } from '@/Visual Library/engine/core/types';
+import { getAllCreativeAssets } from '@/video-components/core/registry';
+import type { AspectRatio } from '@/video-components/core/types';
 
 export interface AiLibraryImage {
   id: string;

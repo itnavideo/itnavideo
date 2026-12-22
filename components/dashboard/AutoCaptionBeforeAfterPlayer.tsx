@@ -9,7 +9,7 @@ import {
   Sparkles,
   FileAudio,
 } from "lucide-react";
-import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
+import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import previewTranscripts from "@/lib/cloudinary/autocaption-transcripts.json";
 import { getPreviewCaptionAtTime, type SavedPreviewTranscript } from "@/lib/captions/previewTranscript";
 import {
@@ -19,11 +19,11 @@ import {
   CaptionStylePreviewConfig,
   PresetOption,
   CaptionScriptChunk,
-} from "@/Visual Library/ui/SubtitleStylePicker";
+} from "@/UILibrary/SubtitleStylePicker";
 import { getWhiteStairTemplate, type WhiteStairCard } from "@/lib/captions/whiteStairTemplates";
-import { WhiteStairCaptionRenderer } from "@/Visual Library/ui/WhiteStairCaptionRenderer";
+import { WhiteStairCaptionRenderer } from "@/UILibrary/WhiteStairCaptionRenderer";
 import { isKineticCaptionStyle, KINETIC_DEMO_WORDS } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
 import { segmentTranscriptIntoPhrases } from "@/lib/captions/phraseSegmenter";
 import type { TranscriptWordItem } from "@/lib/captions/types";
 import {

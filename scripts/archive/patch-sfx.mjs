@@ -12,8 +12,8 @@ planner = planner.replace(
 fs.writeFileSync('services/ai/premiumStylePlanner.ts', planner);
 console.log('Patched services/ai/premiumStylePlanner.ts');
 
-// 3. Patch remotion/components/PremiumAudioLayer.tsx
-let audioLayer = fs.readFileSync('remotion/components/PremiumAudioLayer.tsx', 'utf8');
+// 3. Patch VideoTypes/components/PremiumAudioLayer.tsx
+let audioLayer = fs.readFileSync('VideoTypes/components/PremiumAudioLayer.tsx', 'utf8');
 const layerIsCrlf = audioLayer.includes('\r\n');
 const lnl = layerIsCrlf ? '\r\n' : '\n';
 
@@ -27,5 +27,5 @@ audioLayer = audioLayer.replace(
   `const resolveAudioSrc = (src?: string) => {${lnl}  if (!src) return '';${lnl}  if (src.includes('storage.googleapis.com/itnavideo-media-assets')) {${lnl}    const filename = src.split('/').pop()?.split('?')[0] || '';${lnl}    const cleanName = filename.replace(/_[a-z0-9]+\\.(wav|mp3)$/i, '.$1');${lnl}    return \`\${S3_SFX_BASE}/\${cleanName}\`;${lnl}  }${lnl}  if (/^(https?:|data:|blob:)/i.test(src)) return src;${lnl}  return '';${lnl}};`
 );
 
-fs.writeFileSync('remotion/components/PremiumAudioLayer.tsx', audioLayer);
-console.log('Patched remotion/components/PremiumAudioLayer.tsx');
+fs.writeFileSync('VideoTypes/components/PremiumAudioLayer.tsx', audioLayer);
+console.log('Patched VideoTypes/components/PremiumAudioLayer.tsx');

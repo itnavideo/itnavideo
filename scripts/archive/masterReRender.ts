@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { execSync } from 'child_process';
-import { CAPTION_PRESET_CONFIGS } from '../../remotion/captions/registry/captionPresets';
+import { CAPTION_PRESET_CONFIGS } from '../../VideoTypes/captions/registry/captionPresets';
 
 const videoOutputDir = path.join(process.cwd(), 'public', 'caption-tests', 'video');
 const pngOutputDir = path.join(process.cwd(), 'public', 'caption-tests', 'png');
@@ -54,7 +54,7 @@ presetIds.forEach((presetId, index) => {
   const pngPath = path.join(pngOutputDir, `${presetId}.png`);
 
   console.log(`  -> Rendering MP4 (150 frames @ 30 FPS)...`);
-  const mp4Cmd = `npx remotion render remotion/index.tsx AUTO-CAPTION-GENERATOR "${mp4Path.replace(/\\/g, '/')}" --frames=0-149 --props="${propsFilePath}" --overwrite`;
+  const mp4Cmd = `npx remotion render VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${mp4Path.replace(/\\/g, '/')}" --frames=0-149 --props="${propsFilePath}" --overwrite`;
   try {
     execSync(mp4Cmd, { stdio: 'pipe' });
   } catch (err: any) {
@@ -62,7 +62,7 @@ presetIds.forEach((presetId, index) => {
   }
 
   console.log(`  -> Rendering PNG Still (frame 45)...`);
-  const pngCmd = `npx remotion still remotion/index.tsx AUTO-CAPTION-GENERATOR "${pngPath.replace(/\\/g, '/')}" --frame=45 --props="${propsFilePath}" --overwrite`;
+  const pngCmd = `npx remotion still VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${pngPath.replace(/\\/g, '/')}" --frame=45 --props="${propsFilePath}" --overwrite`;
   try {
     execSync(pngCmd, { stdio: 'pipe' });
   } catch (err: any) {

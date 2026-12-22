@@ -2,7 +2,7 @@
  * TOP_CAPTION_STYLES  Editable config for the Homepage Caption Showcase carousel.
  *
  * 10 slots. Each entry maps to a style preset key that exists in SUBTITLE_PRESETS
- * (remotion/types/subtitles.ts) and has a Cloudinary preview video in PRESET_TO_VIDEO_MAP.
+ * (VideoTypes/types/subtitles.ts) and has a Cloudinary preview video in PRESET_TO_VIDEO_MAP.
  *
  * To change the selection: edit the `key` fields below. The poster + video URLs
  * are resolved automatically from captionCatalog at runtime.

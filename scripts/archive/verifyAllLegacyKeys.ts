@@ -1,4 +1,4 @@
-import { getCaptionPresetConfig } from '../../remotion/captions/registry/captionPresets';
+import { getCaptionPresetConfig } from '../../VideoTypes/captions/registry/captionPresets';
 
 const allLegacyKeys = [
   'none',

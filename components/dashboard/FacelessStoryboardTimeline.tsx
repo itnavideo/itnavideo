@@ -22,7 +22,7 @@ import {
 import type { SceneBlueprintItem } from "@/services/ai/sceneBlueprintTypes";
 import type { TaggedMediaAsset } from "@/services/ai/visionAutoTagger";
 import { toAbsoluteS3AssetUrl } from "@/constants/itnavideoStockAssets";
-import { evaluateAlphaImageStyle } from "@/Visual Library/engine/core/alphaImagePrimitives";
+import { evaluateAlphaImageStyle } from "@/video-components/core/alphaImagePrimitives";
 
 function isTransparentCutoutUrl(url?: string): boolean {
   if (!url) return false;

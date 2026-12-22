@@ -13,7 +13,7 @@ import {
   SFX_FOLDER_LABELS,
 } from './cloudinarySfxCatalog';
 import { STRUCTURED_MOTION_REFERENCES } from './structuredMotionReferences';
-import { THREE_STYLE_DIRECTIONS } from './frameByFramePlanner';
+import { THREE_STYLE_DIRECTIONS } from './video-planner/frameByFramePlanner';
 import { BUILT_IN_BRAND_PRESETS } from '../../lib/brandMotionPresets';
 
 export const REUSABLE_ASSETS_REGISTRY = {

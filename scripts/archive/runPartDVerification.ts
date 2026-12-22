@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { execSync } from 'child_process';
-import { CAPTION_PRESET_CONFIGS } from '../../remotion/captions/registry/captionPresets';
+import { CAPTION_PRESET_CONFIGS } from '../../VideoTypes/captions/registry/captionPresets';
 import { TYPOGRAPHY_STYLES } from '../../lib/typography/typographyStylesData';
 
 const captionsDir = path.join(process.cwd(), 'public', 'caption-tests', 'captions-stills');
@@ -54,7 +54,7 @@ activeCaptionPresets.forEach((preset, idx) => {
   );
 
   try {
-    execSync(`npx remotion still remotion/index.tsx AUTO-CAPTION-GENERATOR "${pngPath}" --frame=45 --props="${propsPath}" --overwrite`, { stdio: 'pipe' });
+    execSync(`npx remotion still VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${pngPath}" --frame=45 --props="${propsPath}" --overwrite`, { stdio: 'pipe' });
   } catch (err: any) {
     console.error(`  ❌ Error rendering caption still for ${preset.id}`);
   }
@@ -108,7 +108,7 @@ TYPOGRAPHY_STYLES.forEach((style, idx) => {
   );
 
   try {
-    execSync(`npx remotion still remotion/index.tsx TYPOGRAPHY-VIDEO "${pngPath}" --frame=45 --props="${propsPath}" --overwrite`, { stdio: 'pipe' });
+    execSync(`npx remotion still VideoTypes/index.tsx TYPOGRAPHY-VIDEO "${pngPath}" --frame=45 --props="${propsPath}" --overwrite`, { stdio: 'pipe' });
   } catch (err: any) {
     console.error(`  ❌ Error rendering kinetic still for ${style.id}`);
   }
@@ -168,7 +168,7 @@ FLAGSHIP_MP4_STYLES.forEach((styleId, idx) => {
   );
 
   try {
-    execSync(`npx remotion render remotion/index.tsx TYPOGRAPHY-VIDEO "${mp4Path}" --props="${propsPath}"`, { stdio: 'pipe' });
+    execSync(`npx remotion render VideoTypes/index.tsx TYPOGRAPHY-VIDEO "${mp4Path}" --props="${propsPath}"`, { stdio: 'pipe' });
     console.log(`  [${idx + 1}/6] Rendered Flagship MP4: ${styleId}.mp4`);
   } catch (err: any) {
     console.error(`  ❌ Error rendering MP4 for ${styleId}`);
@@ -182,8 +182,8 @@ const finalCaptionSheet = path.join(process.cwd(), 'public', 'caption-tests', 'c
 const finalKineticSheet = path.join(process.cwd(), 'public', 'caption-tests', 'kinetic-final.png').replace(/\\/g, '/');
 
 try {
-  execSync(`npx remotion still remotion/index.tsx CONTACT-SHEET "${finalCaptionSheet}" --frame=0 --overwrite`, { stdio: 'pipe' });
-  execSync(`npx remotion still remotion/index.tsx CONTACT-SHEET "${finalKineticSheet}" --frame=0 --overwrite`, { stdio: 'pipe' });
+  execSync(`npx remotion still VideoTypes/index.tsx CONTACT-SHEET "${finalCaptionSheet}" --frame=0 --overwrite`, { stdio: 'pipe' });
+  execSync(`npx remotion still VideoTypes/index.tsx CONTACT-SHEET "${finalKineticSheet}" --frame=0 --overwrite`, { stdio: 'pipe' });
   console.log('\n4. Saved contact sheets:');
   console.log(`   - ${finalCaptionSheet}`);
   console.log(`   - ${finalKineticSheet}`);

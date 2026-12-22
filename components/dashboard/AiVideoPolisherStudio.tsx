@@ -51,23 +51,23 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
+import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { SoundEffects } from "@/UILibrary/SoundEffects";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/Visual Library/ui/BackgroundMusic";
+} from "@/UILibrary/BackgroundMusic";
 import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
-} from "@/Visual Library/ui/CaptionPreviewWords";
+} from "@/UILibrary/CaptionPreviewWords";
 import {
   CREATOR_STYLE_BUNDLES,
   type CreatorStyleBundle,
-} from "@/Visual Library/engine/16x9/catalogs/facelessVideoCatalog";
+} from "@/video-components/16x9/catalogs/facelessVideoCatalog";
 import {
   formatFaceSafePlacementLabel,
   type FacecamVisualBeat,

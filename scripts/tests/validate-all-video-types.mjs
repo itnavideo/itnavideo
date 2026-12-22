@@ -33,11 +33,11 @@ function check(name, success, errorMsg = '') {
 // ─── 1. CORE FILES EXISTENCE ───
 console.log(`${BOLD}1. Checking Codebase Structures:${RESET}`);
 const reelPlannerPath = path.resolve('services/ai/reelPlanner.ts');
-const remotionRootPath = path.resolve('remotion/index.tsx');
+const remotionRootPath = path.resolve('VideoTypes/index.tsx');
 const backendJobPath = path.resolve('app/api/reels/jobs/route.ts');
 
 check('services/ai/reelPlanner.ts exists', fs.existsSync(reelPlannerPath));
-check('remotion/index.tsx exists', fs.existsSync(remotionRootPath));
+check('VideoTypes/index.tsx exists', fs.existsSync(remotionRootPath));
 check('app/api/reels/jobs/route.ts exists', fs.existsSync(backendJobPath));
 
 // ─── 2. DETAILED PIPELINE REQUIREMENT MATRIX ───

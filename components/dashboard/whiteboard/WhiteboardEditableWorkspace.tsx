@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect, useMemo } from "react";
 import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
-import { WhiteboardVideo } from "@/remotion/templates/WHITEBOARD_VIDEO/template";
+import { WhiteboardVideo } from "@/VideoTypes/WHITEBOARD_VIDEO/VideoBuilder";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import {
   Play,

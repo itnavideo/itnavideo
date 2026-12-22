@@ -21,7 +21,7 @@ import {
   type CreatorCoreColor,
   type BackgroundCategory,
   type BackgroundItem,
-} from "@/Visual Library/engine/backgrounds/BackgroundCatalog";
+} from "@/video-components/backgrounds/BackgroundCatalog";
 
 export interface BackgroundPickerProps {
   selectedTheme: string;

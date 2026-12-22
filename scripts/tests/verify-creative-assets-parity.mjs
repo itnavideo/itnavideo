@@ -54,8 +54,8 @@ const iconImports = importBlock
 ok(`VectorIconRegistry defines ${iconImports.length} Lucide icon imports`);
 
 // 3. Check 9:16 Lambda & 16:9 Cloud Run entry points cover all active template folders
-const lambdaEntry = fs.readFileSync(path.join(root, 'remotion/entries/lambda-9x16.tsx'), 'utf8');
-const cloudrunEntry = fs.readFileSync(path.join(root, 'remotion/entries/cloudrun-16x9.tsx'), 'utf8');
+const lambdaEntry = fs.readFileSync(path.join(root, 'VideoTypes/entries/lambda-9x16.tsx'), 'utf8');
+const cloudrunEntry = fs.readFileSync(path.join(root, 'VideoTypes/entries/cloudrun-16x9.tsx'), 'utf8');
 
 const compEntries = [...contractsSrc.matchAll(/templateFolder:\s*'([A-Z0-9_]+)'[\s\S]*?renderTarget:\s*'(aws-lambda|gcp-cloud-run)'/g)];
 for (const [, folder, target] of compEntries) {

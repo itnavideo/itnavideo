@@ -36,7 +36,7 @@ import { CreditsAndQuotaBadge } from "@/components/dashboard";
 import { NumberTicker } from "@/components/dashboard/NumberTicker";
 import { AudioSpectrumVisualizer } from "@/components/dashboard/AudioSpectrumVisualizer";
 import { AutoCaptionWordReplacer } from "@/components/dashboard/AutoCaptionWordReplacer";
-import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
+import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 
 // Helper to safely convert any color string to uppercase #RRGGBB Hex format
 function toValidHex(color: string, fallbackHex: string): string {
@@ -50,7 +50,7 @@ function toValidHex(color: string, fallbackHex: string): string {
   return fallbackHex;
 }
 
-import { AUDIO_SPOKEN_LANGUAGES } from "@/Visual Library/engine/captions/captionLanguages";
+import { AUDIO_SPOKEN_LANGUAGES } from "@/video-components/captions/captionLanguages";
 
 const SUBTITLE_OUTPUT_LANGUAGES = [
   { id: "same", label: "Same as Audio (Roman Hinglish / English)" },
@@ -139,7 +139,7 @@ import {
   isKineticCaptionStyle,
   KINETIC_DEMO_WORDS,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
 
 export interface StyleTemplateItem {
   id: string;

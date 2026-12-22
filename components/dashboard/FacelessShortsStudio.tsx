@@ -7,9 +7,9 @@ import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/Visual Library/ui/BackgroundMusic";
-import { VisualSourceSelector } from "@/Visual Library/ui/VisualSourceSelector";
-import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+} from "@/UILibrary/BackgroundMusic";
+import { VisualSourceSelector } from "@/UILibrary/VisualSourceSelector";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import type { PlayerRef } from "@/components/preview/PreviewComingSoon";
@@ -21,22 +21,22 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { SoundEffects } from "@/UILibrary/SoundEffects";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
-import type { DynamicTextLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerTextOverlay";
-import type { DynamicImageLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerImageOverlay";
-import type { DynamicSvgLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerSvgOverlay";
-import type { DynamicEffectLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerEffectsOverlay";
-import type { DynamicAdjustmentLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerAdjustmentOverlay";
-import type { DynamicTransitionEvent } from "@/Visual Library/engine/shared/overlays/MultiLayerTransitionOverlay";
-import type { DynamicMaskLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerMaskOverlay";
-import type { DynamicPatternLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerPatternOverlay";
-import type { DynamicCalloutLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerCalloutOverlay";
-import type { DynamicIsometricLayer } from "@/Visual Library/engine/shared/overlays/IsometricPerspectiveOverlay";
-import type { DynamicGaugeLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerGaugeOverlay";
-import type { DynamicAudioVisualizerLayer } from "@/Visual Library/engine/shared/overlays/MultiLayerAudioVisualizerOverlay";
-import type { VirtualCameraConfig } from "@/Visual Library/engine/shared/overlays/VirtualCameraLayer";
+import type { DynamicTextLayer } from "@/video-components/shared/overlays/MultiLayerTextOverlay";
+import type { DynamicImageLayer } from "@/video-components/shared/overlays/MultiLayerImageOverlay";
+import type { DynamicSvgLayer } from "@/video-components/shared/overlays/MultiLayerSvgOverlay";
+import type { DynamicEffectLayer } from "@/video-components/shared/overlays/MultiLayerEffectsOverlay";
+import type { DynamicAdjustmentLayer } from "@/video-components/shared/overlays/MultiLayerAdjustmentOverlay";
+import type { DynamicTransitionEvent } from "@/video-components/shared/overlays/MultiLayerTransitionOverlay";
+import type { DynamicMaskLayer } from "@/video-components/shared/overlays/MultiLayerMaskOverlay";
+import type { DynamicPatternLayer } from "@/video-components/shared/overlays/MultiLayerPatternOverlay";
+import type { DynamicCalloutLayer } from "@/video-components/shared/overlays/MultiLayerCalloutOverlay";
+import type { DynamicIsometricLayer } from "@/video-components/shared/overlays/IsometricPerspectiveOverlay";
+import type { DynamicGaugeLayer } from "@/video-components/shared/overlays/MultiLayerGaugeOverlay";
+import type { DynamicAudioVisualizerLayer } from "@/video-components/shared/overlays/MultiLayerAudioVisualizerOverlay";
+import type { VirtualCameraConfig } from "@/video-components/shared/overlays/VirtualCameraLayer";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
 export const SHORTS_STEPS = [
@@ -51,7 +51,7 @@ import {
   FACELESS_CANVAS_THEMES,
   type FacelessBrandKit,
   type FacelessCanvasTheme,
-} from "@/Visual Library/engine/9x16/facelessShortsCatalog";
+} from "@/video-components/9x16/facelessShortsCatalog";
 export { PREBUILT_BRAND_KITS, FACELESS_CANVAS_THEMES, type FacelessBrandKit, type FacelessCanvasTheme };
 
 export interface FacelessShortsStudioProps {

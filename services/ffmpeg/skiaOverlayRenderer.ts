@@ -1,11 +1,11 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import type { MainPipelineVisualContext } from '@/Visual Library/engine/core/mainPipelineBridge';
-import { createMotionTimeline } from '@/Visual Library/engine/core/motionTimeline';
+import type { MainPipelineVisualContext } from '@/video-components/core/mainPipelineBridge';
+import { createMotionTimeline } from '@/video-components/core/motionTimeline';
 import {
   drawCanvasParticles,
   drawCanvasWaveform,
-} from '@/Visual Library/engine/core/canvas2dPrimitives';
+} from '@/video-components/core/canvas2dPrimitives';
 
 export type SkiaBackendKind = 'skia-canvas' | 'svg-ass-fallback';
 

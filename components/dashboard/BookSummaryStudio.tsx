@@ -51,19 +51,19 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { VideoCaptionStylePicker } from "@/Visual Library/ui/VideoCaptionStylePicker";
+import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { VideoCaptionStylePicker } from "@/UILibrary/VideoCaptionStylePicker";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/Visual Library/ui/BackgroundMusic";
+} from "@/UILibrary/BackgroundMusic";
 import {
   THIRTY_TWO_CAPTION_STYLES,
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-} from "@/Visual Library/ui/CaptionPreviewWords";
+} from "@/UILibrary/CaptionPreviewWords";
 import { BookSummaryPlan, BookSummaryScene } from '@/services/ai/bookSummaryPlanner';
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
@@ -79,7 +79,7 @@ interface BookSummaryStudioProps {
   onVisualThemeChange?: (themeId: string) => void;
 }
 
-import { TOPIC_PRESETS } from "@/Visual Library/engine/16x9/catalogs/bookSummaryCatalog";
+import { TOPIC_PRESETS } from "@/video-components/16x9/catalogs/bookSummaryCatalog";
 import {
   DEFAULT_16X9_BOOK_COVER_URL,
   DEFAULT_16X9_DEMO_AUDIO_PATH,
@@ -92,7 +92,7 @@ export const BOOK_SUMMARY_STEPS = [
   { step: 3, title: 'Style', desc: 'Captions & Theme' },
 ] as const;
 
-import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
+import { WAVE_BARS } from "@/UILibrary/waveformBars";
 
 export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
   onStartRender,

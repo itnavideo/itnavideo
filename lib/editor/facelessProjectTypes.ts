@@ -1,6 +1,6 @@
-import type { CaptionChunk } from '@/Visual Library/engine/captions/videocaptions';
+import type { CaptionChunk } from '@/video-components/captions/videocaptions';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
-import type { FacelessLongVideoProps } from '@/remotion/templates/FACELESS_LONG_VIDEO/template';
+import type { FacelessLongVideoProps } from '@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder';
 
 export type EditorTrackKind =
   | 'video-scene'

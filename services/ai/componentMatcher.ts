@@ -1,4 +1,4 @@
-import { REMOTION_COMPONENT_REGISTRY, VideoComponentMeta } from '@/Visual Library/engine/16x9/library/registry';
+import { REMOTION_COMPONENT_REGISTRY, VideoComponentMeta } from '@/video-components/16x9/library/registry';
 
 export interface ComponentMatchResult {
   componentId: string;

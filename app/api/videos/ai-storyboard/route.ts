@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractCharacterDna, buildFallbackStoryboard, VisualArtStyle, ScenePacing } from '@/services/ai/geminiSceneDirector';
+import { extractCharacterDna, buildFallbackStoryboard, VisualArtStyle, ScenePacing } from '@/services/ai/video-planner/geminiSceneDirector';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

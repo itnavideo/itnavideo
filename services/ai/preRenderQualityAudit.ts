@@ -9,10 +9,10 @@ import {
   deriveRhetoricalPurpose,
   extractComparisonItemsFromText,
   extractStructuredStepsFromText,
-} from './aiScenePlanner';
+} from './VideoPlanner';
 import { deriveSceneComposition } from './compositionDeriver';
 import { matchStructuredMotionReference } from './structuredMotionReferences';
-import { planSceneCinematography } from './cinematographyPlanner';
+import { planSceneCinematography } from './video-planner/cinematographyPlanner';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export interface PreRenderAuditOptions {

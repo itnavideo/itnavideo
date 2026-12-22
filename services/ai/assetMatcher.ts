@@ -10,7 +10,7 @@
  * Uses the indexed asset library with extended metadata tags.
  */
 
-import type { DirectedScene, VisualType, SceneIntent } from './sceneDirector';
+import type { DirectedScene, VisualType, SceneIntent } from './video-planner/sceneDirector';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

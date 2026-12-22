@@ -1,5 +1,5 @@
 import previewTranscripts from "@/lib/cloudinary/autocaption-transcripts.json";
-import { SUBTITLE_PRESETS } from "@/remotion/types/subtitles";
+import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import { SavedPreviewTranscript } from "@/lib/captions/previewTranscript";
 
 export interface CaptionStyleCatalogItem {

@@ -7,11 +7,11 @@ import type {
   NarrativeBeat,
   SceneCarryOverInput,
   SceneCompositionPlan,
-} from '@/Visual Library/engine/core/types';
-import { composeSceneAssets } from '@/Visual Library/engine/core/composer';
-import { videoThemeToCreativeTokens } from '@/Visual Library/engine/core/themeBridge';
-import { getBackgroundPalette } from '@/Visual Library/engine/backgrounds/BackgroundCatalog';
-import { resolveCreativeFontStack } from '@/Visual Library/engine/fonts/fontCatalog';
+} from '@/video-components/core/types';
+import { composeSceneAssets } from '@/video-components/core/composer';
+import { videoThemeToCreativeTokens } from '@/video-components/core/themeBridge';
+import { getBackgroundPalette } from '@/video-components/backgrounds/BackgroundCatalog';
+import { resolveCreativeFontStack } from '@/video-components/fonts/fontCatalog';
 import {
   type VideoVisualTheme,
   resolveVisualTheme,

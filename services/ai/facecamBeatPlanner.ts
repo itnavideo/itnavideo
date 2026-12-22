@@ -2,7 +2,7 @@ import {
   resolveApprovedMicroTemplateForBeat,
   type MicroTemplateId,
   type MicroTemplateSfxHint,
-} from '@/Visual Library/engine/micro-templates';
+} from '@/video-components/micro-templates';
 
 export type FaceSafePlacement =
   | 'lower-third'

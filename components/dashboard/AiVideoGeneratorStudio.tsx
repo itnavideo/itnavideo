@@ -45,9 +45,9 @@ import { WatermarkRemoverToggle } from '@/components/dashboard/WatermarkRemoverT
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { VideoCaptionStylePicker } from "@/Visual Library/ui/VideoCaptionStylePicker";
+import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { VideoCaptionStylePicker } from "@/UILibrary/VideoCaptionStylePicker";
 import {
   AiVideoGeneratorPlan,
   AiVideoGeneratorScene,
@@ -57,12 +57,12 @@ import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from '@/Visual Library/ui/BackgroundMusic';
+} from '@/UILibrary/BackgroundMusic';
 import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
-} from '@/Visual Library/ui/CaptionPreviewWords';
-import type { CaptionStyleItem } from '@/Visual Library/engine/captions/captionStyles';
+} from '@/UILibrary/CaptionPreviewWords';
+import type { CaptionStyleItem } from '@/video-components/captions/captionStyles';
 
 export const AI_VIDEO_STEPS = [
   { step: 0, id: 'overview', title: 'Overview', desc: 'Process & Time' },
@@ -76,7 +76,7 @@ interface AiVideoGeneratorStudioProps {
   isRendering?: boolean;
 }
 
-import { STARTER_PROMPTS } from "@/Visual Library/engine/16x9/catalogs/aiVideoPrompts";
+import { STARTER_PROMPTS } from "@/video-components/16x9/catalogs/aiVideoPrompts";
 
 export default function AiVideoGeneratorStudio({
   onStartRender,

@@ -54,7 +54,7 @@ targetPresets.forEach((presetId) => {
   fs.writeFileSync(propsFilePath, inputProps, 'utf-8');
 
   try {
-    const cmd = `npx remotion render remotion/index.tsx AUTO-CAPTION-GENERATOR "${outputPath}" --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
+    const cmd = `npx remotion render VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${outputPath}" --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
     execSync(cmd, { stdio: 'inherit' });
   } catch (err) {
     console.error(`Error rendering MP4 for ${presetId}:`, err);

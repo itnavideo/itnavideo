@@ -16,7 +16,7 @@ import { generateSFXEvents } from './sfxEngine';
 import { buildDeterministicSentenceTimeline } from './sentenceTimelineBuilder';
 import { ALL_SVG_CONCEPT_IDS, resolveSvgFromMasterCatalog } from '@/lib/visuals/svgMasterCatalog';
 import { getAllLibraryImages } from './aiImageLibrary';
-import { directSentenceVisuals } from './sentenceSemanticDirector';
+import { directSentenceVisuals } from './video-planner/sentenceSemanticDirector';
 import { buildContextualEmojiEvents } from './contextualEmojiEngine';
 import { matchComponentForScene } from './componentMatcher';
 

@@ -13,7 +13,7 @@ export interface ChapterSegment {
   endSeconds: number;
 }
 
-import { DEFAULT_FPS } from '../../remotion/constants';
+import { DEFAULT_FPS } from '../../VideoTypes/constants';
 
 /**
  * Automatically segments transcript chunks into key chapters and generates

@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
-import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import {
   Sparkles, Upload, Video, Smartphone, Check, Loader2, Play, Pause, Layers, Music, Volume2, VolumeX, FileText, Eye, X, Wand2, Scissors, ZoomIn, Plus, ArrowUp, ArrowDown, Sliders, Activity, CornerDownLeft, Calculator, Columns, Clock, Search, ShieldCheck, Maximize2, Minimize2, Zap, ArrowRight, Tv, } from "lucide-react";
@@ -12,7 +12,7 @@ import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
-import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
 
 export const SHORTS_POLISHER_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },

@@ -3,8 +3,8 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
-import { usePreviewPreload } from "@/Visual Library/ui/usePreviewPreload";
-import { FacelessLongVideoTemplate } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
+import { usePreviewPreload } from "@/UILibrary/usePreviewPreload";
+import { FacelessLongVideoTemplate } from "@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder";
 import type { SceneBlueprintItem } from "@/services/ai/sceneBlueprintTypes";
 import {
   ArrowLeft,

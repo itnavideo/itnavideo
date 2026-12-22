@@ -8,7 +8,7 @@ import { runPreRenderQualityCheck } from '@/services/video-pipeline/preRenderQua
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
-import { VIDEO_TYPE_REGISTRY, type ReelTemplateName, type ReelTranscriptSegment, type ReelWord } from '@/services/ai/reelPlanner';
+import { VIDEO_TYPE_REGISTRY, type ReelTemplateName, type ReelTranscriptSegment, type ReelWord } from '@/services/ai/VideoPlanner';
 import { readUnifiedAssets } from '@/services/ai/assetPicker';
 import { hasHindiUrduScript, hasRomanHinglish } from '@/services/ai/hinglishTranscript';
 import { createPlanningMediaClip } from '@/services/media/mediaClipper';

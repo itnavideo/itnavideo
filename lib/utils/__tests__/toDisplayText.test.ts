@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '../toDisplayText';
-import { extractStructuredStepsFromText } from '@/services/ai/aiScenePlanner';
+import { extractStructuredStepsFromText } from '@/services/ai/VideoPlanner';
 import { runBlueprintTextQaGate } from '@/services/ai/textQaGate';
 import type { FullVideoSceneBlueprint } from '@/services/ai/sceneBlueprintTypes';
 

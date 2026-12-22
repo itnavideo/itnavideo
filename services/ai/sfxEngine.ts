@@ -6,7 +6,7 @@
  * ducking to keep voiceover perfectly crisp.
  */
 
-import { DEFAULT_FPS } from '../../remotion/constants';
+import { DEFAULT_FPS } from '../../VideoTypes/constants';
 import { toAbsoluteCloudAssetUrl } from '../../constants/itnavideoStockAssets';
 import {
   SFX_BY_ROLE,

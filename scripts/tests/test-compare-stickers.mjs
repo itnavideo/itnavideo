@@ -112,7 +112,7 @@ async function main() {
       const output = path.join(OUTPUT_DIR, `${style}--${test.pose}.png`);
       try {
         execSync(
-          `npx remotion still remotion/index.tsx comparisonImages --frame=${test.frame} --output="${output}" --props="${propsFile}"`,
+          `npx remotion still VideoTypes/index.tsx comparisonImages --frame=${test.frame} --output="${output}" --props="${propsFile}"`,
           {cwd: process.cwd(), timeout: 45000, stdio: 'pipe'}
         );
         const size = statSync(output).size;

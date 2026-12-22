@@ -8,7 +8,7 @@ import { useProjectDraft, type DraftPayload, type DraftSaveStatus } from "@/lib/
 import {
   resolveVisualTokensFromMainPipeline,
   type MainPipelineVisualContext,
-} from "@/Visual Library/engine/core/mainPipelineBridge";
+} from "@/video-components/core/mainPipelineBridge";
 import {
   MAIN_PIPELINE_UPCOMING_PHASES,
   cancelMainPipelineRenderJob,

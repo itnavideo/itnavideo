@@ -18,8 +18,8 @@ import {
   REMOTION_COMPONENT_REGISTRY,
   type VideoComponentMeta,
   type ComponentCategory,
-} from '@/Visual Library/engine/16x9/library/registry';
-import { DynamicLibraryHost } from '@/remotion/components/DynamicLibraryHost';
+} from '@/video-components/16x9/library/registry';
+import { DynamicLibraryHost } from '@/VideoTypes/components/DynamicLibraryHost';
 
 const CATEGORIES: Array<{ id: string; label: string; count?: number }> = [
   { id: 'all', label: 'All Components' },

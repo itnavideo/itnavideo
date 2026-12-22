@@ -1,4 +1,4 @@
-import type { ReelTemplateName } from '@/services/ai/reelPlanner';
+import type { ReelTemplateName } from '@/services/ai/VideoPlanner';
 
 export interface NativeRenderRequest {
   region?: string;

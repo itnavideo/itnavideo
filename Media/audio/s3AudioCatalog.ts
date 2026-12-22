@@ -8,7 +8,7 @@
  * To add a new track: append an entry to SFX_CATALOG or BGM_CATALOG below.
  */
 
-import type { CreativeAssetIntent } from '@/Visual Library/engine/core/types';
+import type { CreativeAssetIntent } from '@/video-components/core/types';
 
 export interface S3AudioAsset {
   id: string;

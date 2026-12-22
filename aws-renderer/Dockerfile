@@ -16,15 +16,16 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN npx playwright install chromium
 
 COPY tsconfig.json next.config.mjs ./
-COPY remotion ./remotion
+COPY VideoTypes ./VideoTypes
 COPY services ./services
 COPY lib ./lib
 COPY constants ./constants
 COPY public ./public
 COPY aws-renderer ./aws-renderer
 COPY components ./components
+COPY video-components ./video-components
 COPY Media ./Media
-COPY ["Visual Library", "./Visual Library"]
+COPY UILibrary ./UILibrary
 
 CMD ["aws-renderer/lambda-handler.handler"]
 

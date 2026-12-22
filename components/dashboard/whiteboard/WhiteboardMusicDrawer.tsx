@@ -14,7 +14,7 @@ import {
   ChevronDown,
   Sparkles,
 } from "lucide-react";
-import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
 
 interface WhiteboardMusicDrawerProps {
   selectedTrackId: string;

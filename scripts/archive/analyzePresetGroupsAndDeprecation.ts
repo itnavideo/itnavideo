@@ -1,4 +1,4 @@
-import { CAPTION_PRESET_CONFIGS } from '../../remotion/captions/registry/captionPresets';
+import { CAPTION_PRESET_CONFIGS } from '../../VideoTypes/captions/registry/captionPresets';
 
 console.log('--- PRESET SIMILARITY GROUPING ANALYSIS ---');
 

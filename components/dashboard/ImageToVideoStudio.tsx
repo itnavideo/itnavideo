@@ -5,7 +5,7 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
+import { WAVE_BARS } from "@/UILibrary/waveformBars";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import { DEFAULT_16X9_BGM_PATH } from "@/Media/defaults16x9";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -69,7 +69,7 @@ import {
   ITNAVIDEO_LIBRARY_BGM,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/Visual Library/ui/BackgroundMusic";
+} from "@/UILibrary/BackgroundMusic";
 
 export interface CaptionTrackItem {
   id: string;
@@ -85,12 +85,12 @@ import {
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
   type CaptionStyleItem,
-} from '@/Visual Library/engine/captions/captionStyles';
+} from '@/video-components/captions/captionStyles';
 
 import {
   DEFAULT_STUDIO_SCENE_URLS,
   CAPTION_PREVIEW_CREATOR_IMAGE,
-} from "@/Visual Library/engine/16x9/catalogs/studioPreviewMedia";
+} from "@/video-components/16x9/catalogs/studioPreviewMedia";
 
 export const STUDIO_STEPS = [
   { step: 0, title: 'Overview', desc: 'Process & Time' },

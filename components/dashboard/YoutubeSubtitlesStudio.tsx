@@ -39,22 +39,22 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
+import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/Visual Library/ui/BackgroundMusic";
-import { renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
-import { UniversalCaptionLiveRenderer } from "@/Visual Library/ui/UniversalCaptionLiveRenderer";
+} from "@/UILibrary/BackgroundMusic";
+import { renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
+import { UniversalCaptionLiveRenderer } from "@/UILibrary/UniversalCaptionLiveRenderer";
 
 import {
   YOUTUBE_SUBTITLE_STYLES,
   CLOUDINARY_SAMPLE_VIDEOS,
   type YoutubeSubtitleStylePreset,
   type CloudinarySampleVideo,
-} from "@/Visual Library/engine/16x9/catalogs/youtubeSubtitlesCatalog";
+} from "@/video-components/16x9/catalogs/youtubeSubtitlesCatalog";
 export { YOUTUBE_SUBTITLE_STYLES, CLOUDINARY_SAMPLE_VIDEOS, type YoutubeSubtitleStylePreset, type CloudinarySampleVideo };
 
 export const YOUTUBE_SUBTITLES_STEPS = [
@@ -65,7 +65,7 @@ export const YOUTUBE_SUBTITLES_STEPS = [
   { step: 4, title: "Preview", desc: "16:9 Cinema Monitor" },
 ] as const;
 
-import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
+import { WAVE_BARS } from "@/UILibrary/waveformBars";
 
 
 export interface YoutubeSubtitlesStudioProps {

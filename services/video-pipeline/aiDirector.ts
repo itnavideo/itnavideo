@@ -1,6 +1,6 @@
 import { getGroqApiKeys, fetchGroqWithFailover } from '@/services/ai/groqKeyPool';
 import { callVertexGemini } from '@/services/ai/googleCloudService';
-import type { CreativeAssetIntent, NarrativeBeat } from '@/Visual Library/engine/core/types';
+import type { CreativeAssetIntent, NarrativeBeat } from '@/video-components/core/types';
 import type {
   DirectorSceneIntent,
   VideoEmotion,

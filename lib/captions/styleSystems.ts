@@ -2,7 +2,7 @@
 // 13 Distinct Professional Motion Caption Style Design Systems ($49+ tier)
 
 import type { StyleSystemPreset } from './types';
-import { SUBTITLE_PRESETS } from '../../remotion/types/subtitles';
+import { SUBTITLE_PRESETS } from '../../VideoTypes/types/subtitles';
 
 export const STYLE_SYSTEMS: Record<string, StyleSystemPreset> = {
   'dynamic-punch': {

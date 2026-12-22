@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Player } from '@/components/preview/PreviewComingSoon';
-import { FacelessVideoTemplate } from '@/remotion/templates/FACELESS_VIDEO/template';
+import { FacelessVideoTemplate } from '@/VideoTypes/FACELESS_VIDEO/VideoBuilder';
 import { DemoPresetBlueprint } from '@/services/templates/templateLibrary';
-import { DEFAULT_FPS, secondsToFrames } from '@/remotion/constants';
+import { DEFAULT_FPS, secondsToFrames } from '@/VideoTypes/constants';
 
 export function DemoBlueprintPlayer({ demo }: { demo: DemoPresetBlueprint }) {
   const [isMounted, setIsMounted] = useState(false);

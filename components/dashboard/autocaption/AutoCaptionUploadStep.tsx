@@ -23,7 +23,7 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import {
   AUDIO_SPOKEN_LANGUAGES,
   CAPTION_LANGUAGES,
-} from "@/Visual Library/engine/captions/captionLanguages";
+} from "@/video-components/captions/captionLanguages";
 
 export interface AutoCaptionUploadStepProps {
   selectedFile: File | null;

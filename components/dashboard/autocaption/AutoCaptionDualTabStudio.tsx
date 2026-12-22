@@ -1,7 +1,7 @@
 "use client";
 
-import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/Visual Library/ui/BackgroundMusic";
-import { THIRTY_TWO_CAPTION_STYLES, STYLE_PREVIEW_WORDS, renderPreviewCaptionWords } from "@/Visual Library/ui/CaptionPreviewWords";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, STYLE_PREVIEW_WORDS, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -14,16 +14,16 @@ import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/St
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   KINETIC_STYLES, getKineticStyle, isKineticCaptionStyle, type KineticStyleDefinition, } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/Visual Library/ui/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
 import { AutoCaptionTimeline, CaptionWordItem } from "@/components/dashboard/AutoCaptionTimeline";
-import { AWS_BGM_TRACKS } from "@/Visual Library/ui/BackgroundMusic";
-import type { CaptionStyleItem } from "@/Visual Library/engine/captions/captionStyles";
+import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
+import type { CaptionStyleItem } from "@/video-components/captions/captionStyles";
 
 import {
   AUDIO_SPOKEN_LANGUAGES,
   CAPTION_LANGUAGES,
   type CaptionLanguageOption,
-} from "@/Visual Library/engine/captions/captionLanguages";
+} from "@/video-components/captions/captionLanguages";
 export { AUDIO_SPOKEN_LANGUAGES, CAPTION_LANGUAGES, type CaptionLanguageOption };
 
 // ── 4-Step Guided Video Studio Roadmap ──
@@ -35,7 +35,7 @@ export const AUTO_CAPTION_STEPS = [
   { step: 4, title: "Preview", desc: "Studio Monitor & Timeline" },
 ] as const;
 
-import { WAVE_BARS } from "@/Visual Library/ui/waveformBars";
+import { WAVE_BARS } from "@/UILibrary/waveformBars";
 
 function generateSrt(words: Array<{ word?: string; text?: string; start: number; end: number }>): string {
   if (!words || words.length === 0) return '';

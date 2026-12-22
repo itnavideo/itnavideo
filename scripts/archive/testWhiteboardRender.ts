@@ -74,11 +74,11 @@ const testProps = {
 fs.writeFileSync(propsPath, JSON.stringify(testProps, null, 2), 'utf-8');
 
 console.log('Rendering Whiteboard PNG still at frame 45...');
-execSync(`npx remotion still remotion/index.tsx WHITEBOARD-VIDEO "${stillPath}" --frame=45 --props="${propsPath}" --overwrite`, { stdio: 'pipe' });
+execSync(`npx remotion still VideoTypes/index.tsx WHITEBOARD-VIDEO "${stillPath}" --frame=45 --props="${propsPath}" --overwrite`, { stdio: 'pipe' });
 console.log('✅ Still rendered:', stillPath);
 
 console.log('Rendering 30s 1080x1920 MP4 Whiteboard Animation...');
-execSync(`npx remotion render remotion/index.tsx WHITEBOARD-VIDEO "${mp4Path}" --props="${propsPath}"`, { stdio: 'pipe' });
+execSync(`npx remotion render VideoTypes/index.tsx WHITEBOARD-VIDEO "${mp4Path}" --props="${propsPath}"`, { stdio: 'pipe' });
 console.log('✅ 30s MP4 rendered:', mp4Path);
 
 if (fs.existsSync(propsPath)) fs.unlinkSync(propsPath);

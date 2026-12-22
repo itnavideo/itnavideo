@@ -98,7 +98,7 @@ SECTION 2: MASTER ARCHITECTURE & WORK TREE (DOCS/ DIRECTORY)
 • Kaha use hota hai: Enforces exact naming match between:
   - Dashboard Mode ID (e.g. autoCaption)
   - Remotion Composition ID (e.g. AUTO-CAPTION-GENERATOR)
-  - Template Folder Name (e.g. remotion/templates/AUTO_CAPTION_GENERATOR/)
+  - Template Folder Name (e.g. VideoTypes/AUTO_CAPTION_GENERATOR/)
 
 9. docs/ASSET_PREPROCESSING_PIPELINE.md
 • Kab use hota hai: Stickman stickers, sound effects (SFX), ya background music add karte waqt.

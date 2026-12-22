@@ -52,7 +52,7 @@ upgradedPresets.forEach(({ id, motion }) => {
   // Main after PNG (frame 45 - active word on GROW)
   const afterPath = path.join(outputDir, `${id}-after.png`);
   console.log(`Rendering Phase 4 AFTER PNG: ${id} -> ${afterPath}`);
-  const cmd = `npx remotion still remotion/index.tsx AUTO-CAPTION-GENERATOR "${afterPath}" --frame=45 --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
+  const cmd = `npx remotion still VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${afterPath}" --frame=45 --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
   execSync(cmd, { stdio: 'inherit' });
 
   // For animated styles, render 3 frames (f15, f45, f75) to prove motion
@@ -60,7 +60,7 @@ upgradedPresets.forEach(({ id, motion }) => {
     [15, 45, 75].forEach((frameNum) => {
       const framePath = path.join(outputDir, `${id}-after-f${frameNum}.png`);
       console.log(`Rendering Phase 4 Motion Frame f${frameNum}: ${id} -> ${framePath}`);
-      const motionCmd = `npx remotion still remotion/index.tsx AUTO-CAPTION-GENERATOR "${framePath}" --frame=${frameNum} --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
+      const motionCmd = `npx remotion still VideoTypes/index.tsx AUTO-CAPTION-GENERATOR "${framePath}" --frame=${frameNum} --props="${propsFilePath.replace(/\\/g, '/')}" --overwrite`;
       execSync(motionCmd, { stdio: 'inherit' });
     });
   }

@@ -1,5 +1,5 @@
-import { cleanWord, isWordActive } from '../../remotion/captions/utils/cleanWord';
-import { getActiveWord } from '../../remotion/utils/subtitleUtils';
+import { cleanWord, isWordActive } from '../../VideoTypes/captions/utils/cleanWord';
+import { getActiveWord } from '../../VideoTypes/utils/subtitleUtils';
 
 const words = [
   { word: 'Hello,', start: 0, end: 0.5 },

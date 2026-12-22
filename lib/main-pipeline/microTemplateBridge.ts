@@ -5,7 +5,7 @@ import {
   type MicroTemplateDefinition,
   type MicroTemplateId,
   type MicroTemplateRenderProps,
-} from '@/Visual Library';
+} from '@/video-components/visualLibraryIndex';
 import type { MainPipelineCreativeConfig } from './creativeConfig';
 import type { MainPipelineAspectRatio } from './types';
 

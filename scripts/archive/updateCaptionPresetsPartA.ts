@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const fileContent = `// remotion/captions/registry/captionPresets.ts
+const fileContent = `// VideoTypes/captions/registry/captionPresets.ts
 // Master Config Registry for 9:16 Vertical Auto Caption Presets
 
 import { MotionType } from '../../MotionWrapper';

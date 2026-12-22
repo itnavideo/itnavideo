@@ -3,26 +3,26 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { VideoBackgroundColorPicker } from "@/Visual Library/ui/VideoBackgroundColorPicker";
+import { VideoBackgroundColorPicker } from "@/UILibrary/VideoBackgroundColorPicker";
 import {
   BackgroundMusic,
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
-} from "@/Visual Library/ui/BackgroundMusic";
-import { AudioDucking } from "@/Visual Library/ui/AudioDucking";
-import { SoundEffects } from "@/Visual Library/ui/SoundEffects";
+} from "@/UILibrary/BackgroundMusic";
+import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { SoundEffects } from "@/UILibrary/SoundEffects";
 import {
   VideoCaptionStylePicker,
   ALL_VIDEO_CAPTION_STYLES,
-} from "@/Visual Library/ui/VideoCaptionStylePicker";
-import { VideoFontPicker } from "@/Visual Library/ui/VideoFontPicker";
-import { VideoScenes, type SceneTransitionStyle } from "@/Visual Library/ui/videoscenes";
-import { TasteReferenceBoard } from "@/Visual Library/ui/TasteReferenceBoard";
-import { FrameByFramePreviewPanel } from "@/Visual Library/ui/FrameByFramePreviewPanel";
+} from "@/UILibrary/VideoCaptionStylePicker";
+import { VideoFontPicker } from "@/UILibrary/VideoFontPicker";
+import { VideoScenes, type SceneTransitionStyle } from "@/UILibrary/videoscenes";
+import { TasteReferenceBoard } from "@/UILibrary/TasteReferenceBoard";
+import { FrameByFramePreviewPanel } from "@/UILibrary/FrameByFramePreviewPanel";
 import {
   BrandMotionPresetsPanel,
   type BrandColorLockConfig,
-} from "@/Visual Library/ui/BrandMotionPresetsPanel";
+} from "@/UILibrary/BrandMotionPresetsPanel";
 import {
   autoFixFacelessScenes,
   runFacelessPreflightCheck,
@@ -34,8 +34,8 @@ import {
   saveBrollClipToLibrary,
   type SavedBrollItem,
 } from "@/lib/brollLibrary";
-import { VideoNarrationInput } from "@/Visual Library/ui/VideoNarrationInput";
-import type { CanvasTexture } from "@/Visual Library/engine/backgrounds/backgroundColors";
+import { VideoNarrationInput } from "@/UILibrary/VideoNarrationInput";
+import type { CanvasTexture } from "@/video-components/backgrounds/backgroundColors";
 import {
   Sparkles,
   Upload,
@@ -85,17 +85,17 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import { StudioStepsBar as StudioStepper } from "@/components/dashboard";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import { Player, type PlayerRef } from "@/components/preview/PreviewComingSoon";
-import { FacelessLongVideoTemplate, type FacelessLongVideoProps } from "@/remotion/templates/FACELESS_LONG_VIDEO/template";
-import { FacelessCapCutEditor } from "@/components/editor/FacelessCapCutEditor";
-import { splitCaptionChunksToShortPills } from "@/Visual Library/engine/captions/videocaptions";
-import { THIRTY_TWO_CAPTION_STYLES } from "@/Visual Library/engine/captions/captionStyles";
+import { FacelessLongVideoTemplate, type FacelessLongVideoProps } from "@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder";
+import { VideoEditor } from "@/components/editor/VideoEditor";
+import { splitCaptionChunksToShortPills } from "@/video-components/captions/videocaptions";
+import { THIRTY_TWO_CAPTION_STYLES } from "@/video-components/captions/captionStyles";
 import {
   ThreeDClapperboardIcon,
-} from "@/Visual Library/ui/ThreeDimensionalIcons";
+} from "@/UILibrary/ThreeDimensionalIcons";
 import {
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-} from "@/Visual Library/ui/CaptionPreviewWords";
+} from "@/UILibrary/CaptionPreviewWords";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 import { buildFacelessCreativeAssetsPlan } from "@/services/ai/visualLibraryBridge";
 import { runPreRenderQualityCheck } from "@/services/video-pipeline/preRenderQualityCheck";
@@ -122,7 +122,7 @@ import {
   POPULAR_STUDIO_FONTS,
   POPULAR_ACCENT_FONTS,
   type StudioFontOption,
-} from "@/Visual Library/engine/fonts/fontCatalog";
+} from "@/video-components/fonts/fontCatalog";
 
 export { POPULAR_STUDIO_FONTS, POPULAR_ACCENT_FONTS, type StudioFontOption };
 
@@ -130,13 +130,13 @@ import {
   CREATOR_STYLE_BUNDLES,
   GITHUB_REMOTION_CAPTION_STYLES,
   type CreatorStyleBundle,
-} from "@/Visual Library/engine/16x9/catalogs/facelessVideoCatalog";
+} from "@/video-components/16x9/catalogs/facelessVideoCatalog";
 export { CREATOR_STYLE_BUNDLES, type CreatorStyleBundle };
 
 import {
   ModernToggleSwitch,
   type ModernToggleSwitchProps,
-} from "@/Visual Library/ui/ModernToggleSwitch";
+} from "@/UILibrary/ModernToggleSwitch";
 export { ModernToggleSwitch, type ModernToggleSwitchProps };
 
 export interface FacelessVideoStudioProps {
@@ -2712,7 +2712,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 )}
 
                 {/* CapCut-Style 16:9 Timeline Video Editor */}
-                <FacelessCapCutEditor
+                <VideoEditor
                   initialProps={step8PreviewInputProps as FacelessLongVideoProps & { topicTitle?: string }}
                   userId="faceless_editor_user"
                   isRendering={isGenerating}
