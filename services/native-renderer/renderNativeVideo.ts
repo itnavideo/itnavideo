@@ -70,42 +70,42 @@ export interface NativeVideoRenderMetrics {
 
 function resolveTemplateEntry(repoRoot: string, compositionId?: string): { filePath: string; exportName: string } {
   const id = String(compositionId || 'FACELESS-LONG-VIDEO').toUpperCase();
-  const templatesDir = path.join(repoRoot, 'remotion/templates');
+  const videoTypesDir = path.join(repoRoot, 'VideoTypes');
   switch (id) {
     case 'FACELESS-VIDEO':
-      return { filePath: path.join(templatesDir, 'FACELESS_VIDEO/template.tsx'), exportName: 'FacelessVideoTemplate' };
+      return { filePath: path.join(videoTypesDir, 'FACELESS_VIDEO/VideoBuilder.tsx'), exportName: 'FacelessVideoTemplate' };
     case 'FACELESS-SHORTS':
-      return { filePath: path.join(templatesDir, 'FACELESS_SHORTS/template.tsx'), exportName: 'FacelessShortsTemplate' };
+      return { filePath: path.join(videoTypesDir, 'FACELESS_SHORTS/VideoBuilder.tsx'), exportName: 'FacelessShortsTemplate' };
     case 'BOOK-SUMMARY':
-      return { filePath: path.join(templatesDir, 'BOOK_SUMMARY/template.tsx'), exportName: 'BookSummaryTemplate' };
+      return { filePath: path.join(videoTypesDir, 'BOOK_SUMMARY/VideoBuilder.tsx'), exportName: 'BookSummaryTemplate' };
     case 'IMAGE-TO-VIDEO-AI':
     case 'IMAGE-TO-VIDEO':
-      return { filePath: path.join(templatesDir, 'IMAGE_TO_VIDEO_AI/template.tsx'), exportName: 'ImageToVideoAiTemplate' };
+      return { filePath: path.join(videoTypesDir, 'IMAGE_TO_VIDEO_AI/VideoBuilder.tsx'), exportName: 'ImageToVideoAiTemplate' };
     case 'AI-VIDEO-GENERATOR':
-      return { filePath: path.join(templatesDir, 'AI_VIDEO_GENERATOR/template.tsx'), exportName: 'AiVideoGeneratorTemplate' };
+      return { filePath: path.join(videoTypesDir, 'AI_VIDEO_GENERATOR/VideoBuilder.tsx'), exportName: 'AiVideoGeneratorTemplate' };
     case 'AI-VIDEO-POLISHER':
-      return { filePath: path.join(templatesDir, 'AI_VIDEO_POLISHER/template.tsx'), exportName: 'AiVideoPolisher' };
+      return { filePath: path.join(videoTypesDir, 'AI_VIDEO_POLISHER/VideoBuilder.tsx'), exportName: 'AiVideoPolisher' };
     case 'SCREEN-RECORDING':
-      return { filePath: path.join(templatesDir, 'SCREEN_RECORDING/template.tsx'), exportName: 'ScreenRecordingTemplate' };
+      return { filePath: path.join(videoTypesDir, 'SCREEN_RECORDING/VideoBuilder.tsx'), exportName: 'ScreenRecordingTemplate' };
     case 'SPLIT-SCREEN-EXPLAINER':
-      return { filePath: path.join(templatesDir, 'SPLIT_SCREEN_EXPLAINER/template.tsx'), exportName: 'SplitScreenExplainerTemplate' };
+      return { filePath: path.join(videoTypesDir, 'SPLIT_SCREEN_EXPLAINER/VideoBuilder.tsx'), exportName: 'SplitScreenExplainerTemplate' };
     case 'LONG-VIDEO-PROMO':
-      return { filePath: path.join(templatesDir, 'LONG_VIDEO_PROMO/template.tsx'), exportName: 'LongVideoPromo' };
+      return { filePath: path.join(videoTypesDir, 'LONG_VIDEO_PROMO/VideoBuilder.tsx'), exportName: 'LongVideoPromo' };
     case 'WHITEBOARD-VIDEO':
-      return { filePath: path.join(templatesDir, 'WHITEBOARD_VIDEO/template.tsx'), exportName: 'WhiteboardVideo' };
+      return { filePath: path.join(videoTypesDir, 'WHITEBOARD_VIDEO/VideoBuilder.tsx'), exportName: 'WhiteboardVideo' };
     case 'COMPARE-EXPLAINER':
     case 'COMPARISONIMAGES':
-      return { filePath: path.join(templatesDir, 'COMPARE_EXPLAINER/template.tsx'), exportName: 'CompareExplainer' };
+      return { filePath: path.join(videoTypesDir, 'COMPARE_EXPLAINER/VideoBuilder.tsx'), exportName: 'CompareExplainer' };
     case 'AUTO-CAPTION-GENERATOR':
     case 'AUTO_CAPTION_GENERATOR':
     case 'AUTO-CAPTION-GENERATOR-LANDSCAPE':
     case 'YOUTUBE-SUBTITLE-GENERATOR':
-      return { filePath: path.join(templatesDir, 'AUTO_CAPTION_GENERATOR/template.tsx'), exportName: 'AutoCaptionGenerator' };
+      return { filePath: path.join(videoTypesDir, 'AUTO_CAPTION_GENERATOR/VideoBuilder.tsx'), exportName: 'AutoCaptionGenerator' };
     case 'AI-SHORTS-POLISHER':
-      return { filePath: path.join(templatesDir, 'AI_SHORTS_POLISHER/template.tsx'), exportName: 'AiShortsPolisher' };
+      return { filePath: path.join(videoTypesDir, 'AI_SHORTS_POLISHER/VideoBuilder.tsx'), exportName: 'AiShortsPolisher' };
     case 'FACELESS-LONG-VIDEO':
     default:
-      return { filePath: path.join(templatesDir, 'FACELESS_LONG_VIDEO/template.tsx'), exportName: 'FacelessLongVideoTemplate' };
+      return { filePath: path.join(videoTypesDir, 'FACELESS_LONG_VIDEO/VideoBuilder.tsx'), exportName: 'FacelessLongVideoTemplate' };
   }
 }
 
@@ -399,7 +399,7 @@ export async function renderNativeVideo(
     (process.env.NATIVE_FRAME_CACHE ? process.env.NATIVE_FRAME_CACHE !== '0' : isLandscape16x9);
   const jpegQuality = Math.min(
     100,
-    Math.max(50, options.jpegQuality ?? (Number(process.env.NATIVE_JPEG_QUALITY) || 90))
+    Math.max(50, options.jpegQuality ?? (Number(process.env.NATIVE_JPEG_QUALITY) || 82))
   );
   const x264Preset =
     options.x264Preset || (isLandscape16x9 ? process.env.NATIVE_X264_PRESET || 'superfast' : 'veryfast');
@@ -425,7 +425,7 @@ export async function renderNativeVideo(
     fs.writeFileSync(bundlePath, bundleJs);
 
     const htmlShell = `<!DOCTYPE html><html><head><meta charset="utf-8" />
-      <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+      <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Oswald:wght@700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
       <style>*{box-sizing:border-box}html,body{width:${width}px;height:${height}px;margin:0;padding:0;overflow:hidden}</style>
       <script>window.__videoFrameMap=${JSON.stringify(videoExtract.frameMap)};</script>
       </head><body><div id="root"></div></body></html>`;
@@ -433,6 +433,10 @@ export async function renderNativeVideo(
     const browserArgs = [
       '--no-sandbox',
       '--disable-dev-shm-usage',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-features=CalculateNativeWinOcclusion',
       `--use-gl=${glMode === 'swangle' ? 'angle' : 'angle'}`,
       ...(glMode === 'swangle' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
     ];
@@ -470,7 +474,13 @@ export async function renderNativeVideo(
           const page = await context.newPage();
           await page.setContent(htmlShell, { waitUntil: 'domcontentloaded' });
           await page.addScriptTag({ path: bundlePath });
-          await page.evaluate(() => document.fonts.ready);
+          await page.evaluate(
+            () =>
+              Promise.race([
+                document.fonts.ready,
+                new Promise((resolve) => setTimeout(resolve, 3000)),
+              ])
+          );
           await page.waitForFunction(
             () => (window as unknown as { __ready?: boolean }).__ready !== false,
             undefined,
@@ -571,6 +581,8 @@ export async function renderNativeVideo(
               const { data } = await cdp.send('Page.captureScreenshot', {
                 format: 'jpeg',
                 quality: jpegQuality,
+                fromSurface: true,
+                optimizeForSpeed: true,
                 clip: { x: 0, y: 0, width, height, scale: 1 },
               });
               frameBuf = Buffer.from(data, 'base64');

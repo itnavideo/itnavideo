@@ -47,7 +47,7 @@ const QUICK_R2_ASSETS = [
   },
 ];
 
-export const FacelessAssetsPanel: React.FC<FacelessAssetsPanelProps> = ({
+export const VideoAssetsPanel: React.FC<FacelessAssetsPanelProps> = ({
   project,
   selectedLayer,
   userId,

@@ -57,6 +57,7 @@ export const HandwritingHighlight: React.FC<HandwritingHighlightProps> = ({
       style={{
         position: 'relative',
         display: 'inline-block',
+        padding: variant === 'marker_box' || variant === 'circle' ? '0 0.16em' : undefined,
         ...style,
       }}
     >
@@ -82,10 +83,10 @@ export const HandwritingHighlight: React.FC<HandwritingHighlightProps> = ({
         className="absolute inset-0 pointer-events-none"
         style={{
           position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
+          top: variant === 'marker_box' || variant === 'circle' ? '-8%' : 0,
+          left: variant === 'marker_box' || variant === 'circle' ? '-3%' : 0,
+          width: variant === 'marker_box' || variant === 'circle' ? '106%' : '100%',
+          height: variant === 'marker_box' || variant === 'circle' ? '116%' : '100%',
           overflow: 'visible',
           zIndex: 1,
         }}

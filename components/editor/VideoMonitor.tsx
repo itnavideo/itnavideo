@@ -40,7 +40,7 @@ function formatTimecode(frame: number, fps: number): string {
   return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}:${String(ff).padStart(2, '0')}`;
 }
 
-export const FacelessMonitor: React.FC<FacelessMonitorProps> = ({
+export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
   project,
   currentFrame,
   isPlaying,

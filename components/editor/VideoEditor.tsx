@@ -20,10 +20,10 @@ import {
   resolveNonOverlappingTrack,
 } from '@/lib/editor/facelessProjectCompiler';
 import { supabase } from '@/lib/supabase/client';
-import { FacelessMonitor } from './FacelessMonitor';
-import { FacelessTimeline } from './FacelessTimeline';
-import { FacelessAssetsPanel } from './FacelessAssetsPanel';
-import { FacelessInspectorPanel } from './FacelessInspectorPanel';
+import { VideoMonitor } from './VideoMonitor';
+import { VideoTimeline } from './VideoTimeline';
+import { VideoAssetsPanel } from './VideoAssetsPanel';
+import { VideoInspectorPanel } from './VideoInspectorPanel';
 
 interface VideoEditorProps {
   initialProps: FacelessLongVideoProps & { topicTitle?: string };
@@ -432,7 +432,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       {/* Upper 3-Pane Workspace */}
       <div className="flex-1 flex gap-2 p-2 min-h-0">
         <div className="w-72 shrink-0 min-h-0">
-          <FacelessAssetsPanel
+          <VideoAssetsPanel
             project={project}
             selectedLayer={selectedLayer}
             userId={userId}
@@ -503,7 +503,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         </div>
 
         <div className="flex-1 min-w-0 min-h-0">
-          <FacelessMonitor
+          <VideoMonitor
             project={project}
             currentFrame={currentFrame}
             isPlaying={isPlaying}
@@ -521,7 +521,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         </div>
 
         <div className="w-80 shrink-0 min-h-0">
-          <FacelessInspectorPanel
+          <VideoInspectorPanel
             project={project}
             selectedLayer={selectedLayer}
             userId={userId}
@@ -538,7 +538,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
       {/* Bottom Multitrack Timeline */}
       <div className="h-72 px-2 pb-2 shrink-0">
-        <FacelessTimeline
+        <VideoTimeline
           project={project}
           currentFrame={currentFrame}
           selectedLayerIds={selectedLayerIds}

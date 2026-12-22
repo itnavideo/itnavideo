@@ -1044,6 +1044,9 @@ export function enforceEditorialPacingRules(
       i > 0 &&
       i < blueprint.scenes.length - 1 &&
       !scene.overlayComponent &&
+      !(Array.isArray(scene.listItems) && scene.listItems.length >= 2) &&
+      !scene.statValue &&
+      !scene.comparisonItems &&
       overlayAssignedCount < maxOverlayCount &&
       processedScenes[i - 1]?.layoutType !== 'library_overlay' &&
       (scene.layoutType === 'card_concept' ||
@@ -1964,13 +1967,15 @@ Return strict JSON:
                   ...decision,
                   statValue: decision.statValue ?? d.value,
                   statLabel: decision.statLabel ?? d.label,
-                  statTrend: decision.statTrend ?? d.trend,
+                  delta: decision.delta ?? d.delta,
+                  statTrend: (decision.statTrend ?? d.trend) === 'neutral' ? 'none' : (decision.statTrend ?? d.trend),
                   listItems: decision.listItems ?? d.steps,
                   comparisonItems: decision.comparisonItems ?? (d.left || d.right ? {
                     left: d.left,
                     right: d.right,
                     leftPoints: d.leftPoints,
                     rightPoints: d.rightPoints,
+                    winner: d.winner,
                   } : undefined),
                   quoteAuthor: decision.quoteAuthor ?? d.author,
                   chartItems: decision.chartItems ?? d.chartItems,
@@ -2007,6 +2012,25 @@ Return strict JSON:
       } else if ((/\b(?:versus|vs\.?|compared to|instead of|rather than|better than|traditionally)\b/i.test(text) || /contrast|dichotomy|versus|vs|difference|compare/i.test(aiRhetoricalPurpose)) && (chosenLayout === 'vector_concept' || chosenLayout === 'card_concept' || !decision)) {
         chosenLayout = isShorts ? 'comparison' : 'before_after_transformation';
       } else if ((/\b(?:step\s*\d+|first|second|third|finally|workflow|process steps|roadmap)\b/i.test(text) || /process|sequence|workflow|steps|roadmap|pipeline/i.test(aiRhetoricalPurpose)) && (chosenLayout === 'vector_concept' || chosenLayout === 'card_concept' || !decision)) {
+        chosenLayout = isShorts ? 'workflow' : 'horizontal_process';
+      }
+
+      // If the LLM populated multi-item list/steps/checklist items on a layout that cannot render lists,
+      // promote it to horizontal_process (StepList) / workflow so the items are never silently dropped.
+      const hasAiListPayload =
+        (Array.isArray(decision?.listItems) && decision.listItems.length >= 2) ||
+        (Array.isArray(decision?.timelineSteps) && decision.timelineSteps.length >= 2) ||
+        (Array.isArray(decision?.checklistItems) && decision.checklistItems.length >= 2);
+      if (
+        hasAiListPayload &&
+        (chosenLayout === 'rough_notation' ||
+          chosenLayout === 'big_typography' ||
+          chosenLayout === 'card_concept' ||
+          chosenLayout === 'vector_concept' ||
+          chosenLayout === 'supporting_note' ||
+          chosenLayout === 'drawing_story' ||
+          chosenLayout === 'stamp_badge')
+      ) {
         chosenLayout = isShorts ? 'workflow' : 'horizontal_process';
       }
 
@@ -2118,8 +2142,13 @@ Return strict JSON:
             ...(Array.isArray(decision.comparisonItems?.rightPoints) && decision.comparisonItems.rightPoints.length > 0
               ? { rightPoints: toDisplayTextArray(decision.comparisonItems.rightPoints).slice(0, 4) }
               : {}),
+            ...(decision.comparisonItems?.winner === 'left' || decision.comparisonItems?.winner === 'right' || decision.comparisonItems?.winner === 'none'
+              ? { winner: decision.comparisonItems.winner }
+              : {}),
           }
-          : extractComparisonItemsFromText(text, heading, supportingText);
+          : (chosenLayout === 'comparison' || chosenLayout === 'vs_battle' || chosenLayout === 'before_after_transformation')
+            ? extractComparisonItemsFromText(text, heading, supportingText)
+            : undefined;
 
       const aiChartItems =
         Array.isArray(decision?.chartItems) && decision.chartItems.length >= 2
@@ -2272,7 +2301,8 @@ Return strict JSON:
         transition: lockedCreator ? (lockedCreator.motion.transition === 'hard-cut' ? 'cut' : 'dissolve') : (seg.isChapterStart ? 'zoom' : (bStart + sIdx) % 3 === 0 ? 'dissolve' : 'cut'),
         statValue: safeStatVal,
         statLabel: safeStatLbl,
-        statTrend: decision?.statTrend || (typographyAnalysis.statData as any)?.trend,
+        ...(decision?.delta ? { delta: String(decision.delta) } : {}),
+        statTrend: (() => { const tr = decision?.statTrend || (typographyAnalysis.statData as any)?.trend; return tr === 'neutral' ? 'none' : tr; })(),
         quoteAuthor: decision?.quoteAuthor || (typographyAnalysis as any).quoteData?.author,
         comparisonItems: aiComparisonItems,
         listItems: aiListItems,

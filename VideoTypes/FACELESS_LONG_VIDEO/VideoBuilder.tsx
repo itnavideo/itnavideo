@@ -64,8 +64,6 @@ import { VirtualCameraLayer, type VirtualCameraConfig } from '@/video-components
 import { VideoVisualThemeProvider, type VideoVisualTheme } from '../theme/VideoVisualTheme';
 import { DEFAULT_SHUTTER_ANGLE_DEGREES, MOTION_CURVES, computeShutterBlurPx } from '@/video-components/16x9/designSystem';
 import { CanvasGraphicsLayer } from '@/video-components/shared/layers/CanvasGraphicsLayer';
-import { CreativeSceneRenderer, canRenderCreativePlan } from '@/video-components';
-import type { CreativeAssetsVideoPlan } from '../../services/ai/visualLibraryBridge';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';
 import type { SceneBlueprintItem } from '../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } from '../utils/safeMedia';
@@ -165,7 +163,7 @@ export interface FacelessLongVideoProps {
   backgroundTheme?: string;
   customBgUrl?: string;
   aspectRatio?: '9:16' | '16:9';
-  creativeAssetsPlan?: CreativeAssetsVideoPlan;
+  creativeAssetsPlan?: unknown;
   sfxEvents?: Array<{
     id: string;
     sfxType: string;
@@ -321,7 +319,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     title = '',
     creatorHandle = '',
     watermark = false,
-    creativeAssetsPlan,
     backgroundTheme = 'solid-white',
     customBgUrl = '',
     sfxEvents = [],
@@ -596,7 +593,11 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
     const startSec = Number(sc?.narrationSegment?.startSeconds ?? (sc?.narrationSegment as any)?.start ?? idx * 5);
     const fallbackEnd = startSec + Math.max(1, Number(sc?.duration || 5));
-    const endSec = Number(sc?.narrationSegment?.endSeconds ?? (sc?.narrationSegment as any)?.end ?? fallbackEnd);
+    const rawEndSec = Number(sc?.narrationSegment?.endSeconds ?? (sc?.narrationSegment as any)?.end ?? fallbackEnd);
+    const endSec =
+      idx === sceneBlueprint.length - 1 && durationSeconds > rawEndSec
+        ? durationSeconds
+        : rawEndSec;
     const startFrame = Math.round(startSec * fps);
     const endFrame = Math.round(endSec * fps);
     return {
@@ -1202,6 +1203,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       }
     }
 
+    const gsapPalette: 'blue' | 'emerald' | 'sunset' | 'mono' = (() => {
+      const cs = String((props as { creatorStyle?: string }).creatorStyle || props.creatorHandle || '').toLowerCase();
+      if (cs.includes('ali') || cs.includes('abdaal')) return 'sunset';
+      if (cs.includes('hormozi')) return 'mono';
+      if (cs.includes('sara') || cs.includes('magnates')) return 'blue';
+      return palette.isDark ? 'blue' : 'blue';
+    })();
+
     // ── High-Impact 16:9 Widescreen Narrative Archetypes (Priority Dispatch) ──
     if (layout === 'story_character_desk' || layout === 'creator_desk' || layout === 'character_desk') {
       return (
@@ -1216,6 +1225,18 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (layout === 'horizontal_process' || layout === 'process_steps' || layout === '5_step_process') {
+      if (Array.isArray(scene.listItems) && scene.listItems.length >= 2) {
+        return (
+          <StepList
+            title={scene.heading || 'How it works'}
+            steps={scene.listItems}
+            palette={gsapPalette}
+            seed={scene.sceneNumber || 7}
+            durationSec={scene.duration || 6}
+            timeSec={framesSinceSceneStart / fps}
+          />
+        );
+      }
       return (
         <HorizontalProcessStepsScene
           scene={scene}
@@ -1299,14 +1320,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         />
       );
     }
-    const gsapPalette: 'blue' | 'emerald' | 'sunset' | 'mono' = (() => {
-      const cs = String((props as { creatorStyle?: string }).creatorStyle || props.creatorHandle || '').toLowerCase();
-      if (cs.includes('ali') || cs.includes('abdaal')) return 'sunset';
-      if (cs.includes('hormozi')) return 'mono';
-      if (cs.includes('sara') || cs.includes('magnates')) return 'blue';
-      return palette.isDark ? 'blue' : 'blue';
-    })();
-
     if (layout === 'chapter_title' || (layout as string) === 'chapterTitle' || (stype === 'hook' && isGenericHookLayout && scene.sceneNumber > 1)) {
       if (scene.numberBadge !== undefined || scene.heading) {
         const lines = [scene.heading, scene.supportingText]
@@ -1609,22 +1622,18 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     if (layout === 'numbered_steps') {
       if (scene.listItems && scene.listItems.length >= 2) {
-        const stepItems = scene.listItems.map((item) => ({ title: item, description: undefined }));
         return (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 120px', zIndex: 12 }}>
-            <div style={{ transform: 'scale(1.6)', transformOrigin: 'center center' }}>
-              <AdaptiveCard theme={palette?.isDark ? 'dark' : 'light'} style={{ width: 680 }}>
-                <NumberedStepsCard
-                  title={scene.heading}
-                  steps={stepItems}
-                  theme={palette?.isDark ? 'dark' : 'light'}
-                />
-              </AdaptiveCard>
-            </div>
-          </div>
+          <StepList
+            title={scene.heading || 'How it works'}
+            steps={scene.listItems}
+            palette={gsapPalette}
+            seed={scene.sceneNumber || 7}
+            durationSec={scene.duration || 6}
+            timeSec={framesSinceSceneStart / fps}
+          />
         );
       }
-      // Fallback: If no distinct sequential steps exist, render standard ListScene or SplitScreenLayout
+      // Fallback: If no distinct sequential steps exist, render SplitScreenLayout
       return (
         <SplitScreenLayout
           scene={scene}
@@ -1722,10 +1731,12 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (layout === 'rough_notation') {
+      const rnKeyPhrase = (scene as any).keyTakeaway || scene.heading || (scene as any).title || 'Key Principle';
+      const rnHeading = (scene as any).keyTakeaway ? (scene.heading || (scene as any).title || 'Key Principle') : 'KEY PRINCIPLE';
       return (
         <RoughNotationScene
-          heading={scene.heading || (scene as any).title || 'Key Principle'}
-          keyPhrase={(scene as any).keyTakeaway || scene.heading || (scene as any).title}
+          heading={rnHeading}
+          keyPhrase={rnKeyPhrase}
           supportingText={scene.supportingText || scene.narrationSegment?.text}
           accentColor={(scene as any).accentColor || palette.accent}
           headingFont={headingFont}
@@ -2130,18 +2141,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
 
-    if (layout === 'card_concept' || (layout as string) === 'cardIconKeyword') {
-      return (
-        <CardConceptScene
-          scene={scene}
-          mediaUrl={resolvedAssetUrl}
-          headingFont={headingFont}
-          bodyFont={typographyFont}
-          backgroundTheme={palette?.isDark ? 'purple-vignette' : 'studio-white'}
-          sceneFrame={framesSinceSceneStart}
-        />
-      );
-    }
     if (layout === 'split_screen' || (layout as string) === 'side_by_side' || (layout as string) === 'splitImageText') {
       return (
         <SplitScreenLayout
@@ -2197,9 +2196,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         />
       );
     }
-    if (layout === 'data_visualization' || (layout as string) === 'chart' || (layout as string) === 'diagram') {
-      return <ChartScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
-    }
     if (layout === 'screenshot_highlight' || (layout as string) === 'web_mockup') {
       return (
         <FullBleedVisualScene
@@ -2226,217 +2222,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         );
       }
       return <ComparisonScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
-    }
-
-    if (layout === 'terminal_simulator') {
-      const cmds = Array.isArray(scene.listItems) && scene.listItems.length > 0
-        ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || '')))
-        : [scene.heading || 'echo "Ready"', scene.supportingText || '✓ Pipeline verified'].filter(Boolean);
-      return (
-        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <TerminalSimulator commands={cmds} accentColor={palette.accent || '#10B981'} sceneFrame={framesSinceSceneStart} />
-        </div>
-      );
-    }
-
-    if (layout === 'browser_window') {
-      return (
-        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <BrowserWindowFrame
-            headline={scene.heading || 'Key Highlight'}
-            subtext={scene.supportingText}
-            accentColor={palette.accent || '#EA580C'}
-            isDark={palette.isDark}
-            sceneFrame={framesSinceSceneStart}
-          />
-        </div>
-      );
-    }
-
-    if (layout === 'line_chart_animated') {
-      return (
-        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <AnimatedLineChart
-            label={scene.heading || 'Trend'}
-            accentColor={palette.accent || '#EA580C'}
-            isDark={palette.isDark}
-            sceneFrame={framesSinceSceneStart}
-          />
-        </div>
-      );
-    }
-
-    if (layout === 'progress_ring_kpi') {
-      return (
-        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <ProgressRingKPI
-            percent={Number(scene.chartValuePercent ?? 84)}
-            label={scene.heading || scene.statLabel || 'Score'}
-            accentColor={palette.accent || '#EA580C'}
-            isDark={palette.isDark}
-            sceneFrame={framesSinceSceneStart}
-          />
-        </div>
-      );
-    }
-
-    if (layout === 'soft_blur_reveal') {
-      return (
-        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <SoftBlurReveal
-            text={scene.heading || scene.narrationSegment?.text || ''}
-            fontFamily={headingFont}
-            color={palette.textPrimary}
-            sceneFrame={framesSinceSceneStart}
-          />
-        </div>
-      );
-    }
-
-    if (layout === 'spinning_text_wheel') {
-      const wheelItems =
-        Array.isArray(scene.listItems) && scene.listItems.length >= 2
-          ? scene.listItems.map((it) => (typeof it === 'string' ? it : String((it as { title?: string })?.title || '')))
-          : [scene.heading || 'Focus', ...(scene.highlightedWords || []), 'Clarity', 'Speed', 'Craft'].filter(Boolean);
-      return (
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '20px',
-          }}
-        >
-          <SpinningTextWheel
-            items={wheelItems}
-            accentColor={palette.accent || '#EA580C'}
-            textColor={palette.textPrimary}
-            fontFamily={headingFont}
-            fontSize={isVertical ? 54 : 68}
-            width={isVertical ? 760 : 960}
-            height={240}
-            sceneFrame={framesSinceSceneStart}
-          />
-          {scene.supportingText && (
-            <div
-              style={{
-                fontFamily: typographyFont,
-                fontSize: isVertical ? '26px' : '28px',
-                color: palette.textSecondary,
-                textAlign: 'center',
-                maxWidth: '72%',
-              }}
-            >
-              {scene.supportingText}
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (layout === 'news_article_highlight') {
-      return (
-        <NewsArticleHighlight
-          category={scene.categoryPill || 'EDITORIAL BRIEF'}
-          headline={scene.heading || scene.narrationSegment?.text || 'Key Story'}
-          summary={scene.supportingText}
-          highlightedWords={scene.highlightedWords}
-          accentColor={palette.accent || '#A0432D'}
-          highlightColor={palette.highlightBg || 'rgba(255, 224, 76, 0.62)'}
-          headingFont={headingFont}
-          isDark={palette.isDark}
-          sceneFrame={framesSinceSceneStart}
-        />
-      );
-    }
-
-    if (layout === 'watercolor_map') {
-      const mapCfg = (scene as {
-        mapFlyover?: {
-          origin?: [number, number];
-          destination?: [number, number];
-          originLabel?: string;
-          destinationLabel?: string;
-        };
-      })?.mapFlyover;
-      return (
-        <WatercolorMap
-          origin={mapCfg?.origin}
-          destination={mapCfg?.destination}
-          originLabel={mapCfg?.originLabel || scene.heading || 'Origin'}
-          destinationLabel={mapCfg?.destinationLabel || scene.supportingText || 'Destination'}
-          routeColor={palette.accent || '#EA580C'}
-          sceneFrame={framesSinceSceneStart}
-        />
-      );
-    }
-
-    if (layout === 'rotating_globe') {
-      const globeCfg = (scene as {
-        globeConfig?: { speed?: number; initialLongitude?: number; shadingIntensity?: number };
-      })?.globeConfig;
-      return (
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '24px',
-          }}
-        >
-          <RotatingGlobe
-            speed={globeCfg?.speed ?? 1}
-            initialLongitude={globeCfg?.initialLongitude ?? -20}
-            shadingIntensity={globeCfg?.shadingIntensity ?? 0.75}
-            accentColor={palette.accent || '#EA580C'}
-            isDark={palette.isDark}
-            size={isVertical ? 460 : 520}
-            sceneFrame={framesSinceSceneStart}
-          />
-          {scene.heading && (
-            <div
-              style={{
-                fontFamily: headingFont,
-                fontSize: isVertical ? '48px' : '54px',
-                fontWeight: 800,
-                color: palette.textPrimary,
-                textAlign: 'center',
-                maxWidth: '80%',
-              }}
-            >
-              {scene.heading}
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (layout === 'map_flyover') {
-      const mapCfg = (scene as {
-        mapFlyover?: {
-          origin?: [number, number];
-          destination?: [number, number];
-          originLabel?: string;
-          destinationLabel?: string;
-        };
-      })?.mapFlyover;
-      return (
-        <MapFlyover
-          origin={mapCfg?.origin}
-          destination={mapCfg?.destination}
-          originLabel={mapCfg?.originLabel || scene.heading || 'Origin'}
-          destinationLabel={mapCfg?.destinationLabel || scene.supportingText || 'Destination'}
-          routeColor={palette.accent || '#EA580C'}
-          isDark={palette.isDark}
-          sceneFrame={framesSinceSceneStart}
-        />
-      );
     }
 
     if (layout === 'quote') {

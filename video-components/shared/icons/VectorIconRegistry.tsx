@@ -209,7 +209,7 @@ export const VECTOR_ICON_MAP: Record<string, LucideIcon> = {
   // Tech, AI & Software
   cpu: Cpu,
   bot: Bot,
-  ai: Sparkles,
+  ai: Bot,
   sparkles: Sparkles,
   zap: Zap,
   code: Code2,
@@ -371,6 +371,7 @@ const KEYWORD_ICON_RULES: Array<[RegExp, string, LucideIcon]> = [
   [/\b(search|find|discover|explore|research)\b/, 'search', Search],
   [/\b(question|why|how|what|help|faq)\b/, 'help-circle', HelpCircle],
   [/\b(step|workflow|pipeline|process|flow)\b/, 'workflow', Workflow],
+  [/\b(communication|message|email|draft|chat|note|notes|write)\b/, 'mail', Mail],
 ];
 
 export function resolveVectorIcon(
@@ -394,7 +395,17 @@ export function resolveVectorIcon(
     }
   }
 
-  return { name: 'sparkles', Icon: Sparkles };
+  const fallbackPool: Array<{ name: string; Icon: LucideIcon }> = [
+    { name: 'lightbulb', Icon: Lightbulb },
+    { name: 'target', Icon: Target },
+    { name: 'workflow', Icon: Workflow },
+    { name: 'bot', Icon: Bot },
+  ];
+  let hash = 0;
+  for (let i = 0; i < combined.length; i++) {
+    hash = (hash * 31 + combined.charCodeAt(i)) >>> 0;
+  }
+  return fallbackPool[hash % fallbackPool.length];
 }
 
 export const VECTOR_ICON_COUNT = Object.keys(VECTOR_ICON_MAP).length;

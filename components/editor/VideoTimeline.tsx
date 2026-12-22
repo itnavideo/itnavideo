@@ -57,7 +57,7 @@ function formatTick(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export const FacelessTimeline: React.FC<FacelessTimelineProps> = ({
+export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
   project,
   currentFrame,
   selectedLayerIds,

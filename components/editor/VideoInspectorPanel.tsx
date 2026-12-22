@@ -12,6 +12,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import type { EditorLayer, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
+import { layerKindToTrackKind } from '@/lib/editor/facelessProjectCompiler';
 import { uploadFileViaPresign } from '@/lib/media/presignedUpload';
 import { ASSET_BASE_URL } from '@/lib/assets/assetBaseUrl';
 
@@ -56,7 +57,7 @@ const TRANSITION_OPTIONS = [
   'flash-cut',
 ];
 
-export const FacelessInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
+export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
   project,
   selectedLayer,
   userId,
@@ -171,7 +172,7 @@ export const FacelessInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
           </div>
         ) : null}
 
-        {/* Layer Name & Timing */}
+        {/* Layer Name, Track Switcher & Timing */}
         <div className="space-y-2">
           <label className="block text-[11px] text-zinc-400">Layer Name</label>
           <input
@@ -182,6 +183,31 @@ export const FacelessInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
             }
             className="w-full rounded-md bg-zinc-900 border border-zinc-700 px-2.5 py-1.5 text-zinc-100"
           />
+          {(() => {
+            const targetKind = layerKindToTrackKind(selectedLayer.kind);
+            const compatibleTracks = project.tracks
+              .filter((t) => t.kind === targetKind)
+              .sort((a, b) => a.order - b.order);
+            if (compatibleTracks.length <= 1) return null;
+            return (
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">Track Lane</label>
+                <select
+                  value={selectedLayer.trackId}
+                  onChange={(e) =>
+                    onUpdateLayer(selectedLayer.id, (prev) => ({ ...prev, trackId: e.target.value }))
+                  }
+                  className="w-full rounded-md bg-zinc-900 border border-zinc-700 px-2.5 py-1.5 text-zinc-100"
+                >
+                  {compatibleTracks.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })()}
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[10px] text-zinc-500 mb-0.5">Start (s)</label>
@@ -506,6 +532,233 @@ export const FacelessInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
                 />
               </div>
             </div>
+          </div>
+        ) : null}
+
+        {/* Component-Specific GSAP Data Inspector (StatCounter, Comparison, StepList, QuoteCard, NumberedTitle) */}
+        {selectedLayer.sceneData ? (
+          <div className="pt-3 border-t border-zinc-800 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-orange-400">
+              <span>Component Data ({selectedLayer.sceneLayoutType || 'scene'})</span>
+              <select
+                value={typeof selectedLayer.sceneData.variant === 'number' ? selectedLayer.sceneData.variant : 0}
+                onChange={(e) =>
+                  onUpdateLayer(selectedLayer.id, (prev) => ({
+                    ...prev,
+                    sceneData: prev.sceneData ? { ...prev.sceneData, variant: Number(e.target.value) } : prev.sceneData,
+                  }))
+                }
+                aria-label="Component variant"
+                className="rounded bg-zinc-900 border border-zinc-700 px-1.5 py-0.5 text-[10px] text-zinc-200"
+              >
+                <option value={0}>Variant v0</option>
+                <option value={1}>Variant v1</option>
+                <option value={2}>Variant v2</option>
+              </select>
+            </div>
+
+            {(selectedLayer.sceneLayoutType === 'stat_card' || selectedLayer.sceneLayoutType === 'stat') ? (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-zinc-500">Stat Value</label>
+                  <input
+                    type="text"
+                    value={selectedLayer.sceneData.statValue || ''}
+                    onChange={(e) =>
+                      onUpdateLayer(selectedLayer.id, (prev) => ({
+                        ...prev,
+                        sceneData: prev.sceneData ? { ...prev.sceneData, statValue: e.target.value } : prev.sceneData,
+                      }))
+                    }
+                    placeholder="$18,500"
+                    className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-zinc-500">Stat Label</label>
+                  <input
+                    type="text"
+                    value={selectedLayer.sceneData.statLabel || ''}
+                    onChange={(e) =>
+                      onUpdateLayer(selectedLayer.id, (prev) => ({
+                        ...prev,
+                        sceneData: prev.sceneData ? { ...prev.sceneData, statLabel: e.target.value } : prev.sceneData,
+                      }))
+                    }
+                    placeholder="Monthly Revenue"
+                    className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {selectedLayer.sceneLayoutType === 'comparison' ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-zinc-500">Left Title</label>
+                    <input
+                      type="text"
+                      value={selectedLayer.sceneData.comparisonItems?.left || ''}
+                      onChange={(e) =>
+                        onUpdateLayer(selectedLayer.id, (prev) => ({
+                          ...prev,
+                          sceneData: prev.sceneData
+                            ? {
+                                ...prev.sceneData,
+                                comparisonItems: {
+                                  left: e.target.value,
+                                  right: prev.sceneData.comparisonItems?.right || 'Option B',
+                                  leftPoints: prev.sceneData.comparisonItems?.leftPoints || [],
+                                  rightPoints: prev.sceneData.comparisonItems?.rightPoints || [],
+                                },
+                              }
+                            : prev.sceneData,
+                        }))
+                      }
+                      className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-zinc-500">Right Title</label>
+                    <input
+                      type="text"
+                      value={selectedLayer.sceneData.comparisonItems?.right || ''}
+                      onChange={(e) =>
+                        onUpdateLayer(selectedLayer.id, (prev) => ({
+                          ...prev,
+                          sceneData: prev.sceneData
+                            ? {
+                                ...prev.sceneData,
+                                comparisonItems: {
+                                  left: prev.sceneData.comparisonItems?.left || 'Option A',
+                                  right: e.target.value,
+                                  leftPoints: prev.sceneData.comparisonItems?.leftPoints || [],
+                                  rightPoints: prev.sceneData.comparisonItems?.rightPoints || [],
+                                },
+                              }
+                            : prev.sceneData,
+                        }))
+                      }
+                      className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] text-zinc-500">Left Points (1 per line)</label>
+                  <textarea
+                    rows={2}
+                    value={(selectedLayer.sceneData.comparisonItems?.leftPoints || []).join('\n')}
+                    onChange={(e) =>
+                      onUpdateLayer(selectedLayer.id, (prev) => ({
+                        ...prev,
+                        sceneData: prev.sceneData
+                          ? {
+                              ...prev.sceneData,
+                              comparisonItems: {
+                                left: prev.sceneData.comparisonItems?.left || 'Option A',
+                                right: prev.sceneData.comparisonItems?.right || 'Option B',
+                                leftPoints: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                rightPoints: prev.sceneData.comparisonItems?.rightPoints || [],
+                              },
+                            }
+                          : prev.sceneData,
+                      }))
+                    }
+                    className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-zinc-500">Right Points (1 per line)</label>
+                  <textarea
+                    rows={2}
+                    value={(selectedLayer.sceneData.comparisonItems?.rightPoints || []).join('\n')}
+                    onChange={(e) =>
+                      onUpdateLayer(selectedLayer.id, (prev) => ({
+                        ...prev,
+                        sceneData: prev.sceneData
+                          ? {
+                              ...prev.sceneData,
+                              comparisonItems: {
+                                left: prev.sceneData.comparisonItems?.left || 'Option A',
+                                right: prev.sceneData.comparisonItems?.right || 'Option B',
+                                leftPoints: prev.sceneData.comparisonItems?.leftPoints || [],
+                                rightPoints: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                              },
+                            }
+                          : prev.sceneData,
+                      }))
+                    }
+                    className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {(selectedLayer.sceneLayoutType === 'horizontal_process' ||
+              selectedLayer.sceneLayoutType === 'process_steps' ||
+              selectedLayer.sceneLayoutType === '5_step_process' ||
+              selectedLayer.sceneLayoutType === 'numbered_steps' ||
+              selectedLayer.sceneLayoutType === 'checklist') ? (
+              <div>
+                <label className="block text-[10px] text-zinc-500">Steps (1 per line, max 5)</label>
+                <textarea
+                  rows={3}
+                  value={(selectedLayer.sceneData.listItems || []).join('\n')}
+                  onChange={(e) =>
+                    onUpdateLayer(selectedLayer.id, (prev) => ({
+                      ...prev,
+                      sceneData: prev.sceneData
+                        ? {
+                            ...prev.sceneData,
+                            listItems: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5),
+                          }
+                        : prev.sceneData,
+                    }))
+                  }
+                  className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                />
+              </div>
+            ) : null}
+
+            {selectedLayer.sceneLayoutType === 'quote' ? (
+              <div>
+                <label className="block text-[10px] text-zinc-500">Quote Author</label>
+                <input
+                  type="text"
+                  value={selectedLayer.sceneData.quoteAuthor || ''}
+                  onChange={(e) =>
+                    onUpdateLayer(selectedLayer.id, (prev) => ({
+                      ...prev,
+                      sceneData: prev.sceneData ? { ...prev.sceneData, quoteAuthor: e.target.value } : prev.sceneData,
+                    }))
+                  }
+                  placeholder="Rahul Sharma"
+                  className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                />
+              </div>
+            ) : null}
+
+            {selectedLayer.sceneLayoutType === 'chapter_title' ? (
+              <div>
+                <label className="block text-[10px] text-zinc-500">Chapter Number</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={selectedLayer.sceneData.numberBadge ?? selectedLayer.sceneNumber ?? 1}
+                  onChange={(e) =>
+                    onUpdateLayer(selectedLayer.id, (prev) => ({
+                      ...prev,
+                      sceneData: prev.sceneData
+                        ? { ...prev.sceneData, numberBadge: Math.max(1, Number(e.target.value) || 1) }
+                        : prev.sceneData,
+                    }))
+                  }
+                  className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
 

@@ -195,66 +195,6 @@ export function FullBleedVisualScene({
             }}
           />
 
-      {/* ── 2. Floating Anchor / Category Badge ── */}
-      <div
-        style={{
-          position: 'absolute',
-          top: isLight ? '38px' : '65px',
-          right: placementMode === 1 ? '70px' : '90px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          backgroundColor: isLight ? '#FFFFFF' : 'rgba(7, 11, 20, 0.82)',
-          backdropFilter: 'blur(20px)',
-          border: isLight ? '1.5px solid rgba(255, 87, 34, 0.35)' : '1.5px solid rgba(255, 160, 0, 0.45)',
-          borderRadius: '32px',
-          padding: '8px 22px',
-          boxShadow: isLight
-            ? '0 6px 20px rgba(255, 87, 34, 0.15), 0 2px 6px rgba(15, 23, 42, 0.06)'
-            : '0 12px 32px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 87, 34, 0.35)',
-          opacity: textOpacity,
-          transform: `translateY(${textTranslateY}px) scale(${interpolate(currentFrame, [0, 15], [0.8, 1], { extrapolateRight: 'clamp' })})`,
-          zIndex: 20,
-          pointerEvents: 'none',
-        }}
-      >
-        <span
-          style={{
-            fontSize: '24px',
-            filter: 'drop-shadow(0 2px 8px rgba(255, 160, 0, 0.5))',
-            display: 'inline-block',
-            transform: `rotate(${Math.sin(currentFrame / 15) * 4}deg)`,
-          }}
-        >
-          {emoji}
-        </span>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span
-            style={{
-              fontFamily: headingFont,
-              fontSize: '12px',
-              fontWeight: 900,
-              textTransform: 'uppercase',
-              letterSpacing: '0.12em',
-              color: isLight ? '#FF5722' : '#FFA000',
-            }}
-          >
-            {'KEY INSIGHT'}
-          </span>
-          <span
-            style={{
-              fontFamily: bodyFont,
-              fontSize: '11px',
-              fontWeight: 700,
-              letterSpacing: '0.04em',
-              color: isLight ? '#64748B' : 'rgba(255, 255, 255, 0.75)',
-            }}
-          >
-            CHAPTER 0{Math.min(9, Math.max(1, Number(scene.numberBadge) || scene.sceneNumber || 1))}
-          </span>
-        </div>
-      </div>
-
       {/* ── 3. Dynamic Headline & Supporting Text Overlay ── */}
       {headline && (
         <div
