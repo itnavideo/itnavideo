@@ -75,7 +75,7 @@ export function BackgroundPicker({
           isDark: getBackgroundPalette(safeTheme).isDark,
           accentColor: safeTheme.startsWith('#') ? safeTheme : '#' + safeTheme.replace(/^hex-/, ''),
         }
-      : BACKGROUND_CATALOG[0]);
+      : { id: safeTheme || 'custom', name: safeTheme || 'Default', category: 'minimal' as const, tag: 'Minimal' as const, description: '', isDark: true, accentColor: '#FF5722' });
 
   // Handle custom upload file
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -37,6 +37,7 @@ import {
 import { VideoNarrationInput } from "@/UILibrary/VideoNarrationInput";
 import type { CanvasTexture } from "@/video-components/backgrounds/backgroundColors";
 import {
+  Loader2,
   Sparkles,
   Upload,
   UploadCloud,
@@ -315,6 +316,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   // Transcribed state
   const [transcriptText, setTranscriptText] = useState("");
   const [editableTranscript, setEditableTranscript] = useState("");
+  const [showTranscriptionModal, setShowTranscriptionModal] = useState(false);
+  const transcriptionInFlightRef = useRef(false);
   const [transcriptSavedFeedback, setTranscriptSavedFeedback] = useState(false);
   const [isReplanningFromTranscript, setIsReplanningFromTranscript] = useState(false);
   const [transcriptReplanError, setTranscriptReplanError] = useState<string | null>(null);
@@ -471,8 +474,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     onFontFamilyChange?.(bundle.fontFamily);
 
     // ── Background ──────────────────────────────────────────────────────────
-    setActiveBackgroundTheme(bundle.backgroundTheme);
-    onBackgroundThemeChange?.(bundle.backgroundTheme);
+    // Creator Kits only recommend background colors; never auto-overwrite the user's canvas.
 
     // ── Captions (style, animation, visibility) ─────────────────────────────
     if (typeof bundle.showCaptions === "boolean") {
@@ -1054,9 +1056,17 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     if (file) processNarrationFile(file);
   };
 
+  useEffect(() => {
+    if (isPlanning) {
+      setShowTranscriptionModal(true);
+    }
+  }, [isPlanning]);
+
   // Trigger transcription
   const triggerTranscription = (file: File, durationSecondsHint?: number) => {
-    if (!onTranscribeAndPlan) return;
+    if (!onTranscribeAndPlan || isPlanning || transcriptionInFlightRef.current) return;
+    transcriptionInFlightRef.current = true;
+    setShowTranscriptionModal(true);
     onClearPlanningError?.();
 
     onTranscribeAndPlan(file, topicTitle, durationSecondsHint, activeCreatorBundleId || undefined)
@@ -1083,9 +1093,13 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         if (planRes.durationSeconds > 0) {
           setAudioDurationSec(Math.min(300, planRes.durationSeconds));
         }
+        setShowTranscriptionModal(false);
       })
       .catch((err) => {
         console.error("[AUTO_TRANSCRIBE_ERROR]", err);
+      })
+      .finally(() => {
+        transcriptionInFlightRef.current = false;
       });
   };
 
@@ -2157,12 +2171,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {CREATOR_STYLE_BUNDLES.map((bundle) => {
                     const isSelected = activeCreatorBundleId === bundle.id;
-                    const bgSwatch = bundle.previewBg || "#0F172A";
-                    const bgLabel = bundle.backgroundTheme.startsWith("#")
-                      ? bundle.previewBg === "#3B1FD4" || bundle.backgroundTheme === "#4F46E5"
-                        ? "Royal Indigo"
-                        : bundle.backgroundTheme
-                      : bundle.backgroundTheme.replace(/-/g, " ");
                     return (
                       <div
                         key={bundle.id}
@@ -2192,7 +2200,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                           </div>
                         </div>
 
-                        {/* Compact Style Summary (Font + Canvas + Subtitle) */}
+                        {/* Compact Style Summary (Font + Subtitle) */}
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <span
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700"
@@ -2201,16 +2209,40 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                             <Type size={11} className="text-slate-500" />
                             <span>{bundle.fontFamily}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700">
-                            <span
-                              className="h-3 w-3 rounded-full border border-slate-300 shrink-0"
-                              style={{ backgroundColor: bgSwatch }}
-                            />
-                            <span className="capitalize">{bgLabel}</span>
-                          </span>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 capitalize">
                             {bundle.subtitleStyle.replace(/-/g, " ")}
                           </span>
+                        </div>
+
+                        {/* Optional Recommended Background Colors */}
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                          <span className="text-[11px] font-medium text-slate-500">
+                            Recommended bg:
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {bundle.recommendedBackgrounds.map((rec) => {
+                              const isBgActive =
+                                activeBackgroundTheme?.toLowerCase() === rec.value.toLowerCase();
+                              return (
+                                <button
+                                  key={rec.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveBackgroundTheme(rec.value);
+                                    onBackgroundThemeChange?.(rec.value);
+                                  }}
+                                  title={`Use recommended: ${rec.name}`}
+                                  aria-label={`Use recommended background ${rec.name}`}
+                                  className={`h-5 w-5 rounded-full transition-transform hover:scale-110 cursor-pointer ${
+                                    isBgActive
+                                      ? "ring-2 ring-slate-900 ring-offset-1"
+                                      : "border border-slate-300"
+                                  }`}
+                                  style={{ background: rec.preview }}
+                                />
+                              );
+                            })}
+                          </div>
                         </div>
 
                         {/* Use This Template CTA -> Jumps directly to Edit & Download */}
@@ -2423,6 +2455,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 texture={canvasTexture}
                 onTextureChange={setCanvasTexture}
                 aspectRatio="16:9"
+                recommendedColors={
+                  CREATOR_STYLE_BUNDLES.find((b) => b.id === activeCreatorBundleId)
+                    ?.recommendedBackgrounds
+                }
+                recommendedLabel={
+                  (() => {
+                    const kit = CREATOR_STYLE_BUNDLES.find(
+                      (b) => b.id === activeCreatorBundleId
+                    );
+                    return kit ? `${kit.name} — Recommended` : undefined;
+                  })()
+                }
               />
 
               <TasteReferenceBoard
@@ -3279,6 +3323,85 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Transcription Progress Modal (Connected to real isPlanning / planningError) ── */}
+      {showTranscriptionModal && (isPlanning || Boolean(planningError)) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="transcription-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl">
+            {isPlanning ? (
+              <div className="flex flex-col items-center text-center">
+                <div className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-200/80">
+                  <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
+                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-4 w-4 bg-orange-500 border-2 border-white" />
+                  </span>
+                </div>
+                <h3
+                  id="transcription-modal-title"
+                  className="text-lg font-extrabold tracking-tight text-slate-900"
+                >
+                  Transcribing your audio...
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  We&apos;re converting your audio into text. This may take a few moments.
+                </p>
+                {planningMessage && (
+                  <div className="mt-4 w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
+                    {planningMessage}
+                  </div>
+                )}
+                <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-1.5 w-8 rounded-full bg-orange-500 animate-pulse" />
+                  <span className="h-1.5 w-8 rounded-full bg-orange-300 animate-pulse [animation-delay:150ms]" />
+                  <span className="h-1.5 w-8 rounded-full bg-orange-200 animate-pulse [animation-delay:300ms]" />
+                </div>
+              </div>
+            ) : planningError ? (
+              <div className="flex flex-col items-center text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 border border-red-200">
+                  <AlertCircle className="h-7 w-7 text-red-600" />
+                </div>
+                <h3
+                  id="transcription-modal-title"
+                  className="text-lg font-extrabold tracking-tight text-slate-900"
+                >
+                  Transcription couldn&apos;t complete
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  {planningError}
+                </p>
+                <div className="mt-6 flex w-full flex-col-reverse sm:flex-row items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearPlanningError?.();
+                      setShowTranscriptionModal(false);
+                    }}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  {selectedFile && onTranscribeAndPlan && (
+                    <button
+                      type="button"
+                      onClick={() => triggerTranscription(selectedFile)}
+                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Try Again
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

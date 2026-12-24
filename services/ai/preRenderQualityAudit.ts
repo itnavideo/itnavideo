@@ -13,6 +13,8 @@ import {
 import { deriveSceneComposition } from './compositionDeriver';
 import { matchStructuredMotionReference } from './structuredMotionReferences';
 import { planSceneCinematography } from './video-planner/cinematographyPlanner';
+import { planCustomComponentsForScenes } from './narrationComponentSync';
+import { getBackgroundPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 
 export interface PreRenderAuditOptions {
@@ -644,13 +646,19 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     }
   }
 
+  const bgPalette = getBackgroundPalette(effectiveBgTheme);
+  const syncedScenes = planCustomComponentsForScenes(healedScenes as any[], {
+    backgroundTheme: effectiveBgTheme,
+    isLightCanvas: !bgPalette.isDark,
+  }) as unknown as SceneBlueprintItem[];
+
   console.log('[PRE_RENDER_QUALITY_AUDIT] Autonomous inspection completed:', {
-    scenesCount: healedScenes.length,
+    scenesCount: syncedScenes.length,
     ...auditReport,
   });
 
   return {
-    healedScenes,
+    healedScenes: syncedScenes,
     healedBrollUrls,
     healedSfxEvents,
     auditReport,

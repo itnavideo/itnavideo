@@ -30,6 +30,15 @@ export interface CanvaColorSwatch {
   row: 1 | 2 | 3 | 4;
 }
 
+export interface CuratedGradientPreset {
+  id: string;
+  name: string;
+  hex: string;
+  cssBackground: string;
+  isDark: boolean;
+  row: 1 | 2;
+}
+
 export interface RecommendedBackgroundPreset {
   id: string;
   name: string;
@@ -38,152 +47,184 @@ export interface RecommendedBackgroundPreset {
   desc: string;
 }
 
-export const CREATIVE_BACKGROUND_COLORS: CreativeBackgroundColor[] = [
+export const RECOMMENDED_BACKGROUND_PRESETS: readonly RecommendedBackgroundPreset[] = [] as const;
+
+/**
+ * Curated Solid Colors (21 essential video colors — 3 rows × 7 columns)
+ */
+export const CANVA_PALETTE_SWATCHES: CanvaColorSwatch[] = [
+  // Row 1: Neutrals & Studio Bases
+  { id: 'solid-black', name: 'Pure Black', hex: '#000000', isDark: true, row: 1 },
+  { id: 'solid-slate', name: 'Deep Slate', hex: '#1E293B', isDark: true, row: 1 },
+  { id: 'solid-charcoal', name: 'Charcoal Gray', hex: '#475569', isDark: true, row: 1 },
+  { id: 'solid-gray', name: 'Cool Gray', hex: '#94A3B8', isDark: false, row: 1 },
+  { id: 'solid-silver', name: 'Soft Silver', hex: '#E2E8F0', isDark: false, row: 1 },
+  { id: 'solid-cream', name: 'Warm Cream', hex: '#FAF6F2', isDark: false, row: 1 },
+  { id: 'solid-white', name: 'Pure White', hex: '#FFFFFF', isDark: false, row: 1 },
+
+  // Row 2: Warm, Coral, Purple & Accents
+  { id: 'solid-crimson', name: 'Crimson Red', hex: '#EF4444', isDark: true, row: 2 },
+  { id: 'solid-coral', name: 'Coral Rose', hex: '#FB7185', isDark: false, row: 2 },
+  { id: 'solid-pink', name: 'Vibrant Pink', hex: '#EC4899', isDark: true, row: 2 },
+  { id: 'solid-orchid', name: 'Soft Orchid', hex: '#D946EF', isDark: true, row: 2 },
+  { id: 'solid-purple', name: 'Royal Purple', hex: '#A855F7', isDark: true, row: 2 },
+  { id: 'solid-violet', name: 'Deep Violet', hex: '#7C3AED', isDark: true, row: 2 },
+  { id: 'solid-orange', name: 'Flame Orange', hex: '#F97316', isDark: false, row: 2 },
+
+  // Row 3: Teal, Blue, Green & Gold
+  { id: 'solid-cyan', name: 'Studio Cyan', hex: '#06B6D4', isDark: false, row: 3 },
+  { id: 'solid-sky', name: 'Sky Blue', hex: '#38BDF8', isDark: false, row: 3 },
+  { id: 'solid-cobalt', name: 'Cobalt Blue', hex: '#2563EB', isDark: true, row: 3 },
+  { id: 'solid-navy', name: 'Midnight Navy', hex: '#0F172A', isDark: true, row: 3 },
+  { id: 'solid-emerald', name: 'Emerald Green', hex: '#10B981', isDark: false, row: 3 },
+  { id: 'solid-lime', name: 'Fresh Lime', hex: '#84CC16', isDark: false, row: 3 },
+  { id: 'solid-gold', name: 'Amber Gold', hex: '#FACC15', isDark: false, row: 3 },
+];
+
+/**
+ * Curated Gradient Colors (14 essential video gradients — 2 rows × 7 columns)
+ */
+export const CURATED_GRADIENT_PRESETS: CuratedGradientPreset[] = [
+  // Row 1
   {
-    id: 'studio-white',
-    name: 'Studio White',
-    category: 'light',
-    hex: '#F9F9FB',
-    contrastColor: '#0F172A',
-    mutedTextColor: '#475569',
-    accentColor: '#EA580C',
-    previewBg: 'linear-gradient(135deg, #FFFFFF 0%, #F1F3F7 100%)',
-    isDark: false,
-  },
-  {
-    id: 'warm-cream',
-    name: 'Warm Cream',
-    category: 'light',
-    hex: '#F5F3EF',
-    contrastColor: '#1C1917',
-    mutedTextColor: '#57534E',
-    accentColor: '#D97706',
-    previewBg: 'linear-gradient(135deg, #FAF7F2 0%, #ECE6DC 100%)',
-    isDark: false,
-  },
-  {
-    id: 'soft-slate',
-    name: 'Soft Slate',
-    category: 'light',
-    hex: '#E2E8F0',
-    contrastColor: '#0F172A',
-    mutedTextColor: '#334155',
-    accentColor: '#0284C7',
-    previewBg: 'linear-gradient(135deg, #EEF2F6 0%, #D8E0EB 100%)',
-    isDark: false,
-  },
-  {
-    id: 'midnight-obsidian',
-    name: 'Midnight Obsidian',
-    category: 'dark',
-    hex: '#0A0D14',
-    contrastColor: '#F8FAFC',
-    mutedTextColor: '#94A3B8',
-    accentColor: '#F97316',
-    previewBg: 'linear-gradient(135deg, #0F131D 0%, #06080C 100%)',
-    isDark: true,
-  },
-  {
-    id: 'charcoal-slate',
-    name: 'Charcoal Slate',
-    category: 'dark',
-    hex: '#1E293B',
-    contrastColor: '#F8FAFC',
-    mutedTextColor: '#CBD5E1',
-    accentColor: '#38BDF8',
-    previewBg: 'linear-gradient(135deg, #243044 0%, #171F2C 100%)',
-    isDark: true,
-  },
-  {
-    id: 'emerald-studio',
-    name: 'Emerald Studio',
-    category: 'luxury',
-    hex: '#064E3B',
-    contrastColor: '#ECFDF5',
-    mutedTextColor: '#A7F3D0',
-    accentColor: '#34D399',
-    previewBg: 'linear-gradient(135deg, #065F46 0%, #022C22 100%)',
-    isDark: true,
-  },
-  {
-    id: 'royal-navy',
-    name: 'Royal Navy',
-    category: 'luxury',
+    id: 'grad-obsidian',
+    name: 'Obsidian Slate',
     hex: '#0F172A',
-    contrastColor: '#F1F5F9',
-    mutedTextColor: '#94A3B8',
-    accentColor: '#60A5FA',
-    previewBg: 'linear-gradient(135deg, #1E293B 0%, #0B1120 100%)',
+    cssBackground: 'linear-gradient(135deg, #0F172A 0%, #334155 100%)',
     isDark: true,
+    row: 1,
   },
   {
-    id: 'sunset-amber',
-    name: 'Sunset Amber',
-    category: 'vibrant',
-    hex: '#451A03',
-    contrastColor: '#FEF3C7',
-    mutedTextColor: '#FDE68A',
-    accentColor: '#F59E0B',
-    previewBg: 'linear-gradient(135deg, #572004 0%, #290E02 100%)',
-    isDark: true,
+    id: 'grad-silver-mist',
+    name: 'Silver Mist',
+    hex: '#E2E8F0',
+    cssBackground: 'linear-gradient(135deg, #E2E8F0 0%, #FFFFFF 100%)',
+    isDark: false,
+    row: 1,
   },
   {
-    id: 'velvet-wine',
-    name: 'Velvet Wine',
-    category: 'luxury',
-    hex: '#3B0764',
-    contrastColor: '#FAF5FF',
-    mutedTextColor: '#E9D5FF',
-    accentColor: '#C084FC',
-    previewBg: 'linear-gradient(135deg, #4C0B82 0%, #200438 100%)',
+    id: 'grad-sunset-coral',
+    name: 'Sunset Coral',
+    hex: '#FF512F',
+    cssBackground: 'linear-gradient(135deg, #FF512F 0%, #F09819 100%)',
     isDark: true,
+    row: 1,
+  },
+  {
+    id: 'grad-berry-violet',
+    name: 'Berry Violet',
+    hex: '#7C3AED',
+    cssBackground: 'linear-gradient(135deg, #EC4899 0%, #7C3AED 100%)',
+    isDark: true,
+    row: 1,
+  },
+  {
+    id: 'grad-ocean-blue',
+    name: 'Ocean Blue',
+    hex: '#1D4ED8',
+    cssBackground: 'linear-gradient(135deg, #0EA5E9 0%, #1D4ED8 100%)',
+    isDark: true,
+    row: 1,
+  },
+  {
+    id: 'grad-aurora-teal',
+    name: 'Aurora Teal',
+    hex: '#10B981',
+    cssBackground: 'linear-gradient(135deg, #10B981 0%, #0EA5E9 100%)',
+    isDark: true,
+    row: 1,
+  },
+  {
+    id: 'grad-midnight-indigo',
+    name: 'Midnight Indigo',
+    hex: '#020617',
+    cssBackground: 'linear-gradient(135deg, #020617 0%, #1E1B4B 100%)',
+    isDark: true,
+    row: 1,
+  },
+
+  // Row 2
+  {
+    id: 'grad-warm-peach',
+    name: 'Warm Peach',
+    hex: '#FF9A9E',
+    cssBackground: 'linear-gradient(135deg, #FF9A9E 0%, #FECFEF 100%)',
+    isDark: false,
+    row: 2,
+  },
+  {
+    id: 'grad-emerald-forest',
+    name: 'Emerald Forest',
+    hex: '#064E3B',
+    cssBackground: 'linear-gradient(135deg, #064E3B 0%, #10B981 100%)',
+    isDark: true,
+    row: 2,
+  },
+  {
+    id: 'grad-amber-gold',
+    name: 'Amber Gold',
+    hex: '#F59E0B',
+    cssBackground: 'linear-gradient(135deg, #F59E0B 0%, #FEF08A 100%)',
+    isDark: false,
+    row: 2,
+  },
+  {
+    id: 'grad-royal-dusk',
+    name: 'Royal Dusk',
+    hex: '#3B82F6',
+    cssBackground: 'linear-gradient(135deg, #3B82F6 0%, #9333EA 100%)',
+    isDark: true,
+    row: 2,
+  },
+  {
+    id: 'grad-crimson-night',
+    name: 'Crimson Night',
+    hex: '#450A0A',
+    cssBackground: 'linear-gradient(135deg, #450A0A 0%, #DC2626 100%)',
+    isDark: true,
+    row: 2,
+  },
+  {
+    id: 'grad-mint-sky',
+    name: 'Mint Sky',
+    hex: '#A7F3D0',
+    cssBackground: 'linear-gradient(135deg, #A7F3D0 0%, #BAE6FD 100%)',
+    isDark: false,
+    row: 2,
+  },
+  {
+    id: 'grad-deep-bronze',
+    name: 'Deep Bronze',
+    hex: '#1C1917',
+    cssBackground: 'linear-gradient(135deg, #1C1917 0%, #92400E 100%)',
+    isDark: true,
+    row: 2,
   },
 ];
 
-export const RECOMMENDED_BACKGROUND_PRESETS: readonly RecommendedBackgroundPreset[] = [
-  { id: 'solid-white', name: 'Warm Off-White', color: '#FAF6F2', text: '#141414', desc: 'Warm Cream Tone with Subtle #EFE7DF Diagonal Depth & Deep Charcoal Text (Recommended)' },
-  { id: 'deep-dark', name: 'Deep Dark', color: '#09090b', text: '#FFFFFF', desc: 'Dark Luxury YouTube Documentary' },
-  { id: 'warm-editorial', name: 'Warm Editorial', color: '#FCFBF7', text: '#1C1917', desc: 'Substack & Vox Paper Aesthetic' },
-  { id: 'modern-slate', name: 'Modern Slate', color: '#0F172A', text: '#FFFFFF', desc: 'Engineering & Tech Dark Slate' },
-  { id: 'midnight-blue', name: 'Midnight Navy', color: '#0B0F19', text: '#FFFFFF', desc: 'Deep Cinematic Midnight' },
-] as const;
-
-export const CANVA_PALETTE_SWATCHES: CanvaColorSwatch[] = [
-  // Row 1: Neutrals / Grayscale
-  { id: 'canva-black', name: 'Pitch Black', hex: '#000000', isDark: true, row: 1 },
-  { id: 'canva-dark-charcoal', name: 'Dark Charcoal', hex: '#373737', isDark: true, row: 1 },
-  { id: 'canva-slate-gray', name: 'Slate Gray', hex: '#595959', isDark: true, row: 1 },
-  { id: 'canva-medium-gray', name: 'Medium Gray', hex: '#808080', isDark: true, row: 1 },
-  { id: 'canva-silver-gray', name: 'Silver Gray', hex: '#B3B3B3', isDark: false, row: 1 },
-  { id: 'canva-light-gray', name: 'Light Gray', hex: '#D9D9D9', isDark: false, row: 1 },
-  { id: 'canva-pure-white', name: 'Pure White', hex: '#FFFFFF', isDark: false, row: 1 },
-
-  // Row 2: Reds, Pinks, Purples
-  { id: 'canva-vivid-red', name: 'Vivid Red', hex: '#EF4444', isDark: true, row: 2 },
-  { id: 'canva-coral-red', name: 'Coral Red', hex: '#F87171', isDark: false, row: 2 },
-  { id: 'canva-hot-pink', name: 'Hot Pink', hex: '#EC4899', isDark: true, row: 2 },
-  { id: 'canva-soft-lavender', name: 'Soft Lavender', hex: '#D8B4FE', isDark: false, row: 2 },
-  { id: 'canva-orchid-purple', name: 'Orchid Purple', hex: '#A855F7', isDark: true, row: 2 },
-  { id: 'canva-royal-violet', name: 'Royal Violet', hex: '#7C3AED', isDark: true, row: 2 },
-  { id: 'canva-deep-indigo', name: 'Deep Indigo', hex: '#4F46E5', isDark: true, row: 2 },
-
-  // Row 3: Cyans, Blues, Navies
-  { id: 'canva-deep-teal', name: 'Deep Teal', hex: '#0E7490', isDark: true, row: 3 },
-  { id: 'canva-bright-cyan', name: 'Bright Cyan', hex: '#06B6D4', isDark: false, row: 3 },
-  { id: 'canva-sky-blue', name: 'Sky Blue', hex: '#38BDF8', isDark: false, row: 3 },
-  { id: 'canva-electric-blue', name: 'Electric Blue', hex: '#3B82F6', isDark: true, row: 3 },
-  { id: 'canva-cobalt-blue', name: 'Cobalt Blue', hex: '#2563EB', isDark: true, row: 3 },
-  { id: 'canva-navy-blue', name: 'Navy Blue', hex: '#1D4ED8', isDark: true, row: 3 },
-  { id: 'canva-midnight-blue', name: 'Midnight Navy', hex: '#1E1B4B', isDark: true, row: 3 },
-
-  // Row 4: Greens, Yellows, Oranges
-  { id: 'canva-emerald-green', name: 'Emerald Green', hex: '#10B981', isDark: true, row: 4 },
-  { id: 'canva-leaf-lime', name: 'Leaf Lime', hex: '#84CC16', isDark: false, row: 4 },
-  { id: 'canva-chartreuse', name: 'Pale Chartreuse', hex: '#BEF264', isDark: false, row: 4 },
-  { id: 'canva-sunshine-yellow', name: 'Sunshine Yellow', hex: '#FACC15', isDark: false, row: 4 },
-  { id: 'canva-warm-amber', name: 'Warm Amber', hex: '#F59E0B', isDark: false, row: 4 },
-  { id: 'canva-coral-peach', name: 'Coral Peach', hex: '#FB923C', isDark: false, row: 4 },
-  { id: 'canva-canva-orange', name: 'Canva Orange', hex: '#F97316', isDark: true, row: 4 },
+export const CREATIVE_BACKGROUND_COLORS: CreativeBackgroundColor[] = [
+  ...CANVA_PALETTE_SWATCHES.map((s) => ({
+    id: s.id,
+    name: s.name,
+    category: (s.isDark ? 'dark' : 'light') as CreativeBackgroundCategory,
+    hex: s.hex,
+    contrastColor: s.isDark ? '#FFFFFF' : '#0F172A',
+    mutedTextColor: s.isDark ? '#CBD5E1' : '#475569',
+    accentColor: '#F97316',
+    previewBg: s.hex,
+    isDark: s.isDark,
+  })),
+  ...CURATED_GRADIENT_PRESETS.map((g) => ({
+    id: g.id,
+    name: g.name,
+    category: (g.isDark ? 'luxury' : 'vibrant') as CreativeBackgroundCategory,
+    hex: g.hex,
+    contrastColor: g.isDark ? '#FFFFFF' : '#0F172A',
+    mutedTextColor: g.isDark ? '#CBD5E1' : '#475569',
+    accentColor: '#F97316',
+    previewBg: g.cssBackground,
+    isDark: g.isDark,
+  })),
 ];
 
 export const CANVAS_TEXTURE_OPTIONS: readonly {
@@ -221,20 +262,36 @@ export function isVibrantHexColor(hex: string): boolean {
 
 export function resolveCanvasDetails(themeId?: string): {
   hex: string;
+  cssBackground: string;
   name: string;
   isDark: boolean;
+  isGradient: boolean;
   tag: string;
 } {
-  const norm = (themeId || 'solid-white').trim();
+  const norm = (themeId || 'solid-cream').trim();
 
   if (norm.startsWith('#')) {
     const swatch = CANVA_PALETTE_SWATCHES.find((s) => s.hex.toLowerCase() === norm.toLowerCase());
     const isDark = swatch ? swatch.isDark : isHexColorDark(norm);
     return {
       hex: norm,
+      cssBackground: norm,
       name: swatch?.name || `Custom (${norm.toUpperCase()})`,
       isDark,
-      tag: swatch ? 'Canva Palette' : 'Custom Hex',
+      isGradient: false,
+      tag: swatch ? 'Solid Color' : 'Custom Color',
+    };
+  }
+
+  const grad = CURATED_GRADIENT_PRESETS.find((g) => g.id.toLowerCase() === norm.toLowerCase());
+  if (grad) {
+    return {
+      hex: grad.hex,
+      cssBackground: grad.cssBackground,
+      name: grad.name,
+      isDark: grad.isDark,
+      isGradient: true,
+      tag: 'Gradient',
     };
   }
 
@@ -242,9 +299,11 @@ export function resolveCanvasDetails(themeId?: string): {
   if (swatch) {
     return {
       hex: swatch.hex,
+      cssBackground: swatch.hex,
       name: swatch.name,
       isDark: swatch.isDark,
-      tag: 'Canva Palette',
+      isGradient: false,
+      tag: 'Solid Color',
     };
   }
 
@@ -253,8 +312,10 @@ export function resolveCanvasDetails(themeId?: string): {
     const isDark = preset.color !== '#FAF6F2' && preset.color !== '#FCFBF7';
     return {
       hex: preset.color,
+      cssBackground: preset.color,
       name: preset.name,
       isDark,
+      isGradient: false,
       tag: 'Studio Backdrop',
     };
   }
@@ -263,27 +324,43 @@ export function resolveCanvasDetails(themeId?: string): {
   if (creative) {
     return {
       hex: creative.hex,
+      cssBackground: creative.previewBg || creative.hex,
       name: creative.name,
       isDark: creative.isDark,
+      isGradient: creative.previewBg.includes('gradient('),
       tag: 'Creative Studio',
     };
   }
 
   return {
     hex: '#FAF6F2',
-    name: 'Warm Off-White',
+    cssBackground: '#FAF6F2',
+    name: 'Warm Cream',
     isDark: false,
-    tag: 'Studio Backdrop',
+    isGradient: false,
+    tag: 'Solid Color',
   };
 }
 
+const DEFAULT_CREATIVE_BACKGROUND: CreativeBackgroundColor = {
+  id: 'midnight-obsidian',
+  name: 'Default Dark',
+  category: 'dark',
+  hex: '#070B14',
+  contrastColor: '#FFFFFF',
+  mutedTextColor: '#94A3B8',
+  accentColor: '#FF5722',
+  previewBg: 'linear-gradient(135deg, #070B14 0%, #0E1526 100%)',
+  isDark: true,
+};
+
 export function resolveCreativeBackground(idOrHex?: string | null): CreativeBackgroundColor {
-  if (!idOrHex?.trim()) return CREATIVE_BACKGROUND_COLORS[3];
+  if (!idOrHex?.trim()) return DEFAULT_CREATIVE_BACKGROUND;
   const needle = idOrHex.trim().toLowerCase();
   const match = CREATIVE_BACKGROUND_COLORS.find(
     (bg) => bg.id === needle || bg.hex.toLowerCase() === needle || bg.name.toLowerCase() === needle
   );
-  return match || CREATIVE_BACKGROUND_COLORS[3];
+  return match || DEFAULT_CREATIVE_BACKGROUND;
 }
 
 export function getCreativeBackgroundsByCategory(

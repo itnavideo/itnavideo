@@ -2,9 +2,16 @@
  * 16:9 Faceless Video Catalog — Creator Style Bundles & Caption Extensions
  */
 
-// ── 1-Click Creator-Inspired Style Bundles (Font + Background + Subtitle only) ──
-// Each bundle applies ONLY: fontFamily, backgroundTheme, subtitleStyle (if captions are on).
-// Everything else (pacing, SFX, BGM, transitions, animations) stays on the standard workflow.
+export interface RecommendedBackgroundOption {
+  value: string;
+  name: string;
+  preview: string;
+  isDark?: boolean;
+}
+
+// ── 1-Click Creator-Inspired Style Bundles (Font + Subtitle + Optional Background Recommendations) ──
+// Selecting a bundle applies font/subtitle/audio defaults and RECOMMENDS background colors
+// without forcing or overwriting the user's chosen background canvas.
 export interface CreatorStyleBundle {
   id: string;
   name: string;
@@ -16,8 +23,10 @@ export interface CreatorStyleBundle {
   desc: string;
   /** Font family applied to the video titles and body text */
   fontFamily: string;
-  /** Background theme / hex color for the canvas */
+  /** Legacy primary background reference (never auto-applied) */
   backgroundTheme: string;
+  /** Optional recommended background colors shown as suggestions */
+  recommendedBackgrounds: RecommendedBackgroundOption[];
   /** Subtitle pill style — applied ONLY when the user has captions enabled */
   subtitleStyle: string;
   /** Optional creator-level audio/caption/motion defaults for 1-click Creators flow */
@@ -49,7 +58,12 @@ export const CREATOR_STYLE_BUNDLES: CreatorStyleBundle[] = [
     tag: "",
     desc: "",
     fontFamily: "Lora",
-    backgroundTheme: "solid-white",
+    backgroundTheme: "solid-cream",
+    recommendedBackgrounds: [
+      { value: "#FAF6F2", name: "Warm Cream", preview: "#FAF6F2", isDark: false },
+      { value: "#FFFFFF", name: "Pure White", preview: "#FFFFFF", isDark: false },
+      { value: "#1E293B", name: "Deep Slate", preview: "#1E293B", isDark: true },
+    ],
     subtitleStyle: "clean-minimal-pill",
     showCaptions: true,
     captionAnimationStyle: "smooth",
@@ -77,7 +91,12 @@ export const CREATOR_STYLE_BUNDLES: CreatorStyleBundle[] = [
     tag: "",
     desc: "",
     fontFamily: "Montserrat",
-    backgroundTheme: "#4F46E5",
+    backgroundTheme: "#2563EB",
+    recommendedBackgrounds: [
+      { value: "#2563EB", name: "Cobalt Blue", preview: "#2563EB", isDark: true },
+      { value: "#7C3AED", name: "Deep Violet", preview: "#7C3AED", isDark: true },
+      { value: "#000000", name: "Pure Black", preview: "#000000", isDark: true },
+    ],
     subtitleStyle: "box-highlight",
     showCaptions: true,
     captionAnimationStyle: "bouncy",

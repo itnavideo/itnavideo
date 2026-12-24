@@ -22,6 +22,7 @@ import { MotionCaptionRenderer } from '../components/MotionCaptionRenderer';
 import { GithubRemotionCaption, isGithubRemotionCaptionStyle } from '../captions/github-remotion-styles/GithubRemotionCaption';
 import { SubtitleRenderer } from '../components/SubtitleRenderer';
 import { CaptionRenderer } from '../captions/CaptionRenderer';
+import { resolveCanvasDetails } from '@/video-components/backgrounds/backgroundColors';
 import type { CaptionSegment, SubtitleConfig } from '../types/subtitles';
 import type { CaptionEvent, TranscriptDocument } from '../../lib/captions/types';
 import { planCaptionEvents } from '../../lib/captions/eventPlanner';
@@ -256,8 +257,15 @@ export function AutoCaptionGenerator({
     return debouncedFrames.slice(0, 100);
   }, [wordClickSound, normalizedCaptions]);
 
+  const resolvedCanvas = resolveCanvasDetails(canvasBackgroundColor || backgroundColor || '#070B14');
+
   return (
-    <AbsoluteFill style={{ backgroundColor: canvasBackgroundColor || backgroundColor || '#070B14' }}>
+    <AbsoluteFill
+      style={{
+        backgroundColor: resolvedCanvas.hex,
+        backgroundImage: resolvedCanvas.isGradient ? resolvedCanvas.cssBackground : undefined,
+      }}
+    >
       {/* Background Media / Video or Audio Layer */}
       {resolvedSrc ? (
         isAudioOnly ? (
@@ -271,8 +279,10 @@ export function AutoCaptionGenerator({
               style={{
                 position: 'absolute',
                 inset: 0,
-                backgroundColor: canvasBackgroundColor || backgroundColor || '#070B14',
-                backgroundImage: `radial-gradient(circle at center, ${canvasBackgroundColor || backgroundColor || '#070B14'}ee 0%, #000000 100%)`,
+                backgroundColor: resolvedCanvas.hex,
+                backgroundImage: resolvedCanvas.isGradient
+                  ? resolvedCanvas.cssBackground
+                  : `radial-gradient(circle at center, ${resolvedCanvas.hex}ee 0%, #000000 100%)`,
               }}
             />
           </>
@@ -325,7 +335,7 @@ export function AutoCaptionGenerator({
       {wordClickSound && clickFrames.length > 0
         ? clickFrames.map((f, idx) => (
           <Sequence key={`click-${idx}`} from={f} durationInFrames={10} layout="none">
-            <Audio src="https://itnavideo-media-assets.s3.ap-south-1.amazonaws.com/click_aydqtp.mp3" volume={0.25} />
+            <Audio src="https://media.itnavideo.com/assets/reusable/sfx/pop.mp3" volume={0.25} />
           </Sequence>
         ))
         : null}

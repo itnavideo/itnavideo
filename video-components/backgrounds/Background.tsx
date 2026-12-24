@@ -6,6 +6,7 @@ import { BACKGROUND_CATALOG, CREATOR_CORE_COLORS, getBackgroundPalette } from '.
 import {
   CANVA_PALETTE_SWATCHES,
   CREATIVE_BACKGROUND_COLORS,
+  CURATED_GRADIENT_PRESETS,
   RECOMMENDED_BACKGROUND_PRESETS,
 } from './backgroundColors';
 
@@ -49,9 +50,10 @@ export function Background({
     !isCoreColorTheme &&
     (RECOMMENDED_BACKGROUND_PRESETS.some((p) => p.id.toLowerCase() === activeId) ||
       CANVA_PALETTE_SWATCHES.some((s) => s.id.toLowerCase() === activeId) ||
+      CURATED_GRADIENT_PRESETS.some((g) => g.id.toLowerCase() === activeId) ||
       CREATIVE_BACKGROUND_COLORS.some((bg) => bg.id.toLowerCase() === activeId));
   const matched = !isHexTheme && !isCoreColorTheme && !isSharedColorPreset
-    ? (BACKGROUND_CATALOG.find((b) => b.id === activeId) || BACKGROUND_CATALOG[0])
+    ? (BACKGROUND_CATALOG.find((b) => b.id === activeId) || { id: activeId || 'midnight-mesh', category: 'gradient' as const, name: 'Default Dark', tag: 'Dark' as const, description: '', isDark: true, accentColor: '#FF5722' })
     : { id: activeId, category: 'minimal' as const, name: activeId, tag: '', description: '', isDark: false, accentColor: '' };
   const activePalette = getBackgroundPalette(theme);
   const isLight = !activePalette.isDark;
@@ -407,7 +409,21 @@ export function Background({
       );
     }
 
-    // 14. Dynamic Custom Hex Code or Shared Preset / Swatch ID (deep-dark, warm-editorial, modern-slate, midnight-blue, etc.)
+    // 14. Dynamic Custom Hex Code, Curated Gradient, or Shared Preset / Swatch ID
+    const matchedGradient = CURATED_GRADIENT_PRESETS.find((g) => g.id.toLowerCase() === activeId);
+    if (matchedGradient) {
+      return (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: matchedGradient.hex,
+            backgroundImage: matchedGradient.cssBackground,
+          }}
+        />
+      );
+    }
+
     if (
       isSharedColorPreset ||
       (typeof activeId === 'string' && (activeId.startsWith('#') || activeId.startsWith('hex-') || /^[0-9a-f]{6}$/i.test(activeId)))

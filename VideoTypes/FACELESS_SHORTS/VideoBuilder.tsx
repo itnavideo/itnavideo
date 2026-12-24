@@ -42,6 +42,8 @@ import { safeResolveMediaSrc, isValidMediaUrl, isVideoMedia as isVideoFile } fro
 
 import { Background } from './components/Background';
 import { getBackgroundPalette, type BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
+import { CustomComponentRenderer } from '@/video-components/components/CustomComponentRenderer';
+import type { CustomComponentId } from '@/services/ai/narrationComponentSync';
 import { HookScene } from './scenes/HookScene';
 import { TypographyScene } from './scenes/TypographyScene';
 import { SplitScreenLayout } from '@/video-components/9x16/components/SplitScreenLayout';
@@ -571,6 +573,23 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
     const resolvedAssetUrl = FACELESS_IMAGE_VISUALS_ENABLED && matchedBrollUrl ? safeResolveMediaSrc(matchedBrollUrl) : undefined;
 
     const sceneKey = `scene-${scene.sceneNumber || 0}`;
+
+    // ── Narration-Synchronized Custom Video Components (7 As-Is Components) ──
+    const customCompId = (scene as Record<string, unknown>).customComponent as CustomComponentId | undefined;
+    if (customCompId && !resolvedAssetUrl) {
+      return (
+        <CustomComponentRenderer
+          key={sceneKey}
+          componentId={customCompId}
+          componentProps={(scene as Record<string, unknown>).customComponentProps as Record<string, unknown> | undefined}
+          sceneFrame={framesSinceSceneStart}
+          fps={fps}
+          width={1080}
+          height={1920}
+          durationInFrames={Math.round((scene.duration || 5) * fps)}
+        />
+      );
+    }
 
     if (stype === 'hook' && scene.sceneNumber <= 1) {
       return (
@@ -1380,6 +1399,9 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
         palette.isDark &&
         typeof activeBackgroundTheme === 'string' &&
         !activeBackgroundTheme.startsWith('solid-') &&
+        !activeBackgroundTheme.startsWith('#') &&
+        !activeBackgroundTheme.startsWith('hex-') &&
+        !activeBackgroundTheme.startsWith('grad-') &&
         activeBackgroundTheme !== 'studio-white' &&
         activeBackgroundTheme !== 'solid-cream' &&
         activeBackgroundTheme !== 'minimal-gray' && (

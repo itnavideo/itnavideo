@@ -71,18 +71,14 @@ import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '@/lib/
 
 import { Background } from '@/video-components/backgrounds/Background';
 import { getBackgroundPalette, type BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
+import { CustomComponentRenderer } from '@/video-components/components/CustomComponentRenderer';
+import type { CustomComponentId } from '@/services/ai/narrationComponentSync';
 import { HookScene } from '@/video-components/scenes/HookScene';
 import { HookTypographyScene } from '@/video-components/scenes/HookTypographyScene';
 import { OutroScene } from '@/video-components/scenes/OutroScene';
 import { TypographyScene } from '@/video-components/scenes/TypographyScene';
 import { SplitScreenLayout } from '@/video-components/16x9/components/SplitScreenLayout';
 import { StatScene } from '@/video-components/scenes/StatScene';
-import { NumberedTitle } from '@/video-components/components/NumberedTitle';
-import { LowerThird } from '@/video-components/components/LowerThird';
-import { StatCounter } from '@/video-components/components/StatCounter';
-import { StepList } from '@/video-components/components/StepList';
-import { Comparison } from '@/video-components/components/Comparison';
-import { QuoteCard } from '@/video-components/components/QuoteCard';
 import { ImageTextScene } from '@/video-components/scenes/ImageTextScene';
 import { ComparisonScene } from '@/video-components/scenes/ComparisonScene';
 import { QuoteScene } from '@/video-components/scenes/QuoteScene';
@@ -1183,6 +1179,23 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     const resolvedAssetUrl = sceneBrollUrl ? safeResolveMediaSrc(sceneBrollUrl, aspectKey) : undefined;
     const sceneKey = `scene-${scene.sceneNumber || 0}`;
 
+    // ── Narration-Synchronized Custom Video Components (7 As-Is Components) ──
+    const customCompId = (scene as Record<string, unknown>).customComponent as CustomComponentId | undefined;
+    if (customCompId && !resolvedAssetUrl) {
+      return (
+        <CustomComponentRenderer
+          key={sceneKey}
+          componentId={customCompId}
+          componentProps={(scene as Record<string, unknown>).customComponentProps as Record<string, unknown> | undefined}
+          sceneFrame={framesSinceSceneStart}
+          fps={fps}
+          width={width}
+          height={height}
+          durationInFrames={sceneTotalFrames}
+        />
+      );
+    }
+
     // ── Autonomous Motion Graphic Library Component Overlay (1,282 Components) ──
     if (scene.overlayComponent?.componentId || layout === 'library_overlay') {
       const compId = scene.overlayComponent?.componentId;
@@ -1203,14 +1216,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       }
     }
 
-    const gsapPalette: 'blue' | 'emerald' | 'sunset' | 'mono' = (() => {
-      const cs = String((props as { creatorStyle?: string }).creatorStyle || props.creatorHandle || '').toLowerCase();
-      if (cs.includes('ali') || cs.includes('abdaal')) return 'sunset';
-      if (cs.includes('hormozi')) return 'mono';
-      if (cs.includes('sara') || cs.includes('magnates')) return 'blue';
-      return palette.isDark ? 'blue' : 'blue';
-    })();
-
     // ── High-Impact 16:9 Widescreen Narrative Archetypes (Priority Dispatch) ──
     if (layout === 'story_character_desk' || layout === 'creator_desk' || layout === 'character_desk') {
       return (
@@ -1225,18 +1230,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (layout === 'horizontal_process' || layout === 'process_steps' || layout === '5_step_process') {
-      if (Array.isArray(scene.listItems) && scene.listItems.length >= 2) {
-        return (
-          <StepList
-            title={scene.heading || 'How it works'}
-            steps={scene.listItems}
-            palette={gsapPalette}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 6}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       return (
         <HorizontalProcessStepsScene
           scene={scene}
@@ -1321,22 +1314,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
     if (layout === 'chapter_title' || (layout as string) === 'chapterTitle' || (stype === 'hook' && isGenericHookLayout && scene.sceneNumber > 1)) {
-      if (scene.numberBadge !== undefined || scene.heading) {
-        const lines = [scene.heading, scene.supportingText]
-          .map((s) => String(s || '').trim())
-          .filter(Boolean)
-          .slice(0, 2);
-        return (
-          <NumberedTitle
-            number={scene.numberBadge ?? scene.sceneNumber ?? 1}
-            lines={lines.length > 0 ? lines : ['Chapter']}
-            palette={gsapPalette}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 4.2}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       return (
         <ChapterTitleScene
           scene={scene}
@@ -1621,18 +1598,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (layout === 'numbered_steps') {
-      if (scene.listItems && scene.listItems.length >= 2) {
-        return (
-          <StepList
-            title={scene.heading || 'How it works'}
-            steps={scene.listItems}
-            palette={gsapPalette}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 6}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       // Fallback: If no distinct sequential steps exist, render SplitScreenLayout
       return (
         <SplitScreenLayout
@@ -2166,25 +2131,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
     if (layout === 'stat_card' || (layout as string) === 'stat' || stype === 'example_stat') {
-      const statVal =
-        scene.statValue ||
-        (scene.numberBadge !== undefined ? String(scene.numberBadge) : '') ||
-        (scene.chartValuePercent !== undefined ? `${scene.chartValuePercent}%` : '');
-      if (statVal) {
-        const extra = scene as { delta?: string; statTrend?: 'up' | 'down' | 'none' };
-        return (
-          <StatCounter
-            value={statVal}
-            label={scene.statLabel || scene.heading || 'Key Metric'}
-            delta={extra.delta || ''}
-            trend={extra.statTrend || 'up'}
-            palette={gsapPalette}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 4.5}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       return (
         <StatScene
           scene={scene}
@@ -2209,36 +2155,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
     if (layout === 'comparison') {
-      if (scene.comparisonItems?.left || scene.comparisonItems?.right) {
-        return (
-          <Comparison
-            comparisonItems={scene.comparisonItems}
-            winner={(scene.comparisonItems as { winner?: 'left' | 'right' | 'none' })?.winner || 'right'}
-            palette={gsapPalette}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 7}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       return <ComparisonScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
     }
 
     if (layout === 'quote') {
-      const quoteStr = String(scene.heading || scene.narrationSegment?.text || '').trim();
-      if (quoteStr) {
-        return (
-          <QuoteCard
-            quote={quoteStr}
-            author={scene.quoteAuthor || props.creatorHandle || ''}
-            highlight={scene.highlightedWords}
-            palette={palette.isDark ? (gsapPalette === 'mono' ? 'blue' : gsapPalette) : 'paper'}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 6}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       return (
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
           <QuoteScene
@@ -2264,18 +2184,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         `${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`
       );
     if (isProcessStepsContext) {
-      if (Array.isArray(scene.listItems) && scene.listItems.length >= 2) {
-        return (
-          <StepList
-            title={scene.heading || 'How it works'}
-            steps={scene.listItems}
-            palette={gsapPalette}
-            seed={scene.sceneNumber || 7}
-            durationSec={scene.duration || 6}
-            timeSec={framesSinceSceneStart / fps}
-          />
-        );
-      }
       return (
         <HorizontalProcessStepsScene
           scene={scene}
@@ -2479,7 +2387,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       : [];
     if (validBackendSfx.length > 0) return validBackendSfx;
 
-    const SFX_CLOUD_BASE = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
+    const SFX_CLOUD_BASE = 'https://media.itnavideo.com';
 
     const HOOK_SFX = [
       `${SFX_CLOUD_BASE}/assets/reusable/sound-effects/cinematic-boom.wav`,
@@ -2694,6 +2602,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           palette.isDark &&
           typeof activeBackgroundTheme === 'string' &&
           !activeBackgroundTheme.startsWith('solid-') &&
+          !activeBackgroundTheme.startsWith('#') &&
+          !activeBackgroundTheme.startsWith('hex-') &&
+          !activeBackgroundTheme.startsWith('grad-') &&
           activeBackgroundTheme !== 'studio-white' &&
           activeBackgroundTheme !== 'solid-cream' &&
           activeBackgroundTheme !== 'minimal-gray' && (
@@ -3138,19 +3049,6 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         {/* ── LAYER 4.6: Reusable Dynamic Callout & Label Engine (Speech Bubbles, Infocards, Pointers) ── */}
         {calloutLayers && calloutLayers.length > 0 ? (
           <MultiLayerCalloutOverlay callouts={calloutLayers} />
-        ) : null}
-
-        {/* ── Creator LowerThird Overlay (Intro Scene when creatorHandle is set) ── */}
-        {props.creatorHandle && currentSceneIdx === 0 && currentTimeSec <= 4.2 ? (
-          <LowerThird
-            name={props.creatorHandle.replace(/^@/, '')}
-            title={props.title || 'Creator'}
-            tag="CREATOR"
-            align="left"
-            palette={palette.isDark ? 'blue' : 'light'}
-            durationSec={4}
-            timeSec={currentTimeSec}
-          />
         ) : null}
 
         {/* ── LAYER 5: Broadcast HUD & Chapter Progress Bar ── */}

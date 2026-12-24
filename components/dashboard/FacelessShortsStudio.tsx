@@ -23,6 +23,8 @@ import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/St
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { AudioDucking } from "@/UILibrary/AudioDucking";
 import { SoundEffects } from "@/UILibrary/SoundEffects";
+import { VideoBackgroundColorPicker } from "@/UILibrary/VideoBackgroundColorPicker";
+import { resolveCanvasDetails } from "@/video-components/backgrounds/backgroundColors";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import type { DynamicTextLayer } from "@/video-components/shared/overlays/MultiLayerTextOverlay";
 import type { DynamicImageLayer } from "@/video-components/shared/overlays/MultiLayerImageOverlay";
@@ -246,7 +248,7 @@ export function FacelessShortsStudio({
     if (onSubtitleStyleChange) onSubtitleStyleChange(kit.subtitleStyle);
     if (onCaptionPositionChange) onCaptionPositionChange(kit.captionPosition);
     if (onCaptionAnimationStyleChange) onCaptionAnimationStyleChange(kit.captionAnimationStyle);
-    if (onBackgroundThemeChange) onBackgroundThemeChange(kit.backgroundTheme);
+    // Do not auto-overwrite backgroundTheme when applying a Creator/Brand Kit
     if (onBgmVolumeChange) onBgmVolumeChange(kit.bgmVolume);
     if (onEnableSfxChange) onEnableSfxChange(kit.enableSfx);
     if (onDenoiseVoiceChange) onDenoiseVoiceChange(kit.denoiseVoice);
@@ -1223,6 +1225,14 @@ export function FacelessShortsStudio({
                 onToggle={(val) => onEnableSfxChange && onEnableSfxChange(val)}
               />
 
+              <VideoBackgroundColorPicker
+                value={backgroundTheme || "solid-cream"}
+                onChange={(val) => onBackgroundThemeChange?.(val)}
+                aspectRatio="9:16"
+                title="Background Color (9:16)"
+                subtitle="Select a solid color, gradient, or custom brand color for your 9:16 Short"
+              />
+
                             {/* Summary Recap Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center">
@@ -1236,7 +1246,7 @@ export function FacelessShortsStudio({
                 <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center">
                   <span className="text-[10px] font-bold text-slate-500 uppercase block">Canvas Theme</span>
                   <span className="text-sm font-black text-slate-900 capitalize truncate block">
-                    {FACELESS_CANVAS_THEMES.find((t) => t.id === (backgroundTheme || "solid-white"))?.name || "Light"}
+                    {resolveCanvasDetails(backgroundTheme).name}
                   </span>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center">

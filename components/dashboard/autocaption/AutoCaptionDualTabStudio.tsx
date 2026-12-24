@@ -3,6 +3,7 @@
 import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
 import { THIRTY_TWO_CAPTION_STYLES, STYLE_PREVIEW_WORDS, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
+import { VideoBackgroundColorPicker } from "@/UILibrary/VideoBackgroundColorPicker";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -1018,43 +1019,14 @@ export function AutoCaptionDualTabStudio({
                   </div>
 
                   {/* Canvas Background Color */}
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <span>🎨</span>
-                        <span>Stage Background Canvas</span>
-                      </label>
-                      <span className="text-[10px] font-mono font-bold text-slate-500 uppercase px-2 py-0.5 rounded bg-slate-100">{canvasBg}</span>
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {[
-                        { label: "Obsidian", color: "#000000" },
-                        { label: "Dark", color: "#070B14" },
-                        { label: "Navy", color: "#0F172A" },
-                        { label: "Slate", color: "#18181B" },
-                        { label: "Emerald", color: "#064E3B" },
-                        { label: "Crimson", color: "#4C0519" },
-                        { label: "Violet", color: "#2E1065" },
-                        { label: "White", color: "#FFFFFF" },
-                      ].map((preset) => (
-                        <button
-                          key={preset.color}
-                          type="button"
-                          onClick={() => handleCanvasBgChange(preset.color)}
-                          className={`flex items-center gap-1.5 rounded-xl border p-2 text-[10px] font-bold transition shadow-2xs cursor-pointer ${canvasBg.toLowerCase() === preset.color.toLowerCase()
-                            ? "border-orange-600 ring-2 ring-orange-500/25 scale-[1.02] bg-orange-50/30"
-                            : "border-slate-200 bg-white hover:border-slate-300"
-                            }`}
-                        >
-                          <span
-                            className="h-3 w-3 rounded-full border border-black/20 shrink-0 shadow-2xs"
-                            style={{ backgroundColor: preset.color }}
-                          />
-                          <span className="truncate text-slate-800">{preset.label}</span>
-                        </button>
-                      ))}
-                    </div>
+                  <div className="pt-2 border-t border-slate-100">
+                    <VideoBackgroundColorPicker
+                      value={canvasBg}
+                      onChange={handleCanvasBgChange}
+                      aspectRatio="9:16"
+                      title="Stage Background Canvas"
+                      subtitle="Select a solid color, gradient, or custom brand color"
+                    />
                   </div>
                 </div>
               </div>

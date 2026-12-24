@@ -1,221 +1,179 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Check, Copy, Layers, Palette, Pipette } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Palette, Plus } from "lucide-react";
 import {
   CANVA_PALETTE_SWATCHES,
-  CANVAS_TEXTURE_OPTIONS,
-  RECOMMENDED_BACKGROUND_PRESETS,
-  isVibrantHexColor,
+  CURATED_GRADIENT_PRESETS,
   resolveCanvasDetails,
   type CanvasTexture,
 } from "@/video-components/backgrounds/backgroundColors";
 
-export interface VideoBackgroundColorPickerProps {
-  /** Active theme ID (e.g. "solid-white") or custom #hex color */
+export type SupportedAspectRatio = "16:9" | "9:16" | "1:1" | "4:5" | "4:3";
+
+export interface RecommendedColorOption {
   value: string;
-  /** Called whenever user picks a swatch, preset, or valid custom hex */
+  name: string;
+  preview?: string;
+  isDark?: boolean;
+}
+
+export interface VideoBackgroundColorPickerProps {
+  /** Active theme ID (e.g. "solid-cream", "grad-obsidian") or custom #hex color */
+  value: string;
+  /** Called whenever user picks a swatch, gradient, or valid custom hex */
   onChange: (themeOrHex: string) => void;
-  /** Optional canvas texture state */
+  /** Optional canvas texture state (kept for studio compatibility) */
   texture?: CanvasTexture;
   onTextureChange?: (texture: CanvasTexture) => void;
-  /** Preview frame aspect ratio ("16:9" for widescreen studios, "9:16" for shorts) */
-  aspectRatio?: "16:9" | "9:16";
-  /** Show the 4 texture style buttons (default true when onTextureChange is provided) */
+  /** Preview frame aspect ratio */
+  aspectRatio?: SupportedAspectRatio;
+  /** Optional Creator Kit recommended background colors (suggestions only, never forced) */
+  recommendedColors?: RecommendedColorOption[];
+  /** Label for the recommended colors row (e.g. "Ali Abdaal Recommended") */
+  recommendedLabel?: string;
+  /** Legacy optional flags kept for backwards compatibility */
   showTextures?: boolean;
-  /** Show the 5 recommended studio backdrop presets (default true) */
   showRecommended?: boolean;
   /** Optional heading override */
   title?: string;
   subtitle?: string;
 }
 
+const ASPECT_RATIO_CLASSES: Record<SupportedAspectRatio, string> = {
+  "16:9": "aspect-video w-full max-w-[460px]",
+  "9:16": "aspect-[9/16] w-[200px] sm:w-[220px]",
+  "1:1": "aspect-square w-[260px] sm:w-[280px]",
+  "4:5": "aspect-[4/5] w-[230px] sm:w-[250px]",
+  "4:3": "aspect-[4/3] w-full max-w-[360px]",
+};
+
 /**
- * Shared, studio-agnostic background color & canvas texture picker
- * backed by Creative Assets (`Visual Library/engine/backgrounds/backgroundColors.ts`).
+ * Shared Canva-style circular background color picker + pure aspect-ratio preview.
+ * Reused across creator studios and the internal developer preview.
  */
 export function VideoBackgroundColorPicker({
   value,
   onChange,
-  texture = "solid",
-  onTextureChange,
   aspectRatio = "16:9",
-  showTextures = Boolean(onTextureChange),
-  showRecommended = true,
-  title = "Background Color & Canvas",
-  subtitle = "Choose from Canva standard color swatches, signature creator document backdrops, or enter a custom hex",
+  recommendedColors,
+  recommendedLabel = "Recommended for this Creator Kit",
+  title = "Background Color",
+  subtitle = "Select a solid color, gradient, or custom brand color",
 }: VideoBackgroundColorPickerProps) {
   const activeCanvas = resolveCanvasDetails(value);
   const [customHexInput, setCustomHexInput] = useState<string>(
-    value?.startsWith("#") ? value : activeCanvas.hex
+    value?.startsWith("#") ? value.toUpperCase() : activeCanvas.hex.toUpperCase()
   );
-  const [copiedHexFeedback, setCopiedHexFeedback] = useState<boolean>(false);
+  const colorInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setCustomHexInput(value?.startsWith("#") ? value : activeCanvas.hex);
+    setCustomHexInput(
+      value?.startsWith("#") ? value.toUpperCase() : activeCanvas.hex.toUpperCase()
+    );
   }, [value, activeCanvas.hex]);
 
-  const isSwatchSelected = (hex: string) => activeCanvas.hex.toLowerCase() === hex.toLowerCase();
-  const isVibrantCanvas = isVibrantHexColor(activeCanvas.hex);
+  const isSolidSelected = (id: string, hex: string) =>
+    !activeCanvas.isGradient &&
+    (value === id || activeCanvas.hex.toLowerCase() === hex.toLowerCase());
 
-  const handleCustomHexChange = (hexVal: string) => {
-    let formatted = hexVal.trim();
-    if (!formatted.startsWith("#")) formatted = "#" + formatted;
+  const isGradientSelected = (id: string) =>
+    value?.toLowerCase() === id.toLowerCase();
+
+  const isCustomSelected =
+    value?.startsWith("#") &&
+    !CANVA_PALETTE_SWATCHES.some(
+      (s) => s.hex.toLowerCase() === value.toLowerCase()
+    );
+
+  const handleCustomHexChange = (raw: string) => {
+    let formatted = raw.trim().toUpperCase();
+    if (formatted && !formatted.startsWith("#")) {
+      formatted = "#" + formatted;
+    }
     setCustomHexInput(formatted);
-    if (/^#[0-9A-Fa-f]{6}$/.test(formatted)) {
+    if (/^#[0-9A-F]{6}$/.test(formatted)) {
       onChange(formatted);
     }
   };
 
-  const handleCopyHex = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(activeCanvas.hex);
-      setCopiedHexFeedback(true);
-      setTimeout(() => setCopiedHexFeedback(false), 2000);
-    }
-  };
-
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 lg:p-10 shadow-sm space-y-7">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
-        <div className="flex items-start gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-500/25 shrink-0 mt-0.5">
-            <Palette size={22} />
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm space-y-6">
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Palette size={18} />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {title}
-              </h2>
-              <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 font-mono">
-                Canva Palette (28 Swatches)
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{subtitle}</p>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-snug">
+              {title}
+            </h2>
+            <p className="text-xs text-slate-500">{subtitle}</p>
           </div>
+        </div>
+
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50/90 text-xs font-medium text-slate-700 shadow-2xs">
+          <span
+            className="w-3.5 h-3.5 rounded-full border border-slate-300/90 shrink-0"
+            style={{ background: activeCanvas.cssBackground }}
+          />
+          <span className="font-semibold text-slate-900">{activeCanvas.name}</span>
+          <span className="text-slate-300">•</span>
+          <span className="font-mono text-[11px] text-slate-500">
+            {activeCanvas.hex.toUpperCase()}
+          </span>
         </div>
       </div>
 
-      {/* Main Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        {/* LEFT PANEL: Live Canvas Preview, Textures & Custom Hex (Sticky on mobile) */}
-        <div className="lg:col-span-5 space-y-3 sm:space-y-4 sticky top-0 z-10 lg:static bg-white/95 backdrop-blur-sm pb-2 lg:pb-0 rounded-xl">
-          <div
-            className={`${
-              aspectRatio === "9:16" ? "aspect-[9/16] max-w-[240px] mx-auto" : "aspect-[16/9] w-full"
-            } rounded-xl border-[1.2px] border-orange-500/75 flex items-center justify-center relative overflow-hidden transition-colors duration-200`}
-            style={{ backgroundColor: activeCanvas.hex }}
-          >
-            {texture === "dot-grid" && (
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  backgroundImage: `radial-gradient(${
-                    activeCanvas.isDark ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.14)"
-                  } 1px, transparent 1px)`,
-                  backgroundSize: "16px 16px",
-                }}
-              />
-            )}
-            {texture === "vignette" && (
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background: activeCanvas.isDark
-                    ? "radial-gradient(circle at center, transparent 45%, rgba(0,0,0,0.45) 100%)"
-                    : "radial-gradient(circle at center, transparent 50%, rgba(15,23,42,0.12) 100%)",
-                }}
-              />
-            )}
-            {texture === "paper" && (
-              <div
-                className="absolute inset-0 pointer-events-none opacity-45"
-                style={{
-                  backgroundImage: `repeating-linear-gradient(0deg, ${
-                    activeCanvas.isDark ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.025)"
-                  } 0px, transparent 1px, transparent 3px), repeating-linear-gradient(90deg, ${
-                    activeCanvas.isDark ? "rgba(255,255,255,0.025)" : "rgba(15,23,42,0.02)"
-                  } 0px, transparent 1px, transparent 4px)`,
-                }}
-              />
-            )}
-          </div>
-
-          {showTextures && onTextureChange && (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+      {/* Main Content: Left = Circular Swatch Selector | Right = Pure Aspect-Ratio Preview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT: Canva-Style Circular Swatches */}
+        <div className="lg:col-span-6 space-y-5">
+          {/* Optional Creator Kit Recommendations */}
+          {recommendedColors && recommendedColors.length > 0 && (
+            <div className="space-y-2.5 pb-4 border-b border-slate-100">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black text-slate-900 tracking-tight">
-                  Background Texture Style
+                <span className="text-xs font-semibold text-slate-800">
+                  {recommendedLabel}
                 </span>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
-                  4 Styles
+                <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  Optional
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {CANVAS_TEXTURE_OPTIONS.map((tex) => {
-                  const isTexActive = texture === tex.id;
+              <div className="flex flex-wrap items-center gap-2.5">
+                {recommendedColors.map((rec) => {
+                  const details = resolveCanvasDetails(rec.value);
+                  const bgStyle = rec.preview || details.cssBackground;
+                  const isDark = rec.isDark ?? details.isDark;
+                  const selected =
+                    value?.toLowerCase() === rec.value.toLowerCase() ||
+                    (!activeCanvas.isGradient &&
+                      activeCanvas.hex.toLowerCase() === details.hex.toLowerCase());
                   return (
                     <button
-                      key={tex.id}
+                      key={rec.value}
                       type="button"
-                      onClick={() => onTextureChange(tex.id)}
-                      className={`group p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                        isTexActive
-                          ? "border-orange-500 bg-white shadow-sm ring-2 ring-orange-500/20"
-                          : "border-slate-200 bg-white/85 hover:bg-white hover:border-orange-300"
+                      onClick={() => onChange(rec.value)}
+                      title={`${rec.name} (Recommended)`}
+                      aria-label={`${rec.name} (Recommended)`}
+                      aria-pressed={selected}
+                      className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center hover:scale-110 active:scale-95 ${
+                        selected
+                          ? "ring-2 ring-orange-600 ring-offset-2 scale-105 shadow-sm"
+                          : !isDark
+                          ? "border border-slate-300 hover:border-slate-400"
+                          : "border border-black/10"
                       }`}
+                      style={{ background: bgStyle }}
                     >
-                      <div
-                        className="h-10 w-12 rounded-lg shrink-0 relative overflow-hidden border border-black/10"
-                        style={{ backgroundColor: activeCanvas.hex }}
-                      >
-                        {tex.id === "dot-grid" && (
-                          <div
-                            className="absolute inset-0"
-                            style={{
-                              backgroundImage: `radial-gradient(${
-                                activeCanvas.isDark ? "rgba(255,255,255,0.42)" : "rgba(15,23,42,0.32)"
-                              } 1.2px, transparent 1.2px)`,
-                              backgroundSize: "7px 7px",
-                            }}
-                          />
-                        )}
-                        {tex.id === "vignette" && (
-                          <div
-                            className="absolute inset-0"
-                            style={{
-                              background: activeCanvas.isDark
-                                ? "radial-gradient(circle at center, rgba(255,255,255,0.14) 20%, rgba(0,0,0,0.65) 100%)"
-                                : "radial-gradient(circle at center, transparent 30%, rgba(15,23,42,0.28) 100%)",
-                            }}
-                          />
-                        )}
-                        {tex.id === "paper" && (
-                          <div
-                            className="absolute inset-0"
-                            style={{
-                              backgroundImage: `repeating-linear-gradient(0deg, ${
-                                activeCanvas.isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.09)"
-                              } 0px, transparent 1px, transparent 3px), repeating-linear-gradient(90deg, ${
-                                activeCanvas.isDark ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.08)"
-                              } 0px, transparent 1px, transparent 4px)`,
-                            }}
-                          />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-black text-slate-900 truncate">
-                            {tex.label}
-                          </span>
-                          {isTexActive && (
-                            <Check size={12} strokeWidth={3} className="text-orange-600 shrink-0" />
-                          )}
-                        </div>
-                        <span className="text-[10px] text-slate-500 block truncate">{tex.hint}</span>
-                      </div>
+                      {selected && (
+                        <Check
+                          size={15}
+                          strokeWidth={3}
+                          className={isDark ? "text-white drop-shadow-xs" : "text-slate-900"}
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -223,136 +181,42 @@ export function VideoBackgroundColorPicker({
             </div>
           )}
 
-          {/* Auto-Contrast Indicator */}
-          <div
-            className={`text-[11px] leading-snug px-3 py-2.5 rounded-xl border space-y-1.5 ${
-              isVibrantCanvas
-                ? "bg-amber-50 border-amber-200 text-amber-800 font-semibold"
-                : "bg-slate-50 border-slate-200/80 text-slate-600"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 font-bold text-slate-800">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className={`h-3 w-3 rounded-full border ${
-                    activeCanvas.isDark
-                      ? "bg-white border-slate-300"
-                      : "bg-slate-900 border-slate-700"
-                  }`}
-                />
-                <span>Text Color: {activeCanvas.isDark ? "Crisp White" : "Deep Charcoal"}</span>
-              </span>
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
-                Auto-Contrast
-              </span>
-            </div>
-            <p className="text-[11px] opacity-90">
-              AI automatically adapts scene &amp; subject colors to this background so nothing blends in or disappears.
-            </p>
-          </div>
-
-          {/* Active Color Details & Custom Picker */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-4 shadow-2xs">
+          {/* Default Solid Colours */}
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-full border border-slate-200 shrink-0"
-                  style={{ backgroundColor: activeCanvas.hex }}
-                />
-                <div>
-                  <h4 className="text-xs font-black text-slate-900">{activeCanvas.name}</h4>
-                  <p className="text-[11px] font-mono font-bold text-slate-500 flex items-center gap-1.5">
-                    <span>{activeCanvas.hex}</span>
-                    <span>•</span>
-                    <span className={activeCanvas.isDark ? "text-slate-700 font-extrabold" : "text-amber-600 font-extrabold"}>
-                      {activeCanvas.isDark ? "Dark Canvas" : "Light Canvas"}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCopyHex}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition cursor-pointer flex items-center gap-1.5 shrink-0"
-                title="Copy Hex Code"
-              >
-                <Copy size={12} />
-                <span>{copiedHexFeedback ? "Copied!" : "Copy"}</span>
-              </button>
+              <span className="text-xs font-semibold text-slate-800">
+                Default solid colours
+              </span>
+              <span className="text-[11px] font-mono text-slate-400">
+                {CANVA_PALETTE_SWATCHES.length}
+              </span>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 flex items-center gap-2">
-              <label className="text-[11px] font-bold text-slate-600 shrink-0 flex items-center gap-1">
-                <Pipette size={13} className="text-orange-500" />
-                <span>Custom:</span>
-              </label>
-
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={customHexInput}
-                  onChange={(e) => handleCustomHexChange(e.target.value)}
-                  placeholder="#FAF6F2"
-                  maxLength={7}
-                  className="w-full pl-3 pr-8 py-1.5 rounded-xl border border-slate-200 bg-white font-mono text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-500 transition"
-                />
-                <input
-                  type="color"
-                  value={activeCanvas.hex.startsWith("#") ? activeCanvas.hex : "#FAF6F2"}
-                  onChange={(e) => {
-                    setCustomHexInput(e.target.value);
-                    onChange(e.target.value);
-                  }}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg cursor-pointer border-0 p-0 bg-transparent"
-                  title="Open Color Wheel"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT PANEL: Canva 28-Swatch Palette Grid + Recommended Presets */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-6 space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200/80">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-                  <span>Default Colors (Canva Palette)</span>
-                  <span className="text-[10px] font-mono font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                    4 Rows × 7 Columns
-                  </span>
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Click any swatch below to instantly set your video canvas tone
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-3.5 md:gap-4 justify-items-center py-2">
+            <div className="grid grid-cols-7 gap-2.5 justify-items-start">
               {CANVA_PALETTE_SWATCHES.map((swatch) => {
-                const isSelected = isSwatchSelected(swatch.hex);
+                const selected = isSolidSelected(swatch.id, swatch.hex);
                 return (
                   <button
                     key={swatch.id}
                     type="button"
-                    onClick={() => {
-                      setCustomHexInput(swatch.hex);
-                      onChange(swatch.hex);
-                    }}
+                    onClick={() => onChange(swatch.hex)}
                     title={`${swatch.name} (${swatch.hex})`}
-                    className={`group relative w-8 h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-full cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 hover:scale-110 ${
-                      isSelected
-                        ? "ring-4 ring-orange-500 ring-offset-2 scale-105 shadow-md"
-                        : "hover:shadow-md"
-                    } ${!swatch.isDark ? "border-2 border-slate-300/80 shadow-2xs" : "shadow-xs"}`}
+                    aria-label={swatch.name}
+                    aria-pressed={selected}
+                    className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center hover:scale-110 active:scale-95 ${
+                      selected
+                        ? "ring-2 ring-orange-600 ring-offset-2 scale-105 shadow-sm"
+                        : !swatch.isDark
+                        ? "border border-slate-300 hover:border-slate-400"
+                        : "border border-black/10"
+                    }`}
                     style={{ backgroundColor: swatch.hex }}
                   >
-                    {isSelected && (
+                    {selected && (
                       <Check
-                        size={20}
-                        strokeWidth={3.5}
-                        className={swatch.isDark ? "text-white drop-shadow-sm" : "text-slate-900 drop-shadow-sm"}
+                        size={15}
+                        strokeWidth={3}
+                        className={swatch.isDark ? "text-white drop-shadow-xs" : "text-slate-900"}
                       />
                     )}
                   </button>
@@ -361,61 +225,118 @@ export function VideoBackgroundColorPicker({
             </div>
           </div>
 
-          {showRecommended && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <Layers size={14} className="text-orange-500" />
-                  <span>Recommended Background</span>
-                </h4>
-                <span className="text-[10px] font-mono text-slate-400">5 Presets</span>
-              </div>
+          {/* Default Gradient Colours */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-800">
+                Default gradient colours
+              </span>
+              <span className="text-[11px] font-mono text-slate-400">
+                {CURATED_GRADIENT_PRESETS.length}
+              </span>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                {RECOMMENDED_BACKGROUND_PRESETS.map((preset) => {
-                  const isSelected = value === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        setCustomHexInput(preset.color);
-                        onChange(preset.id);
-                      }}
-                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-3 ${
-                        isSelected
-                          ? "border-orange-500 bg-orange-50/50 shadow-xs ring-1 ring-orange-500"
-                          : "border-slate-200 bg-slate-50/60 hover:bg-slate-100"
-                      }`}
-                    >
-                      <span
-                        className="w-7 h-7 rounded-full border border-black/10 shrink-0 shadow-2xs flex items-center justify-center"
-                        style={{ backgroundColor: preset.color }}
-                      >
-                        {isSelected && (
-                          <Check
-                            size={12}
-                            strokeWidth={3}
-                            className={
-                              preset.color === "#09090b" ||
-                              preset.color === "#0F172A" ||
-                              preset.color === "#0B0F19"
-                                ? "text-white"
-                                : "text-slate-900"
-                            }
-                          />
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-black text-slate-900 truncate">{preset.name}</p>
-                        <p className="text-[10px] font-mono text-slate-500 truncate">{preset.color}</p>
-                      </div>
-                    </button>
-                  );
-                })}
+            <div className="grid grid-cols-7 gap-2.5 justify-items-start">
+              {CURATED_GRADIENT_PRESETS.map((grad) => {
+                const selected = isGradientSelected(grad.id);
+                return (
+                  <button
+                    key={grad.id}
+                    type="button"
+                    onClick={() => onChange(grad.id)}
+                    title={grad.name}
+                    aria-label={grad.name}
+                    aria-pressed={selected}
+                    className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center hover:scale-110 active:scale-95 ${
+                      selected
+                        ? "ring-2 ring-orange-600 ring-offset-2 scale-105 shadow-sm"
+                        : !grad.isDark
+                        ? "border border-slate-300 hover:border-slate-400"
+                        : "border border-black/10"
+                    }`}
+                    style={{ background: grad.cssBackground }}
+                  >
+                    {selected && (
+                      <Check
+                        size={15}
+                        strokeWidth={3}
+                        className={grad.isDark ? "text-white drop-shadow-xs" : "text-slate-900"}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Custom Color Picker */}
+          <div className="pt-4 border-t border-slate-100 space-y-2.5">
+            <span className="text-xs font-semibold text-slate-800 block">
+              Custom color
+            </span>
+            <div className="flex items-center gap-3">
+              {/* Rainbow Circle Trigger */}
+              <button
+                type="button"
+                onClick={() => colorInputRef.current?.click()}
+                title="Pick custom color"
+                aria-label="Pick custom color"
+                className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full cursor-pointer flex items-center justify-center transition-all hover:scale-110 active:scale-95 shrink-0 ${
+                  isCustomSelected ? "ring-2 ring-orange-600 ring-offset-2 shadow-sm" : ""
+                }`}
+                style={{
+                  background:
+                    "conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444)",
+                }}
+              >
+                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-xs">
+                  <Plus size={13} strokeWidth={2.5} className="text-slate-900" />
+                </span>
+              </button>
+
+              <input
+                ref={colorInputRef}
+                type="color"
+                value={activeCanvas.hex.startsWith("#") ? activeCanvas.hex : "#FAF6F2"}
+                onChange={(e) => {
+                  const hex = e.target.value.toUpperCase();
+                  setCustomHexInput(hex);
+                  onChange(hex);
+                }}
+                className="sr-only"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+
+              <div className="flex items-center gap-2 flex-1 max-w-[210px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-slate-900 focus-within:bg-white transition">
+                <span
+                  className="w-4 h-4 rounded-full border border-slate-300 shrink-0"
+                  style={{ background: activeCanvas.cssBackground }}
+                />
+                <input
+                  type="text"
+                  value={customHexInput}
+                  onChange={(e) => handleCustomHexChange(e.target.value)}
+                  placeholder="#FAF6F2"
+                  maxLength={7}
+                  aria-label="Custom hex color"
+                  className="w-full bg-transparent font-mono text-xs font-semibold text-slate-900 focus:outline-none"
+                />
               </div>
             </div>
-          )}
+          </div>
+        </div>
+
+        {/* RIGHT: Format-Specific Pure Color Preview (ONLY background color, zero text/icons/graphics) */}
+        <div className="lg:col-span-6 flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/75 p-5 sm:p-6 min-h-[280px]">
+          <div
+            aria-label={`${aspectRatio} background color preview`}
+            className={`${ASPECT_RATIO_CLASSES[aspectRatio]} rounded-xl border border-slate-300/80 shadow-sm transition-all duration-200`}
+            style={{ background: activeCanvas.cssBackground }}
+          />
+          <span className="mt-3 text-[11px] font-mono font-medium text-slate-500">
+            {aspectRatio} Format Preview
+          </span>
         </div>
       </div>
     </div>
