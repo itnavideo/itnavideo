@@ -140,7 +140,7 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
   return deniedAccess(
     "credits-required",
     "Free limit reached",
-    "You have used all 2 free trial videos. Upgrade to Creator Mini ($5 / ₹499) or Starter ($20 / ₹2,000) to continue creating!"
+    "You have used all 2 free trial videos. Upgrade to Starter ($29.99 / ₹2,499) or Creator Pro ($69.99 / ₹5,999) to continue creating!"
   );
 }
 

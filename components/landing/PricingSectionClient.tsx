@@ -119,34 +119,13 @@ const PLAN_CARDS = [
     comingSoon: false,
   },
   {
-    id: 'mini',
-    name: 'Creator Mini',
-    priceINRMonthly: 499,
-    priceINRAnnual: 416,
-    priceUSDMonthly: 5,
-    priceUSDAnnual: 4,
-    description: 'Accessible entry pack to test full watermark-free quality.',
-    credits: '25 Credits',
-    videoCapacity: '25 Shorts or 5 × 5-Min Long',
-    videoTypes: 'All 15 Active Video Studios',
-    shortLimit: '25 × 9:16 Shorts (1 credit each)',
-    longLimit: '5 × 5-Min 16:9 Videos (1 cr/min)',
-    quality: '1080p Full HD',
-    watermark: 'No Watermark',
-    renderSpeed: 'Fast Render Queue',
-    ctaINR: 'Get Mini — ₹499',
-    ctaUSD: 'Get Mini — $5',
-    popular: false,
-    comingSoon: false,
-  },
-  {
     id: 'starter',
     name: 'Starter',
-    priceINRMonthly: 2000,
-    priceINRAnnual: 1667,
-    priceUSDMonthly: 20,
-    priceUSDAnnual: 17,
-    description: 'Best value monthly pack for creators publishing weekly.',
+    priceINRMonthly: 2499,
+    priceINRAnnual: 2083,
+    priceUSDMonthly: 29.99,
+    priceUSDAnnual: 24.99,
+    description: 'Most popular monthly pack for creators publishing weekly.',
     credits: '120 Credits',
     videoCapacity: '120 Shorts or 24 × 5-Min Long',
     videoTypes: 'All 15 Active Video Studios',
@@ -155,31 +134,31 @@ const PLAN_CARDS = [
     quality: '1080p Full HD',
     watermark: 'No Watermark',
     renderSpeed: 'Priority Render Queue',
-    ctaINR: 'Get Starter — ₹2,000',
-    ctaUSD: 'Get Starter — $20',
+    ctaINR: 'Get Starter — ₹2,499',
+    ctaUSD: 'Get Starter — $29.99',
     popular: true,
     comingSoon: false,
   },
   {
-    id: 'payg',
-    name: 'Pay As You Go',
-    priceINRMonthly: 999,
-    priceINRAnnual: 999,
-    priceUSDMonthly: 10,
-    priceUSDAnnual: 10,
-    description: 'On-demand credit top-ups via Stripe (no monthly subscription).',
-    credits: 'From 35 Credits',
-    videoCapacity: 'Min. $10 / ₹999 Credit Pack',
+    id: 'pro',
+    name: 'Creator Pro',
+    priceINRMonthly: 5999,
+    priceINRAnnual: 4999,
+    priceUSDMonthly: 69.99,
+    priceUSDAnnual: 58.33,
+    description: 'High-volume studio pack for daily channels and agencies.',
+    credits: '300 Credits',
+    videoCapacity: '300 Shorts or 60 × 5-Min Long',
     videoTypes: 'All 15 Active Video Studios',
-    shortLimit: 'Top up 35 / 90 / 190 credits anytime',
-    longLimit: '180-day wallet validity (no lock-in)',
+    shortLimit: '300 × 9:16 Shorts (1 credit each)',
+    longLimit: '60 × 5-Min 16:9 Videos (1 cr/min)',
     quality: '1080p Full HD',
     watermark: 'No Watermark',
-    renderSpeed: 'Fast Render Queue',
-    ctaINR: 'Stripe Coming Soon',
-    ctaUSD: 'Stripe Coming Soon',
+    renderSpeed: 'Priority Render Queue',
+    ctaINR: 'Get Pro — ₹5,999',
+    ctaUSD: 'Get Pro — $69.99',
     popular: false,
-    comingSoon: true,
+    comingSoon: false,
   },
 ];
 
@@ -203,7 +182,7 @@ const COMPARISON_ROWS = [
       { name: 'Credits Included', free: '2 Free (One-Time)', mini: '25 Credits', starter: '120 Credits', payg: '35+ Credits / Pack' },
       { name: '9:16 Shorts & Reels (1 credit each)', free: 'Up to 2', mini: '25 videos', starter: '120 videos', payg: '35+ videos' },
       { name: '16:9 Widescreen (1 credit / min)', free: 'Up to 2 videos', mini: '25 mins', starter: '120 mins', payg: '35+ mins' },
-      { name: 'Billing Type', free: 'Free', mini: 'Monthly / Annual', starter: 'Monthly / Annual', payg: 'One-Time Credit Pack' },
+      { name: 'Billing Type', free: 'Free', mini: 'Monthly', starter: 'Monthly', payg: 'Monthly' },
     ],
   },
   {
@@ -228,7 +207,7 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [showTable, setShowTable] = useState<boolean>(true);
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
+  const billingCycle = 'monthly' as const;
   const [currency, setCurrency] = useState<'USD' | 'INR'>('USD');
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
@@ -412,38 +391,8 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
             Pay for the amount and quality of video production you need. All paid plans include all 11 AI video studios with 1080p Full HD export and no watermark.
           </p>
 
-          {/* Monthly / Annual Billing Toggle Switch + Currency Switcher */}
+          {/* Currency Switcher */}
           <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-            <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-[#0F1117] p-1.5 shadow-xl">
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                className={`rounded-full px-5 py-2 text-xs font-black transition-all cursor-pointer ${
-                  billingCycle === 'monthly'
-                    ? 'bg-gradient-to-r from-[#FF5722] via-[#FF7043] to-[#FFA000] text-white shadow-md shadow-orange-500/25 scale-[1.02]'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Monthly Billing
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('annual')}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-black transition-all cursor-pointer ${
-                  billingCycle === 'annual'
-                    ? 'bg-gradient-to-r from-[#FF5722] via-[#FF7043] to-[#FFA000] text-white shadow-md shadow-orange-500/25 scale-[1.02]'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>Annual Billing</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-black tracking-tight ${
-                  billingCycle === 'annual' ? 'bg-black/25 text-white' : 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
-                }`}>
-                  Save 20%
-                </span>
-              </button>
-            </div>
-
             {/* Currency Selector (USD $ vs INR ₹) */}
             <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-[#0F1117] p-1 shadow-xl">
               <button
@@ -490,15 +439,9 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
         <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-14 items-stretch">
           {PLAN_CARDS.map((plan, i) => {
             const isUSD = currency === 'USD';
-            const displayPrice = isUSD
-              ? (billingCycle === 'annual' ? plan.priceUSDAnnual : plan.priceUSDMonthly)
-              : (billingCycle === 'annual' ? plan.priceINRAnnual : plan.priceINRMonthly);
+            const displayPrice = isUSD ? plan.priceUSDMonthly : plan.priceINRMonthly;
             const currencySymbol = isUSD ? '$' : '₹';
-            const subtext = plan.id === 'free' 
-              ? 'forever' 
-              : billingCycle === 'annual' 
-                ? '/mo (billed annually)' 
-                : '/month';
+            const subtext = plan.id === 'free' ? 'forever' : '/month';
             const ctaText = plan.id === 'free' 
               ? 'Get Started Free' 
               : (isUSD ? plan.ctaUSD : plan.ctaINR);
@@ -527,11 +470,6 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                 <div>
                   <div className="flex items-center justify-between">
                     <h3 className="text-xl font-black text-white font-sans">{plan.name}</h3>
-                    {billingCycle === 'annual' && plan.id !== 'free' && (
-                      <span className="rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
-                        Save 20%
-                      </span>
-                    )}
                   </div>
                   <p className="text-xs text-slate-400 font-normal mt-1 min-h-[32px]">{plan.description}</p>
                 </div>

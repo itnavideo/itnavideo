@@ -30,56 +30,42 @@ function loadCheckout() {
   });
 }
 
-function getPlanPricing(planId: string, currency: 'USD' | 'INR', isAnnual: boolean) {
+function getPlanPricing(planId: string, currency: 'USD' | 'INR') {
   if (currency === 'USD') {
-    if (planId === 'mini') {
-      return {
-        displayPrice: isAnnual ? '$4.17' : '$5',
-        periodLabel: '/month',
-        savingsLine: isAnnual ? 'Save $10/year vs monthly' : 'Save $10/year with annual billing',
-      };
-    }
     if (planId === 'starter') {
       return {
-        displayPrice: isAnnual ? '$16.67' : '$20',
+        displayPrice: '$29.99',
         periodLabel: '/month',
-        savingsLine: isAnnual ? 'Save $40/year vs monthly' : 'Save $40/year with annual billing',
+        savingsLine: 'Monthly billing · cancel anytime',
       };
     }
-    if (planId === 'payg') {
+    if (planId === 'pro' || planId === 'payg') {
       return {
-        displayPrice: '$10',
-        periodLabel: 'min. credit pack',
-        savingsLine: 'No monthly commitment · Stripe coming soon',
+        displayPrice: '$69.99',
+        periodLabel: '/month',
+        savingsLine: 'Monthly billing · cancel anytime',
       };
     }
   } else {
-    if (planId === 'mini') {
-      return {
-        displayPrice: isAnnual ? '₹416' : '₹499',
-        periodLabel: '/month',
-        savingsLine: isAnnual ? 'Save ₹998/year vs monthly' : 'Save ₹998/year with annual billing',
-      };
-    }
     if (planId === 'starter') {
       return {
-        displayPrice: isAnnual ? '₹1,667' : '₹2,000',
+        displayPrice: '₹2,499',
         periodLabel: '/month',
-        savingsLine: isAnnual ? 'Save ₹4,000/year vs monthly' : 'Save ₹4,000/year with annual billing',
+        savingsLine: 'Monthly billing · cancel anytime',
       };
     }
-    if (planId === 'payg') {
+    if (planId === 'pro' || planId === 'payg') {
       return {
-        displayPrice: '₹999',
-        periodLabel: 'min. credit pack',
-        savingsLine: 'No monthly commitment · Stripe coming soon',
+        displayPrice: '₹5,999',
+        periodLabel: '/month',
+        savingsLine: 'Monthly billing · cancel anytime',
       };
     }
   }
   return {
-    displayPrice: '$20',
+    displayPrice: '$29.99',
     periodLabel: '/month',
-    savingsLine: 'Save $40/year with annual billing',
+    savingsLine: 'Monthly billing · cancel anytime',
   };
 }
 
@@ -94,7 +80,7 @@ export function SubscriptionPricingCards({
   const router = useRouter();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
+  const billingCycle = 'monthly' as const;
   const [currency, setCurrency] = useState<'USD' | 'INR'>(initialCurrency);
 
   useEffect(() => {
@@ -226,37 +212,8 @@ export function SubscriptionPricingCards({
             Create Faceless videos, YouTube long-form, Reels, subtitles, and viral clips with dedicated studios.
           </p>
 
-          {/* Monthly / Annual Floating Pill Toggle (Reference Design) */}
+          {/* Currency Switcher */}
           <div className="mt-8 flex flex-col items-center justify-center gap-3">
-            <div className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100/90 p-1 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                className={`rounded-full px-6 py-2 text-xs font-bold transition-all cursor-pointer ${
-                  billingCycle === 'monthly'
-                    ? 'bg-[#18181b] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Monthly
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('annual')}
-                className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition-all cursor-pointer ${
-                  billingCycle === 'annual'
-                    ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <span>Annual</span>
-                <span className="rounded-full bg-emerald-500 text-white px-2 py-0.5 text-[10px] font-bold">
-                  2 months free
-                </span>
-              </button>
-            </div>
-
-            {/* Currency Switcher */}
             <div className="inline-flex items-center rounded-full border border-stone-200 bg-stone-50 p-0.5 text-[11px] font-bold">
               <button
                 type="button"
@@ -291,7 +248,7 @@ export function SubscriptionPricingCards({
           {pricingPlans.filter((plan) => plan.id !== "free").map((plan) => {
             const isPopular = plan.popular;
             const isComingSoon = Boolean(plan.comingSoon);
-            const pricing = getPlanPricing(plan.id, currency, billingCycle === 'annual');
+            const pricing = getPlanPricing(plan.id, currency);
             const planShortName = plan.name.split(" (")[0];
 
             return (
