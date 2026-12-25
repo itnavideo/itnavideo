@@ -1,5 +1,17 @@
-export const S3_REMOTION_BASE_URL = 'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com';
-export const GCS_ASSETS_BASE_URL = 'https://storage.googleapis.com/itnavideo-assets';
+export const R2_MEDIA_BASE_URL =
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+  process.env.R2_PUBLIC_URL ||
+  'https://media.itnavideo.com';
+export const S3_REMOTION_BASE_URL = R2_MEDIA_BASE_URL;
+export const GCS_ASSETS_BASE_URL = R2_MEDIA_BASE_URL;
+
+const LEGACY_ASSET_HOSTS = [
+  'https://storage.googleapis.com/itnavideo-assets',
+  'https://storage.googleapis.com/itnavideo-media-assets',
+  'https://remotionlambda-useast1-2zq6twaok1.s3.us-east-1.amazonaws.com',
+  'https://remotionlambda-apsouth1-m59wp9dklj.s3.ap-south-1.amazonaws.com',
+  'https://itnavideo-media-assets.s3.ap-south-1.amazonaws.com',
+];
 
 /**
  * Validates whether a string is a genuine media URL (http/https/data/blob or valid static asset path)
@@ -37,14 +49,16 @@ export function isValidMediaUrl(url?: string | null): boolean {
  */
 export function safeResolveMediaSrc(
   src?: string | null,
-  aspectRatio: '16:9' | '9:16' = '9:16'
+  _aspectRatio: '16:9' | '9:16' = '9:16'
 ): string {
   if (!isValidMediaUrl(src)) return '';
   const trimmed = (src || '').trim();
   if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
-    const s3ReusablePrefix = `${S3_REMOTION_BASE_URL}/assets/reusable/`;
-    if (aspectRatio === '16:9' && trimmed.startsWith(s3ReusablePrefix)) {
-      return `${GCS_ASSETS_BASE_URL}/assets/reusable/${trimmed.slice(s3ReusablePrefix.length)}`;
+    const base = R2_MEDIA_BASE_URL.replace(/\/+$/, '');
+    for (const legacyHost of LEGACY_ASSET_HOSTS) {
+      if (trimmed.startsWith(`${legacyHost}/assets/`) || trimmed.startsWith(`${legacyHost}/reusable-assets/`) || trimmed.startsWith(`${legacyHost}/images/`) || trimmed.startsWith(`${legacyHost}/Assets/`)) {
+        return `${base}${trimmed.slice(legacyHost.length)}`;
+      }
     }
     return trimmed;
   }
@@ -63,15 +77,12 @@ export function safeResolveMediaSrc(
     clean = 'assets/reusable/music/crimson-fly-huma-huma.mp3';
   }
 
-  if (clean.startsWith('assets/')) {
+  if (clean.startsWith('assets/') || clean.startsWith('reusable-assets/') || clean.startsWith('images/')) {
     const encoded = clean
       .split('/')
       .map((seg) => encodeURIComponent(decodeURIComponent(seg)))
       .join('/');
-    if (aspectRatio === '16:9' && clean.startsWith('assets/reusable/')) {
-      return `${GCS_ASSETS_BASE_URL}/${encoded}`;
-    }
-    return `${S3_REMOTION_BASE_URL}/${encoded}`;
+    return `${R2_MEDIA_BASE_URL.replace(/\/+$/, '')}/${encoded}`;
   }
   return '';
 }

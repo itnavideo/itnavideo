@@ -4,7 +4,7 @@
  */
 
 import { planWhiteboardVideo } from '../../services/ai/whiteboardPlanner';
-import type { ReelWord } from '../../services/ai/reelPlanner';
+import type { ReelWord } from '../../services/ai/videoTypesPlanner';
 
 function mockWords(text: string, wps: number = 2.5): ReelWord[] {
   const tokens = text.split(/\s+/).filter(Boolean);

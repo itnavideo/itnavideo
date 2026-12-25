@@ -47,6 +47,11 @@ export function FullBleedVisualScene({
   // Enforce Scene-Local Frame Law: Measure motion from scene's own start frame
   const currentFrame = sceneFrame !== undefined ? sceneFrame : frame;
   const sceneDurationFrames = Math.max(30, Math.round((scene.duration || 5) * fps));
+  const [imgFailed, setImgFailed] = React.useState(false);
+  const resolvedSrcForReset = safeResolveMediaSrc(mediaUrl || scene.visualAssetRequirement || '', height > width ? '9:16' : '16:9');
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedSrcForReset]);
 
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
   const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, height > width ? '9:16' : '16:9');
@@ -113,7 +118,7 @@ export function FullBleedVisualScene({
           transformOrigin: 'center 25%',
         }}
       >
-        {resolvedSrc ? (
+        {resolvedSrc && (isVid || !imgFailed) ? (
           isVid ? (
             <Loop durationInFrames={180}>
               <OffthreadVideo
@@ -133,6 +138,7 @@ export function FullBleedVisualScene({
             <Img
               src={resolvedSrc}
               alt={headline || 'Scene Visual'}
+              onError={() => setImgFailed(true)}
               style={{
                 width: '100%',
                 height: '100%',

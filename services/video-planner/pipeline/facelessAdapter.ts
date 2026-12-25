@@ -2,7 +2,7 @@ import { createReadUrl } from '@/lib/aws/mediaStorage';
 import { probeMediaDurationSeconds, trimMediaToMp3AndUpload } from '@/lib/media/facelessAudioTrim';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
-import { generateStructuredSceneBlueprint } from '@/services/ai/VideoPlanner';
+import { generateStructuredSceneBlueprint } from '@/services/ai/scenePlanner';
 import { planFacelessGraphics } from '@/services/ai/video-planner/facelessGraphicPlanner';
 import { generateSFXEvents } from '@/services/ai/sfxEngine';
 import {

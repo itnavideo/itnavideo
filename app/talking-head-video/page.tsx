@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AiVideoPolisherDetail from '../video-types/ai-video-polisher/AiVideoPolisherDetail';
+import TalkingHeadVideoDetail from '../video-types/talking-head-video/TalkingHeadVideoDetail';
 
 export const metadata: Metadata = {
   title: 'Talking Head Video (16:9) — Auto Zoom Cuts, B-Roll & 16:9 Subtitles | Itnavideo',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AiVideoPolisherPage() {
+export default function TalkingHeadVideoPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -56,7 +56,7 @@ export default function AiVideoPolisherPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <AiVideoPolisherDetail />
+      <TalkingHeadVideoDetail />
     </>
   );
 }

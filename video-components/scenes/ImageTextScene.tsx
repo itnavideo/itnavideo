@@ -29,6 +29,10 @@ export function ImageTextScene({
 
   const anim = getSlideAnimation(frame, fps, 'left');
   const kenBurnsScale = interpolate(frame, [0, 150], [1.0, 1.05], { extrapolateRight: 'clamp' });
+  const [imgFailed, setImgFailed] = React.useState(false);
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [brollUrl]);
 
   // Prevent duplicate narration text rendering
   const supportingBullet = scene.supportingText && scene.supportingText !== scene.narrationSegment?.text
@@ -100,7 +104,7 @@ export function ImageTextScene({
           {(() => {
             const resolvedSrc = safeResolveMediaSrc(brollUrl, height > width ? '9:16' : '16:9');
             const isVid = isVideoMedia(brollUrl);
-            if (resolvedSrc) {
+            if (resolvedSrc && (isVid || !imgFailed)) {
               return isVid ? (
                 <Loop durationInFrames={120}>
                   <OffthreadVideo
@@ -113,6 +117,7 @@ export function ImageTextScene({
                 <Img
                   src={resolvedSrc}
                   alt={scene.heading || 'Scene Visual'}
+                  onError={() => setImgFailed(true)}
                   style={{
                     width: '100%',
                     height: '100%',

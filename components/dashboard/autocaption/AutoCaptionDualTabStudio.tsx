@@ -548,8 +548,8 @@ export function AutoCaptionDualTabStudio({
       {/* ========================================================================= */}
       {/* ROW 1: HEADER & STEPPER NAVIGATION BAR (Fixed height, no page scroll)     */}
       {/* ========================================================================= */}
-      <header className="shrink-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5 z-20">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <header className="shrink-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-2.5 lg:py-3.5 z-20">
+        <div className="hidden lg:flex max-w-7xl mx-auto items-center justify-between gap-4">
           {/* Left: Studio Branding & Title */}
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#FF5722] to-orange-600 text-white shadow-md shadow-orange-500/20">
@@ -641,7 +641,7 @@ export function AutoCaptionDualTabStudio({
         </div>
 
         {/* Tablet & Mobile Stepper Bar (<1024px) */}
-        <div className="lg:hidden mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+        <div className="lg:hidden space-y-2">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5 font-black text-slate-900 truncate">
               <span className="text-orange-600 shrink-0">

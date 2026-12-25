@@ -1,4 +1,4 @@
-import type {VisualPlan} from './VideoPlanner';
+import type {VisualPlan} from './scenePlanner';
 
 export type ScriptDetailBlockType =
   | 'processList'

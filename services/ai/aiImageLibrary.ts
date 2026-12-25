@@ -44,6 +44,10 @@ function resolveAssetAspectRatio(asset: ReturnType<typeof readUnifiedAssets>[num
   const srcLower = String(asset.src || '').toLowerCase();
   const kindLower = String(asset.kind || '').toLowerCase();
 
+  if (Boolean((asset as any).isTransparent) || srcLower.includes('/transparent/')) {
+    return 'both';
+  }
+
   if (
     orientation === 'portrait' ||
     orientation === 'vertical' ||

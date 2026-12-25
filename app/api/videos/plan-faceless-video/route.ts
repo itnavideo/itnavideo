@@ -3,7 +3,7 @@ import { createReadUrl } from '@/lib/aws/mediaStorage';
 import { probeMediaDurationSeconds, trimMediaToMp3AndUpload } from '@/lib/media/facelessAudioTrim';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
-import { generateStructuredSceneBlueprint } from '@/services/ai/VideoPlanner';
+import { generateStructuredSceneBlueprint } from '@/services/ai/scenePlanner';
 import { planFacelessGraphics } from '@/services/ai/video-planner/facelessGraphicPlanner';
 import { generateSFXEvents } from '@/services/ai/sfxEngine';
 import {
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
               ok: false,
               code: 'TRANSCRIPTION_FAILED',
               retryable: true,
-              error: 'TRANSCRIPTION_FAILED: Could not transcribe audio across Groq & Gemini. Please click Retry — no credits were used.',
+              error: 'Could not transcribe your audio. Please click Retry — no credits were used.',
             },
             { status: 503 }
           );
@@ -314,26 +314,31 @@ export async function POST(req: Request) {
       analyzedUploadedAssets = userAssetPlan.analyzedAssets;
     }
 
-    // Build brollUrls map (prioritizing AI-matched user assets, then assigned S3 assets)
+    // Build brollUrls map (prioritizing AI-matched user assets; skip stock assets in 'upload' mode)
     const brollUrls: Record<number, string> = { ...userBrollUrls };
-    sceneBlueprint.forEach((sc: any) => {
-      if (sc.assetUrl && !brollUrls[sc.sceneNumber]) {
-        brollUrls[sc.sceneNumber] = sc.assetUrl;
-      }
-    });
+    if (requestedAssetMode !== 'upload') {
+      sceneBlueprint.forEach((sc: any) => {
+        if (sc.assetUrl && !brollUrls[sc.sceneNumber]) {
+          brollUrls[sc.sceneNumber] = sc.assetUrl;
+        }
+      });
+    }
 
-    // Curate available cloud assets pool (GCS for 16:9) using internal English semantic transcript + Voyage AI semantic reranking
-    const lexicalAssetsPool = searchS3AssetCatalog(englishSemanticTranscript || transcript, {
-      maxResults: 48,
-      aspectRatio: targetAspectRatio,
-      preferRaster: true,
-      allowFallback: true,
-    });
-    const availableAssetsPool = await rerankAssetsWithVoyage(
-      englishSemanticTranscript || transcript,
-      lexicalAssetsPool,
-      48
-    );
+    // Curate available cloud assets pool (GCS for 16:9) unless user selected Custom Assets Only ('upload')
+    let availableAssetsPool: any[] = [];
+    if (requestedAssetMode !== 'upload') {
+      const lexicalAssetsPool = searchS3AssetCatalog(englishSemanticTranscript || transcript, {
+        maxResults: 48,
+        aspectRatio: targetAspectRatio,
+        preferRaster: true,
+        allowFallback: true,
+      });
+      availableAssetsPool = await rerankAssetsWithVoyage(
+        englishSemanticTranscript || transcript,
+        lexicalAssetsPool,
+        48
+      );
+    }
 
     // 4. Sound Effects placeholder (computed after timeline stitching so startFrames align 100%)
     const stickerEvents: any[] = []; // Faceless videos do NOT use 3D cartoon avatar presenters
@@ -352,6 +357,9 @@ export async function POST(req: Request) {
       brollUrls,
       sfxEvents: [],
       availableAssetsPool,
+      assetMode: (requestedAssetMode === 'library' || requestedAssetMode === 'upload' || requestedAssetMode === 'mix')
+        ? requestedAssetMode
+        : 'mix',
     });
 
     const healedSfxEvents = generateSFXEvents(healedScenes, 30, durationSeconds, targetAspectRatio);
@@ -410,7 +418,7 @@ export async function POST(req: Request) {
         backgroundTheme,
         visualTheme: String(body.visualTheme || 'modern-saas'),
         bgmMood: String(body.facelessBgmMood || 'cinematic'),
-        autoAttachS3Images: true,
+        autoAttachS3Images: requestedAssetMode !== 'upload',
       }
     );
 
@@ -421,7 +429,7 @@ export async function POST(req: Request) {
         const imgSlot = plannedScene.plan?.slots?.find(
           (slot) => slot.category === 'image' && typeof slot.adaptedProps?.src === 'string'
         );
-        if (imgSlot?.adaptedProps?.src && !cloudBrollUrls[sceneNum]) {
+        if (requestedAssetMode !== 'upload' && imgSlot?.adaptedProps?.src && !cloudBrollUrls[sceneNum]) {
           cloudBrollUrls[sceneNum] = String(imgSlot.adaptedProps.src);
           if (sc && !sc.assetUrl) {
             sc.assetUrl = String(imgSlot.adaptedProps.src);

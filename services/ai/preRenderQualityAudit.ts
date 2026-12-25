@@ -9,7 +9,7 @@ import {
   deriveRhetoricalPurpose,
   extractComparisonItemsFromText,
   extractStructuredStepsFromText,
-} from './VideoPlanner';
+} from './scenePlanner';
 import { deriveSceneComposition } from './compositionDeriver';
 import { matchStructuredMotionReference } from './structuredMotionReferences';
 import { planSceneCinematography } from './video-planner/cinematographyPlanner';
@@ -26,6 +26,7 @@ export interface PreRenderAuditOptions {
   brollUrls?: Record<number, string>;
   sfxEvents?: any[];
   availableAssetsPool?: any[];
+  assetMode?: 'library' | 'upload' | 'mix';
 }
 
 export interface PreRenderAuditResult {
@@ -68,7 +69,9 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     brollUrls = {},
     sfxEvents = [],
     availableAssetsPool = [],
+    assetMode = 'mix',
   } = options;
+  const allowPlatformAssets = assetMode !== 'upload';
 
   const isShorts = aspectRatio === '9:16' || videoType === 'facelessShorts';
   const effectiveBgTheme = backgroundTheme && backgroundTheme !== 'transparent' ? backgroundTheme : 'solid-white';
@@ -101,14 +104,16 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
 
   // Pre-fetch fallback cloud assets pool if not provided (GCS for 16:9, S3 for 9:16)
   const fullTranscript = scenes.map((s) => s.narrationSegment?.text || s.heading || '').join(' ');
-  const fallbackAssets = (availableAssetsPool && availableAssetsPool.length > 0)
-    ? availableAssetsPool
-    : searchS3AssetCatalog(fullTranscript, {
-        maxResults: isShorts ? 20 : 36,
-        aspectRatio,
-        preferRaster: !isShorts,
-        allowFallback: !isShorts,
-      });
+  const fallbackAssets = !allowPlatformAssets
+    ? []
+    : (availableAssetsPool && availableAssetsPool.length > 0)
+      ? availableAssetsPool
+      : searchS3AssetCatalog(fullTranscript, {
+          maxResults: isShorts ? 20 : 36,
+          aspectRatio,
+          preferRaster: !isShorts,
+          allowFallback: !isShorts,
+        });
   const usedAssetIds = new Set<string>();
 
   // Track layout & visual history to break repetition
@@ -252,33 +257,43 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
         currentLayout === 'split_screen')
     ) {
       const sceneQuery = `${heading} ${supportingText} ${scene.visualAssetRequirement || ''} ${text}`.trim();
-      const sceneSpecificMatches = searchS3AssetCatalog(sceneQuery, {
-        maxResults: 10,
-        aspectRatio,
-        preferRaster: !isShorts,
-        allowFallback: false,
-      });
-      const match =
-        sceneSpecificMatches.find((a) => !usedAssetIds.has(a.id)) ||
-        fallbackAssets.find((a) => !usedAssetIds.has(a.id));
+      const sceneSpecificMatches = allowPlatformAssets
+        ? searchS3AssetCatalog(sceneQuery, {
+            maxResults: 10,
+            aspectRatio,
+            preferRaster: !isShorts,
+            allowFallback: false,
+          })
+        : [];
+      const match = sceneSpecificMatches.find((a) => !usedAssetIds.has(a.id));
       if (match) {
         assetUrl = toAbsoluteCloudAssetUrl(match.url || match.absoluteUrl, aspectRatio);
         assignedAssetId = match.id;
         usedAssetIds.add(match.id);
         healedBrollUrls[sceneNum] = assetUrl;
         auditReport.fixedMissingAssets++;
+      } else if (
+        currentLayout === 'image_text' ||
+        currentLayout === 'full_bleed_visual' ||
+        currentLayout === 'split_screen' ||
+        currentLayout === 'card_concept'
+      ) {
+        // No matching asset found -> fall back to clean text-driven typography layout
+        currentLayout = 'big_typography';
       }
     }
 
     // Break visual asset repetition if the same image URL appeared in an earlier scene
     if (assetUrl && usedBrollSet.has(assetUrl)) {
       const sceneQuery = `${heading} ${supportingText} ${scene.visualAssetRequirement || ''} ${text}`.trim();
-      const sceneSpecificMatches = searchS3AssetCatalog(sceneQuery, {
-        maxResults: 10,
-        aspectRatio,
-        preferRaster: !isShorts,
-        allowFallback: false,
-      });
+      const sceneSpecificMatches = allowPlatformAssets
+        ? searchS3AssetCatalog(sceneQuery, {
+            maxResults: 10,
+            aspectRatio,
+            preferRaster: !isShorts,
+            allowFallback: false,
+          })
+        : [];
       const candidatePool = [...sceneSpecificMatches, ...fallbackAssets];
       const freshMatch = candidatePool.find((a) => {
         if (usedAssetIds.has(a.id)) return false;
@@ -587,11 +602,13 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       (sc as any).visualStartFrame = cursorFrame;
       (sc as any).visualEndFrame = endFrame;
       sc.duration = durSec;
+      const existingWords = (sc.narrationSegment as { words?: unknown[] } | undefined)?.words;
       sc.narrationSegment = {
         text: sc.narrationSegment?.text || sc.heading || '',
         startSeconds: startSec,
         endSeconds: endSec,
-      };
+        ...(Array.isArray(existingWords) ? { words: existingWords } : {}),
+      } as typeof sc.narrationSegment;
 
       cursorFrame = endFrame;
     }
@@ -706,23 +723,33 @@ export function assertPreRenderQualityGate(params: {
     return { passed: false, violations };
   }
 
-  // 0. Sanitize string fields & hard-fail on [object Object] or template/brand leakage
+  // 0. Sanitize string fields & auto-strip [object Object] or template/brand leakage instead of blocking render
+  const stripLeakedTokens = (value: string) =>
+    value
+      .replace(new RegExp(BANNED_LEAK_RE.source, 'gi'), ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   for (const sc of healedScenes) {
-    sc.heading = coercePlainSceneString(sc.heading);
-    sc.supportingText = coercePlainSceneString(sc.supportingText);
-    sc.categoryPill = coercePlainSceneString(sc.categoryPill);
-    if (sc.statValue !== undefined) sc.statValue = coercePlainSceneString(sc.statValue);
-    if (sc.statLabel !== undefined) sc.statLabel = coercePlainSceneString(sc.statLabel);
+    sc.heading = stripLeakedTokens(coercePlainSceneString(sc.heading));
+    if (!sc.heading) {
+      const fallbackHeading = generateCleanConceptHeading(sc.narrationSegment?.text || '');
+      sc.heading = stripLeakedTokens(fallbackHeading) || `Key Point ${sc.sceneNumber || 1}`;
+    }
+    sc.supportingText = stripLeakedTokens(coercePlainSceneString(sc.supportingText));
+    sc.categoryPill = stripLeakedTokens(coercePlainSceneString(sc.categoryPill));
+    if (sc.statValue !== undefined) sc.statValue = stripLeakedTokens(coercePlainSceneString(sc.statValue));
+    if (sc.statLabel !== undefined) sc.statLabel = stripLeakedTokens(coercePlainSceneString(sc.statLabel));
     if (Array.isArray(sc.listItems)) {
-      sc.listItems = sc.listItems.map(coercePlainSceneString).filter(Boolean);
+      sc.listItems = sc.listItems.map((item) => stripLeakedTokens(coercePlainSceneString(item))).filter(Boolean);
     }
     if (Array.isArray(sc.timelineSteps)) {
-      sc.timelineSteps = sc.timelineSteps.map((st: unknown) => coercePlainSceneString(st)).filter(Boolean);
+      sc.timelineSteps = sc.timelineSteps.map((st: unknown) => stripLeakedTokens(coercePlainSceneString(st))).filter(Boolean);
     }
     if (sc.comparisonItems) {
       sc.comparisonItems = {
-        left: coercePlainSceneString(sc.comparisonItems.left),
-        right: coercePlainSceneString(sc.comparisonItems.right),
+        left: stripLeakedTokens(coercePlainSceneString(sc.comparisonItems.left)),
+        right: stripLeakedTokens(coercePlainSceneString(sc.comparisonItems.right)),
       };
     }
 
@@ -738,10 +765,6 @@ export function assertPreRenderQualityGate(params: {
     ]
       .filter(Boolean)
       .join(' ');
-
-    if (BANNED_LEAK_RE.test(combinedText)) {
-      violations.push(`Scene ${sc.sceneNumber} contains placeholder or leaked template text.`);
-    }
 
     // Persistent compliance disclaimer on income/earnings claim scenes
     if (

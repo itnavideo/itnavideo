@@ -3,7 +3,7 @@ import { AutoCaptionGeneratorComposition } from '../AUTO_CAPTION_GENERATOR/Video
 import { FacelessVideoComposition } from '../FACELESS_VIDEO/VideoBuilder';
 import { ImageToVideoAiComposition } from '../IMAGE_TO_VIDEO_AI/VideoBuilder';
 import { BookSummaryComposition } from '../BOOK_SUMMARY/VideoBuilder';
-import { AiVideoPolisherComposition } from '../AI_VIDEO_POLISHER/VideoBuilder';
+import { TalkingHeadVideoComposition } from '../TALKING_HEAD_VIDEO/VideoBuilder';
 import { AiVideoGeneratorComposition } from '../AI_VIDEO_GENERATOR/VideoBuilder';
 import { ScreenRecordingComposition } from '../SCREEN_RECORDING/VideoBuilder';
 
@@ -17,7 +17,7 @@ const horizontalCompositions = [
   FacelessVideoComposition,
   ImageToVideoAiComposition,
   BookSummaryComposition,
-  AiVideoPolisherComposition,
+  TalkingHeadVideoComposition,
   AiVideoGeneratorComposition,
   ScreenRecordingComposition,
 ];

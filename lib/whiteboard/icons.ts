@@ -5,21 +5,21 @@ export type WhiteboardIconName =
   | 'chart' | 'star' | 'checkmark' | 'question' | 'fire';
 
 export const WHITEBOARD_ICONS: Record<WhiteboardIconName, string> = {
-  "lightbulb": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_lightbulb.svg",
-  "brain": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_brain.svg",
-  "money": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_money.svg",
-  "clock": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_clock.svg",
-  "book": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_book.svg",
-  "rocket": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_rocket.svg",
-  "heart": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_heart.svg",
-  "trophy": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_trophy.svg",
-  "target": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_target.svg",
-  "shield": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_shield.svg",
-  "chart": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_chart.svg",
-  "star": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_star.svg",
-  "checkmark": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_checkmark.svg",
-  "question": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_question.svg",
-  "fire": "https://storage.googleapis.com/itnavideo-media-assets/Assets/icons/whiteboard_fire.svg"
+  "lightbulb": "https://media.itnavideo.com/Assets/icons/whiteboard_lightbulb.svg",
+  "brain": "https://media.itnavideo.com/Assets/icons/whiteboard_brain.svg",
+  "money": "https://media.itnavideo.com/Assets/icons/whiteboard_money.svg",
+  "clock": "https://media.itnavideo.com/Assets/icons/whiteboard_clock.svg",
+  "book": "https://media.itnavideo.com/Assets/icons/whiteboard_book.svg",
+  "rocket": "https://media.itnavideo.com/Assets/icons/whiteboard_rocket.svg",
+  "heart": "https://media.itnavideo.com/Assets/icons/whiteboard_heart.svg",
+  "trophy": "https://media.itnavideo.com/Assets/icons/whiteboard_trophy.svg",
+  "target": "https://media.itnavideo.com/Assets/icons/whiteboard_target.svg",
+  "shield": "https://media.itnavideo.com/Assets/icons/whiteboard_shield.svg",
+  "chart": "https://media.itnavideo.com/Assets/icons/whiteboard_chart.svg",
+  "star": "https://media.itnavideo.com/Assets/icons/whiteboard_star.svg",
+  "checkmark": "https://media.itnavideo.com/Assets/icons/whiteboard_checkmark.svg",
+  "question": "https://media.itnavideo.com/Assets/icons/whiteboard_question.svg",
+  "fire": "https://media.itnavideo.com/Assets/icons/whiteboard_fire.svg"
 };
 
 export function resolveWhiteboardIcon(keyword?: string): string {

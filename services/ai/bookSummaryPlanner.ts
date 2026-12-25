@@ -1,4 +1,4 @@
-import { ReelWord, ReelTranscriptSegment } from './VideoPlanner';
+import { ReelWord, ReelTranscriptSegment } from './scenePlanner';
 import { readUnifiedAssets } from './assetPicker';
 
 export type BookSummarySceneType =

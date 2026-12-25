@@ -25,7 +25,7 @@ export interface WhiteboardHandProps {
  * Exact marker tip coordinates: x = 290, y = 149 (28.32% from left, 9.70% from top).
  * Strictly a REAL HAND PNG — NEVER an SVG hand.
  */
-const AWS_REAL_HAND_PNG = 'https://itnavideo-media-assets.s3.ap-south-1.amazonaws.com/assets/real-hand-marker.png';
+const AWS_REAL_HAND_PNG = 'https://media.itnavideo.com/assets/real-hand-marker.png';
 
 export const WhiteboardHand: React.FC<WhiteboardHandProps> = ({
   targetX = 540,

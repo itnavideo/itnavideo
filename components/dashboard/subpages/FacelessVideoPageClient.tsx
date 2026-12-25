@@ -45,6 +45,28 @@ export default function FacelessVideoPageClient() {
   const [facelessBgmMood, setFacelessBgmMood] = useState<"lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none">("upbeat");
   const [facelessPacingStyle, setFacelessPacingStyle] = useState<"clean" | "cinematic" | "documentary" | "dynamic">("cinematic");
   const [plannedBrollUrls, setPlannedBrollUrls] = useState<Record<number, string>>({});
+  const [studioDraftSnapshot, setStudioDraftSnapshot] = useState<{
+    step: number;
+    sceneBlueprint: any[];
+    brollUrls: Record<number, string>;
+    transcriptText: string;
+    transcriptSegments: any[];
+    originalWords: any[];
+    audioDurationSec: number;
+    audioUrl?: string;
+    mediaKey?: string;
+  } | null>(null);
+  const [restoredStudioDraft, setRestoredStudioDraft] = useState<{
+    step?: number;
+    sceneBlueprint?: any[];
+    brollUrls?: Record<number, string>;
+    transcriptText?: string;
+    transcriptSegments?: any[];
+    originalWords?: any[];
+    audioDurationSec?: number;
+    audioUrl?: string;
+    mediaKey?: string;
+  } | null>(null);
 
   // Job, billing and render history
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
@@ -81,13 +103,14 @@ export default function FacelessVideoPageClient() {
       bgmUrl: "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3",
     },
     draft: {
-      step: 1,
+      step: studioDraftSnapshot?.step ?? 1,
       title: topicTitle || "Faceless Video",
       enabled: jobStatus.state === "idle",
       state: {
         topicTitle,
         facelessBgmMood,
         facelessPacingStyle,
+        ...(studioDraftSnapshot || {}),
       },
     },
   });
@@ -228,8 +251,8 @@ export default function FacelessVideoPageClient() {
 
       setPlanningMessage(
         willAutoTrim
-          ? "Trimming to first 5:00, transcribing with Groq Whisper & planning scenes..."
-          : "Transcribing speech with Groq Whisper & planning scenes..."
+          ? "Trimming to first 5:00, transcribing your audio & preparing scenes..."
+          : "Transcribing your audio & preparing scenes..."
       );
 
       // 3. Call dedicated plan endpoint with brandNamesHint bias
@@ -778,6 +801,23 @@ export default function FacelessVideoPageClient() {
                 if (typeof s.accentFont === "string") updateVisualStyle({ accentFont: s.accentFont });
                 if (typeof s.bgmEnabled === "boolean") updateAudio({ bgmEnabled: s.bgmEnabled });
                 if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
+                if (typeof s.mediaKey === "string" && s.mediaKey) {
+                  cachedAudioKeyRef.current = s.mediaKey;
+                }
+                if (s.brollUrls && typeof s.brollUrls === "object") {
+                  setPlannedBrollUrls(s.brollUrls as Record<number, string>);
+                }
+                setRestoredStudioDraft({
+                  step: typeof d.step === "number" ? d.step : undefined,
+                  sceneBlueprint: Array.isArray(s.sceneBlueprint) ? s.sceneBlueprint : undefined,
+                  brollUrls: s.brollUrls && typeof s.brollUrls === "object" ? (s.brollUrls as Record<number, string>) : undefined,
+                  transcriptText: typeof s.transcriptText === "string" ? s.transcriptText : undefined,
+                  transcriptSegments: Array.isArray(s.transcriptSegments) ? s.transcriptSegments : undefined,
+                  originalWords: Array.isArray(s.originalWords) ? s.originalWords : undefined,
+                  audioDurationSec: typeof s.audioDurationSec === "number" ? s.audioDurationSec : undefined,
+                  audioUrl: typeof s.audioUrl === "string" ? s.audioUrl : undefined,
+                  mediaKey: typeof s.mediaKey === "string" ? s.mediaKey : undefined,
+                });
                 draft.dismissDraftPrompt();
                 toast.success("Resumed your saved draft.");
               }}
@@ -848,6 +888,8 @@ export default function FacelessVideoPageClient() {
             onPacingStyleChange={setFacelessPacingStyle}
             facelessEnableSfx={facelessEnableSfx}
             onEnableSfxChange={(v) => updateAudio({ enableSfx: v })}
+            restoredDraft={restoredStudioDraft}
+            onDraftChange={setStudioDraftSnapshot}
             visualTheme={visualTheme}
             onVisualThemeChange={(t) => updateVisualStyle({ visualTheme: t })}
             creatorStyle={creatorStyle}

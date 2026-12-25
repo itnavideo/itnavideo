@@ -226,12 +226,6 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Google AdSense loaded lazily to preserve high FCP/LCP loading speed */}
-        <Script
-          strategy="lazyOnload"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7016787089009547"
-          crossOrigin="anonymous"
-        />
       </head>
       <body className="font-sans bg-background text-foreground antialiased">
         <script
@@ -277,7 +271,12 @@ export default function RootLayout({
             });
           `}
         </Script>
-        <Script id="load-caption-fonts" strategy="afterInteractive">
+        <Script
+          strategy="lazyOnload"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7016787089009547"
+          crossOrigin="anonymous"
+        />
+        <Script id="load-caption-fonts" strategy="lazyOnload">
           {`
             const link = document.createElement('link');
             link.rel = 'stylesheet';

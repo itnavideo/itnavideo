@@ -1,4 +1,5 @@
 import React from 'react';
+import { interpolate } from 'remotion';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { HandwritingHighlight } from '@/video-components/shared/graphics/HandwritingHighlight';
@@ -19,6 +20,10 @@ export interface ChapterTitleSceneProps {
   palette?: BackgroundColorPalette;
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export function ChapterTitleScene({
   scene,
   headingFont = 'Montserrat, "Plus Jakarta Sans", sans-serif',
@@ -35,21 +40,53 @@ export function ChapterTitleScene({
 
   const rawBadge = chapterNumber ?? scene.numberBadge ?? 1;
   const chNum = typeof rawBadge === 'number' ? rawBadge : parseInt(String(rawBadge), 10) || 1;
-  const headline = String(scene.heading || 'CORE CHAPTER TAKEAWAY').trim();
+
+  const rawHeading = String(scene.heading || '').trim();
+  const narrationFallback = String(scene.narrationSegment?.text || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 7)
+    .join(' ');
+  const headline = rawHeading || narrationFallback;
+
   const categoryPill = scene.categoryPill || `CHAPTER ${String(chNum).padStart(2, '0')}`;
   const supportingText =
     scene.supportingText && scene.supportingText.trim().toLowerCase() !== headline.toLowerCase()
       ? scene.supportingText.trim()
       : '';
 
+  // Whole-word highlight matching so e.g. "AI" never matches inside "Chain"
   const rawHighlight =
     scene.highlightedWords && typeof scene.highlightedWords[0] === 'string'
       ? scene.highlightedWords[0].trim()
       : '';
   const highlightWord = rawHighlight.length >= 2 ? rawHighlight : '';
-  const highlightIndex = highlightWord
-    ? headline.toLowerCase().indexOf(highlightWord.toLowerCase())
-    : -1;
+  const highlightMatch =
+    highlightWord && headline
+      ? headline.match(new RegExp(`\\b(${escapeRegExp(highlightWord)})\\b`, 'i'))
+      : null;
+  const highlightIndex = highlightMatch?.index ?? -1;
+  const matchedLength = highlightMatch?.[1]?.length ?? 0;
+
+  // Responsive font size based on heading length
+  const baseHeroSize = ds.type.displayHero.fontSize;
+  const headlineFontSize =
+    headline.length > 75
+      ? Math.round(baseHeroSize * 0.72)
+      : headline.length > 50
+        ? Math.round(baseHeroSize * 0.84)
+        : headline.length > 32
+          ? Math.round(baseHeroSize * 0.92)
+          : baseHeroSize;
+
+  // Staggered fade + slide-up entry animations
+  const headlineProgress = ds.motion.headerSpring;
+  const headlineOpacity = interpolate(headlineProgress, [0, 1], [0, 1], { extrapolateRight: 'clamp' });
+  const headlineTranslateY = interpolate(headlineProgress, [0, 1], [18, 0], { extrapolateRight: 'clamp' });
+
+  const supportProgress = ds.motion.stagger(1, 10, 6);
+  const supportOpacity = interpolate(supportProgress, [0, 1], [0, 1], { extrapolateRight: 'clamp' });
+  const supportTranslateY = interpolate(supportProgress, [0, 1], [14, 0], { extrapolateRight: 'clamp' });
 
   return (
     <SceneCanvas
@@ -85,34 +122,38 @@ export function ChapterTitleScene({
           />
         </div>
 
-        <h1
-          style={{
-            fontFamily: headingFont,
-            fontSize: `${ds.type.displayHero.fontSize}px`,
-            fontWeight: ds.type.displayHero.fontWeight,
-            letterSpacing: ds.type.displayHero.letterSpacing,
-            lineHeight: ds.type.displayHero.lineHeight,
-            color: ds.surface.textPrimary,
-            margin: supportingText ? '0 0 20px 0' : 0,
-            maxWidth: '1020px',
-          }}
-        >
-          {highlightIndex !== -1 ? (
-            <>
-              {headline.slice(0, highlightIndex)}
-              <HandwritingHighlight
-                text={headline.slice(highlightIndex, highlightIndex + highlightWord.length)}
-                color="#FFE600"
-                variant="marker_box"
-                delayFrames={8}
-                drawDurationFrames={15}
-              />
-              {headline.slice(highlightIndex + highlightWord.length)}
-            </>
-          ) : (
-            headline
-          )}
-        </h1>
+        {headline && (
+          <h1
+            style={{
+              fontFamily: headingFont,
+              fontSize: `${headlineFontSize}px`,
+              fontWeight: ds.type.displayHero.fontWeight,
+              letterSpacing: ds.type.displayHero.letterSpacing,
+              lineHeight: ds.type.displayHero.lineHeight,
+              color: ds.surface.textPrimary,
+              margin: supportingText ? '0 0 20px 0' : 0,
+              maxWidth: '1020px',
+              opacity: headlineOpacity,
+              transform: `translateY(${headlineTranslateY}px)`,
+            }}
+          >
+            {highlightIndex !== -1 && matchedLength > 0 ? (
+              <>
+                {headline.slice(0, highlightIndex)}
+                <HandwritingHighlight
+                  text={headline.slice(highlightIndex, highlightIndex + matchedLength)}
+                  color="#FFE600"
+                  variant="marker_box"
+                  delayFrames={8}
+                  drawDurationFrames={15}
+                />
+                {headline.slice(highlightIndex + matchedLength)}
+              </>
+            ) : (
+              headline
+            )}
+          </h1>
+        )}
 
         {supportingText && (
           <p
@@ -124,6 +165,8 @@ export function ChapterTitleScene({
               color: ds.surface.textSecondary,
               margin: 0,
               maxWidth: '780px',
+              opacity: supportOpacity,
+              transform: `translateY(${supportTranslateY}px)`,
             }}
           >
             {supportingText}

@@ -20,14 +20,12 @@ import {
 } from 'remotion';
 import { MotionCaptionRenderer } from '../components/MotionCaptionRenderer';
 import { GithubRemotionCaption, isGithubRemotionCaptionStyle } from '../captions/github-remotion-styles/GithubRemotionCaption';
-import { SubtitleRenderer } from '../components/SubtitleRenderer';
 import { CaptionRenderer } from '../captions/CaptionRenderer';
 import { resolveCanvasDetails } from '@/video-components/backgrounds/backgroundColors';
 import type { CaptionSegment, SubtitleConfig } from '../types/subtitles';
 import type { CaptionEvent, TranscriptDocument } from '../../lib/captions/types';
 import { planCaptionEvents } from '../../lib/captions/eventPlanner';
 import { createTranscriptDocument } from '../../lib/captions/transcriptAlignment';
-import { mapCaptionStyle, getCaptionFont, CAPTION_STYLE_MAP } from '../utils/captionStyleMap';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { createBgmFadeVolume } from '@/video-components/shared/audioFade';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';
@@ -88,28 +86,42 @@ const resolveMediaSrc = (src?: string) => {
 function normalizeCaptions(
   captions: CaptionSegment[],
   subtitleChunks?: CaptionSegment[],
-  casing: 'natural' | 'uppercase' = 'natural'
+  casing: 'natural' | 'uppercase' = 'natural',
+  trimOffsetSeconds: number = 0
 ): CaptionSegment[] {
-  return (captions.length > 0 ? captions : subtitleChunks || [])
+  const rawList = captions.length > 0 ? captions : subtitleChunks || [];
+  // Only subtract trimOffsetSeconds when timestamps look un-shifted (first caption starts at/after trim)
+  const firstStart = rawList.length > 0 ? Number(rawList[0]?.start ?? 0) : 0;
+  const shift = trimOffsetSeconds > 0 && firstStart >= trimOffsetSeconds - 0.25 ? trimOffsetSeconds : 0;
+
+  return rawList
     .map((caption) => {
       const rawText = String(caption.text || '');
       const text = casing === 'uppercase' ? rawText.toUpperCase() : rawText;
+      const start = Math.max(0, Number(caption.start ?? 0) - shift);
+      const end = Math.max(start + 0.1, Number(caption.end ?? start + 2.5) - shift);
       const words = Array.isArray(caption.words)
-        ? caption.words.map((word) => ({
-          word: casing === 'uppercase' ? String(word.word || '').toUpperCase() : String(word.word || ''),
-          start: Number(word.start ?? 0),
-          end: Number(word.end ?? 0),
-        }))
+        ? caption.words
+            .map((word) => {
+              const wStart = Math.max(0, Number(word.start ?? 0) - shift);
+              const wEnd = Math.max(wStart + 0.05, Number(word.end ?? wStart + 0.2) - shift);
+              return {
+                word: casing === 'uppercase' ? String(word.word || '').toUpperCase() : String(word.word || ''),
+                start: wStart,
+                end: wEnd,
+              };
+            })
+            .filter((w) => w.end > 0)
         : undefined;
 
       return {
-        start: Number(caption.start ?? 0),
-        end: Number(caption.end ?? (caption.start ?? 0) + 2.5),
+        start,
+        end,
         text,
         words,
       };
     })
-    .filter((caption) => caption.text.trim());
+    .filter((caption) => caption.text.trim() && caption.end > 0);
 }
 
 export function AutoCaptionGenerator({
@@ -144,24 +156,47 @@ export function AutoCaptionGenerator({
   removeAiWatermark = false,
 }: AutoCaptionGeneratorProps) {
   const { width, height, fps, durationInFrames } = useVideoConfig();
-  const bgmVolumeCurve = React.useMemo(
-    () =>
-      createBgmFadeVolume(
-        typeof bgmVolume === 'number' ? bgmVolume : 0.12,
-        fps,
-        durationInFrames
-      ),
-    [bgmVolume, fps, durationInFrames]
-  );
+  const actualDuration = durationInFrames / fps;
   const resolvedSrc = resolveMediaSrc(mediaSrc);
-  const normalizedCaptions = normalizeCaptions(captions, subtitleChunks, youtubeSubtitleCase);
+  const normalizedCaptions = React.useMemo(
+    () => normalizeCaptions(captions, subtitleChunks, youtubeSubtitleCase, mediaTrimStartSeconds),
+    [captions, subtitleChunks, youtubeSubtitleCase, mediaTrimStartSeconds]
+  );
+
+  // Voice-ducked BGM volume curve (ducks to ~35% during active speech, smooth 1s in / 2s out fade)
+  const bgmVolumeCurve = React.useMemo(() => {
+    const baseFade = createBgmFadeVolume(
+      typeof bgmVolume === 'number' ? bgmVolume : 0.12,
+      fps,
+      durationInFrames
+    );
+    const speechWindows = normalizedCaptions.map((c) => ({ start: c.start, end: c.end }));
+    return (f: number) => {
+      const base = baseFade(f);
+      if (speechWindows.length === 0) return base;
+      const t = f / fps;
+      const isSpeaking = speechWindows.some((w) => t >= w.start - 0.1 && t <= w.end + 0.15);
+      return isSpeaking ? base * 0.35 : base;
+    };
+  }, [bgmVolume, fps, durationInFrames, normalizedCaptions]);
+
   const activeHighlight = highlightColor || activeWordColor;
   const isLandscape = width > height;
   const isAudioOnly = mediaType === 'audio' || /\.(mp3|wav|m4a|aac|ogg|flac)($|\?)/i.test(resolvedSrc);
 
   // Resolve or plan structured CaptionEvents (Memoized to avoid per-frame overhead during rendering)
   const resolvedCaptionEvents: CaptionEvent[] = React.useMemo(() => {
-    if (captionEvents && captionEvents.length > 0) return captionEvents;
+    if (captionEvents && captionEvents.length > 0) {
+      return youtubeSubtitleCase === 'uppercase'
+        ? captionEvents.map((ev) => ({
+            ...ev,
+            text: String(ev.text || '').toUpperCase(),
+            words: Array.isArray(ev.words)
+              ? ev.words.map((w) => ({ ...w, word: String(w.word || '').toUpperCase() }))
+              : ev.words,
+          }))
+        : captionEvents;
+    }
     if (!transcriptDocument && normalizedCaptions.length === 0) return [];
 
     // Flatten words from normalized captions or transcriptDocument
@@ -191,7 +226,7 @@ export function AutoCaptionGenerator({
       fullText = normalizedCaptions.map((c) => c.text).join(' ');
     }
 
-    const doc = transcriptDocument || createTranscriptDocument(fullText, allWords, durationSeconds, language);
+    const doc = transcriptDocument || createTranscriptDocument(fullText, allWords, actualDuration, language);
 
     const anchorPos =
       captionPosition === 'top'
@@ -215,8 +250,9 @@ export function AutoCaptionGenerator({
     captionEvents,
     transcriptDocument,
     normalizedCaptions,
-    durationSeconds,
+    actualDuration,
     language,
+    youtubeSubtitleCase,
     captionPosition,
     captionStyle,
     width,
@@ -231,16 +267,16 @@ export function AutoCaptionGenerator({
   // Click/pop audio frames on word transitions when wordClickSound is enabled (with 120ms debounce gap)
   const clickFrames = React.useMemo(() => {
     if (!wordClickSound) return [];
-    const minFrameGap = Math.ceil(0.12 * DEFAULT_FPS); // Enforce 120ms minimum gap
+    const minFrameGap = Math.ceil(0.12 * fps); // Enforce 120ms minimum gap
     const rawFrames: number[] = [];
     normalizedCaptions.forEach((cap) => {
       if (cap.words && cap.words.length > 0) {
         cap.words.forEach((w) => {
-          const f = Math.round(w.start * DEFAULT_FPS);
+          const f = Math.round(w.start * fps);
           if (f >= 0) rawFrames.push(f);
         });
       } else {
-        const f = Math.round(cap.start * DEFAULT_FPS);
+        const f = Math.round(cap.start * fps);
         if (f >= 0) rawFrames.push(f);
       }
     });
@@ -254,8 +290,8 @@ export function AutoCaptionGenerator({
         lastFrame = f;
       }
     }
-    return debouncedFrames.slice(0, 100);
-  }, [wordClickSound, normalizedCaptions]);
+    return debouncedFrames;
+  }, [wordClickSound, normalizedCaptions, fps]);
 
   const resolvedCanvas = resolveCanvasDetails(canvasBackgroundColor || backgroundColor || '#070B14');
 
@@ -272,7 +308,7 @@ export function AutoCaptionGenerator({
           <>
             <Audio
               src={resolvedSrc}
-              startFrom={Math.round(mediaTrimStartSeconds * DEFAULT_FPS)}
+              startFrom={Math.round(mediaTrimStartSeconds * fps)}
               volume={sourceAudioVolume}
             />
             <div
@@ -298,7 +334,7 @@ export function AutoCaptionGenerator({
           >
             <OffthreadVideo
               src={resolvedSrc}
-              startFrom={Math.round(mediaTrimStartSeconds * DEFAULT_FPS)}
+              startFrom={Math.round(mediaTrimStartSeconds * fps)}
               volume={sourceAudioVolume}
               style={{
                 width: '100%',
@@ -343,7 +379,7 @@ export function AutoCaptionGenerator({
       {/* ── AUDIO TRACK A3: Background Music Score (Looped, Ducked, smooth 1s in / 2s out fade) ── */}
       {bgmUrl && bgmUrl !== 'none' && (
         <Audio
-          src={bgmUrl.startsWith('http') ? bgmUrl : staticFile(bgmUrl.replace(/^\/+/, ''))}
+          src={resolveMediaSrc(bgmUrl)}
           volume={bgmVolumeCurve}
           loop
         />
@@ -355,10 +391,26 @@ export function AutoCaptionGenerator({
   );
 }
 
+const createAutoCaptionMetadata =
+  (width: number, height: number) =>
+  ({ props }: { props: Record<string, unknown> }) => {
+    const p = props as AutoCaptionGeneratorProps;
+    const dur = Math.max(
+      3,
+      Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || Number(p.renderWindowSeconds) || 60
+    );
+    return {
+      durationInFrames: secondsToFrames(dur, DEFAULT_FPS),
+      fps: DEFAULT_FPS,
+      width,
+      height,
+    };
+  };
+
 export const AutoCaptionGeneratorComposition = () => {
   return (
     <>
-      {/* 9:16 Vertical Reel (Default) */}
+      {/* 9:16 Vertical Reel (Auto Caption Studio) */}
       <Composition
         id="AUTO-CAPTION-GENERATOR"
         component={AutoCaptionGenerator}
@@ -373,21 +425,9 @@ export const AutoCaptionGeneratorComposition = () => {
           fontSize: 'medium',
           captions: [],
         }}
-        calculateMetadata={({ props }) => {
-          const p = props as AutoCaptionGeneratorProps;
-          const dur = Math.max(
-            3,
-            Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || Number(p.renderWindowSeconds) || 60
-          );
-          return {
-            durationInFrames: secondsToFrames(dur, DEFAULT_FPS),
-            fps: DEFAULT_FPS,
-            width: 1080,
-            height: 1920,
-          };
-        }}
+        calculateMetadata={createAutoCaptionMetadata(1080, 1920)}
       />
-      {/* 16:9 Landscape YouTube Widescreen */}
+      {/* 16:9 Landscape (Shared by youtubeSubtitleGenerator until dedicated YOUTUBE_SUBTITLE_GENERATOR is added) */}
       <Composition
         id="AUTO-CAPTION-GENERATOR-LANDSCAPE"
         component={AutoCaptionGenerator}
@@ -402,19 +442,7 @@ export const AutoCaptionGeneratorComposition = () => {
           fontSize: 'medium',
           captions: [],
         }}
-        calculateMetadata={({ props }) => {
-          const p = props as AutoCaptionGeneratorProps;
-          const dur = Math.max(
-            3,
-            Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || Number(p.renderWindowSeconds) || 60
-          );
-          return {
-            durationInFrames: secondsToFrames(dur, DEFAULT_FPS),
-            fps: DEFAULT_FPS,
-            width: 1920,
-            height: 1080,
-          };
-        }}
+        calculateMetadata={createAutoCaptionMetadata(1920, 1080)}
       />
     </>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AiShortsPolisherDetail from '../video-types/ai-shorts-polisher/AiShortsPolisherDetail';
+import TalkingHeadShortsDetail from '../video-types/talking-head-shorts/TalkingHeadShortsDetail';
 
 export const metadata: Metadata = {
   title: 'Talking Head Video (9:16) — Auto Subtitles, Zoom Cuts & Emojis for Reels | Itnavideo',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AiShortsPolisherPage() {
+export default function TalkingHeadShortsPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -56,7 +56,7 @@ export default function AiShortsPolisherPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <AiShortsPolisherDetail />
+      <TalkingHeadShortsDetail />
     </>
   );
 }

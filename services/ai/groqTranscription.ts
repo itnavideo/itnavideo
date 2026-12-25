@@ -4,7 +4,7 @@ import {mkdtemp, readFile, rm, writeFile, unlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {normalizeTranscriptForPlanner} from './hinglishTranscript';
-import type {ReelTranscriptSegment, ReelWord} from './VideoPlanner';
+import type {ReelTranscriptSegment, ReelWord} from './scenePlanner';
 
 export type GroqTranscriptionResult = {
   transcript: string;

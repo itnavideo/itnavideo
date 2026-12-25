@@ -576,7 +576,7 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
 
     // ── Narration-Synchronized Custom Video Components (7 As-Is Components) ──
     const customCompId = (scene as Record<string, unknown>).customComponent as CustomComponentId | undefined;
-    if (customCompId && !resolvedAssetUrl) {
+    if (customCompId) {
       return (
         <CustomComponentRenderer
           key={sceneKey}

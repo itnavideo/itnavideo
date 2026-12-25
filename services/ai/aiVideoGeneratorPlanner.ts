@@ -48,16 +48,16 @@ export interface AiVideoGeneratorPlan {
   }>;
 }
 
-// Master Cloudinary production visual B-roll assets (16:9 Cinema)
+// Master Cloudflare R2 production visual B-roll assets (16:9 Cinema)
 export const AI_VIDEO_STUDIO_LIBRARY_VISUALS = [
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793807678/itnavideo12345/blog_podcaster_new_york.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793807713/itnavideo12345/blog_video_producer_studio.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793807603/itnavideo12345/blog_youtube_creator_usa.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793807944/itnavideo12345/blog_captions_creator_usa.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793807751/itnavideo12345/blog_batch_video_creator.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793807974/itnavideo12345/blog_youtube_shorts_creator.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793808113/itnavideo12345/blog_finance_creator.png",
-  "https://res.cloudinary.com/dhouh9idx/image/upload/c_crop,g_north_west,w_0.96,h_0.94/f_auto,q_auto,w_1200/v1793808080/itnavideo12345/blog_ai_tools_upgrade.png",
+  "https://media.itnavideo.com/images/realistic/16x9/smiling-man-editing-video-timeline-on-laptop.png",
+  "https://media.itnavideo.com/images/realistic/16x9/businesswoman-analyzing-cloud-services-workflow-office.png",
+  "https://media.itnavideo.com/images/realistic/16x9/businessman-presenting-financial-growth-chart-modern-office.png",
+  "https://media.itnavideo.com/images/realistic/16x9/businesswoman-analyzing-stock-charts-office-desk.png",
+  "https://media.itnavideo.com/images/realistic/16x9/businesswoman-showing-analytics-tablet-to-colleague.png",
+  "https://media.itnavideo.com/images/realistic/16x9/business-loan-officer-client-meeting-bank-documents.png",
+  "https://media.itnavideo.com/images/realistic/16x9/bank-advisor-and-client-with-gold-coins-office.png",
+  "https://media.itnavideo.com/images/realistic/16x9/remote-team-video-call-collage-four-scenes.png",
 ];
 
 /**

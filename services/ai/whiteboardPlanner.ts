@@ -21,7 +21,7 @@ import {
   WB_REVEAL_LEAD_SECONDS,
   WB_MIN_DISPLAY_SECONDS,
 } from '@/lib/whiteboard/whiteboardConstants';
-import type { ReelWord } from './VideoPlanner';
+import type { ReelWord } from './scenePlanner';
 import { buildWhiteboardPrompt } from './prompts/whiteboard.prompt';
 
 // ── Public types ──────────────────────────────────────────────────────────────

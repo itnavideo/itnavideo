@@ -130,16 +130,16 @@ function ApprovedTemplateCard({
             durationSeconds={def.defaultDurationSec}
             visualContext={visualContext}
             headline={headline}
-            sublabel={def.defaults.sublabel}
-            badgeText={def.defaults.badgeText}
-            showBadge={def.defaultShowBadge ?? false}
+            sublabel={def?.defaults?.sublabel}
+            badgeText={def?.defaults?.badgeText}
+            showBadge={def?.defaultShowBadge ?? false}
             backgroundColor={backgroundColor}
             fontFamily={fontFamily}
             scale={scale}
             respectUserTheme={respectUserTheme}
-            stepNumber={def.defaults.stepNumber}
-            totalSteps={def.defaults.totalSteps}
-            payload={def.samplePayload}
+            stepNumber={def?.defaults?.stepNumber}
+            totalSteps={def?.defaults?.totalSteps}
+            payload={def?.samplePayload}
           />
         </div>
       </div>

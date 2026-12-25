@@ -14,6 +14,7 @@ import {
   Audio,
   Composition,
   Img,
+  OffthreadVideo,
   interpolate,
   spring,
   staticFile,
@@ -166,8 +167,9 @@ function SceneLayer({
   const { fps } = useVideoConfig();
   const currentTime = frame / fps;
 
-  // Is this scene active?
-  if (currentTime < scene.startTime || currentTime > scene.endTime) return null;
+  // Is this scene active? Keep TAIL frames after endTime so incoming scene crossfades cleanly without dark flash
+  const TAIL = 12 / fps;
+  if (currentTime < scene.startTime || currentTime >= scene.endTime + TAIL) return null;
 
   // Motion
   const motionPreset: MotionPresetConfig = MOTION_PRESETS[scene.motion] || MOTION_PRESETS.slow_zoom_in;
@@ -194,17 +196,10 @@ function SceneLayer({
     transitionOpacity = transitionProgress;
   }
 
-  // Transition OUT (last 8 frames of scene)
-  const EXIT_FRAMES = 8;
-  const sceneEndFrame = Math.round(scene.endTime * fps);
-  const framesUntilEnd = sceneEndFrame - frame;
-  const exitOpacity = framesUntilEnd < EXIT_FRAMES
-    ? interpolate(framesUntilEnd, [0, EXIT_FRAMES], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-    : 1;
-
-  const finalOpacity = transitionOpacity * exitOpacity;
+  const finalOpacity = transitionOpacity;
 
   const assetSrc = scene.assetUrl ? resolveAsset(scene.assetUrl) : '';
+  const isVideoAsset = /\.(mp4|mov|webm|m4v)(\?.*)?$/i.test(assetSrc);
 
   return (
     <div
@@ -218,18 +213,34 @@ function SceneLayer({
       }}
     >
       {assetSrc ? (
-        <Img
-          src={assetSrc}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: scene.reframe?.objectFit || 'cover',
-            objectPosition: scene.reframe
-              ? `${scene.reframe.subjectAnchor.x * 100}% ${scene.reframe.subjectAnchor.y * 100}%`
-              : 'center',
-            transform: scene.reframe ? `scale(${scene.reframe.scale})` : undefined,
-          }}
-        />
+        isVideoAsset ? (
+          <OffthreadVideo
+            src={assetSrc}
+            volume={0}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: scene.reframe?.objectFit || 'cover',
+              objectPosition: scene.reframe
+                ? `${scene.reframe.subjectAnchor.x * 100}% ${scene.reframe.subjectAnchor.y * 100}%`
+                : 'center',
+              transform: scene.reframe ? `scale(${scene.reframe.scale})` : undefined,
+            }}
+          />
+        ) : (
+          <Img
+            src={assetSrc}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: scene.reframe?.objectFit || 'cover',
+              objectPosition: scene.reframe
+                ? `${scene.reframe.subjectAnchor.x * 100}% ${scene.reframe.subjectAnchor.y * 100}%`
+                : 'center',
+              transform: scene.reframe ? `scale(${scene.reframe.scale})` : undefined,
+            }}
+          />
+        )
       ) : (
         <ScenePlaceholder intent={scene.intent} visualType={scene.visualType} />
       )}
@@ -327,10 +338,11 @@ function EmphasisOverlay({
   const currentScene = scenes.find((s) => currentTime >= s.startTime && currentTime <= s.endTime);
   if (!currentScene?.emphasis?.length) return null;
 
-  // Check if any emphasis word is currently being spoken
-  const emphasisSet = new Set(currentScene.emphasis.map((w) => w.toLowerCase()));
+  // Check if any emphasis word is currently being spoken (strip punctuation so "director," matches "director")
+  const normWord = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const emphasisSet = new Set(currentScene.emphasis.map(normWord).filter(Boolean));
   const activeWord = words.find(
-    (w) => currentTime >= w.start && currentTime <= w.end && emphasisSet.has(w.word.toLowerCase()),
+    (w) => currentTime >= w.start && currentTime <= w.end && emphasisSet.has(normWord(w.word)),
   );
 
   if (!activeWord) return null;
@@ -436,14 +448,14 @@ function KineticTextLayer({ phrases }: { phrases: KineticTextProps[] }) {
     displayText = active.text.slice(0, chars);
   }
 
-  // Position: use content-aware anchor if available, else fallback to positionY
+  // Position: use content-aware anchor if available, else fallback to positionY (with safe-zone clamping)
   const anchor = active.anchor;
   const positionStyles: React.CSSProperties = anchor ? {
     top: anchor.verticalAlign === 'bottom' ? undefined : `${Math.round(anchor.y * 100)}%`,
-    bottom: anchor.verticalAlign === 'bottom' ? `${Math.round((1 - anchor.y) * 100)}%` : undefined,
-    left: anchor.alignment === 'right' ? undefined : anchor.alignment === 'center' ? '50%' : `${Math.round(anchor.x * 50)}%`,
-    right: anchor.alignment === 'right' ? `${Math.round((1 - anchor.x) * 50)}%` : undefined,
-    transform: anchor.alignment === 'center' ? `translateX(-50%) ${transform}` : transform,
+    bottom: anchor.verticalAlign === 'bottom' ? `${Math.max(14, Math.round((1 - anchor.y) * 100))}%` : undefined,
+    left: anchor.alignment === 'right' ? undefined : anchor.alignment === 'center' ? '50%' : `${Math.round(anchor.x * 100)}%`,
+    right: anchor.alignment === 'right' ? `${Math.round((1 - anchor.x) * 100)}%` : undefined,
+    transform: anchor.alignment === 'center' ? 'translateX(-50%)' : undefined,
     textAlign: anchor.alignment,
     maxWidth: `${Math.round(anchor.maxWidth * 100)}%`,
   } : {
@@ -489,7 +501,7 @@ function KineticTextLayer({ phrases }: { phrases: KineticTextProps[] }) {
           opacity,
           transform,
           filter: filter || undefined,
-          textAlign: 'center',
+          textAlign: anchor?.alignment || 'center',
           textShadow: '0 2px 12px rgba(0,0,0,0.5)',
           maxWidth: '88%',
           lineHeight: 1.15,
@@ -627,78 +639,96 @@ export function AIDirectorReel({
     showBackground,
   };
 
+  const { fps } = useVideoConfig();
+  const frame = useCurrentFrame();
+  const currentTime = frame / fps;
+
   const audioUrl = audioSrc || mediaSrc || '';
   const resolvedAudio = resolveAsset(audioUrl);
 
+  const hasActiveKineticText = kineticText.some(
+    (p) => currentTime >= p.startTime && currentTime <= p.endTime
+  );
+  const textIntents = ['emphasize_point', 'introduce_topic', 'call_to_action'];
+  const activeScene = scenes.find((s) => currentTime >= s.startTime && currentTime <= s.endTime);
+  const hasActiveTypographyOverlay =
+    !hasActiveKineticText &&
+    Boolean(activeScene && textIntents.includes(activeScene.intent)) &&
+    captions.some((c) => currentTime >= Number(c.start) && currentTime <= Number(c.end) && Boolean(c.text));
+
+  const cg = visualContinuity?.colorGrade;
+  const sceneFilterParts: string[] = [];
+  if (cg?.contrast != null && cg.contrast !== 1) sceneFilterParts.push(`contrast(${cg.contrast})`);
+  if (cg?.saturation != null && cg.saturation !== 1) sceneFilterParts.push(`saturate(${cg.saturation})`);
+  if (cg?.temperature != null && cg.temperature !== 0) {
+    sceneFilterParts.push(cg.temperature > 0 ? `sepia(${Math.min(0.3, cg.temperature * 0.15)})` : `hue-rotate(${cg.temperature * 10}deg)`);
+  }
+  const sceneFilterCss = sceneFilterParts.length > 0 ? sceneFilterParts.join(' ') : undefined;
+
   return (
     <AbsoluteFill style={{ backgroundColor: '#020617', overflow: 'hidden' }}>
-      {/* Scene layers */}
-      {scenes.map((scene) => (
-        <SceneLayer key={scene.scene} scene={scene} totalScenes={scenes} />
-      ))}
+      {/* Scene layers (with color grade contrast/saturation/temperature) */}
+      <div style={{ position: 'absolute', inset: 0, filter: sceneFilterCss, zIndex: 1 }}>
+        {scenes.length > 0 ? (
+          scenes.map((scene) => (
+            <SceneLayer key={scene.scene} scene={scene} totalScenes={scenes} />
+          ))
+        ) : (
+          <ScenePlaceholder intent="establish_atmosphere" visualType="ambient" />
+        )}
+      </div>
 
-      {/* Emphasis visual pop */}
-      <EmphasisOverlay words={words} scenes={scenes} />
-
-      {/* Typography hierarchy overlay for text-driven scenes */}
-      <TypographyOverlay scenes={scenes} words={words} captions={captions} />
-
-      {/* Kinetic text from the three-stage typography pipeline */}
-      {kineticText.length > 0 ? <KineticTextLayer phrases={kineticText} /> : null}
-
-      {/* Cinematic overlays */}
+      {/* Cinematic vignette & tint BELOW text layers so text stays crisp */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
           background: 'linear-gradient(180deg, transparent 50%, rgba(2,6,23,0.55) 100%)',
-          zIndex: 10,
+          zIndex: 4,
         }}
       />
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-          boxShadow: 'inset 0 0 120px 40px rgba(2,6,23,0.3)',
-          zIndex: 11,
-        }}
-      />
-      {/* Visual Continuity: Color Grade + Tint overlay */}
-      {visualContinuity?.colorGrade ? (
+      {cg ? (
         <div
           style={{
             position: 'absolute',
             inset: 0,
             pointerEvents: 'none',
-            backgroundColor: visualContinuity.colorGrade.tint || '#1E293B',
-            opacity: visualContinuity.colorGrade.tintOpacity ?? 0.04,
+            backgroundColor: cg.tint || '#1E293B',
+            opacity: cg.tintOpacity ?? 0.04,
             mixBlendMode: 'overlay',
-            zIndex: 12,
+            zIndex: 5,
           }}
         />
       ) : null}
-
-      {/* Cinematic vignette */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
           boxShadow: 'inset 0 0 150px 50px rgba(0,0,0,0.28)',
-          zIndex: 13,
+          zIndex: 6,
         }}
       />
+
+      {/* Emphasis visual pop */}
+      <EmphasisOverlay words={words} scenes={scenes} />
+
+      {/* Single active text layer: KineticText > TypographyOverlay > SubtitleRenderer */}
+      {hasActiveKineticText ? (
+        <KineticTextLayer phrases={kineticText} />
+      ) : hasActiveTypographyOverlay ? (
+        <TypographyOverlay scenes={scenes} words={words} captions={captions} />
+      ) : (
+        <SubtitleRenderer captions={normalizeCaptions(captions)} config={subtitleConfig} />
+      )}
 
       {/* Audio */}
       {resolvedAudio ? <Audio src={resolvedAudio} volume={sourceAudioVolume} /> : null}
       {backgroundMusic && backgroundMusicSrc ? (
-        <Audio src={resolveAsset(backgroundMusicSrc)} volume={backgroundMusicVolume} />
+        <Audio src={resolveAsset(backgroundMusicSrc)} volume={backgroundMusicVolume} loop />
       ) : null}
 
-      {/* Captions */}
-      <SubtitleRenderer captions={normalizeCaptions(captions)} config={subtitleConfig} />
       <BrandWatermark watermark={watermark} />
     </AbsoluteFill>
   );
@@ -707,7 +737,6 @@ export function AIDirectorReel({
 // ── Composition Registration ──────────────────────────────────────────────────
 
 const defaultProps: AIDirectorReelProps = {
-  durationSeconds: 30,
   captionStyle: 'Studio Clean',
   captionPosition: 'bottom',
   textColor: '#FFFFFF',
@@ -715,22 +744,9 @@ const defaultProps: AIDirectorReelProps = {
   backgroundColor: '#0F172A',
   fontSize: 'large',
   showBackground: true,
-  scenes: [
-    { scene: 1, startWord: 0, endWord: 4, startTime: 0, endTime: 4, visualType: 'cinematic_landscape', motion: 'slow_zoom_in', transitionIn: 'soft_fade', intent: 'establish_atmosphere', emphasis: ['director'] },
-    { scene: 2, startWord: 5, endWord: 10, startTime: 4, endTime: 8, visualType: 'text_overlay', motion: 'pan_right_ease', transitionIn: 'cross_dissolve', intent: 'explain_concept' },
-  ],
-  captions: [
-    { start: 0, end: 4, text: 'The AI Director plans every shot' },
-    { start: 4, end: 8, text: 'Cinematic motion and perfect sync' },
-  ],
-  words: [
-    { word: 'The', start: 0, end: 0.3 },
-    { word: 'AI', start: 0.3, end: 0.6 },
-    { word: 'Director', start: 0.6, end: 1.2 },
-    { word: 'plans', start: 1.2, end: 1.6 },
-    { word: 'every', start: 1.6, end: 2.0 },
-    { word: 'shot', start: 2.0, end: 2.4 },
-  ],
+  scenes: [],
+  captions: [],
+  words: [],
 };
 
 export const AIDirectorReelComposition = () => (

@@ -422,14 +422,16 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const isVertical = height > width;
   const frame = useCurrentFrame();
 
+  const candidateMedia = mediaSrc || mediaUrl;
+  const inferredVideo = isVideoFile(candidateMedia);
+  const rawVideo =
+    mediaType === 'video' || (inferredVideo && !isAudioFile(candidateMedia))
+      ? candidateMedia
+      : '';
   const rawAudio =
     audioSrc ||
     audioUrl ||
-    (mediaType === 'audio' || isAudioFile(mediaSrc || mediaUrl) ? mediaSrc || mediaUrl : '');
-  const rawVideo =
-    mediaType !== 'audio' && !isAudioFile(mediaSrc || mediaUrl) && isVideoFile(mediaSrc || mediaUrl)
-      ? mediaSrc || mediaUrl
-      : '';
+    (!rawVideo && (mediaType === 'audio' || isAudioFile(candidateMedia)) ? candidateMedia : '');
 
   const resolvedMediaSrc = safeResolveMediaSrc(rawVideo);
   const resolvedAudioSrc = safeResolveMediaSrc(rawAudio);
@@ -542,7 +544,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       0,
       Math.min(1, frame / Math.max(1, fps), (durationInFrames - 1 - frame) / Math.max(1, 2 * fps))
     );
-    return fadeEnvelope * Math.max(0.045, baseVolume * Math.pow(10, effectiveDuckDb / 20));
+    return fadeEnvelope * Math.max(0, baseVolume * Math.pow(10, effectiveDuckDb / 20));
   }, [mergedSpeechIntervals, silenceDropWindows, currentTimeSec, frame, fps, durationInFrames, props.musicVolume, props.bgmVolume, props.autoDucking, duckingDb, isMusicEnabled, resolvedMusicSrc]);
 
   // Collect all speech words for contextual kinetic emoji pops & kinetic typography
@@ -605,17 +607,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     };
   };
 
-  // Active Scene Selection using integer frames (matches getSceneTiming and avoids toFixed rounding drift)
-  const foundSceneIdx = sceneBlueprint.findIndex((scene, idx) => {
-    const timing = getSceneTiming(scene, idx);
-    return frame >= timing.startFrame && frame < timing.endFrame;
+  // Active Scene Selection using integer frames (holds active scene across gaps without flashing)
+  let activeSceneIdx = 0;
+  sceneBlueprint.forEach((scene, idx) => {
+    if (frame >= getSceneTiming(scene, idx).startFrame) {
+      activeSceneIdx = idx;
+    }
   });
-  const activeSceneIdx =
-    foundSceneIdx >= 0
-      ? foundSceneIdx
-      : frame >= 0 && sceneBlueprint.length > 0
-        ? Math.max(0, sceneBlueprint.length - 1)
-        : 0;
   const currentScene = sceneBlueprint[activeSceneIdx] || sceneBlueprint[0];
   const prevSceneIdx = activeSceneIdx > 0 ? activeSceneIdx - 1 : -1;
   const previousScene = prevSceneIdx >= 0 ? sceneBlueprint[prevSceneIdx] : undefined;
@@ -1181,7 +1179,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
     // ── Narration-Synchronized Custom Video Components (7 As-Is Components) ──
     const customCompId = (scene as Record<string, unknown>).customComponent as CustomComponentId | undefined;
-    if (customCompId && !resolvedAssetUrl) {
+    if (customCompId) {
       return (
         <CustomComponentRenderer
           key={sceneKey}
@@ -1417,19 +1415,21 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     }
 
     if (layout === 'metric_pill' || layout === 'growth_stat' || layout === 'metric_stat') {
-      const val = scene.statValue || (scene.chartValuePercent ? `+${scene.chartValuePercent}%` : '+340%');
-      const lbl = scene.statLabel || scene.heading || 'Key Performance Growth';
-      return (
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
-          <MetricGrowthPill
-            value={val}
-            label={lbl}
-            growthDelta={scene.chartValuePercent ? `+${scene.chartValuePercent}%` : '+142%'}
-            isPositive={true}
-            theme={palette?.isDark ? 'dark' : 'light'}
-          />
-        </div>
-      );
+      const val = scene.statValue || (scene.chartValuePercent != null ? `+${scene.chartValuePercent}%` : '');
+      const lbl = scene.statLabel || scene.heading || '';
+      if (val) {
+        return (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
+            <MetricGrowthPill
+              value={val}
+              label={lbl}
+              growthDelta={scene.chartValuePercent != null ? `+${scene.chartValuePercent}%` : ''}
+              isPositive={true}
+              theme={palette?.isDark ? 'dark' : 'light'}
+            />
+          </div>
+        );
+      }
     }
 
     if (layout === 'notification' || layout === 'iphone_alert' || layout === 'ios_notification') {
@@ -1927,12 +1927,12 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
 
-    if (layout === 'progress_ring_kpi') {
+    if (layout === 'progress_ring_kpi' && scene.chartValuePercent != null) {
       return (
         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <ProgressRingKPI
-            percent={Number(scene.chartValuePercent ?? 84)}
-            label={scene.heading || scene.statLabel || 'Score'}
+            percent={Number(scene.chartValuePercent)}
+            label={scene.heading || scene.statLabel || ''}
             accentColor={palette.accent || '#EA580C'}
             isDark={palette.isDark}
             sceneFrame={framesSinceSceneStart}
@@ -2094,10 +2094,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     if (layout === 'kinetic_kit') {
       return (
         <KineticKitScene
-          heading={scene.heading || (scene as any).title || 'Key Takeaway'}
+          heading={scene.heading || (scene as any).title || ''}
           supportingText={scene.supportingText || scene.narrationSegment?.text}
           badgeText={(scene as any).keyTakeaway ? 'KEY INSIGHT' : 'HIGHLIGHT'}
-          metricValue={(scene as any).statValue || '94%'}
+          metricValue={(scene as any).statValue || ''}
           accentColor={(scene as any).accentColor || palette.accent}
           headingFont={headingFont}
           typographyFont={typographyFont}
@@ -2118,7 +2118,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         />
       );
     }
-    if (layout === 'image_text' || (layout === 'full_bleed_visual' && Boolean(resolvedAssetUrl))) {
+    if ((layout === 'image_text' || layout === 'full_bleed_visual') && Boolean(resolvedAssetUrl)) {
       return (
         <FullBleedVisualScene
           scene={scene}
@@ -2204,19 +2204,28 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     if (isRoadmapContext) {
       return <RoadmapScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
     }
+    const isGenericLayout =
+      layout === 'card_concept' ||
+      layout === 'supporting_note' ||
+      layout === 'image_text' ||
+      (layout as string) === 'text_card';
+    const sceneContextText = `${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`;
+
     const isWorkflowContext =
       layout === 'workflow' ||
-      /workflow|ai employee|voice agent|automation|pipeline|inbound|call agent|phone agent|booking agent/i.test(
-        `${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`
-      );
+      (isGenericLayout &&
+        /\b(workflow|ai employee|voice agent|automation|pipeline|inbound|call agent|phone agent|booking agent)\b/i.test(
+          sceneContextText
+        ));
     if (isWorkflowContext) {
       return <WorkflowScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
     }
     const isGoalTargetContext =
       layout === 'goal_target' ||
-      /salary|emergency fund|lakh|crore|50\/30\/20|allocation|sip|savings rate|target fund|monthly expenses/i.test(
-        `${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`
-      );
+      (isGenericLayout &&
+        /\b(salary|emergency fund|lakh|crore|50\/30\/20|allocation|sip|savings rate|target fund|monthly expenses)\b/i.test(
+          sceneContextText
+        ));
     if (isGoalTargetContext) {
       return <GoalTargetScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
     }
@@ -2224,9 +2233,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       layout === 'calendar_grid' ||
       layout === 'calendar' ||
       layout === 'time_block' ||
-      /calendar|schedule|time block|time-block|weekly plan|daily plan/i.test(
-        `${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`
-      );
+      (isGenericLayout &&
+        /\b(calendar|schedule|time block|time-block|weekly plan|daily plan)\b/i.test(
+          sceneContextText
+        ));
     if (isCalendarContext) {
       return (
         <CalendarGridScene
@@ -2241,9 +2251,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       layout === 'prompt_window' ||
       layout === 'code_prompt' ||
       layout === 'ai_prompt' ||
-      /prompt|chatgpt|claude|llm|socratic tutor|terminal|query template/i.test(
-        `${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`
-      );
+      (isGenericLayout &&
+        /\b(prompt|chatgpt|claude|llm|socratic tutor|terminal|query template)\b/i.test(
+          sceneContextText
+        ));
     if (isPromptContext) {
       return (
         <PromptWindowScene
@@ -2347,14 +2358,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
       );
     }
 
+    // No matching visual asset -> fall back cleanly to editorial text (TypographyScene)
     return (
-      <CardConceptScene
+      <TypographyScene
         scene={scene}
-        mediaUrl={resolvedAssetUrl}
         headingFont={headingFont}
         bodyFont={typographyFont}
-        backgroundTheme={backgroundTheme}
         sceneFrame={framesSinceSceneStart}
+        palette={palette}
       />
     );
   };
@@ -2526,19 +2537,23 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
         }}
       >
         {/* ── GLOBAL VISUAL LAYER 1: Background + Texture Overlay ── */}
-        {hasBackgroundVideo && resolvedMediaSrc ? (
-          <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-            <Loop durationInFrames={150}>
-              <OffthreadVideo
-                src={resolvedMediaSrc}
-                startFrom={Math.round(mediaTrimStartSeconds * fps)}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(3px)' }}
-                volume={audioSrc ? 0 : sourceAudioVolume}
-              />
-            </Loop>
-            <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(2, 6, 23, 0.6)' }} />
-          </div>
-        ) : hasCustomBgImage && resolvedCustomBgUrl ? (
+        {hasBackgroundVideo && resolvedMediaSrc ? (() => {
+          const videoHasVoice = !resolvedAudioSrc;
+          const bgVideo = (
+            <OffthreadVideo
+              src={resolvedMediaSrc}
+              startFrom={Math.round(mediaTrimStartSeconds * fps)}
+              volume={videoHasVoice ? sourceAudioVolume : 0}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(3px)' }}
+            />
+          );
+          return (
+            <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+              {videoHasVoice ? bgVideo : <Loop durationInFrames={150}>{bgVideo}</Loop>}
+              <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(2, 6, 23, 0.6)' }} />
+            </div>
+          );
+        })() : hasCustomBgImage && resolvedCustomBgUrl ? (
           <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
             <Img
               src={resolvedCustomBgUrl}
@@ -2943,8 +2958,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
 
         {/* ── Persistent Three.js WebGL Host (kept mounted so GL context never recreates per scene) ── */}
         {(() => {
-          const isGlobe = (s: { layoutType?: string } | undefined) =>
-            String(s?.layoutType || '').toLowerCase().replace(/[^a-z0-9_]/g, '') === 'three_globe';
+          const isGlobe = (s: { layoutType?: string } | undefined) => {
+            const norm = String(s?.layoutType || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+            return norm === 'three_globe' || norm === 'threeglobe' || norm === 'globe' || norm === 'globe3d';
+          };
           const globeScene = isGlobe(currentScene)
             ? currentScene
             : sceneBlueprint.find((s) => isGlobe(s));
@@ -2962,10 +2979,10 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
               }}
             >
               <ThreeGlobeScene
-                heading={globeScene.heading || (globeScene as any).title || 'Global Scale'}
+                heading={globeScene.heading || (globeScene as any).title || ''}
                 supportingText={globeScene.supportingText || globeScene.narrationSegment?.text}
-                statLabel={(globeScene as any).statLabel || 'Key Metric'}
-                statValue={(globeScene as any).statValue || (globeScene as any).keyTakeaway || '100%'}
+                statLabel={(globeScene as any).statLabel || ''}
+                statValue={(globeScene as any).statValue || (globeScene as any).keyTakeaway || ''}
                 accentColor={(globeScene as any).accentColor || palette.accent}
                 headingFont={headingFont}
                 typographyFont={typographyFont}
@@ -3004,8 +3021,13 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           />
         )}
 
-        {/* Voiceover Audio Stream (Always active when not handled by audioLayers) */}
-        {resolvedAudioSrc && (!resolvedAudioLayers || resolvedAudioLayers.length === 0) && (
+        {/* Voiceover Audio Stream (Always active unless audioLayers already includes a voice/narration track) */}
+        {resolvedAudioSrc &&
+          !resolvedAudioLayers.some((l: any) => {
+            const role = String(l?.role || l?.type || '').toLowerCase();
+            const id = String(l?.id || '').toLowerCase();
+            return role === 'voice' || role === 'voiceover' || role === 'narration' || id.includes('voice') || id.includes('narration');
+          }) && (
           <Audio
             src={resolvedAudioSrc}
             startFrom={Math.round(mediaTrimStartSeconds * fps)}
@@ -3177,7 +3199,7 @@ export const FacelessLongVideoComposition = () => (
     }}
     calculateMetadata={({ props }) => {
       const p = props as FacelessLongVideoProps;
-      const durationSeconds = Math.max(5, Math.min(300, Number(p.durationSeconds) || 60));
+      const durationSeconds = Math.max(5, Math.min(1800, Number(p.durationSeconds) || 60));
       return {
         durationInFrames: secondsToFrames(durationSeconds, DEFAULT_FPS),
         fps: DEFAULT_FPS,

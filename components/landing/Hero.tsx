@@ -281,6 +281,10 @@ export default function Hero() {
                   key={idx}
                   src={avatar}
                   alt="Creator avatar"
+                  width={32}
+                  height={32}
+                  loading="eager"
+                  decoding="async"
                   className="inline-block h-7 w-7 sm:h-8 sm:w-8 rounded-full ring-2 ring-white object-cover shadow-2xs"
                 />
               ))}

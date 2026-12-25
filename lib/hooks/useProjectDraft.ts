@@ -31,6 +31,15 @@ export function useProjectDraft<T extends Record<string, unknown>>(params: {
   const [saveStatus, setSaveStatus] = useState<DraftSaveStatus>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const loadedRef = useRef(false);
+  const initialStateJsonRef = useRef<string | null>(null);
+  const hasUserEditedRef = useRef(false);
+  const stateJson = JSON.stringify(state);
+  if (initialStateJsonRef.current === null) {
+    initialStateJsonRef.current = stateJson;
+  }
+  if (stateJson !== initialStateJsonRef.current) {
+    hasUserEditedRef.current = true;
+  }
 
   // Load any saved draft (localStorage + Supabase) on mount
   useEffect(() => {
@@ -80,9 +89,11 @@ export function useProjectDraft<T extends Record<string, unknown>>(params: {
     })();
   }, [enabled, storageKey, studioKey]);
 
-  // Auto-save to localStorage (400ms) + cloud (2000ms)
+  // Auto-save to localStorage (400ms) + cloud (2000ms) — never overwrite an unresumed pendingDraft or untouched initial state
   useEffect(() => {
     if (!enabled || typeof window === "undefined") return;
+    if (pendingDraft !== null) return;
+    if (!hasUserEditedRef.current) return;
 
     const payload: DraftPayload<T> = {
       studioKey,
@@ -127,14 +138,17 @@ export function useProjectDraft<T extends Record<string, unknown>>(params: {
       window.clearTimeout(localTimer);
       window.clearTimeout(cloudTimer);
     };
-  }, [enabled, state, step, storageKey, studioKey, title]);
+  }, [enabled, pendingDraft, state, stateJson, step, storageKey, studioKey, title]);
 
   const dismissDraftPrompt = useCallback(() => {
     setPendingDraft(null);
+    hasUserEditedRef.current = true;
   }, []);
 
   const clearDraft = useCallback(async () => {
     setPendingDraft(null);
+    hasUserEditedRef.current = false;
+    initialStateJsonRef.current = stateJson;
     if (typeof window !== "undefined") {
       try {
         window.localStorage.removeItem(storageKey);
@@ -153,7 +167,7 @@ export function useProjectDraft<T extends Record<string, unknown>>(params: {
     } catch {
       // Ignore
     }
-  }, [storageKey, studioKey]);
+  }, [stateJson, storageKey, studioKey]);
 
   return {
     pendingDraft,

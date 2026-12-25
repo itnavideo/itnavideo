@@ -4,7 +4,7 @@ import { loadEnvLocal } from './load-env-local.mjs';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { transcribeMediaUrlWithGroq } from '../../services/ai/groqTranscription';
 import { buildLocalBookSummaryPlan, validateAndRepairBookSummaryPlan, type BookSummaryPlanRequest } from '../../services/ai/bookSummaryPlanner';
-import { VIDEO_TYPE_REGISTRY } from '../../services/ai/reelPlanner';
+import { VIDEO_TYPE_REGISTRY } from '../../services/ai/videoTypesPlanner';
 import { calculateRenderCreditUnits } from '../../lib/billing/creditPricing';
 
 const rootDir = process.cwd();

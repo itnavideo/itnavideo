@@ -83,8 +83,9 @@ function resolveTemplateEntry(repoRoot: string, compositionId?: string): { fileP
       return { filePath: path.join(videoTypesDir, 'IMAGE_TO_VIDEO_AI/VideoBuilder.tsx'), exportName: 'ImageToVideoAiTemplate' };
     case 'AI-VIDEO-GENERATOR':
       return { filePath: path.join(videoTypesDir, 'AI_VIDEO_GENERATOR/VideoBuilder.tsx'), exportName: 'AiVideoGeneratorTemplate' };
+    case 'TALKING-HEAD-VIDEO':
     case 'AI-VIDEO-POLISHER':
-      return { filePath: path.join(videoTypesDir, 'AI_VIDEO_POLISHER/VideoBuilder.tsx'), exportName: 'AiVideoPolisher' };
+      return { filePath: path.join(videoTypesDir, 'TALKING_HEAD_VIDEO/VideoBuilder.tsx'), exportName: 'TalkingHeadVideo' };
     case 'SCREEN-RECORDING':
       return { filePath: path.join(videoTypesDir, 'SCREEN_RECORDING/VideoBuilder.tsx'), exportName: 'ScreenRecordingTemplate' };
     case 'SPLIT-SCREEN-EXPLAINER':
@@ -101,8 +102,9 @@ function resolveTemplateEntry(repoRoot: string, compositionId?: string): { fileP
     case 'AUTO-CAPTION-GENERATOR-LANDSCAPE':
     case 'YOUTUBE-SUBTITLE-GENERATOR':
       return { filePath: path.join(videoTypesDir, 'AUTO_CAPTION_GENERATOR/VideoBuilder.tsx'), exportName: 'AutoCaptionGenerator' };
+    case 'TALKING-HEAD-SHORTS':
     case 'AI-SHORTS-POLISHER':
-      return { filePath: path.join(videoTypesDir, 'AI_SHORTS_POLISHER/VideoBuilder.tsx'), exportName: 'AiShortsPolisher' };
+      return { filePath: path.join(videoTypesDir, 'TALKING_HEAD_SHORTS/VideoBuilder.tsx'), exportName: 'TalkingHeadShorts' };
     case 'FACELESS-LONG-VIDEO':
     default:
       return { filePath: path.join(videoTypesDir, 'FACELESS_LONG_VIDEO/VideoBuilder.tsx'), exportName: 'FacelessLongVideoTemplate' };

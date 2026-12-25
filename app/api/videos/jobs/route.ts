@@ -8,7 +8,7 @@ import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } f
 import { resolveYoutubeAudio } from '@/lib/media/youtubeResolver';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
-import { createReelPlan, VIDEO_TYPE_REGISTRY, validateAndRepairReelPlan, type ReelTemplateName, type ReelTranscriptSegment, type ReelWord } from '@/services/ai/VideoPlanner';
+import { createReelPlan, VIDEO_TYPE_REGISTRY, validateAndRepairReelPlan, type ReelTemplateName, type ReelTranscriptSegment, type ReelWord } from '@/services/ai/scenePlanner';
 import { readUnifiedAssets } from '@/services/ai/assetPicker';
 import { hasHindiUrduScript, hasRomanHinglish } from '@/services/ai/hinglishTranscript';
 import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
@@ -31,12 +31,12 @@ import { resolveBlueprintAssets } from '@/services/ai/assetResolver';
 import { toAbsoluteS3AssetUrl, toAbsoluteCloudAssetUrl, ITNAVIDEO_STOCK_ASSETS } from '@/constants/itnavideoStockAssets';
 import { cleanFaceCamSilenceAndFillers } from '@/services/ai/faceCamSilenceCleaner';
 import { extractFaceKeyframes } from '@/services/vision/faceTracker';
-import { generateStructuredSceneBlueprint, generateFacelessStickerEvents } from '@/services/ai/VideoPlanner';
+import { generateStructuredSceneBlueprint, generateFacelessStickerEvents } from '@/services/ai/scenePlanner';
 import { planFacelessGraphics } from '@/services/ai/video-planner/facelessGraphicPlanner';
 import { runFacelessShortsProductionCrew } from '@/services/ai/facelessShortsProductionCrew';
 import { planBrollForScenes } from '@/services/ai/brollMatcher';
 import { planImagesFromLibraryForScenes } from '@/services/ai/aiImageLibraryMatcher';
-import { planSemanticImageToVideoTimeline, planVisualIntelligenceTimeline } from '@/services/ai/VideoPlanner';
+import { planSemanticImageToVideoTimeline, planVisualIntelligenceTimeline } from '@/services/ai/scenePlanner';
 import { SUBTITLE_PRESETS } from '@/VideoTypes/types/subtitles';
 import { inspectAndAutoFixComposition } from '@/lib/inspector/bhideCompositionInspector';
 import { auditAndSelfHealVideoBlueprint, assertPreRenderQualityGate } from '@/services/ai/preRenderQualityAudit';
@@ -2803,6 +2803,7 @@ export async function POST(request: Request) {
             videoType: targetVideoType,
             brollUrls: mappedBrollUrls,
             sfxEvents: [],
+            assetMode: (readString(body.assetMode) as 'library' | 'upload' | 'mix') || 'mix',
           });
 
           const healedSfxEvents = isSfxExplicitlyDisabled
@@ -2824,6 +2825,29 @@ export async function POST(request: Request) {
           });
 
           if (targetVideoType === 'facelessVideo') {
+            // Auto-deduplicate consecutive identical headings before quality gate so renders never fail on LLM repeats
+            for (let hi = 1; hi < healedScenes.length; hi++) {
+              const prevH = String(healedScenes[hi - 1]?.heading || '').trim().toUpperCase();
+              const currH = String(healedScenes[hi]?.heading || '').trim().toUpperCase();
+              if (prevH && currH && prevH === currH) {
+                const altSource = String(
+                  healedScenes[hi]?.supportingText ||
+                    healedScenes[hi]?.narrationSegment?.text ||
+                    ''
+                )
+                  .replace(/[^\w\s-]/g, ' ')
+                  .trim()
+                  .split(/\s+/)
+                  .filter((w) => w.length > 2)
+                  .slice(0, 4)
+                  .join(' ')
+                  .toUpperCase();
+                healedScenes[hi].heading =
+                  altSource && altSource !== prevH
+                    ? altSource
+                    : `${currH.split(/\s+/).slice(0, 3).join(' ')} (${hi + 1})`;
+              }
+            }
             const qualityGate = assertPreRenderQualityGate({
               healedScenes,
               healedBrollUrls,
@@ -3043,7 +3067,7 @@ export async function POST(request: Request) {
       compositionId: composition,
       // Compare and Typography preserve the uploaded voiceover without generated background music.
 
-      ...(mode === 'talkingHeadShorts' || mode === 'aiShortsPolisher' || (templateName as string) === 'AI_SHORTS_POLISHER'
+      ...(mode === 'talkingHeadShorts' || mode === 'aiShortsPolisher' || (templateName as string) === 'TALKING_HEAD_SHORTS' || (templateName as string) === 'AI_SHORTS_POLISHER'
         ? (() => {
           const shortsDur = Math.min(90, requestedDurationSeconds || renderWindow.durationSeconds || 60);
           const shortsTitle = readString(body.topicTitle) || topicTitle || 'Talking Head Video (9:16)';
@@ -3097,6 +3121,7 @@ export async function POST(request: Request) {
             facecamBeats: Array.isArray(body.facecamBeats) ? body.facecamBeats : [],
             layerItems: Array.isArray(body.layerItems) ? body.layerItems : [],
             mediaItems: Array.isArray(body.mediaItems) ? body.mediaItems : [],
+            assetMode: readString(body.assetMode) || 'mix',
             curvedArrows: Array.isArray(body.curvedArrows) ? body.curvedArrows : undefined,
             equationFormula: body.equationFormula || undefined,
             comparisonBanner: body.comparisonBanner || undefined,
@@ -3105,7 +3130,7 @@ export async function POST(request: Request) {
           };
         })()
         : {}),
-      ...(mode === 'talkingHeadVideo' || mode === 'aiVideoPolisher' || (templateName as string) === 'AI_VIDEO_POLISHER'
+      ...(mode === 'talkingHeadVideo' || mode === 'aiVideoPolisher' || (templateName as string) === 'TALKING_HEAD_VIDEO' || (templateName as string) === 'AI_VIDEO_POLISHER'
         ? (() => {
           const polisherDur = Math.min(300, requestedDurationSeconds || renderWindow.durationSeconds || 60);
           const polisherTitle = readString(body.topicTitle) || topicTitle || 'Talking Head Video (16:9)';
@@ -3157,6 +3182,7 @@ export async function POST(request: Request) {
             facecamBeats: Array.isArray(body.facecamBeats) ? body.facecamBeats : [],
             layerItems: Array.isArray(body.layerItems) ? body.layerItems : [],
             mediaItems: Array.isArray(body.mediaItems) ? body.mediaItems : [],
+            assetMode: readString(body.assetMode) || 'mix',
             curvedArrows: Array.isArray(body.curvedArrows) ? body.curvedArrows : undefined,
             equationFormula: body.equationFormula || undefined,
             comparisonBanner: body.comparisonBanner || undefined,

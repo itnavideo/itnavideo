@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import AiVideoPolisherPageClient from "@/components/dashboard/subpages/AiVideoPolisherPageClient";
+import TalkingHeadVideoPageClient from "@/components/dashboard/subpages/TalkingHeadVideoPageClient";
 
-export default function AiVideoPolisherPage() {
-  return <AiVideoPolisherPageClient />;
+export default function TalkingHeadVideoPage() {
+  return <TalkingHeadVideoPageClient />;
 }
 

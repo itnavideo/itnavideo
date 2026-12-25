@@ -35,6 +35,13 @@ import {
   type SavedBrollItem,
 } from "@/lib/brollLibrary";
 import { VideoNarrationInput } from "@/UILibrary/VideoNarrationInput";
+import {
+  AssetUsageSelector,
+  type AssetUsageMode,
+  toBackendAssetMode,
+  fromBackendAssetMode,
+  allowsCustomUploads,
+} from "@/components/dashboard/shared/AssetUsageSelector";
 import type { CanvasTexture } from "@/video-components/backgrounds/backgroundColors";
 import {
   Loader2,
@@ -235,6 +242,28 @@ export interface FacelessVideoStudioProps {
   initialBrollUrls?: Record<number, string>;
   removeAiWatermark?: boolean;
   onRemoveAiWatermarkChange?: (enabled: boolean) => void;
+  restoredDraft?: {
+    step?: number;
+    sceneBlueprint?: any[];
+    brollUrls?: Record<number, string>;
+    transcriptText?: string;
+    transcriptSegments?: any[];
+    originalWords?: any[];
+    audioDurationSec?: number;
+    audioUrl?: string;
+    mediaKey?: string;
+  } | null;
+  onDraftChange?: (snapshot: {
+    step: number;
+    sceneBlueprint: any[];
+    brollUrls: Record<number, string>;
+    transcriptText: string;
+    transcriptSegments: any[];
+    originalWords: any[];
+    audioDurationSec: number;
+    audioUrl?: string;
+    mediaKey?: string;
+  }) => void;
 }
 
 
@@ -296,9 +325,21 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   initialBrollUrls,
   removeAiWatermark = true,
   onRemoveAiWatermarkChange,
+  restoredDraft,
+  onDraftChange,
 }) => {
   // ── Flexible Step & Workflow Mode State ("creators" fast-track vs "manual" full control) ──
   const [workflowMode, setWorkflowMode] = useState<"creators" | "manual">("creators");
+  const [disableCustomUploads, setDisableCustomUploads] = useState<boolean>(false);
+  const assetUsageMode: AssetUsageMode = fromBackendAssetMode(assetSourceMode, disableCustomUploads);
+  const handleAssetUsageModeChange = (nextMode: AssetUsageMode) => {
+    setDisableCustomUploads(nextMode === "no-uploads");
+    onAssetSourceModeChange?.(toBackendAssetMode(nextMode));
+    if (nextMode === "no-uploads" || nextMode === "platform") {
+      onUploadedImageFilesChange?.([]);
+      setSceneCustomImageFiles({});
+    }
+  };
   const [currentStep, setCurrentStep] = useState<number>(selectedFile ? 1 : 0);
   const [audioSectionTab, setAudioSectionTab] = useState<"music" | "ducking" | "sfx">("music");
 
@@ -327,6 +368,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [sceneBlueprint, setSceneBlueprint] = useState<any[]>(initialSceneBlueprint || []);
   const [brollUrls, setBrollUrls] = useState<Record<number, string>>(initialBrollUrls || {});
   const [sfxEvents, setSfxEvents] = useState<any[]>([]);
+  const [uploadedMediaKey, setUploadedMediaKey] = useState<string>("");
   const [editorLayerOverrides, setEditorLayerOverrides] = useState<{
     textLayers?: any[];
     imageLayers?: any[];
@@ -375,6 +417,77 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   }, [initialBrollUrls]);
   const [audioDurationSec, setAudioDurationSec] = useState<number>(0);
+
+  const lastRestoredDraftRef = useRef<any>(null);
+  useEffect(() => {
+    if (!restoredDraft || lastRestoredDraftRef.current === restoredDraft) return;
+    lastRestoredDraftRef.current = restoredDraft;
+    if (Array.isArray(restoredDraft.sceneBlueprint) && restoredDraft.sceneBlueprint.length > 0) {
+      setSceneBlueprint(restoredDraft.sceneBlueprint);
+      onSceneBlueprintChange?.(restoredDraft.sceneBlueprint);
+    }
+    if (restoredDraft.brollUrls && Object.keys(restoredDraft.brollUrls).length > 0) {
+      setBrollUrls(restoredDraft.brollUrls);
+    }
+    if (typeof restoredDraft.transcriptText === "string" && restoredDraft.transcriptText) {
+      setTranscriptText(restoredDraft.transcriptText);
+      setEditableTranscript(restoredDraft.transcriptText);
+    }
+    if (Array.isArray(restoredDraft.transcriptSegments) && restoredDraft.transcriptSegments.length > 0) {
+      setTranscriptSegments(restoredDraft.transcriptSegments);
+    }
+    if (Array.isArray(restoredDraft.originalWords) && restoredDraft.originalWords.length > 0) {
+      setOriginalWords(restoredDraft.originalWords);
+    }
+    if (typeof restoredDraft.audioDurationSec === "number" && restoredDraft.audioDurationSec > 0) {
+      setAudioDurationSec(restoredDraft.audioDurationSec);
+    }
+    if (typeof restoredDraft.audioUrl === "string" && restoredDraft.audioUrl && !restoredDraft.audioUrl.startsWith("blob:")) {
+      setAudioPreviewUrl(restoredDraft.audioUrl);
+    }
+    if (typeof restoredDraft.mediaKey === "string" && restoredDraft.mediaKey) {
+      setUploadedMediaKey(restoredDraft.mediaKey);
+    }
+    const targetStep =
+      typeof restoredDraft.step === "number" && restoredDraft.step > 0
+        ? restoredDraft.step
+        : Array.isArray(restoredDraft.sceneBlueprint) && restoredDraft.sceneBlueprint.length > 0
+          ? 2
+          : 1;
+    setCurrentStep(targetStep);
+  }, [restoredDraft, onSceneBlueprintChange]);
+
+  useEffect(() => {
+    if (!onDraftChange) return;
+    const hasProgress =
+      sceneBlueprint.length > 0 ||
+      Boolean(transcriptText) ||
+      Boolean(uploadedMediaKey) ||
+      currentStep > 0;
+    if (!hasProgress) return;
+    onDraftChange({
+      step: currentStep,
+      sceneBlueprint,
+      brollUrls,
+      transcriptText,
+      transcriptSegments,
+      originalWords,
+      audioDurationSec,
+      audioUrl: audioPreviewUrl && !audioPreviewUrl.startsWith("blob:") ? audioPreviewUrl : undefined,
+      mediaKey: uploadedMediaKey || undefined,
+    });
+  }, [
+    onDraftChange,
+    currentStep,
+    sceneBlueprint,
+    brollUrls,
+    transcriptText,
+    transcriptSegments,
+    originalWords,
+    audioDurationSec,
+    audioPreviewUrl,
+    uploadedMediaKey,
+  ]);
 
   // Waveform Audio Player
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -1084,6 +1197,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         if (planRes.audioUrl) {
           setAudioPreviewUrl(planRes.audioUrl);
         }
+        if (planRes.mediaKey) {
+          setUploadedMediaKey(planRes.mediaKey);
+        }
         if (planRes.wasTrimmed) {
           setWasAudioTrimmed(true);
         }
@@ -1308,6 +1424,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       textLayers: editorLayerOverrides.textLayers,
       imageLayers: editorLayerOverrides.imageLayers,
       mediaLayers: editorLayerOverrides.mediaLayers,
+      mediaKey: uploadedMediaKey || undefined,
     };
 
     onGenerate(payload);
@@ -2092,6 +2209,67 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               onApplyAndReplanTranscript={handleApplyAndReplanTranscript}
               formatSec={formatSec}
             />
+
+              <AssetUsageSelector
+                value={assetUsageMode}
+                onChange={handleAssetUsageModeChange}
+              />
+
+              {allowsCustomUploads(assetUsageMode) && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900">
+                        Custom Images &amp; Clips ({uploadedImageFiles.length} selected)
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        {assetUsageMode === "custom"
+                          ? "Only your uploaded images and clips will be used (Itnavideo assets disabled)."
+                          : "Your uploaded assets will be blended with Itnavideo's built-in library."}
+                      </p>
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition cursor-pointer shrink-0">
+                      <UploadCloud size={14} />
+                      <span>Upload Assets</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*,video/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length > 0) {
+                            onUploadedImageFilesChange?.([...uploadedImageFiles, ...files]);
+                          }
+                          e.currentTarget.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {uploadedImageFiles.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {uploadedImageFiles.map((file, idx) => (
+                        <div
+                          key={`${file.name}-${idx}`}
+                          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                        >
+                          <span className="max-w-[160px] truncate">{file.name}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUploadedImageFilesChange?.(uploadedImageFiles.filter((_, i) => i !== idx))
+                            }
+                            className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Remove"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -2952,190 +3130,111 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               </button>
             </div>
 
-            {/* Non-blocking Pre-Render Quality Check Warnings */}
-            {(() => {
-              const qc = runPreRenderQualityCheck({
-                videoType: "facelessVideo",
-                aspectRatio: "16:9",
-                durationSeconds: Math.max(5, audioDurationSec || totalSceneDurationSec || 60),
-                title: topicTitle || "Faceless Video",
-                bgmUrl: selectedBgmTrackId === "none" ? "none" : undefined,
-                bgmVolume: facelessBgmVolume,
-                scenes: sceneBlueprint.map((s) => ({
-                  id: String(s.sceneNumber || ""),
-                  title: s.heading,
-                  mediaUrl: s.brollUrl || s.assetUrl || "",
-                })),
-              });
-              if (qc.issues.length === 0) return null;
-              return (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-1.5 text-xs text-amber-900">
-                  <div className="font-bold flex items-center gap-1.5">
-                    <AlertCircle size={14} className="text-amber-600 shrink-0" />
-                    <span>Pre-Render Check ({qc.issues.length} note{qc.issues.length > 1 ? "s" : ""})</span>
-                  </div>
-                  <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-800">
-                    {qc.issues.slice(0, 3).map((issue, idx) => (
-                      <li key={idx}>{issue.message}</li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })()}
-
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                <span className="font-bold text-slate-500">Topic:</span>
-                <span className="font-black text-slate-900 max-w-[200px] truncate">
-                  {topicTitle || "Faceless Video"}
-                </span>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-white border border-slate-200/80 px-2.5 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Duration</div>
+                  <div className="text-sm font-black text-slate-900 mt-0.5">{formatSec(audioDurationSec)}</div>
+                </div>
+                <div className="rounded-xl bg-white border border-slate-200/80 px-2.5 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Scenes</div>
+                  <div className="text-sm font-black text-slate-900 mt-0.5">{Math.max(1, sceneBlueprint.length)}</div>
+                </div>
+                <div className="rounded-xl bg-white border border-orange-200/80 px-2.5 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-orange-500">Cost</div>
+                  <div className="text-sm font-black text-orange-600 mt-0.5">{calculatedCredits} Cr</div>
+                </div>
               </div>
-              <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                <span className="font-bold text-slate-500">Duration:</span>
-                <span className="font-mono font-black text-slate-900">
-                  {formatSec(audioDurationSec)} ({Math.max(1, sceneBlueprint.length)} Scenes)
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                <span className="font-bold text-slate-500">Render Pass:</span>
+
+              <div className="flex items-center justify-between pt-1">
+                <span className="font-bold text-slate-600">Quality</span>
                 <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
                   <button
                     type="button"
                     onClick={() => setRenderQualityMode("draft")}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                       renderQualityMode === "draft"
                         ? "bg-sky-600 text-white"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    Fast Draft Pass
+                    Fast Draft
                   </button>
                   <button
                     type="button"
                     onClick={() => setRenderQualityMode("final")}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    className={`px-3 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                       renderQualityMode === "final"
                         ? "bg-orange-600 text-white"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    1080p Final
+                    1080p HD
                   </button>
                 </div>
               </div>
-              <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
-                <span className="font-bold text-slate-500">Quality:</span>
-                <span className="font-bold text-slate-700">
-                  {renderQualityMode === "draft"
-                    ? "Fast Preview (No Grain/Blur Shaders)"
-                    : "1080p Full HD • 180° Motion Blur & Grain"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1 pt-2 text-sm">
-                <span className="font-black text-slate-900">Credits Required:</span>
-                <span className="font-mono font-black text-orange-600 bg-orange-100/80 px-2.5 py-0.5 rounded-lg border border-orange-200">
-                  {calculatedCredits} Credit{calculatedCredits > 1 ? "s" : ""}
-                </span>
-              </div>
-              <div className="pt-2 border-t border-slate-200/70 space-y-1.5">
-                <div className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                  Sequential Worker Check-In
-                </div>
-                {[
-                  { label: "1. Voiceover Audio", ok: Boolean(audioPreviewUrl || audioDurationSec > 0), detail: audioDurationSec > 0 ? formatSec(audioDurationSec) : "Missing" },
-                  { label: "2. Background Music", ok: true, detail: isBgmActive && selectedBgmTrack !== "none" ? `${activeBgmVolume}% • Ducking ${autoDucking ? "On" : "Off"}` : "Muted" },
-                  { label: "3. Scenes & Captions", ok: sceneBlueprint.length > 0, detail: `${sceneBlueprint.length} scenes` },
-                  { label: "4. Images / B-Roll", ok: true, detail: `${Object.keys(brollUrls || {}).length} custom / auto` },
-                  { label: "5. Icons & Canvas", ok: true, detail: activeBackgroundTheme || "solid-white" },
-                  { label: "6. SFX Sync", ok: true, detail: facelessEnableSfx ? "Enabled" : "Off" },
-                  { label: "7. Final Check-In", ok: Boolean(audioPreviewUrl || audioDurationSec > 0) && sceneBlueprint.length > 0, detail: "Ready" },
-                ].map((w) => (
-                  <div key={w.label} className="flex items-center justify-between text-[11px]">
-                    <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-                      <span className={`inline-block h-2 w-2 rounded-full ${w.ok ? "bg-emerald-500" : "bg-rose-500"}`} />
-                      {w.label}
-                    </span>
-                    <span className="font-mono text-slate-500">{w.detail}</span>
-                  </div>
-                ))}
-              </div>
+
               {(() => {
                 const preflight = runFacelessPreflightCheck({
                   scenes: sceneBlueprint,
                   brollUrls,
                   hasAudio: Boolean(audioPreviewUrl || audioDurationSec > 0),
                 });
-                if (preflight.blockers.length === 0 && preflight.warnings.length === 0) return null;
+                if (preflight.blockers.length === 0) return null;
                 return (
                   <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1.5 text-[11px]">
                     <div className="flex items-center justify-between">
-                      <span className="font-black text-amber-900">Pre-Render Scene Check</span>
+                      <span className="font-black text-amber-900">Action Needed</span>
                       <button
                         type="button"
                         onClick={() => {
                           setSceneBlueprint((prev) => autoFixFacelessScenes(prev));
-                          setStoryboardApproved(false);
                         }}
                         className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold cursor-pointer"
                       >
-                        Auto-Fix Text &amp; Order
+                        Auto-Fix
                       </button>
                     </div>
                     {preflight.blockers.map((b) => (
                       <div key={b.id} className="text-rose-700 font-bold">• {b.message}</div>
                     ))}
-                    {preflight.warnings.map((w) => (
-                      <div key={w.id} className="text-amber-800 font-semibold">• {w.message}</div>
-                    ))}
                   </div>
                 );
               })()}
+
               {typeof remainingCredits === "number" && remainingCredits < calculatedCredits && (
                 <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
                   <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
                   <p className="text-[11px] font-semibold leading-snug">
-                    Insufficient credits: You have <span className="font-black">{remainingCredits} Cr</span> remaining, while this video requires <span className="font-black">{calculatedCredits} Cr</span>.
+                    You have <span className="font-black">{remainingCredits} Cr</span> remaining ({calculatedCredits} Cr needed).
                   </p>
                 </div>
               )}
             </div>
 
-            <label className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={storyboardApproved}
-                onChange={(e) => setStoryboardApproved(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-emerald-600 rounded cursor-pointer"
-              />
-              <span className="text-[11px] font-bold text-slate-800 leading-snug">
-                Approval Checkpoint: I reviewed the plan, frame-by-frame storyboard &amp; visual choices (ready to render).
-              </span>
-            </label>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setShowPreRenderModal(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
               >
-                Back to Scenes
+                Back
               </button>
               {typeof remainingCredits === "number" && remainingCredits < calculatedCredits ? (
                 <Link
                   href="/pricing"
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-black shadow-md shadow-violet-500/25 active:scale-95 cursor-pointer"
                 >
-                  Get Credits ({calculatedCredits} Cr needed)
+                  Get Credits ({calculatedCredits} Cr)
                 </Link>
               ) : (
                 <button
                   type="button"
-                  disabled={!storyboardApproved}
                   onClick={() => {
                     setShowPreRenderModal(false);
                     handleTriggerGenerate();
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/25 active:scale-95 cursor-pointer"
                 >
                   Create Video ({calculatedCredits} Cr)
                 </button>

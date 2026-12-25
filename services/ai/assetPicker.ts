@@ -267,12 +267,9 @@ export async function buildAssetTimelineForOverlays(
 
 export function readUnifiedAssets() {
   if (cachedAssets) return cachedAssets;
-  cachedAssets = [
-    ...readAssetIndex(path.join(process.cwd(), 'public', 'assets', 'assets.json')),
-    ...readAssetIndex(path.join(process.cwd(), 'lib', 'generated', 'reusable-assets.json')),
-    ...readCloudAssetsManifest(path.join(process.cwd(), 'lib', 'generated', 'cloud-assets-manifest.json')),
-    ...readAssetIndex(path.join(process.cwd(), 'public', 'visuals', 'asset-index.json')),
-  ]
+  cachedAssets = readCloudAssetsManifest(
+    path.join(process.cwd(), 'lib', 'generated', 'cloud-assets-manifest.json')
+  )
     .filter((asset, index, list) => list.findIndex((item) => item.id === asset.id || item.src === asset.src) === index)
     .map((asset) => ({
       ...asset,
@@ -427,6 +424,11 @@ function readCloudAssetsManifest(manifestPath: string): IndexedAsset[] {
           subCategory: item.subCategory,
           mimeType: item.mimeType,
           format: item.format,
+          width: (item as any).width,
+          height: (item as any).height,
+          aspectRatio: (item as any).aspectRatio,
+          orientation: (item as any).orientation,
+          isTransparent: (item as any).isTransparent,
           recommendedVideoTypes: item.recommendedVideoTypes || [],
         } as IndexedAsset;
       });

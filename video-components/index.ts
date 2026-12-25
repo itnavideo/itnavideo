@@ -44,7 +44,7 @@ export * from '@/video-components/core/canvas2dPrimitives';
 export * from '@/video-components/core/mainPipelineBridge';
 export * from '@/video-components/core/alphaImagePrimitives';
 export * from '@/video-components/3d';
-export * from '@/video-components/micro-templates';
+export * from '@/video-components/scenes/microTemplatesIndex';
 export * from './fonts/fontCatalog';
 export * from './text/Headings';
 export * from './text/Subheadings';

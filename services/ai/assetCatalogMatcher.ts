@@ -1,5 +1,4 @@
 import {
-  RAW_ITNAVIDEO_STOCK_ASSETS,
   toAbsoluteCloudAssetUrl,
 } from '@/constants/itnavideoStockAssets';
 import fs from 'node:fs';
@@ -15,6 +14,11 @@ export interface S3CatalogAsset {
   absoluteUrl: string;
   style: 'realistic' | '2d' | '3d' | 'svg';
   tags: string[];
+  width?: number;
+  height?: number;
+  aspectRatio?: number;
+  orientation?: 'landscape' | 'portrait' | 'square';
+  isTransparent?: boolean;
   needsLabel?: boolean;
   score?: number;
 }
@@ -52,81 +56,48 @@ export function getAllS3CatalogAssets(): S3CatalogAsset[] {
   const seenIds = new Set<string>();
   const seenPaths = new Set<string>();
 
-  // 1. Ingest verified raster assets from RAW_ITNAVIDEO_STOCK_ASSETS
-  // (skip legacy /images/2d/ and /widgets/*.html paths that are 403/404).
-  for (const item of RAW_ITNAVIDEO_STOCK_ASSETS) {
-    const src = (item.url || '').trim();
-    if (!isAllowedVideoAssetPath(src)) {
-      continue;
-    }
-    const normPath = normalizeAssetPathKey(src);
-    if (seenIds.has(item.id) || seenPaths.has(normPath)) continue;
-    seenIds.add(item.id);
-    seenPaths.add(normPath);
-
-    const style: 'realistic' | '2d' | '3d' | 'svg' =
-      src.endsWith('.svg')
-        ? 'svg'
-        : item.style === 'modern'
-          ? '2d'
-          : item.style || 'realistic';
-
-    list.push({
-      id: item.id,
-      title: item.title,
-      description: '',
-      category: item.category || 'general',
-      categoryLabel: item.categoryLabel || 'GENERAL',
-      url: src,
-      absoluteUrl: toAbsoluteCloudAssetUrl(src, '9:16'),
-      style,
-      tags: item.positiveTags || [],
-      needsLabel: false,
-    });
-  }
-
-  // 2. Ingest additional verified assets from public/assets/assets.json if available
+  // Single Source of Truth: lib/generated/cloud-assets-manifest.json (Cloudflare R2)
   try {
-    const assetsJsonPath = path.join(process.cwd(), 'public', 'assets', 'assets.json');
-    if (fs.existsSync(assetsJsonPath)) {
-      const raw = fs.readFileSync(assetsJsonPath, 'utf8');
+    const manifestPath = path.join(process.cwd(), 'lib', 'generated', 'cloud-assets-manifest.json');
+    if (fs.existsSync(manifestPath)) {
+      const raw = fs.readFileSync(manifestPath, 'utf8');
       const parsed = JSON.parse(raw);
-      const items = Array.isArray(parsed) ? parsed : (parsed.assets || []);
+      const items = Array.isArray(parsed?.assets) ? parsed.assets : [];
 
       for (const item of items) {
-        if (!item.id || seenIds.has(item.id)) continue;
-        if (!item.safeToUse || item.type === 'audio' || item.type === 'font') continue;
-        // Strictly allow only reusable video-generation assets (exclude website/UI `direct` assets)
-        if (item.scope && item.scope !== 'reusable') continue;
-        const src = item.src || item.file;
-        if (!src || /\.(ttf|otf|woff2?|eot|wav|mp3|ogg|html?)(\?.*)?$/i.test(src)) continue;
-        if (!isAllowedVideoAssetPath(src)) continue;
+        if (!item?.id || seenIds.has(item.id)) continue;
+        if (item.status && item.status !== 'verified_active') continue;
+        const src = String(item.s3Url || item.url || item.s3Key || '').trim();
+        if (!src || !isRasterImagePath(src)) continue;
         const normPath = normalizeAssetPathKey(src);
         if (seenPaths.has(normPath)) continue;
 
         seenIds.add(item.id);
         seenPaths.add(normPath);
         const style: 'realistic' | '2d' | '3d' | 'svg' =
-          item.kind === 'svg' || src.endsWith('.svg') ? 'svg' :
-          src.includes('/realistic/') ? 'realistic' :
-          src.includes('/3d/') ? '3d' : '2d';
+          item.isTransparent || src.includes('/transparent/') ? '2d' : 'realistic';
 
         list.push({
           id: item.id,
           title: item.title || item.id,
-          description: item.detailedDescription || item.description || '',
-          category: item.category || 'general',
-          categoryLabel: item.category ? item.category.toUpperCase() : 'GENERAL',
-          url: src,
-          absoluteUrl: toAbsoluteCloudAssetUrl(src, '9:16'),
+          description: item.description || '',
+          category: item.category || (item.isTransparent ? 'transparent' : 'realistic'),
+          categoryLabel: item.isTransparent ? 'TRANSPARENT' : 'REALISTIC',
+          url: item.s3Key || src,
+          absoluteUrl: toAbsoluteCloudAssetUrl(item.s3Key || src, '9:16'),
           style,
-          tags: [...(item.tags || []), ...(item.keywords || [])],
-          needsLabel: Boolean(item.needsLabel),
+          tags: Array.isArray(item.tags) ? item.tags : [],
+          width: Number(item.width) || undefined,
+          height: Number(item.height) || undefined,
+          aspectRatio: Number(item.aspectRatio) || undefined,
+          orientation: item.orientation,
+          isTransparent: Boolean(item.isTransparent || src.includes('/transparent/')),
+          needsLabel: false,
         });
       }
     }
   } catch (err) {
-    console.warn('[ASSET_CATALOG] Could not read public/assets/assets.json:', err);
+    console.warn('[ASSET_CATALOG] Could not read lib/generated/cloud-assets-manifest.json:', err);
   }
 
   cachedCombinedAssets = list;
@@ -177,12 +148,15 @@ export function searchS3AssetCatalog(
   } = options;
   const catalog = getAllS3CatalogAssets();
 
+  const isOrientationMatch = (asset: S3CatalogAsset) => {
+    if (asset.isTransparent) return true;
+    if (aspectRatio === '16:9') return asset.orientation === 'landscape' || normalizeAssetPathKey(asset.url).includes('images/realistic/16x9/');
+    return asset.orientation === 'portrait' || normalizeAssetPathKey(asset.url).includes('images/realistic/9x16/');
+  };
+
   const isEligiblePhoto = (asset: S3CatalogAsset) => {
     const p = normalizeAssetPathKey(asset.url);
-    if (p.includes('/database-svgs/') || p.includes('/book-summary/') || p.includes('/whiteboard/') || p.includes('/stickman/')) {
-      return false;
-    }
-    return isRasterImagePath(asset.url) && p.includes('assets/reusable/images/');
+    return isRasterImagePath(asset.url) && (p.includes('images/realistic/') || p.includes('images/transparent/')) && isOrientationMatch(asset);
   };
 
   const fallbackPhotoPool = () =>
@@ -278,6 +252,9 @@ export function searchS3AssetCatalog(
       continue;
     }
     if (preferRaster && !isEligiblePhoto(asset)) {
+      continue;
+    }
+    if (!isOrientationMatch(asset)) {
       continue;
     }
     if (category && category !== 'all' && asset.category !== category) continue;

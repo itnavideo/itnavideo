@@ -17,8 +17,8 @@ import { FacelessShortsComposition } from './FACELESS_SHORTS/VideoBuilder';
 import { ImageToVideoAiComposition } from './IMAGE_TO_VIDEO_AI/VideoBuilder';
 import { BookSummaryComposition } from './BOOK_SUMMARY/VideoBuilder';
 import { SplitScreenExplainerComposition } from './SPLIT_SCREEN_EXPLAINER/VideoBuilder';
-import { AiVideoPolisherComposition } from './AI_VIDEO_POLISHER/VideoBuilder';
-import { AiShortsPolisherComposition } from './AI_SHORTS_POLISHER/VideoBuilder';
+import { TalkingHeadVideoComposition } from './TALKING_HEAD_VIDEO/VideoBuilder';
+import { TalkingHeadShortsComposition } from './TALKING_HEAD_SHORTS/VideoBuilder';
 import { AiVideoGeneratorComposition } from './AI_VIDEO_GENERATOR/VideoBuilder';
 import { ScreenRecordingComposition } from './SCREEN_RECORDING/VideoBuilder';
 
@@ -62,8 +62,8 @@ const compositions = [
   ImageToVideoAiComposition,
   BookSummaryComposition,
   SplitScreenExplainerComposition,
-  AiVideoPolisherComposition,
-  AiShortsPolisherComposition,
+  TalkingHeadVideoComposition,
+  TalkingHeadShortsComposition,
   AiVideoGeneratorComposition,
   ScreenRecordingComposition,
 ];

@@ -1,4 +1,4 @@
-import type { ReelTemplateName } from '@/services/ai/VideoPlanner';
+import type { ReelTemplateName } from '@/services/ai/scenePlanner';
 
 export interface NativeRenderRequest {
   region?: string;
@@ -55,10 +55,10 @@ export const MODE_TO_TEMPLATE: Partial<Record<ReelMode, ReelTemplateName>> = {
   bookSummary: 'BOOK_SUMMARY',
   longVideoPromo: 'LONG_VIDEO_PROMO',
   splitScreenExplainer: 'SPLIT_SCREEN_EXPLAINER',
-  talkingHeadVideo: 'AI_VIDEO_POLISHER',
-  talkingHeadShorts: 'AI_SHORTS_POLISHER',
-  aiVideoPolisher: 'AI_VIDEO_POLISHER',
-  aiShortsPolisher: 'AI_SHORTS_POLISHER',
+  talkingHeadVideo: 'TALKING_HEAD_VIDEO',
+  talkingHeadShorts: 'TALKING_HEAD_SHORTS',
+  aiVideoPolisher: 'TALKING_HEAD_VIDEO',
+  aiShortsPolisher: 'TALKING_HEAD_SHORTS',
   screenRecording: 'SCREEN_RECORDING',
 };
 
@@ -82,8 +82,8 @@ export function getMaxRenderWindowSecondsForTemplate(templateName?: ReelTemplate
   if (templateName === 'YOUTUBE_SUBTITLE_GENERATOR') return MAX_YOUTUBE_SUBTITLE_SECONDS;
   if (templateName === 'IMAGE_TO_VIDEO_AI') return MAX_IMAGE_TO_VIDEO_SECONDS;
   if (templateName === 'BOOK_SUMMARY') return MAX_BOOK_SUMMARY_SECONDS;
-  if (templateName === 'AI_VIDEO_POLISHER') return MAX_AI_VIDEO_POLISHER_SECONDS;
-  if (templateName === 'AI_SHORTS_POLISHER') return MAX_AI_SHORTS_POLISHER_SECONDS;
+  if (templateName === 'TALKING_HEAD_VIDEO' || templateName === 'AI_VIDEO_POLISHER') return MAX_AI_VIDEO_POLISHER_SECONDS;
+  if (templateName === 'TALKING_HEAD_SHORTS' || templateName === 'AI_SHORTS_POLISHER') return MAX_AI_SHORTS_POLISHER_SECONDS;
   if (templateName === 'SPLIT_SCREEN_EXPLAINER') return MAX_SPLIT_SCREEN_SECONDS;
   if (
     templateName === 'FACELESS_VIDEO' ||

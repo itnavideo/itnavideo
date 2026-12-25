@@ -1,4 +1,4 @@
-import type {ReelTemplateName} from '../VideoPlanner';
+import type {ReelTemplateName} from '../scenePlanner';
 
 export type PremiumStyleId =
   | 'finance-corporate'

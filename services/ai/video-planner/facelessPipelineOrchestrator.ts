@@ -1,6 +1,6 @@
 import { buildFrameByFramePlan, type FrameByFramePlanResult } from './frameByFramePlanner';
 import { getReusableAssetsSummary } from '../reusableAssetsRegistry';
-import { buildRenderChunkManifest } from '../VideoPlanner';
+import { buildRenderChunkManifest } from '../scenePlanner';
 import { buildInspectionTimestamps } from '../outputFrameInspector';
 
 export type FacelessWorkerStageId =

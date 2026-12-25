@@ -96,4 +96,4 @@ export {
   type MicroTemplateSfxHint,
   type MicroTemplateDefinition,
   type MicroTemplateRenderProps,
-} from '@/video-components/micro-templates';
+} from '@/video-components/scenes/microTemplatesIndex';

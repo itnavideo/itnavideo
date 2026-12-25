@@ -16,7 +16,7 @@ import {
   type ReelVideoTypeName,
   type ReelTranscriptSegment,
   type ReelWord,
-} from '@/services/ai/VideoPlanner';
+} from '@/services/ai/scenePlanner';
 import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
 import { buildEnergyTimeline, findBeatPeaks } from '@/lib/audio/energyTimeline';
 import { planCompareStickers } from '@/services/ai/compareStickerPlanner';

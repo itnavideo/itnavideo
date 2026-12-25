@@ -50,6 +50,11 @@ export function CardConceptScene({
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
   const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, ds.layout.isVertical ? '9:16' : '16:9');
   const isVid = isVideoMedia(activeMediaUrl);
+  const [imgFailed, setImgFailed] = React.useState(false);
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedSrc]);
+  const hasMedia = Boolean(resolvedSrc && (isVid || !imgFailed));
 
   const headline = String(scene.heading || 'CORE PRINCIPLE').trim();
   const categoryPill = String(scene.categoryPill || 'CONCEPT BREAKDOWN').trim();
@@ -169,7 +174,7 @@ export function CardConceptScene({
             padding: resolvedSrc ? 0 : '24px',      // 24px padding for SVG so it never clips on edges
             flexShrink: 0,
             backgroundColor: 'transparent',
-            boxShadow: resolvedSrc
+            boxShadow: hasMedia
               ? (ds.surface.isDark
                   ? '0 24px 64px -16px rgba(0, 0, 0, 0.55)'
                   : '0 20px 48px -12px rgba(15, 23, 42, 0.14)')
@@ -180,7 +185,7 @@ export function CardConceptScene({
             boxSizing: 'border-box',
           }}
         >
-          {resolvedSrc ? (
+          {hasMedia ? (
             isVid ? (
               <Loop durationInFrames={180}>
                 <OffthreadVideo
@@ -201,8 +206,9 @@ export function CardConceptScene({
               </Loop>
             ) : (
               <Img
-                src={resolvedSrc}
+                src={resolvedSrc!}
                 alt={headline}
+                onError={() => setImgFailed(true)}
                 style={{
                   width: '100%',
                   height: '100%',
