@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { noise2D } from '@remotion/noise';
-import { CameraMotionBlur } from '@remotion/motion-blur';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { noise2D } from '@/services/engine/noise';
+import { CameraMotionBlur } from '@/services/engine/motion-blur';
 
 // =========================================================================
 // 1. VIRTUAL CAMERA & KINETIC MOTION SCHEMA

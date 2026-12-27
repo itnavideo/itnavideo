@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { MOTION_CURVES } from '@/video-components/16x9/designSystem';
 
 export interface ComparisonSide {

@@ -8,7 +8,7 @@ import {
   interpolate,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import { type SnapCnTheme, useSnapCnTheme, withAlpha } from "@/lib/snap-cn-ui";
 
 export type CursorVariant = "arrow" | "dot";

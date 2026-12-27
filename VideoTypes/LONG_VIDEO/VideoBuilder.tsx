@@ -26,7 +26,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import {resolveFont} from '../utils/fonts';
 import {DEFAULT_FPS, secondsToFrames} from '../constants';
 import {SubtitleRenderer} from '../components/SubtitleRenderer';

@@ -2,7 +2,7 @@
 // Pure deterministic individual caption word component with Phase 4 specialized style enhancements
 
 import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { isWordActive } from './utils/cleanWord';
 
 export interface WordElementProps {

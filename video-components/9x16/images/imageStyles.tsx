@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import type { AssetPaletteInput } from '@/video-components/core/types';
 import {
   type CinematicPhotoEffect,

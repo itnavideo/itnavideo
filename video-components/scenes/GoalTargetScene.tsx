@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import { type AccentTone, useVideoDesignSystem } from '@/video-components/16x9/designSystem';
 import {

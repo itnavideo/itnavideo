@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface PercentageProps {
   value?: number; // e.g. 342 or -28

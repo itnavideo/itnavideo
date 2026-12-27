@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, Loop, OffthreadVideo, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, Loop, OffthreadVideo, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { HandwritingHighlight } from '@/video-components/shared/graphics/HandwritingHighlight';

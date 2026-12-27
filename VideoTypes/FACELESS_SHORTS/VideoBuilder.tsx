@@ -12,7 +12,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { VideoCaptions, type CaptionChunk } from '@/video-components/captions/videocaptions';
 import { FilmGrainEffect } from '@/video-components/animations/videoeffects';
 import { UniversalLowerThird, type ChapterCardEvent } from '@/video-components/shared/overlays/UniversalLowerThird';

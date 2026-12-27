@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig, Sequence } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig, Sequence } from '@/services/engine/runtime';
 import { ShapeClippingContainer, type ShapeClippingMode, type ShapeClippingRevealAnimation } from './ShapeClippingContainer';
 
 // =========================================================================

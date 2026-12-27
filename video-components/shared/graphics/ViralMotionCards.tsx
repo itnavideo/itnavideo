@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { resolveTheme, ThemeMode } from './themeTokens';
 
 // ─── 1. IPHONE NOTIFICATION BANNER ───────────────────────────────────────────

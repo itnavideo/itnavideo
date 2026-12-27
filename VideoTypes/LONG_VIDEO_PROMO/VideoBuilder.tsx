@@ -10,7 +10,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock } from '../components/PremiumAudioLayer';
 import { PremiumVisualTreatment, type PremiumVisualStyleLock } from '../components/PremiumVisualTreatment';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';

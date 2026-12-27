@@ -13,7 +13,7 @@
  *   4. Choreographed Scene-Local Motion Springs
  */
 
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export type AccentTone =
   | 'coral'

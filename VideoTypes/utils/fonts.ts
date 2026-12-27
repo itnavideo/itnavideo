@@ -1,12 +1,14 @@
-import { loadFont as loadInterFont } from '@remotion/google-fonts/Inter';
-import { loadFont as loadPoppinsFont } from '@remotion/google-fonts/Poppins';
-import { loadFont as loadMontserratFont } from '@remotion/google-fonts/Montserrat';
-import { loadFont as loadPlayfairDisplayFont } from '@remotion/google-fonts/PlayfairDisplay';
-import { loadFont as loadSpaceGroteskFont } from '@remotion/google-fonts/SpaceGrotesk';
-import { loadFont as loadCaveatFont } from '@remotion/google-fonts/Caveat';
-import { loadFont as loadOrbitronFont } from '@remotion/google-fonts/Orbitron';
-import { loadFont as loadFredokaFont } from '@remotion/google-fonts/Fredoka';
-import { loadFont as loadPlusJakartaSansFont } from '@remotion/google-fonts/PlusJakartaSans';
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadInterFont = createGoogleFontLoader('Inter');
+const loadPoppinsFont = createGoogleFontLoader('Poppins');
+const loadMontserratFont = createGoogleFontLoader('Montserrat');
+const loadPlayfairDisplayFont = createGoogleFontLoader('PlayfairDisplay');
+const loadSpaceGroteskFont = createGoogleFontLoader('SpaceGrotesk');
+const loadCaveatFont = createGoogleFontLoader('Caveat');
+const loadOrbitronFont = createGoogleFontLoader('Orbitron');
+const loadFredokaFont = createGoogleFontLoader('Fredoka');
+const loadPlusJakartaSansFont = createGoogleFontLoader('PlusJakartaSans');
+
 
 // Pre-load & resolve Google fonts for Remotion canvas rendering
 const inter = loadInterFont();

@@ -9,7 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
   interpolate,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import {PremiumAudioLayer, type PremiumSoundCue, type PremiumStyleLock} from '../components/PremiumAudioLayer';
 import {PremiumVisualTreatment, type PremiumVisualStyleLock} from '../components/PremiumVisualTreatment';
 import {BrandWatermark} from '../components/BrandWatermark';

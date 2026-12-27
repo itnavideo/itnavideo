@@ -1,6 +1,6 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Star, Circle, Arrow } from '@remotion/shapes';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { Star, Circle, Arrow } from '@/services/engine/shapes';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 
 export interface KineticKitSceneProps {

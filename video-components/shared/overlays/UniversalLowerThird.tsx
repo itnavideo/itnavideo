@@ -1,5 +1,5 @@
 import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { getLowerThirdPreset } from '@/services/templates/templateLibrary';
 
 export interface ChapterCardEvent {

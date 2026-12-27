@@ -1,5 +1,5 @@
 import React from 'react';
-import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export type KeyframeEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'snappy';
 export type KeyframeLoopMode = 'none' | 'repeat' | 'ping-pong';

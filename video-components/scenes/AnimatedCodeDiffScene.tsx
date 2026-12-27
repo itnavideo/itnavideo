@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { continueRender, delayRender, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { continueRender, delayRender, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { codeToHtml } from 'shiki';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 

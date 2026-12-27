@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { getCreativeAssetById } from './registry';
 import type { CanvasRegionId, SceneCompositionPlan } from './types';
 

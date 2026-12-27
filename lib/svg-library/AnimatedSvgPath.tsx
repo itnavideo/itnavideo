@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig, spring } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig, spring } from '@/services/engine/runtime';
 import { AnimatedSvgProps } from './SvgAnimatedArrow';
 
 export interface AnimatedSvgPathProps extends AnimatedSvgProps {

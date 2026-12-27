@@ -10,7 +10,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import {SubtitleRenderer} from '../components/SubtitleRenderer';
 import type {CaptionSegment, SubtitleConfig} from '../types/subtitles';
 import {SUBTITLE_PRESETS} from '../types/subtitles';

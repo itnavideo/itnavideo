@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, staticFile, useCurrentFrame } from 'remotion';
+import { Img, staticFile, useCurrentFrame } from '@/services/engine/runtime';
 
 export interface WhiteboardHandProps {
   /** Target X coordinate on the 1080x1920 canvas for the marker pen tip */

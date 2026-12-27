@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, interpolate } from 'remotion';
+import { Img, interpolate } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { VectorDrawingIcon } from '@/video-components/shared/graphics/VectorDrawingIcon';

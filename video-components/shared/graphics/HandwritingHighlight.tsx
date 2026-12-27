@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface HandwritingHighlightProps {
   /** The word or text to display with handwriting highlight */

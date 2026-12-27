@@ -1,6 +1,8 @@
 "use client";
 
-import { loadFont } from "@remotion/google-fonts/Inter";
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadFont = createGoogleFontLoader('Inter');
+
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 import {
@@ -9,7 +11,7 @@ import {
   delayRender,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   resolveFont,
   type SnapCnTheme,

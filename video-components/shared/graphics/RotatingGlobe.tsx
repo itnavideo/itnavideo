@@ -7,7 +7,7 @@
  */
 
 import React, { useId, useMemo } from 'react';
-import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface RotatingGlobeProps {
   speed?: number; // degrees per second multiplier (default 1 = 24 deg/sec)

@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { interpolate, useCurrentFrame } from '@/services/engine/runtime';
 import { resolveTheme, ThemeMode } from './themeTokens';
 import { resolveCuratedConnectorSvg } from './curatedConnectorSvgs';
 import { resolveVectorIcon } from '../icons/VectorIconRegistry';

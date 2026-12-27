@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 import {
   type AccentTone,
   useVideoDesignSystem,

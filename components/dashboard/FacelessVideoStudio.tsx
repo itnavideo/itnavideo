@@ -10,7 +10,6 @@ import {
   getBgmTrackAudioUrl,
 } from "@/UILibrary/BackgroundMusic";
 import { AudioDucking } from "@/UILibrary/AudioDucking";
-import { SoundEffects } from "@/UILibrary/SoundEffects";
 import {
   VideoCaptionStylePicker,
   ALL_VIDEO_CAPTION_STYLES,
@@ -112,7 +111,7 @@ export const FACELESS_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
   { step: 1, title: "Upload", desc: "Audio & Script" },
   { step: 2, title: "Creator Styles", desc: "1-Click or Skip" },
-  { step: 3, title: "Audio & Music", desc: "BGM, Ducking & SFX" },
+  { step: 3, title: "Audio & Music", desc: "BGM & Auto-Ducking" },
   { step: 4, title: "Captions", desc: "Kinetic Presets" },
   { step: 5, title: "Fonts", desc: "Typography & Accent" },
   { step: 6, title: "Canvas", desc: "Backdrop Tone" },
@@ -169,6 +168,7 @@ export interface FacelessVideoStudioProps {
   facelessBgmMood?: "lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none";
   onBgmMoodChange?: (val: "lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none") => void;
 
+  userId?: string;
   selectedBgmTrackId?: string;
   onBgmTrackSelect?: (trackId: string, trackUrl: string) => void;
 
@@ -284,6 +284,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   onCaptionPositionChange,
   facelessBgmMood = "upbeat",
   onBgmMoodChange,
+  userId = "",
   selectedBgmTrackId = "not-for-nothing-otis-mcdonald",
   onBgmTrackSelect,
   facelessBgmVolume = 0.12,
@@ -341,7 +342,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   };
   const [currentStep, setCurrentStep] = useState<number>(selectedFile ? 1 : 0);
-  const [audioSectionTab, setAudioSectionTab] = useState<"music" | "ducking" | "sfx">("music");
+  const [audioSectionTab, setAudioSectionTab] = useState<"music" | "ducking">("music");
 
   const activeSteps = useMemo(
     () => (workflowMode === "creators" ? [...FACELESS_CREATOR_STEPS] : [...FACELESS_STEPS]),
@@ -357,11 +358,19 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   // Transcribed state
   const [transcriptText, setTranscriptText] = useState("");
   const [editableTranscript, setEditableTranscript] = useState("");
+  const [plannedTranscriptSnapshot, setPlannedTranscriptSnapshot] = useState("");
+  const [isTranscriptDirty, setIsTranscriptDirty] = useState(false);
   const [showTranscriptionModal, setShowTranscriptionModal] = useState(false);
   const transcriptionInFlightRef = useRef(false);
   const [transcriptSavedFeedback, setTranscriptSavedFeedback] = useState(false);
   const [isReplanningFromTranscript, setIsReplanningFromTranscript] = useState(false);
   const [transcriptReplanError, setTranscriptReplanError] = useState<string | null>(null);
+  const [localPlanningError, setLocalPlanningError] = useState<string | null>(null);
+  const effectivePlanningError = planningError || localPlanningError;
+  const handleClearPlanningError = () => {
+    setLocalPlanningError(null);
+    onClearPlanningError?.();
+  };
   const [transcriptSegments, setTranscriptSegments] = useState<any[]>([]);
   const [audioPlaybackRate, setAudioPlaybackRate] = useState<1 | 1.5>(1);
   const [originalWords, setOriginalWords] = useState<any[]>([]);
@@ -637,6 +646,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   };
   const [replanningSceneIndex, setReplanningSceneIndex] = useState<number | null>(null);
+  const [sceneReplanError, setSceneReplanError] = useState<{ sceneIdx: number; message: string } | null>(null);
   const [showPreRenderModal, setShowPreRenderModal] = useState<boolean>(false);
   const step8PlayerRef = useRef<PlayerRef | null>(null);
   const [step8CurrentFrame, setStep8CurrentFrame] = useState<number>(0);
@@ -997,6 +1007,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     const durSec = Math.max(2, Number(targetScene.duration || 5));
 
     setReplanningSceneIndex(sceneIdx);
+    setSceneReplanError(null);
     try {
       const res = await fetch("/api/videos/plan-faceless-video", {
         method: "POST",
@@ -1012,30 +1023,35 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           creatorStyle: activeCreatorBundleId || undefined,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       const replanned = data?.sceneBlueprint?.[0];
-      if (data?.ok && replanned) {
-        const sceneNum = targetScene.sceneNumber || sceneIdx + 1;
-        const replannedImg = replanned.assetUrl || replanned.brollUrl || data?.brollUrls?.[1] || data?.brollUrls?.["1"];
-        setSceneBlueprint((prev) =>
-          prev.map((sc, idx) =>
-            idx === sceneIdx
-              ? {
-                  ...replanned,
-                  sceneNumber: sceneNum,
-                  duration: targetScene.duration || replanned.duration,
-                  narrationSegment: targetScene.narrationSegment || replanned.narrationSegment,
-                  ...(replannedImg ? { assetUrl: replannedImg, brollUrl: replannedImg } : {}),
-                }
-              : sc
-          )
-        );
-        if (replannedImg) {
-          setBrollUrls((prev) => ({ ...prev, [sceneNum]: replannedImg }));
-        }
+      if (!res.ok || !data?.ok || !replanned) {
+        throw new Error(data?.error || `Failed to re-plan Scene ${sceneIdx + 1}. Please retry.`);
       }
-    } catch (err) {
+      const sceneNum = targetScene.sceneNumber || sceneIdx + 1;
+      const replannedImg = replanned.assetUrl || replanned.brollUrl || data?.brollUrls?.[1] || data?.brollUrls?.["1"];
+      setSceneBlueprint((prev) =>
+        prev.map((sc, idx) =>
+          idx === sceneIdx
+            ? {
+                ...replanned,
+                sceneNumber: sceneNum,
+                duration: targetScene.duration || replanned.duration,
+                narrationSegment: targetScene.narrationSegment || replanned.narrationSegment,
+                ...(replannedImg ? { assetUrl: replannedImg, brollUrl: replannedImg } : {}),
+              }
+            : sc
+        )
+      );
+      if (replannedImg) {
+        setBrollUrls((prev) => ({ ...prev, [sceneNum]: replannedImg }));
+      }
+    } catch (err: any) {
       console.warn("[REPLAN_SINGLE_SCENE_ERROR]", err);
+      setSceneReplanError({
+        sceneIdx,
+        message: err?.message || `Failed to re-plan Scene ${sceneIdx + 1}. Please retry.`,
+      });
     } finally {
       setReplanningSceneIndex(null);
     }
@@ -1054,18 +1070,32 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     }
   }, [selectedBgmTrackId]);
 
-  // Dynamically load Google Fonts for Step 0 (Overview), Step 2 (Creator Bundles), Step 5 (Fonts), & Step 7 (Preview)
+  // On-demand Google Fonts loading: load only active fonts for preview/bundles, and load full picker fonts only on Step 5
   useEffect(() => {
-    if ((currentStep !== 0 && currentStep !== 2 && currentStep !== 5 && currentStep !== 7) || typeof document === "undefined") return;
-    const linkId = "itnavideo-studio-google-fonts";
+    if (typeof document === "undefined") return;
+    if (currentStep !== 0 && currentStep !== 2 && currentStep !== 5 && currentStep !== 7) return;
+
+    const targetFamilies =
+      currentStep === 5
+        ? [...new Set([...POPULAR_STUDIO_FONTS.map((f) => f.id), ...POPULAR_ACCENT_FONTS.map((f) => f.id)])]
+        : [
+            ...new Set(
+              [activeFont, activeAccentFont]
+                .map((f) => String(f || "").split(",")[0].trim().replace(/^['"]|['"]$/g, ""))
+                .filter(Boolean)
+            ),
+          ];
+
+    const cleanFamilies = targetFamilies.filter((name) => name && name !== "Georgia");
+    if (cleanFamilies.length === 0) return;
+
+    const linkId =
+      currentStep === 5
+        ? "itnavideo-studio-google-fonts-picker"
+        : `itnavideo-studio-font-${cleanFamilies.join("-").toLowerCase().replace(/[^a-z0-9-]+/g, "-")}`;
     if (document.getElementById(linkId)) return;
-    const families = [
-      ...new Set([
-        ...POPULAR_STUDIO_FONTS.map((f) => f.id),
-        ...POPULAR_ACCENT_FONTS.map((f) => f.id),
-      ]),
-    ].filter((name) => name !== "Georgia");
-    const query = families
+
+    const query = cleanFamilies
       .map((name) => `family=${encodeURIComponent(name)}:wght@400;500;600;700;800;900`)
       .join("&");
     const link = document.createElement("link");
@@ -1073,7 +1103,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     link.rel = "stylesheet";
     link.href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
     document.head.appendChild(link);
-  }, [currentStep]);
+  }, [currentStep, activeFont, activeAccentFont]);
 
   // User Uploaded Video Clips & Images
   const [userMediaClips, setUserMediaClips] = useState<Array<{ file: File; type: "video" | "image"; url: string }>>([]);
@@ -1106,7 +1136,18 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [originalAudioDurationSec, setOriginalAudioDurationSec] = useState<number>(0);
   const [wasAudioTrimmed, setWasAudioTrimmed] = useState<boolean>(false);
 
-  const hasNarrationSource = Boolean(selectedFile);
+  const hasValidRestoredAudioUrl = Boolean(
+    audioPreviewUrl &&
+    !/^\s*blob:/i.test(audioPreviewUrl) &&
+    (/^(https?:)?\/\//i.test(audioPreviewUrl) || audioPreviewUrl.startsWith("/"))
+  );
+  const hasNarrationSource = Boolean(
+    selectedFile ||
+    (uploadedMediaKey && uploadedMediaKey.trim()) ||
+    hasValidRestoredAudioUrl
+  );
+
+  const MAX_NARRATION_FILE_BYTES = 250 * 1024 * 1024; // 250 MB
 
   const isValidMediaFile = (file: File, allowVideo: boolean) => {
     const ext = file.name.split(".").pop()?.toLowerCase() || "";
@@ -1117,7 +1158,21 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   };
 
   const processNarrationFile = (file: File) => {
-    if (!isValidMediaFile(file, true)) return;
+    if (!isValidMediaFile(file, true)) {
+      setLocalPlanningError("Unsupported file format. Please upload MP3, WAV, M4A, AAC, OGG, FLAC, WEBM, or MP4.");
+      setShowTranscriptionModal(true);
+      return;
+    }
+    if (file.size <= 0) {
+      setLocalPlanningError("The selected file is empty. Please choose a valid audio or MP4 file.");
+      setShowTranscriptionModal(true);
+      return;
+    }
+    if (file.size > MAX_NARRATION_FILE_BYTES) {
+      setLocalPlanningError("File exceeds the 250 MB upload limit. Please upload a smaller audio/MP4 file.");
+      setShowTranscriptionModal(true);
+      return;
+    }
 
     setWasAudioTrimmed(false);
     setOriginalAudioDurationSec(0);
@@ -1180,14 +1235,20 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     if (!onTranscribeAndPlan || isPlanning || transcriptionInFlightRef.current) return;
     transcriptionInFlightRef.current = true;
     setShowTranscriptionModal(true);
+    setLocalPlanningError(null);
     onClearPlanningError?.();
 
     onTranscribeAndPlan(file, topicTitle, durationSecondsHint, activeCreatorBundleId || undefined)
       .then((planRes) => {
-        if (!planRes) return;
+        if (!planRes) {
+          setLocalPlanningError("Transcription did not return a plan. Please try again.");
+          return;
+        }
         const text = planRes.transcript || "";
         setTranscriptText(text);
         setEditableTranscript(text);
+        setPlannedTranscriptSnapshot(text.trim());
+        setIsTranscriptDirty(false);
         setTranscriptSegments(planRes.segments || []);
         setOriginalWords(planRes.words || []);
         setSceneBlueprint(planRes.sceneBlueprint || []);
@@ -1213,15 +1274,28 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       })
       .catch((err) => {
         console.error("[AUTO_TRANSCRIBE_ERROR]", err);
+        setLocalPlanningError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Transcription failed. Please check your audio and try again."
+        );
+        setShowTranscriptionModal(true);
       })
       .finally(() => {
         transcriptionInFlightRef.current = false;
       });
   };
 
-  // Save edited transcript (text only)
+  const hasUnplannedTranscriptChanges =
+    isTranscriptDirty ||
+    (Boolean(plannedTranscriptSnapshot.trim()) &&
+      (editableTranscript || transcriptText).trim() !== plannedTranscriptSnapshot.trim());
+
+  // Save edited transcript (marks dirty until scenes are re-planned)
   const handleSaveEditedTranscript = () => {
+    const cleanEdited = editableTranscript.trim();
     setTranscriptText(editableTranscript);
+    setIsTranscriptDirty(cleanEdited !== plannedTranscriptSnapshot.trim());
     setTranscriptReplanError(null);
     setTranscriptSavedFeedback(true);
     setTimeout(() => setTranscriptSavedFeedback(false), 2500);
@@ -1236,12 +1310,16 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       return;
     }
 
-    const transcriptChanged = cleanText !== transcriptText.trim();
+    const transcriptChanged =
+      isTranscriptDirty ||
+      cleanText !== plannedTranscriptSnapshot.trim() ||
+      cleanText !== transcriptText.trim();
     setTranscriptText(cleanText);
     setEditableTranscript(cleanText);
     setTranscriptReplanError(null);
 
     if (sceneBlueprint.length > 0 && !transcriptChanged) {
+      setIsTranscriptDirty(false);
       setTranscriptSavedFeedback(true);
       setTimeout(() => setTranscriptSavedFeedback(false), 2000);
       setCurrentStep(workflowMode === "creators" && activeCreatorBundleId ? 7 : 2);
@@ -1303,9 +1381,17 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       } else {
         setTranscriptSegments(mappedSegments);
       }
+      // Sync word-level timestamps with the updated transcript; never reuse stale pre-edit words
+      if (Array.isArray(payload.words) && payload.words.length > 0) {
+        setOriginalWords(payload.words);
+      } else {
+        setOriginalWords([]);
+      }
       if (Array.isArray(payload.sceneBlueprint) && payload.sceneBlueprint.length > 0) {
         setSceneBlueprint(payload.sceneBlueprint);
         onSceneBlueprintChange?.(payload.sceneBlueprint);
+        setPlannedTranscriptSnapshot(cleanText);
+        setIsTranscriptDirty(false);
       } else {
         throw new Error("AI Scene JSON could not be generated. Please retry.");
       }
@@ -1370,6 +1456,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   // Final Generate Video Action
   const handleTriggerGenerate = () => {
     if (isGenerating) return;
+    if (hasUnplannedTranscriptChanges) {
+      setTranscriptReplanError("Transcript was edited. Please re-plan scenes before exporting.");
+      setCurrentStep(1);
+      return;
+    }
     // Mutually exclusive: strictly use custom uploaded music OR built-in library music, never both
     const matchedTrack =
       AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) ||
@@ -2091,6 +2182,36 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
             </div>
           )}
 
+          {sceneReplanError && (
+            <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertCircle size={15} className="shrink-0 text-red-600" />
+                <span>
+                  Scene {sceneReplanError.sceneIdx + 1}: {sceneReplanError.message}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={replanningSceneIndex !== null}
+                  onClick={() => void handleReplanSingleScene(sceneReplanError.sceneIdx)}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition cursor-pointer disabled:opacity-50"
+                >
+                  {replanningSceneIndex === sceneReplanError.sceneIdx
+                    ? "Retrying..."
+                    : `Retry Scene ${sceneReplanError.sceneIdx + 1}`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSceneReplanError(null)}
+                  className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-100 text-red-700 font-bold transition cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ══════════════════════════════════════════════════════════════
               STEP 1: UPLOAD (Shared VideoNarrationInput)
               ══════════════════════════════════════════════════════════════ */}
@@ -2188,13 +2309,13 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               onWaveformSeek={handleWaveformSeek}
               isPlanning={isPlanning}
               planningMessage={planningMessage}
-              planningError={planningError}
+              planningError={effectivePlanningError}
               onRetryPlanning={
                 selectedFile && onTranscribeAndPlan
-                  ? () => triggerTranscription(selectedFile)
+                  ? () => triggerTranscription(selectedFile, audioDurationSec || undefined)
                   : undefined
               }
-              onClearPlanningError={onClearPlanningError}
+              onClearPlanningError={handleClearPlanningError}
               transcriptText={transcriptText}
               editableTranscript={editableTranscript}
               onEditableTranscriptChange={(text) => {
@@ -2473,18 +2594,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   <Sliders size={14} className="shrink-0" />
                   <span className="truncate">Auto-Ducking</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setAudioSectionTab("sfx")}
-                  className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-extrabold transition cursor-pointer ${
-                    audioSectionTab === "sfx"
-                      ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/35"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Zap size={14} className="shrink-0" />
-                  <span className="truncate">Sound FX</span>
-                </button>
               </div>
 
               {audioSectionTab === "music" && (
@@ -2541,14 +2650,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   selectedBgmTrack={selectedBgmTrack}
                   bgmSourceMode={bgmSourceMode}
                   customBgmUrl={customBgmUrl}
-                />
-              )}
-
-              {audioSectionTab === "sfx" && (
-                <SoundEffects
-                  enabled={Boolean(facelessEnableSfx)}
-                  onToggle={(val) => onEnableSfxChange?.(val)}
-                  aspectRatio="16:9"
                 />
               )}
             </div>
@@ -2741,7 +2842,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowPreRenderModal(true)}
-                        disabled={isGenerating || !hasNarrationSource || sceneBlueprint.length === 0}
+                        disabled={isGenerating || !hasNarrationSource || hasUnplannedTranscriptChanges || sceneBlueprint.length === 0}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black transition shadow-sm shadow-orange-600/25 cursor-pointer disabled:opacity-45 disabled:pointer-events-none"
                       >
                         <Sparkles size={14} />
@@ -2857,38 +2958,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                         )}
                       </div>
 
-                      {/* 3. Sound Effects */}
-                      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                            <Zap size={13} className="text-orange-600" />
-                            <span>Sound Effects</span>
-                          </span>
-                          <input
-                            type="checkbox"
-                            checked={facelessEnableSfx}
-                            onChange={(e) => onEnableSfxChange?.(e.target.checked)}
-                            className="accent-orange-600 cursor-pointer"
-                          />
-                        </div>
-                        <p className="text-[11px] text-slate-500 leading-snug">
-                          {facelessEnableSfx
-                            ? "Whoosh, pop & ding impacts synced to scene transitions."
-                            : "Sound effects muted for clean narration only."}
-                        </p>
-                        {workflowMode === "manual" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAudioSectionTab("sfx");
-                              setCurrentStep(3);
-                            }}
-                            className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
-                          >
-                            Sound effects settings →
-                          </button>
-                        )}
-                      </div>
+                      {/* Sound Effects are managed internally when local assets are available */}
 
                       {/* 4. Caption Customisation */}
                       <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
@@ -2936,7 +3006,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 {/* CapCut-Style 16:9 Timeline Video Editor */}
                 <VideoEditor
                   initialProps={step8PreviewInputProps as FacelessLongVideoProps & { topicTitle?: string }}
-                  userId="faceless_editor_user"
+                  userId={userId}
                   isRendering={isGenerating}
                   onSyncCompiledProps={(compiled) => {
                     if (Array.isArray(compiled.sceneBlueprint)) {
@@ -3426,8 +3496,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         </div>
       )}
 
-      {/* ── Transcription Progress Modal (Connected to real isPlanning / planningError) ── */}
-      {showTranscriptionModal && (isPlanning || Boolean(planningError)) && (
+      {/* ── Transcription Progress Modal (Connected to real isPlanning / effectivePlanningError) ── */}
+      {showTranscriptionModal && (isPlanning || Boolean(effectivePlanningError)) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-in fade-in duration-200"
           role="dialog"
@@ -3464,7 +3534,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   <span className="h-1.5 w-8 rounded-full bg-orange-200 animate-pulse [animation-delay:300ms]" />
                 </div>
               </div>
-            ) : planningError ? (
+            ) : effectivePlanningError ? (
               <div className="flex flex-col items-center text-center">
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 border border-red-200">
                   <AlertCircle className="h-7 w-7 text-red-600" />
@@ -3476,13 +3546,13 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   Transcription couldn&apos;t complete
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {planningError}
+                  {effectivePlanningError}
                 </p>
                 <div className="mt-6 flex w-full flex-col-reverse sm:flex-row items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
-                      onClearPlanningError?.();
+                      handleClearPlanningError();
                       setShowTranscriptionModal(false);
                     }}
                     className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
@@ -3492,7 +3562,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   {selectedFile && onTranscribeAndPlan && (
                     <button
                       type="button"
-                      onClick={() => triggerTranscription(selectedFile)}
+                      onClick={() => triggerTranscription(selectedFile, audioDurationSec || undefined)}
                       className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                     >
                       Try Again
@@ -3589,8 +3659,14 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 !hasNarrationSource ||
                 isPlanning ||
                 isReplanningFromTranscript ||
+                hasUnplannedTranscriptChanges ||
                 sceneBlueprint.length === 0 ||
                 !Boolean((editableTranscript || transcriptText).trim())
+              }
+              title={
+                hasUnplannedTranscriptChanges
+                  ? "Transcript was edited — please re-plan scenes in Step 1 before exporting"
+                  : undefined
               }
               className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black transition-all cursor-pointer shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:pointer-events-none group"
             >

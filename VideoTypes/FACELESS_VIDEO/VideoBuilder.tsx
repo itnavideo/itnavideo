@@ -1,5 +1,4 @@
-import React from 'react';
-import { Composition } from 'remotion';
+import { VideoComposition } from '../FACELESS_LONG_VIDEO/engine/nativePrimitives';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';
 import {
   FacelessLongVideoTemplate,
@@ -9,9 +8,27 @@ import {
 export type FacelessVideoProps = FacelessLongVideoProps;
 export const FacelessVideoTemplate = FacelessLongVideoTemplate;
 
+const MAX_FACELESS_VIDEO_SECONDS = 300; // Strictly up to 5 minutes (300s)
+const MIN_FACELESS_VIDEO_SECONDS = 5;
+
+function resolveValidDurationSeconds(props: FacelessVideoProps): number {
+  const candidates = [
+    props.durationSeconds,
+    props.renderWindowSeconds,
+    props.sourceDurationSeconds,
+  ];
+  for (const raw of candidates) {
+    const num = Number(raw);
+    if (Number.isFinite(num) && num > 0) {
+      return Math.max(MIN_FACELESS_VIDEO_SECONDS, Math.min(MAX_FACELESS_VIDEO_SECONDS, num));
+    }
+  }
+  return 60;
+}
+
 // Strictly 16:9 Widescreen YouTube format
 export const FacelessVideoComposition = () => (
-  <Composition
+  <VideoComposition
     id="FACELESS-VIDEO"
     component={FacelessVideoTemplate}
     durationInFrames={secondsToFrames(60, DEFAULT_FPS)}
@@ -22,12 +39,11 @@ export const FacelessVideoComposition = () => (
       durationSeconds: 60,
       title: 'FACELESS VIDEO',
       backgroundTheme: 'solid-white',
+      aspectRatio: '16:9',
+      musicVolume: 0.12,
     }}
     calculateMetadata={({ props }) => {
-      const p = props as FacelessVideoProps;
-      const rawDuration = Number(p.durationSeconds) || Number(p.renderWindowSeconds) || Number(p.sourceDurationSeconds) || 60;
-      const maxDur = 300; // Strictly up to 5 minutes (300s) per Rule 4.1
-      const durationSeconds = Math.max(5, Math.min(maxDur, rawDuration));
+      const durationSeconds = resolveValidDurationSeconds((props || {}) as FacelessVideoProps);
       return {
         durationInFrames: secondsToFrames(durationSeconds, DEFAULT_FPS),
         fps: DEFAULT_FPS,
@@ -37,5 +53,3 @@ export const FacelessVideoComposition = () => (
     }}
   />
 );
-
-export { FacelessVideoComposition as AiVideoGeneratorComposition, FacelessVideoTemplate as AiVideoGeneratorTemplate };

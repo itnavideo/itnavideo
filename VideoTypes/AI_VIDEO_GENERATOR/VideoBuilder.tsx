@@ -8,7 +8,7 @@ import {
   interpolate,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { safeResolveMediaSrc } from '../utils/safeMedia';

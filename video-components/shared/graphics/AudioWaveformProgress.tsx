@@ -7,8 +7,8 @@
  */
 
 import React, { useId, useMemo } from 'react';
-import { getWaveformPortion, useWindowedAudioData } from '@remotion/media-utils';
-import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { getWaveformPortion, useWindowedAudioData } from '@/services/engine/media-utils';
+import { useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface AudioWaveformProgressProps {
   src: string;

@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface NumberCounterProps {
   value: string | number;

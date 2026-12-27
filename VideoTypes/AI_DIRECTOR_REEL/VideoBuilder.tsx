@@ -20,7 +20,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { SubtitleRenderer } from '../components/SubtitleRenderer';
 import { BrandWatermark } from '../components/BrandWatermark';
 import type { CaptionSegment, SubtitleConfig } from '../types/subtitles';

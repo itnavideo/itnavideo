@@ -10,7 +10,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   parseColor,
   resolveFont,

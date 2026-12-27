@@ -7,7 +7,7 @@ import {
   Sequence,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { safeResolveMediaSrc } from '@/VideoTypes/utils/safeMedia';
 
 // =========================================================================

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
-import { interpolate, random, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, random, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { BACKGROUND_CATALOG, CREATOR_CORE_COLORS, getBackgroundPalette } from './BackgroundCatalog';
 import {
   CANVA_PALETTE_SWATCHES,
@@ -863,7 +863,7 @@ export function Background({
   };
 
   // Determine which category renderer to invoke
-  const category = customBgUrl ? 'custom' : matched.category;
+  const category = customBgUrl ? 'custom' : (matched?.category || 'gradient');
 
   const renderActiveBackground = () => {
     if (customBgUrl || category === 'custom') return renderCustom();

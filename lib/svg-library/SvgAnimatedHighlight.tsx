@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { interpolate, useCurrentFrame } from '@/services/engine/runtime';
 import { AnimatedSvgProps } from './SvgAnimatedArrow';
 
 export const AnimatedHighlight: React.FC<AnimatedSvgProps & { pathDef?: string, viewBox?: string }> = ({

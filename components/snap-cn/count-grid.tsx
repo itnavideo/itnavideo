@@ -1,6 +1,8 @@
 "use client";
 
-import { loadFont as loadSans } from "@remotion/google-fonts/Inter";
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadSans = createGoogleFontLoader('Inter');
+
 import {
   AbsoluteFill,
   getRemotionEnvironment,
@@ -9,7 +11,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   Item,
   mixOklch,

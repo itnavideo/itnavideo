@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { AnimatedSvgProps } from './SvgAnimatedArrow';
 
 export const AnimatedCircle: React.FC<AnimatedSvgProps> = ({

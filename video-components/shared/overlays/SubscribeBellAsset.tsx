@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface SubscribeBellAssetProps {
   /** Override the current frame if driven by an external scene timeline */

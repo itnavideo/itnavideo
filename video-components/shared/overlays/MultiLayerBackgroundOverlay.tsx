@@ -6,7 +6,7 @@ import {
   Sequence,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { safeResolveMediaSrc, isVideoMedia as isVideoFile } from '@/VideoTypes/utils/safeMedia';
 import { Background } from '../../backgrounds/Background';
 

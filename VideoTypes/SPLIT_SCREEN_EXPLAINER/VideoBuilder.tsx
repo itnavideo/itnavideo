@@ -10,7 +10,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { createBgmFadeVolume } from '@/video-components/shared/audioFade';

@@ -11,7 +11,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { NeonStatCallout } from '@/video-components/16x9/polisher-callouts/NeonStatCallout';
 import { BlackoutRetentionCard } from '@/video-components/16x9/polisher-callouts/BlackoutRetentionCard';

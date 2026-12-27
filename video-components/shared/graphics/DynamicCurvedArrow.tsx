@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { interpolate, useCurrentFrame } from '@/services/engine/runtime';
 
 export type ArrowDirection = 'curve_right_down' | 'curve_left_up' | 'loop_around' | 'direct_pointer';
 

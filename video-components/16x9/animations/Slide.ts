@@ -1,4 +1,4 @@
-import { interpolate, spring } from 'remotion';
+import { interpolate, spring } from '@/services/engine/runtime';
 
 export function getSlideAnimation(
   frame: number,

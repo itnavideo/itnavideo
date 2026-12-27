@@ -11,7 +11,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { createBgmFadeVolume } from '@/video-components/shared/audioFade';
 import { MOTION_CURVES } from '@/video-components/16x9/designSystem';

@@ -1,23 +1,25 @@
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadPlusJakartaSans = createGoogleFontLoader('PlusJakartaSans');
+const loadMontserrat = createGoogleFontLoader('Montserrat');
+const loadBebasNeue = createGoogleFontLoader('BebasNeue');
+const loadLora = createGoogleFontLoader('Lora');
+const loadPlayfairDisplay = createGoogleFontLoader('PlayfairDisplay');
+const loadInter = createGoogleFontLoader('Inter');
+const loadDMSans = createGoogleFontLoader('DMSans');
+const loadJetBrainsMono = createGoogleFontLoader('JetBrainsMono');
+const loadCaveat = createGoogleFontLoader('Caveat');
+const loadKalam = createGoogleFontLoader('Kalam');
+const loadPatrickHand = createGoogleFontLoader('PatrickHand');
+const loadShadowsIntoLight = createGoogleFontLoader('ShadowsIntoLight');
+const loadArchitectsDaughter = createGoogleFontLoader('ArchitectsDaughter');
+const loadIndieFlower = createGoogleFontLoader('IndieFlower');
+
 /**
  * CREATIVE ASSETS — Unified Google Fonts Listing & Loader
  * Single source of truth for all Display, Editorial, Body, Monospace, and Handwriting fonts
  * across every Itnavideo studio (16:9 & 9:16).
  */
 
-import { loadFont as loadPlusJakartaSans } from '@remotion/google-fonts/PlusJakartaSans';
-import { loadFont as loadMontserrat } from '@remotion/google-fonts/Montserrat';
-import { loadFont as loadBebasNeue } from '@remotion/google-fonts/BebasNeue';
-import { loadFont as loadLora } from '@remotion/google-fonts/Lora';
-import { loadFont as loadPlayfairDisplay } from '@remotion/google-fonts/PlayfairDisplay';
-import { loadFont as loadInter } from '@remotion/google-fonts/Inter';
-import { loadFont as loadDMSans } from '@remotion/google-fonts/DMSans';
-import { loadFont as loadJetBrainsMono } from '@remotion/google-fonts/JetBrainsMono';
-import { loadFont as loadCaveat } from '@remotion/google-fonts/Caveat';
-import { loadFont as loadKalam } from '@remotion/google-fonts/Kalam';
-import { loadFont as loadPatrickHand } from '@remotion/google-fonts/PatrickHand';
-import { loadFont as loadShadowsIntoLight } from '@remotion/google-fonts/ShadowsIntoLight';
-import { loadFont as loadArchitectsDaughter } from '@remotion/google-fonts/ArchitectsDaughter';
-import { loadFont as loadIndieFlower } from '@remotion/google-fonts/IndieFlower';
 
 // Pre-load core Creative Assets & Accent Google Fonts for Remotion Lambda & Studio rendering
 const loadedPlusJakarta = loadPlusJakartaSans();

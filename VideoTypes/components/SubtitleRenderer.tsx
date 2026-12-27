@@ -2,7 +2,7 @@
 // Single reusable subtitle component for ALL Itnavideo templates
 
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, spring, interpolate} from 'remotion';
+import {useCurrentFrame, useVideoConfig, spring, interpolate} from '@/services/engine/runtime';
 import {DEFAULT_FPS} from '../constants';
 import {
   CaptionSegment,

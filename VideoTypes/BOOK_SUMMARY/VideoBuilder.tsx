@@ -10,7 +10,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { VideoCaptions, type CaptionChunk } from '@/video-components/captions/videocaptions';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { BookSummaryScene } from '../../services/ai/bookSummaryPlanner';

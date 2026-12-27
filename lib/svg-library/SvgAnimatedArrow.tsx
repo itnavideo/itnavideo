@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig, spring } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig, spring } from '@/services/engine/runtime';
 
 export interface AnimatedSvgProps {
   color?: string;

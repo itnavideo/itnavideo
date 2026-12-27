@@ -8,7 +8,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import { HandwritingHighlight } from '@/video-components/shared/graphics/HandwritingHighlight';
 

@@ -1,4 +1,4 @@
-import {Img, Sequence, staticFile, useCurrentFrame} from 'remotion';
+import {Img, Sequence, staticFile, useCurrentFrame} from '@/services/engine/runtime';
 import {LucideAssetIcon} from './LucideAssetIcon';
 
 export type AssetSequenceItem = {

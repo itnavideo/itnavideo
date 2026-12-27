@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 
 export interface WhiteboardFlowArrowProps {
   direction?: 'down' | 'right' | 'curved_down' | 'curved_up' | 'loop';

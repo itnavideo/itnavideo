@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig, Img, OffthreadVideo, Sequence } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig, Img, OffthreadVideo, Sequence } from '@/services/engine/runtime';
 import { safeResolveMediaSrc, isVideoMedia as isVideoFile } from '@/VideoTypes/utils/safeMedia';
 import { ShapeClippingContainer, type ShapeClippingMode, type ShapeClippingRevealAnimation } from './ShapeClippingContainer';
 

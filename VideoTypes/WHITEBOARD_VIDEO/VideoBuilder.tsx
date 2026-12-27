@@ -1,3 +1,8 @@
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadKalam = createGoogleFontLoader('Kalam');
+const loadJakarta = createGoogleFontLoader('PlusJakartaSans');
+const loadInter = createGoogleFontLoader('Inter');
+
 import React, { useMemo } from 'react';
 import {
   AbsoluteFill,
@@ -10,10 +15,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
-import { loadFont as loadKalam } from '@remotion/google-fonts/Kalam';
-import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans';
-import { loadFont as loadInter } from '@remotion/google-fonts/Inter';
+} from '@/services/engine/runtime';
 import { DEFAULT_FPS, secondsToFrames } from '../constants';
 import { BrandWatermark } from '../components/BrandWatermark';
 import { createBgmFadeVolume } from '@/video-components/shared/audioFade';

@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 /* ── 1. SoftBlurReveal ── */
 export const SoftBlurReveal: React.FC<{

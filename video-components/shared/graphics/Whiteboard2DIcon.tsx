@@ -1,6 +1,6 @@
 import React from 'react';
 import * as LucideIcons from 'lucide-react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { interpolate, useCurrentFrame } from '@/services/engine/runtime';
 import {
   WHITEBOARD_VECTOR_DRAWINGS,
   resolveVectorDrawing,

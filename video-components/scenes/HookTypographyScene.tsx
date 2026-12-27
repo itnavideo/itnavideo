@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring } from 'remotion';
+import { interpolate, spring } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { useVideoDesignSystem } from '@/video-components/16x9/designSystem';

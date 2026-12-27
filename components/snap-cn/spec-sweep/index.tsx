@@ -1,6 +1,8 @@
 "use client";
 
-import { loadFont } from "@remotion/google-fonts/Inter";
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadFont = createGoogleFontLoader('Inter');
+
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   AbsoluteFill,
@@ -11,7 +13,7 @@ import {
   interpolate,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   mixOklch,
   resolveFont,

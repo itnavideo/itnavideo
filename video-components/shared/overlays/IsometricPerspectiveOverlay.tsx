@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig, Sequence, Img } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig, Sequence, Img } from '@/services/engine/runtime';
 import { safeResolveMediaSrc } from '@/VideoTypes/utils/safeMedia';
 
 // =========================================================================

@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, spring, useCurrentFrame, useVideoConfig } from "@/services/engine/runtime";
 
 export type Step = { title: string; text: string; start: number }; // start in seconds
 type Props = { steps?: Step[]; audioSrc?: string };

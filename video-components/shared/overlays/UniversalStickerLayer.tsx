@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, staticFile, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, staticFile, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { getStickerPackPreset } from '@/services/templates/templateLibrary';
 
 export interface StickerEvent {

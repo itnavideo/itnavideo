@@ -1,4 +1,4 @@
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 
 /**
  * Returns a Remotion `<Audio volume={...} />` callback that smoothly fades

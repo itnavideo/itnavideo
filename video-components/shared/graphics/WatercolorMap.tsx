@@ -14,7 +14,7 @@ import {
   interpolate,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 
 const TILE_SIZE = 256;
 const TILE_BASE_URL = 'https://watercolormaps.collection.cooperhewitt.org/tile/watercolor';

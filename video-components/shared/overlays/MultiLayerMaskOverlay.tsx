@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig, Sequence } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig, Sequence } from '@/services/engine/runtime';
 
 // =========================================================================
 // 1. MASK LAYER SCHEMA

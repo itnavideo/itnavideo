@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { register16x9Assets, type AssetManifest16x9 } from '../16x9/register16x9';
 import { register9x16Assets, type AssetManifest9x16 } from '../9x16/register9x16';
 import type { AssetPaletteInput, CreativeAssetIntent } from '@/video-components/core/types';

@@ -1,4 +1,4 @@
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 
 export function getRevealAnimation(frame: number, fps: number, delayFrames: number = 0) {
   const currentFrame = Math.max(0, frame - delayFrames);

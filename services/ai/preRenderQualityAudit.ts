@@ -664,10 +664,14 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
   }
 
   const bgPalette = getBackgroundPalette(effectiveBgTheme);
-  const syncedScenes = planCustomComponentsForScenes(healedScenes as any[], {
-    backgroundTheme: effectiveBgTheme,
-    isLightCanvas: !bgPalette.isDark,
-  }) as unknown as SceneBlueprintItem[];
+  // For 16:9 facelessVideo, do NOT force-inject customComponents over narration/timeline-matched assets
+  const syncedScenes =
+    videoType === 'facelessVideo'
+      ? healedScenes
+      : (planCustomComponentsForScenes(healedScenes as any[], {
+          backgroundTheme: effectiveBgTheme,
+          isLightCanvas: !bgPalette.isDark,
+        }) as unknown as SceneBlueprintItem[]);
 
   console.log('[PRE_RENDER_QUALITY_AUDIT] Autonomous inspection completed:', {
     scenesCount: syncedScenes.length,

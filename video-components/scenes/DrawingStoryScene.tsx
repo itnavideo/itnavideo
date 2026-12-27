@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import { VectorDrawingIcon } from '@/video-components/shared/graphics/VectorDrawingIcon';
 import { HandwritingHighlight } from '@/video-components/shared/graphics/HandwritingHighlight';

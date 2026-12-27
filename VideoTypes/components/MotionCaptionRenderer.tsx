@@ -8,7 +8,7 @@ import {
   spring,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import type { CaptionEvent, CaptionWordEvent } from '../../lib/captions/types';
 
 interface MotionCaptionRendererProps {

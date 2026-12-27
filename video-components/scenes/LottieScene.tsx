@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { continueRender, delayRender, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Lottie, type LottieAnimationData } from '@remotion/lottie';
+import { continueRender, delayRender, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { Lottie, type LottieAnimationData } from '@/services/engine/lottie';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 
 export interface LottieSceneProps {

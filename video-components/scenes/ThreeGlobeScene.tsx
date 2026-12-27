@@ -1,6 +1,6 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { ThreeCanvas } from '@remotion/three';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { ThreeCanvas } from '@/services/engine/three';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 
 export interface ThreeGlobeSceneProps {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, interpolate, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import { VectorDrawingIcon } from '@/video-components/shared/graphics/VectorDrawingIcon';
 import { useVideoDesignSystem, resolveDynamicImageBorder } from '@/video-components/16x9/designSystem';

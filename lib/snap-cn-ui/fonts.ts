@@ -1,11 +1,13 @@
 "use client";
 
-import { loadFont as loadGeist } from "@remotion/google-fonts/Geist";
-import { loadFont as loadInstrumentSerif } from "@remotion/google-fonts/InstrumentSerif";
-import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
-import { loadFont as loadMontserrat } from "@remotion/google-fonts/Montserrat";
-import { loadFont as loadOutfit } from "@remotion/google-fonts/Outfit";
-import { loadFont as loadSpaceGrotesk } from "@remotion/google-fonts/SpaceGrotesk";
+
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadGeist = createGoogleFontLoader('Geist');
+const loadInstrumentSerif = createGoogleFontLoader('InstrumentSerif');
+const loadInter = createGoogleFontLoader('Inter');
+const loadMontserrat = createGoogleFontLoader('Montserrat');
+const loadOutfit = createGoogleFontLoader('Outfit');
+const loadSpaceGrotesk = createGoogleFontLoader('SpaceGrotesk');
 
 /**
  * The type faces a scene's `fontFamily` may name.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { prefetch } from "remotion";
+import { prefetch } from "@/services/engine/runtime";
 import type { SceneBlueprintItem } from "@/services/ai/sceneBlueprintTypes";
 
 export interface UsePreviewPreloadOptions {

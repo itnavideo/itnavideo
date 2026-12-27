@@ -1,4 +1,4 @@
-import { interpolate, spring } from 'remotion';
+import { interpolate, spring } from '@/services/engine/runtime';
 
 export function getScaleAnimation(frame: number, fps: number, delayFrames: number = 0) {
   const currentFrame = Math.max(0, frame - delayFrames);

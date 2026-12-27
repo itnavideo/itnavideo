@@ -17,7 +17,7 @@ import {
   Sequence,
   staticFile,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { MotionCaptionRenderer } from '../components/MotionCaptionRenderer';
 import { GithubRemotionCaption, isGithubRemotionCaptionStyle } from '../captions/github-remotion-styles/GithubRemotionCaption';
 import { CaptionRenderer } from '../captions/CaptionRenderer';

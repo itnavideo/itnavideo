@@ -3,7 +3,7 @@ import {
   Loop,
   OffthreadVideo,
   interpolate,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { safeResolveMediaSrc, isVideoMedia } from '@/VideoTypes/utils/safeMedia';

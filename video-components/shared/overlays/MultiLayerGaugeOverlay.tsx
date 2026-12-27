@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig, Sequence } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig, Sequence } from '@/services/engine/runtime';
 
 // =========================================================================
 // 1. GAUGE & PROGRESS VISUALIZATION SCHEMA

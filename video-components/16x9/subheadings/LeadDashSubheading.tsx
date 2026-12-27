@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate } from 'remotion';
+import { interpolate } from '@/services/engine/runtime';
 import { useVideoDesignSystem } from '@/video-components/16x9/designSystem';
 import { headingSpring } from '@/video-components/16x9/shared/headingMotion';
 import { resolveHeadingAccent } from '@/video-components/16x9/shared/headingTypography';

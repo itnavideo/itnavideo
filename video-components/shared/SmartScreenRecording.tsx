@@ -6,7 +6,7 @@ import {
   spring,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import type {
   RecordingSourceDevice,
   ScreenSegmentRange,

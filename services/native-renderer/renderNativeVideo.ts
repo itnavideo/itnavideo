@@ -150,7 +150,6 @@ async function buildEngineAppBundle(
   `;
   fs.writeFileSync(tmpEntry, entryCode);
   try {
-    const engineDir = path.join(repoRoot, 'services/engine');
     const res = await esbuild.build({
       entryPoints: [tmpEntry],
       bundle: true,
@@ -166,37 +165,6 @@ async function buildEngineAppBundle(
       alias: {
         '@': repoRoot,
       },
-      plugins: [
-        {
-          name: 'itna-engine-resolver',
-          setup(build: {
-            onResolve: (opts: { filter: RegExp }, cb: (args: { path: string }) => { path: string; namespace?: string }) => void;
-            onLoad: (opts: { filter: RegExp; namespace: string }, cb: (args: { path: string }) => { contents: string; loader: string; resolveDir: string }) => void;
-          }) {
-            build.onResolve({ filter: /^remotion(\/.*)?$/ }, () => ({ path: path.join(engineDir, 'runtime.tsx') }));
-            build.onResolve({ filter: /^@remotion\/shapes$/ }, () => ({ path: path.join(engineDir, 'shapes.tsx') }));
-            build.onResolve({ filter: /^@remotion\/lottie$/ }, () => ({ path: path.join(engineDir, 'lottie.tsx') }));
-            build.onResolve({ filter: /^@remotion\/paths$/ }, () => ({ path: path.join(engineDir, 'paths.ts') }));
-            build.onResolve({ filter: /^@remotion\/three$/ }, () => ({ path: path.join(engineDir, 'three.tsx') }));
-            build.onResolve({ filter: /^@remotion\/noise$/ }, () => ({ path: path.join(engineDir, 'noise.ts') }));
-            build.onResolve({ filter: /^@remotion\/motion-blur$/ }, () => ({ path: path.join(engineDir, 'motion-blur.tsx') }));
-            build.onResolve({ filter: /^@remotion\/media-utils$/ }, () => ({ path: path.join(engineDir, 'media-utils.ts') }));
-            build.onResolve({ filter: /^@remotion\/transitions(\/.*)?$/ }, () => ({ path: path.join(engineDir, 'transitions.tsx') }));
-            build.onResolve({ filter: /^@remotion\/google-fonts\/.+$/ }, (args) => ({
-              path: args.path,
-              namespace: 'itna-gfonts',
-            }));
-            build.onLoad({ filter: /.*/, namespace: 'itna-gfonts' }, (args) => {
-              const fontName = args.path.replace(/^@remotion\/google-fonts\//, '');
-              return {
-                resolveDir: engineDir,
-                loader: 'ts',
-                contents: `import { createGoogleFontLoader } from './google-fonts';\nexport const loadFont = createGoogleFontLoader(${JSON.stringify(fontName)});\n`,
-              };
-            });
-          },
-        },
-      ],
       loader: { '.tsx': 'tsx', '.ts': 'ts' },
     });
     return {
@@ -345,8 +313,7 @@ async function preExtractVideoFrames(
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const frameMap: Record<string, string[]> = {};
-  for (let i = 0; i < videoUrls.length; i++) {
-    const vUrl = videoUrls[i];
+  const extractOne = async (vUrl: string, i: number) => {
     const subDirName = `vframes_${i}`;
     const outDir = path.join(workDir, subDirName);
     fs.mkdirSync(outDir, { recursive: true });
@@ -361,12 +328,20 @@ async function preExtractVideoFrames(
     }
     const pattern = path.join(outDir, 'f_%06d.jpg');
     const res = await runFfmpegAsync(
-      ['-v', 'error', '-y', '-i', localInput, '-vf', `fps=${fps}`, '-q:v', '4', pattern]
+      ['-v', 'error', '-y', '-threads', '2', '-i', localInput, '-vf', `fps=${fps}`, '-q:v', '4', pattern]
     );
     if (res.status === 0) {
       const files = fs.readdirSync(outDir).filter((f) => f.endsWith('.jpg')).sort();
       frameMap[vUrl] = files.map((f) => `${baseUrl}/${subDirName}/${f}`);
     }
+  };
+
+  // Extract up to 3 videos concurrently instead of sequentially
+  const CONCURRENCY = 3;
+  for (let i = 0; i < videoUrls.length; i += CONCURRENCY) {
+    await Promise.all(
+      videoUrls.slice(i, i + CONCURRENCY).map((vUrl, offset) => extractOne(vUrl, i + offset))
+    );
   }
 
   return {
@@ -393,18 +368,23 @@ export async function renderNativeVideo(
   const cpuLimit = Math.max(1, os.cpus().length);
   const memGb = os.totalmem() / (1024 * 1024 * 1024);
   const memLimit = Math.max(1, Math.floor(memGb / 1.5));
-  const defaultWorkers = Math.max(1, Math.min(8, Number(process.env.NATIVE_RENDER_WORKERS) || Math.min(cpuLimit, memLimit)));
-  const workers = Math.max(1, Math.min(totalFrames, options.workers ?? defaultWorkers));
   const glMode = options.gl ?? 'angle';
+  // Leave CPU headroom for per-shard FFmpeg x264 encoding & software GL so workers don't thrash
+  const maxRecommendedWorkers = glMode === 'swangle' ? Math.max(1, Math.floor(cpuLimit / 2)) : cpuLimit;
+  const defaultWorkers = Math.max(
+    1,
+    Math.min(4, Number(process.env.NATIVE_RENDER_WORKERS) || Math.min(maxRecommendedWorkers, memLimit))
+  );
+  const workers = Math.max(1, Math.min(totalFrames, options.workers ?? defaultWorkers));
   const frameCacheEnabled =
     options.enableFrameCache ??
-    (process.env.NATIVE_FRAME_CACHE ? process.env.NATIVE_FRAME_CACHE !== '0' : isLandscape16x9);
+    (process.env.NATIVE_FRAME_CACHE ? process.env.NATIVE_FRAME_CACHE !== '0' : true);
   const jpegQuality = Math.min(
     100,
     Math.max(50, options.jpegQuality ?? (Number(process.env.NATIVE_JPEG_QUALITY) || 82))
   );
   const x264Preset =
-    options.x264Preset || (isLandscape16x9 ? process.env.NATIVE_X264_PRESET || 'superfast' : 'veryfast');
+    options.x264Preset || (process.env.NATIVE_X264_PRESET || 'superfast');
 
   const tAll0 = Date.now();
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'itnavideo-native-'));
@@ -435,33 +415,38 @@ export async function renderNativeVideo(
     const browserArgs = [
       '--no-sandbox',
       '--disable-dev-shm-usage',
+      '--disable-gpu-vsync',
       '--disable-background-timer-throttling',
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',
       '--disable-features=CalculateNativeWinOcclusion',
-      `--use-gl=${glMode === 'swangle' ? 'angle' : 'angle'}`,
+      '--use-gl=angle',
       ...(glMode === 'swangle' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
     ];
 
+    const launchWorkerBrowser = () =>
+      chromium.launch({
+        ...(process.env.PLAYWRIGHT_CHROME_CHANNEL
+          ? { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL }
+          : process.platform === 'win32'
+            ? { channel: 'chrome' }
+            : {}),
+        headless: true,
+        args: browserArgs,
+      });
+
     const tLaunch0 = Date.now();
-    const browser = await chromium.launch({
-      ...(process.env.PLAYWRIGHT_CHROME_CHANNEL
-        ? { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL }
-        : process.platform === 'win32'
-          ? { channel: 'chrome' }
-          : {}),
-      headless: true,
-      args: browserArgs,
-    });
+    // Launch a dedicated browser per worker so tabs don't contend on a single compositor/GPU process
+    const browsers = await Promise.all(Array.from({ length: workers }, () => launchWorkerBrowser()));
     const launchSec = Number(((Date.now() - tLaunch0) / 1000).toFixed(2));
 
     let totalCaptured = 0;
     let totalReused = 0;
     const shardPaths: string[] = [];
     const tCap0 = Date.now();
+    const ffmpegThreadsPerShard = String(Math.max(1, Math.min(2, Math.floor(cpuLimit / workers))));
 
     try {
-      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
       const chunkSize = Math.ceil(totalFrames / workers);
 
       await Promise.all(
@@ -473,6 +458,7 @@ export async function renderNativeVideo(
           const shardMp4 = path.join(workDir, `shard_${String(wIdx).padStart(2, '0')}.mp4`);
           shardPaths[wIdx] = shardMp4;
 
+          const context = await browsers[wIdx].newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
           const page = await context.newPage();
           await page.setContent(htmlShell, { waitUntil: 'domcontentloaded' });
           await page.addScriptTag({ path: bundlePath });
@@ -497,6 +483,7 @@ export async function renderNativeVideo(
             '-framerate', String(fps),
             '-i', 'pipe:0',
             '-c:v', 'libx264',
+            '-threads', ffmpegThreadsPerShard,
             '-preset', x264Preset,
             '-crf', '23',
             '-pix_fmt', 'yuv420p',
@@ -512,7 +499,7 @@ export async function renderNativeVideo(
           let prevBuf: Buffer | null = null;
 
           for (let f = startFrame; f < endFrame; f++) {
-            const evalRes = await page.evaluate(async (fr: number) => {
+            const evalRes = await page.evaluate(async ({ fr, hashDom }: { fr: number; hashDom: boolean }) => {
               const w = window as unknown as {
                 __setFrame: (n: number) => void;
                 __ready?: boolean;
@@ -544,27 +531,29 @@ export async function renderNativeVideo(
                 if (pending.length > 0) await Promise.all(pending);
               }
 
-              const rootEl = document.getElementById('root');
-              const hasCanvas = rootEl ? rootEl.querySelector('canvas') !== null : false;
               let stateHash = '';
-              if (rootEl) {
-                if (hasCanvas) {
-                  stateHash = `canvas:${fr}`;
-                } else {
-                  const html = rootEl.innerHTML;
-                  let h = 2166136261;
-                  for (let i = 0; i < html.length; i++) {
-                    h ^= html.charCodeAt(i);
-                    h = Math.imul(h, 16777619);
+              if (hashDom) {
+                const rootEl = document.getElementById('root');
+                const hasCanvas = rootEl ? rootEl.querySelector('canvas') !== null : false;
+                if (rootEl) {
+                  if (hasCanvas) {
+                    stateHash = `canvas:${fr}`;
+                  } else {
+                    const html = rootEl.innerHTML;
+                    let h = 2166136261;
+                    for (let i = 0; i < html.length; i++) {
+                      h ^= html.charCodeAt(i);
+                      h = Math.imul(h, 16777619);
+                    }
+                    stateHash = `${html.length}:${h >>> 0}`;
                   }
-                  stateHash = `${html.length}:${h >>> 0}`;
                 }
               }
               return {
                 ready: w.__ready !== false,
                 stateHash,
               };
-            }, f);
+            }, { fr: f, hashDom: frameCacheEnabled });
 
             if (!evalRes.ready) {
               await page.waitForFunction(
@@ -601,12 +590,11 @@ export async function renderNativeVideo(
           ff.stdin.end();
           await ffDone;
           await page.close();
+          await context.close();
         })
       );
-
-      await context.close();
     } finally {
-      await browser.close();
+      await Promise.all(browsers.map((b) => b.close().catch(() => {})));
     }
     const captureSec = Number(((Date.now() - tCap0) / 1000).toFixed(2));
 

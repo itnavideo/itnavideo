@@ -1,7 +1,9 @@
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadKalam = createGoogleFontLoader('Kalam');
+const loadJakarta = createGoogleFontLoader('PlusJakartaSans');
+
 import React, { useMemo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { loadFont as loadKalam } from '@remotion/google-fonts/Kalam';
-import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { Whiteboard2DIcon } from '@/video-components/shared/graphics/Whiteboard2DIcon';
 import { WhiteboardHand } from '@/video-components/shared/graphics/WhiteboardHand';
 

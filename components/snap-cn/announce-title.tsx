@@ -1,6 +1,8 @@
 "use client";
 
-import { loadFont as loadGoogleSans } from "@remotion/google-fonts/GoogleSans";
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadGoogleSans = createGoogleFontLoader('GoogleSans');
+
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -10,7 +12,7 @@ import {
   getRemotionEnvironment,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   resolveFont,
   SnapCnUIProvider,

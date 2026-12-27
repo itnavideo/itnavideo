@@ -1,6 +1,8 @@
 "use client";
 
-import { loadFont as loadUltra } from "@remotion/google-fonts/Ultra";
+import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+const loadUltra = createGoogleFontLoader('Ultra');
+
 import { useEffect, useRef, useState } from "react";
 import {
   AbsoluteFill,
@@ -13,7 +15,7 @@ import {
   useCurrentFrame,
   useCurrentScale,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   mixOklch,
   resolveFont,

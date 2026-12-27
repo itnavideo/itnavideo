@@ -2,7 +2,7 @@
 // Parametric Entrance / Exit Spring Motion Wrapper for captions
 
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export type MotionType = 'slide-up' | 'zoom-in' | 'bounce' | 'glitch' | 'slam' | 'pulse' | 'float' | 'none';
 

@@ -19,39 +19,6 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "remotion": [
-        "./services/engine/runtime.tsx"
-      ],
-      "remotion/*": [
-        "./services/engine/runtime.tsx"
-      ],
-      "@remotion/shapes": [
-        "./services/engine/shapes.tsx"
-      ],
-      "@remotion/lottie": [
-        "./services/engine/lottie.tsx"
-      ],
-      "@remotion/paths": [
-        "./services/engine/paths.ts"
-      ],
-      "@remotion/three": [
-        "./services/engine/three.tsx"
-      ],
-      "@remotion/noise": [
-        "./services/engine/noise.ts"
-      ],
-      "@remotion/motion-blur": [
-        "./services/engine/motion-blur.tsx"
-      ],
-      "@remotion/media-utils": [
-        "./services/engine/media-utils.ts"
-      ],
-      "@remotion/transitions": [
-        "./services/engine/transitions.tsx"
-      ],
-      "@remotion/google-fonts/*": [
-        "./services/engine/google-fonts.ts"
-      ],
       "@/*": [
         "./*"
       ]
@@ -76,7 +43,6 @@
     "dist",
     "build",
     "outputs",
-    ".remotion",
     "scratch",
     "scripts",
     "backup",

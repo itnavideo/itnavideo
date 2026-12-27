@@ -18,7 +18,7 @@
  */
 
 import React, { useRef, useEffect } from 'react';
-import { continueRender, delayRender, useCurrentFrame } from 'remotion';
+import { continueRender, delayRender, useCurrentFrame } from '@/services/engine/runtime';
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 

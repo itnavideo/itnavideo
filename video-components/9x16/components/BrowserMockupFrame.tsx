@@ -1,5 +1,5 @@
 import React from 'react';
-import { Loop, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Loop, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface BrowserMockupFrameProps {
   src: string;

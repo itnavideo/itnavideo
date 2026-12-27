@@ -1,5 +1,5 @@
 import React, { memo, useId } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 // =========================================================================
 // 1. SHAPE CLIPPING & REVEAL SCHEMA

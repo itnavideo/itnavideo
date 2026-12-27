@@ -1,4 +1,4 @@
-import { Composition, registerRoot } from 'remotion';
+import { Composition, registerRoot } from '@/services/engine/runtime';
 import { ContactSheetGrid } from './components/ContactSheetGrid';
 // RM3 Fix: AutoCaptionGeneratorComposition registers TWO compositions:
 //   1. 'AUTO-CAPTION-GENERATOR'          — 9:16 Vertical Reel (autoCaption mode)

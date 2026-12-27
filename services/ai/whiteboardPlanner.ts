@@ -879,7 +879,9 @@ export function planDeterministicWhiteboard(input: WhiteboardPlanInput): Whitebo
     ? { language: 'hi' as const, direction: 'ltr' as const }
     : { language: 'en' as const, direction: 'ltr' as const };
 
-  const segments = input.segments.length > 0 ? input.segments : [{ start: 0, end: duration, text: input.transcript }];
+  const segments = Array.isArray(input.segments) && input.segments.length > 0
+    ? input.segments
+    : [{ start: 0, end: duration, text: input.transcript || '' }];
 
   // Determine target board count: <= 30s -> 2 boards, > 30s -> 2-3 boards
   const maxBoards = duration <= 35 ? 2 : Math.min(3, Math.ceil(duration / 25));
@@ -1120,8 +1122,9 @@ function parseAndValidatePlan(
 
   const rawPoints: RawLLMPoint[] = Array.isArray(result.points) ? result.points : [];
   const validatedPoints: WhiteboardPoint[] = rawPoints.map((p, i) => {
-    const wsi = Math.max(0, Math.min(Number(p.wordStartIndex) || 0, words.length - 1));
-    const wei = Math.max(wsi, Math.min(Number(p.wordEndIndex) || wsi, words.length - 1));
+    const safeMaxIdx = Math.max(0, words.length - 1);
+    const wsi = Math.max(0, Math.min(Number(p.wordStartIndex) || 0, safeMaxIdx));
+    const wei = Math.max(wsi, Math.min(Number(p.wordEndIndex) || wsi, safeMaxIdx));
 
     const timing = computePointTiming(wsi, wei, words, duration);
 

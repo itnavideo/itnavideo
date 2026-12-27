@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Img, staticFile } from 'remotion';
+import { AbsoluteFill, Img, staticFile } from '@/services/engine/runtime';
 import { CAPTION_PRESET_CONFIGS } from '../captions/registry/captionPresets';
 
 export const ContactSheetGrid: React.FC = () => {

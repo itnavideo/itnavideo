@@ -456,6 +456,23 @@ export async function POST(req: Request) {
         : toAbsoluteCloudAssetUrl(String(ev.sfxUrl || ''), targetAspectRatio),
     }));
 
+    // Ensure word-level timestamps are always synced with updated segments (e.g. after transcript re-plan)
+    const syncedWords =
+      words.length > 0
+        ? words
+        : segments.flatMap((seg) => {
+            const tokens = String(seg.text || '').trim().split(/\s+/).filter(Boolean);
+            if (tokens.length === 0) return [];
+            const sStart = Number(seg.start ?? 0);
+            const sEnd = Math.max(sStart + 0.1, Number(seg.end ?? sStart + 1));
+            const step = (sEnd - sStart) / tokens.length;
+            return tokens.map((word, idx) => ({
+              word,
+              start: Number((sStart + idx * step).toFixed(3)),
+              end: Number((sStart + (idx + 1) * step).toFixed(3)),
+            }));
+          });
+
     return NextResponse.json({
       ok: true,
       contractVersion: contractResult.contractVersion,
@@ -465,7 +482,7 @@ export async function POST(req: Request) {
       english_semantic_transcript: englishSemanticTranscript,
       transcript,
       segments,
-      words,
+      words: syncedWords,
       durationSeconds,
       sceneBlueprint: rhythmAlignedScenes,
       brollUrls: cloudBrollUrls,

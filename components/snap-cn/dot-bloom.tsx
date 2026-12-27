@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "@/services/engine/runtime";
 
 /**
  * Dot bloom: a halftone transition. White dots spark over the outgoing shot

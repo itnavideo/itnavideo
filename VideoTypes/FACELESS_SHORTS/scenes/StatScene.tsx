@@ -8,7 +8,7 @@ import {
   spring,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { FullBleedVisualScene } from './FullBleedVisualScene';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import rough from 'roughjs';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 

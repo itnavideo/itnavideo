@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { continueRender, delayRender } from 'remotion';
+import { continueRender, delayRender } from '@/services/engine/runtime';
 import {
   evaluate3DCameraPreset,
   evaluate3DCardTransform,

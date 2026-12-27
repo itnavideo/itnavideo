@@ -10,7 +10,7 @@ import {
   interpolate,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
+} from "@/services/engine/runtime";
 import {
   mixOklch,
   resolveFont,

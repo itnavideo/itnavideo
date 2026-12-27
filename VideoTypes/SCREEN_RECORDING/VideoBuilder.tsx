@@ -5,7 +5,7 @@ import {
   Composition,
   Series,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { BrandWatermark } from '../components/BrandWatermark';
 import {
   SmartScreenRecording,

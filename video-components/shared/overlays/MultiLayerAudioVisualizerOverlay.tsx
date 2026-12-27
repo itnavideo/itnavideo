@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig, Sequence, Img } from 'remotion';
-import { useAudioData, visualizeAudio } from '@remotion/media-utils';
+import { interpolate, useCurrentFrame, useVideoConfig, Sequence, Img } from '@/services/engine/runtime';
+import { useAudioData, visualizeAudio } from '@/services/engine/media-utils';
 import { safeResolveMediaSrc } from '@/VideoTypes/utils/safeMedia';
 
 // =========================================================================

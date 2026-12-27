@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, Loop, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, Loop, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { ResponsiveTypography } from '@/video-components/16x9/components/ResponsiveTypography';
 import { HighlightText } from '@/video-components/16x9/components/HighlightText';
 import { getSlideAnimation } from '@/video-components/16x9/animations/Slide';

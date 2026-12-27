@@ -13,7 +13,7 @@ import {
   interpolate,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import { HandwritingHighlight } from './HandwritingHighlight';
 
 export interface NewsArticleHighlightProps {

@@ -4,7 +4,7 @@
  * Calibrated specifically for 1920x1080 Full HD Broadcast Video & 1080x1920 Reels
  */
 
-import { Easing } from 'remotion';
+import { Easing } from '@/services/engine/runtime';
 
 // ─── 1. M3 Typography Scale (Scaled for 1920x1080 Video) ──────
 export interface M3TypographyToken {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { Easing, interpolate, useCurrentFrame } from "@/services/engine/runtime";
 import {
   resolveFont,
   type SnapCnTheme,

@@ -1,16 +1,16 @@
 import React from 'react';
-import { AbsoluteFill, Sequence } from 'remotion';
-import { HookTypographyScene } from '@/video-components/scenes/HookTypographyScene';
-import { StatScene } from '@/video-components/scenes/StatScene';
-import { ComparisonScene } from '@/video-components/scenes/ComparisonScene';
-import { CardConceptScene } from '@/video-components/scenes/CardConceptScene';
-import { ListScene } from '@/video-components/scenes/ListScene';
-import { HorizontalProcessStepsScene } from '@/video-components/scenes/HorizontalProcessStepsScene';
-import { WorkflowScene } from '@/video-components/scenes/WorkflowScene';
-import { RoadmapScene } from '@/video-components/scenes/RoadmapScene';
-import { ChartScene } from '@/video-components/scenes/ChartScene';
-import { OutroScene } from '@/video-components/scenes/OutroScene';
-import Background from '@/video-components/backgrounds/Background';
+import { FrameSequence, StageFill, useVideoSettings } from './engine/nativePrimitives';
+import { HookTypographyScene } from './_vendor/video-components/scenes/HookTypographyScene';
+import { StatScene } from './_vendor/video-components/scenes/StatScene';
+import { ComparisonScene } from './_vendor/video-components/scenes/ComparisonScene';
+import { CardConceptScene } from './_vendor/video-components/scenes/CardConceptScene';
+import { ListScene } from './_vendor/video-components/scenes/ListScene';
+import { HorizontalProcessStepsScene } from './_vendor/video-components/scenes/HorizontalProcessStepsScene';
+import { WorkflowScene } from './_vendor/video-components/scenes/WorkflowScene';
+import { RoadmapScene } from './_vendor/video-components/scenes/RoadmapScene';
+import { ChartScene } from './_vendor/video-components/scenes/ChartScene';
+import { OutroScene } from './_vendor/video-components/scenes/OutroScene';
+import Background from './_vendor/video-components/backgrounds/Background';
 import type { SceneBlueprintItem } from '../../services/ai/sceneBlueprintTypes';
 
 const FIXTURES: Array<{ id: string; name: string; scene: SceneBlueprintItem }> = [
@@ -296,19 +296,34 @@ const FIXTURES: Array<{ id: string; name: string; scene: SceneBlueprintItem }> =
   },
 ];
 
+const SCENE_RENDERERS: Record<string, (scene: SceneBlueprintItem) => React.ReactNode> = {
+  hook: (scene) => <HookTypographyScene scene={scene} />,
+  stat: (scene) => <StatScene scene={scene} />,
+  comparison: (scene) => <ComparisonScene scene={scene} />,
+  cards: (scene) => <CardConceptScene scene={scene} />,
+  list: (scene) => <ListScene scene={scene} />,
+  process: (scene) => <HorizontalProcessStepsScene scene={scene} />,
+  workflow: (scene) => <WorkflowScene scene={scene} />,
+  chart: (scene) => <ChartScene scene={scene} />,
+  roadmap: (scene) => <RoadmapScene scene={scene} />,
+  outro: (scene) => <OutroScene scene={scene} creatorHandle="DoorDashDrive" />,
+};
+
 export const LayoutGallery: React.FC = () => {
-  const FRAMES_PER_LAYOUT = 90; // 3 seconds @ 30fps
+  const { fps } = useVideoSettings();
+  const framesPerLayout = Math.max(1, Math.round(3 * (Number.isFinite(fps) && fps > 0 ? fps : 30)));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#FFFFFF' }}>
+    <StageFill style={{ backgroundColor: '#FFFFFF' }}>
       <Background theme="solid-white" />
 
       {FIXTURES.map((fixture, idx) => {
-        const from = idx * FRAMES_PER_LAYOUT;
+        const from = idx * framesPerLayout;
+        const renderScene = SCENE_RENDERERS[fixture.id];
 
         return (
-          <Sequence key={fixture.id} from={from} durationInFrames={FRAMES_PER_LAYOUT}>
-            <AbsoluteFill>
+          <FrameSequence key={fixture.id} from={from} durationInFrames={framesPerLayout}>
+            <StageFill>
               {/* Layout Label Badge at top */}
               <div
                 style={{
@@ -330,41 +345,11 @@ export const LayoutGallery: React.FC = () => {
                 {fixture.name}
               </div>
 
-              {/* Render Layout Fixture */}
-              {fixture.id === 'hook' && (
-                <HookTypographyScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'stat' && (
-                <StatScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'comparison' && (
-                <ComparisonScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'cards' && (
-                <CardConceptScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'list' && (
-                <ListScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'process' && (
-                <HorizontalProcessStepsScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'workflow' && (
-                <WorkflowScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'chart' && (
-                <ChartScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'roadmap' && (
-                <RoadmapScene scene={fixture.scene} />
-              )}
-              {fixture.id === 'outro' && (
-                <OutroScene scene={fixture.scene} creatorHandle="DoorDashDrive" />
-              )}
-            </AbsoluteFill>
-          </Sequence>
+              {renderScene ? renderScene(fixture.scene) : null}
+            </StageFill>
+          </FrameSequence>
         );
       })}
-    </AbsoluteFill>
+    </StageFill>
   );
 };

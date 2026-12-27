@@ -2,7 +2,7 @@
 // Master Modular Caption Renderer component for 9:16 Vertical Shorts/Reels with Phase 4 upgrades
 
 import React from 'react';
-import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { CaptionSegment, SubtitleConfig, WordTiming } from '../types/subtitles';
 import { getActiveCaption, getActiveWord, distributeWordTimings } from '../utils/subtitleUtils';
 import { resolveFont } from '../utils/fonts';

@@ -1,5 +1,5 @@
 import React from 'react';
-import {Audio, Sequence, staticFile, useVideoConfig} from 'remotion';
+import {Audio, Sequence, staticFile, useVideoConfig} from '@/services/engine/runtime';
 
 export type PremiumSoundCueType =
   | 'soft-click'

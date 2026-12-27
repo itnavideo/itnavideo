@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
-import { evolvePath, getPointAtLength, getLength } from '@remotion/paths';
+import { evolvePath, getPointAtLength, getLength } from '@/services/engine/paths';
 import type { BackgroundColorPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 
 export interface MapFlyoverSceneProps {

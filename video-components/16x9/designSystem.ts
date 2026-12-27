@@ -12,7 +12,7 @@
  *   4. Choreographed Scene-Local Motion Springs (Zero raw global frame bugs)
  */
 
-import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 /**
  * Custom editorial motion curves — replaces flat linear interpolation

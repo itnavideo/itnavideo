@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 // Direct suite imports for 100% deterministic, zero-circularity resolution
 import * as Charts from '@/video-components/16x9/library/charts';

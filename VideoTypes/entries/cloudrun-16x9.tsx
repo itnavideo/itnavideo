@@ -1,4 +1,4 @@
-import { registerRoot } from 'remotion';
+import { registerRoot } from '@/services/engine/runtime';
 import { AutoCaptionGeneratorComposition } from '../AUTO_CAPTION_GENERATOR/VideoBuilder';
 import { FacelessVideoComposition } from '../FACELESS_VIDEO/VideoBuilder';
 import { ImageToVideoAiComposition } from '../IMAGE_TO_VIDEO_AI/VideoBuilder';

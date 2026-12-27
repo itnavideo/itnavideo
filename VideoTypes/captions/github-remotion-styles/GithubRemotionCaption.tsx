@@ -1,5 +1,5 @@
 import React from 'react';
-import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {interpolate, spring, useCurrentFrame, useVideoConfig} from '@/services/engine/runtime';
 import type {CaptionSegment} from '../../types/subtitles';
 
 type LibraryStyle = 'flame-gradient' | 'spectrum-shift' | 'chromatic-depth' | 'typewriter-reveal' | 'letter-wave' | 'soft-focus';

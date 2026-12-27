@@ -7,7 +7,7 @@ import {
   spring,
   useCurrentFrame,
   useVideoConfig,
-} from 'remotion';
+} from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { HighlightText } from '@/video-components/9x16/components/HighlightText';
 import { getBackgroundPalette } from '@/video-components/backgrounds/BackgroundCatalog';

@@ -470,6 +470,7 @@ export default function InteractiveRenderEngine({
         hasTrackedStartRef.current = startKey;
         trackEvent('video_render_started', {
           mode,
+          videoType: mode,
           title: displayTitle,
           jobId: status.jobId,
         });
@@ -484,7 +485,10 @@ export default function InteractiveRenderEngine({
         hasTrackedErrorRef.current = errKey;
         trackEvent('video_render_failed', {
           mode,
+          videoType: mode,
           title: displayTitle,
+          jobId: status.jobId,
+          durationMs: status.startedAt ? Date.now() - status.startedAt : undefined,
           error: status.error || status.message || 'Unknown error',
         });
       }
@@ -516,8 +520,10 @@ export default function InteractiveRenderEngine({
       }
       trackEvent('video_render_completed', {
         mode,
+        videoType: mode,
         title: displayTitle,
         jobId: status.jobId,
+        durationMs: status.startedAt ? Date.now() - status.startedAt : undefined,
       });
 
       sendRenderCompleteNotification({

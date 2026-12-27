@@ -1,4 +1,4 @@
-import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from '@/services/engine/runtime';
 import {DEFAULT_FPS} from '../constants';
 
 export type PremiumVisualStyleLock = {

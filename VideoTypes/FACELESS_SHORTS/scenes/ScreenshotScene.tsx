@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import { BrowserMockupFrame } from '@/video-components/9x16/components/BrowserMockupFrame';
 import { DecodingCardMockup } from '@/video-components/shared/graphics/MockupFrames';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';

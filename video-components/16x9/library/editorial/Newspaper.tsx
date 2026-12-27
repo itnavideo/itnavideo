@@ -1,5 +1,5 @@
 import React from 'react';
-import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 export interface NewspaperProps {
   publicationName?: string;

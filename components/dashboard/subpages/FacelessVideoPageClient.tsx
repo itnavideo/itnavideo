@@ -859,6 +859,7 @@ export default function FacelessVideoPageClient() {
           </div>
         ) : (
           <FacelessVideoStudio
+            userId={user?.id}
             selectedFile={selectedFile}
             onSelectFile={(file: File | null) => {
               setSelectedFile(file);
