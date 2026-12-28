@@ -3,6 +3,7 @@ import nextDynamic from 'next/dynamic';
 import Hero from '@/components/landing/Hero';
 import {
   HomepageFinalCta,
+  HomepageStorySection,
   HomepageTrustStrip,
   PlatformJourney,
 } from '@/components/landing/HomepageValueSections';
@@ -169,6 +170,7 @@ export default function LandingPage() {
       />
 
       <Hero />
+      <HomepageStorySection />
       <HomepageTrustStrip />
       <BusyBusinessShowcase />
       <PlatformJourney />
