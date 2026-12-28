@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
-import { Layers, Upload, Sparkles, Ban, CheckCircle2 } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { Layers, Upload, Sparkles, Check } from "lucide-react";
 
 export type AssetUsageMode = "platform" | "custom" | "hybrid" | "no-uploads";
 
@@ -15,7 +16,7 @@ export function fromBackendAssetMode(
   mode?: string | null,
   disableCustomUploads?: boolean
 ): AssetUsageMode {
-  if (disableCustomUploads) return "no-uploads";
+  if (disableCustomUploads) return "platform";
   if (mode === "upload") return "custom";
   if (mode === "mix") return "hybrid";
   return "platform";
@@ -53,13 +54,6 @@ const ASSET_USAGE_OPTIONS: Array<{
     badge: "Best Mix",
     icon: Layers,
   },
-  {
-    id: "no-uploads",
-    title: "No Custom Uploads",
-    description: "Use Itnavideo's assets by default without uploading any custom assets.",
-    badge: "Zero Upload",
-    icon: Ban,
-  },
 ];
 
 export interface AssetUsageSelectorProps {
@@ -75,59 +69,112 @@ export function AssetUsageSelector({
   title = "Asset Usage Options",
   subtitle = "Choose whether to use Itnavideo's built-in assets, your own uploads, or both.",
 }: AssetUsageSelectorProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const ctx = gsap.context(() => {
+      const cards = root.querySelectorAll(".asset-usage-card");
+      if (cards.length > 0) {
+        gsap.fromTo(
+          cards,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.24, stagger: 0.04, ease: "power2.out", clearProps: "transform,opacity" }
+        );
+      }
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
+  const activeValue: AssetUsageMode = value === "no-uploads" ? "platform" : value;
+
+  const handleSelect = (mode: AssetUsageMode, el: HTMLButtonElement) => {
+    onChange(mode);
+    if (typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const checkEl = el.querySelector(".asset-usage-check");
+      if (checkEl) {
+        gsap.fromTo(
+          checkEl,
+          { scale: 0.75, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.18, ease: "power2.out", clearProps: "transform,opacity" }
+        );
+      }
+    }
+  };
+
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+    <div ref={containerRef} className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
       <div>
-        <h3 className="text-sm font-black text-slate-900">{title}</h3>
+        <h3 className="text-sm sm:text-base font-black text-slate-900">{title}</h3>
         <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label={title}>
         {ASSET_USAGE_OPTIONS.map((opt) => {
           const Icon = opt.icon;
-          const isSelected = value === opt.id;
+          const isSelected = activeValue === opt.id;
           return (
             <button
               key={opt.id}
               type="button"
-              onClick={() => onChange(opt.id)}
-              className={`group text-left rounded-xl border p-3 transition-all cursor-pointer flex items-start gap-3 ${
+              role="radio"
+              aria-checked={isSelected}
+              onClick={(e) => handleSelect(opt.id, e.currentTarget)}
+              className={`asset-usage-card group relative text-left rounded-xl border p-4 min-h-[104px] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 touch-manipulation active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                 isSelected
-                  ? "border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20 shadow-xs"
-                  : "border-slate-200 bg-slate-50/50 hover:border-orange-300 hover:bg-white"
+                  ? "border-orange-500 bg-orange-50/75 ring-2 ring-orange-500/20 shadow-sm"
+                  : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-md shadow-2xs"
               }`}
             >
-              <div
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                  isSelected
-                    ? "bg-orange-600 border-orange-600 text-white"
-                    : "bg-white border-slate-200 text-slate-600 group-hover:text-orange-600"
-                }`}
-              >
-                <Icon size={15} />
-              </div>
+              {/* Top row: Icon container + top-right animated checkmark */}
+              <div className="flex items-start justify-between gap-2">
+                <div
+                  className={`asset-usage-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                    isSelected
+                      ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                      : "bg-slate-50 border-slate-200 text-slate-700 group-hover:border-orange-300 group-hover:text-orange-600"
+                  }`}
+                >
+                  <Icon size={18} />
+                </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <span
-                    className={`text-xs font-black truncate ${
-                      isSelected ? "text-orange-950" : "text-slate-900"
-                    }`}
-                  >
-                    {opt.title}
-                  </span>
-                  <span
-                    className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
                       isSelected
-                        ? "bg-orange-600 text-white"
-                        : "bg-slate-200/70 text-slate-600"
+                        ? "bg-orange-100 text-orange-800 border border-orange-200"
+                        : "bg-slate-100 border border-slate-200 text-slate-600"
                     }`}
                   >
-                    {isSelected && <CheckCircle2 size={10} />}
                     {opt.badge}
                   </span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${
+                      isSelected
+                        ? "asset-usage-check border-orange-600 bg-orange-600 text-white shadow-xs"
+                        : "border-slate-300 bg-white group-hover:border-orange-300"
+                    }`}
+                  >
+                    {isSelected && <Check size={12} strokeWidth={3} />}
+                  </span>
                 </div>
-                <p className="text-[11px] text-slate-600 leading-snug mt-1">
+              </div>
+
+              {/* Content */}
+              <div className="min-w-0">
+                <span
+                  className={`block text-xs sm:text-sm font-black truncate ${
+                    isSelected ? "text-slate-950" : "text-slate-900"
+                  }`}
+                >
+                  {opt.title}
+                </span>
+                <p className="text-xs text-slate-600 leading-snug mt-1">
                   {opt.description}
                 </p>
               </div>

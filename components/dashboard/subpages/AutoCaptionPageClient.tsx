@@ -653,7 +653,7 @@ export default function AutoCaptionPage() {
       <StudioHeader
         studioName="Auto Caption Generator"
         aspectRatioLabel="9:16 Shorts"
-        badgeLabel="FREE · 5/Day"
+        badgeLabel="1 Credit"
         alternateFormat={{
           label: "Switch to 16:9 Cinema",
           href: "/dashboard/youtube-subtitles",

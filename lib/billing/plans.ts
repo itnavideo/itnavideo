@@ -7,7 +7,7 @@ export type PricingQuote = {
   priceVersion: string;
 };
 
-export type CreditKind = "free" | "subscription" | "topup";
+export type CreditKind = "free" | "subscription";
 
 export type PricingPlan = {
   id: string;
@@ -28,46 +28,6 @@ export type PricingPlan = {
   quotes: Partial<Record<BillingCurrency, PricingQuote>> & { INR: PricingQuote };
 };
 
-export interface PaygTopUpPack {
-  id: string;
-  label: string;
-  credits: number;
-  usdCents: number;
-  inrPaise: number;
-  usdDisplay: string;
-  inrDisplay: string;
-}
-
-export const PAYG_TOPUP_PACKS: PaygTopUpPack[] = [
-  {
-    id: "payg-35",
-    label: "Starter Top-Up",
-    credits: 35,
-    usdCents: 1000,
-    inrPaise: 99900,
-    usdDisplay: "$10",
-    inrDisplay: "₹999",
-  },
-  {
-    id: "payg-90",
-    label: "Creator Top-Up",
-    credits: 90,
-    usdCents: 2500,
-    inrPaise: 249900,
-    usdDisplay: "$25",
-    inrDisplay: "₹2,499",
-  },
-  {
-    id: "payg-190",
-    label: "Studio Top-Up",
-    credits: 190,
-    usdCents: 5000,
-    inrPaise: 499900,
-    usdDisplay: "$50",
-    inrDisplay: "₹4,999",
-  },
-];
-
 export const PRICE_VERSION = "2026-12-25-v10";
 
 export const pricingPlans: PricingPlan[] = [
@@ -76,12 +36,12 @@ export const pricingPlans: PricingPlan[] = [
     name: "Free Trial",
     credits: 2,
     monthlyVideoLimit: 2,
-    validDays: 3650,
+    validDays: 7,
     billingCycle: "monthly",
     creditKind: "free",
-    description: "2 free videos one-time for new users across any studio (9:16 or 16:9).",
+    description: "2 free videos one-time for new users across any studio (valid for 7 days).",
     features: [
-      "2 free videos total (one-time new-user trial)",
+      "2 free videos total (one-time, valid for 7 days after signup)",
       "Use across ANY studio — 9:16 Shorts or 16:9 Long",
       "1080p Full HD export (with Itnavideo watermark)",
       "No credit card required",
@@ -89,7 +49,7 @@ export const pricingPlans: PricingPlan[] = [
     button: "Get Started Free",
     href: "/signup",
     popular: false,
-    billingPeriodLabel: "2 free videos (one-time)",
+    billingPeriodLabel: "2 free videos (7-day trial)",
     razorpayPlanEnv: "",
     quotes: {
       USD: { currency: "USD", amount: 0, displayPrice: "$0", priceVersion: PRICE_VERSION },
@@ -110,7 +70,7 @@ export const pricingPlans: PricingPlan[] = [
       "120 × 9:16 Shorts OR 24 × 5-Min Long Videos",
       "All 15 active studios — zero watermark",
       "Priority cloud rendering & 1080p Full HD",
-      "30-day validity, top up anytime",
+      "30-day validity",
     ],
     button: "Buy Starter",
     href: "/pricing",
@@ -161,9 +121,6 @@ export function getPricingPlan(planId: string) {
   }
   if (clean === "starter" || clean === "basic" || clean === "starter_pack" || clean === "starter-pack") {
     return pricingPlans.find((p) => p.id === "starter") || pricingPlans[1];
-  }
-  if (clean === "payg" || clean === "pay-as-you-go" || clean === "topup" || clean === "top-up") {
-    return pricingPlans.find((p) => p.id === "pro") || pricingPlans[2];
   }
   if (clean === "growth" || clean === "growth_pack" || clean === "growth-999" || clean === "creator" || clean === "pro" || clean === "agency" || clean === "channel" || clean === "studio" || clean === "pro-1999") {
     return pricingPlans.find((p) => p.id === "pro") || pricingPlans[2];

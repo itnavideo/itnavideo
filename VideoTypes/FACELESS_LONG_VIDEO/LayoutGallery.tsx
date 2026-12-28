@@ -1,16 +1,16 @@
 import React from 'react';
 import { FrameSequence, StageFill, useVideoSettings } from './engine/nativePrimitives';
-import { HookTypographyScene } from './_vendor/video-components/scenes/HookTypographyScene';
-import { StatScene } from './_vendor/video-components/scenes/StatScene';
-import { ComparisonScene } from './_vendor/video-components/scenes/ComparisonScene';
-import { CardConceptScene } from './_vendor/video-components/scenes/CardConceptScene';
-import { ListScene } from './_vendor/video-components/scenes/ListScene';
-import { HorizontalProcessStepsScene } from './_vendor/video-components/scenes/HorizontalProcessStepsScene';
-import { WorkflowScene } from './_vendor/video-components/scenes/WorkflowScene';
-import { RoadmapScene } from './_vendor/video-components/scenes/RoadmapScene';
-import { ChartScene } from './_vendor/video-components/scenes/ChartScene';
-import { OutroScene } from './_vendor/video-components/scenes/OutroScene';
-import Background from './_vendor/video-components/backgrounds/Background';
+import { HookTypographyScene } from './scenes/HookTypographyScene';
+import { StatScene } from './scenes/StatScene';
+import { ComparisonScene } from './scenes/ComparisonScene';
+import { CardConceptScene } from './scenes/CardConceptScene';
+import { ListScene } from './scenes/ListScene';
+import { HorizontalProcessStepsScene } from './scenes/HorizontalProcessStepsScene';
+import { WorkflowScene } from './scenes/WorkflowScene';
+import { RoadmapScene } from './scenes/RoadmapScene';
+import { ChartScene } from './scenes/ChartScene';
+import { OutroScene } from './scenes/OutroScene';
+import Background from './backgrounds/Background';
 import type { SceneBlueprintItem } from '../../services/ai/sceneBlueprintTypes';
 
 const FIXTURES: Array<{ id: string; name: string; scene: SceneBlueprintItem }> = [

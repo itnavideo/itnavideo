@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import {
   AlertCircle,
@@ -39,6 +40,7 @@ export interface VideoNarrationInputProps {
   wasAudioTrimmed?: boolean;
   originalAudioDurationSec?: number;
   maxDurationLabel?: string; // e.g. "5:00" or "90s"
+  allowOverLimitAutoTrim?: boolean;
   readyLabel?: string; // e.g. "Ready for 16:9 Cinema" or "Ready for 9:16 Short"
   aspectRatio?: "16:9" | "9:16";
 
@@ -95,6 +97,7 @@ export function VideoNarrationInput({
   wasAudioTrimmed = false,
   originalAudioDurationSec = 0,
   maxDurationLabel = "5:00",
+  allowOverLimitAutoTrim = true,
   readyLabel,
   aspectRatio = "16:9",
   onTriggerFileBrowse,
@@ -129,6 +132,39 @@ export function VideoNarrationInput({
 }: VideoNarrationInputProps) {
   const [inputSourceTab, setInputSourceTab] = useState<"upload" | "record">("upload");
   const [isDraggingNarration, setIsDraggingNarration] = useState(false);
+  const uploadZoneRef = useRef<HTMLButtonElement | null>(null);
+  const uploadBorderRef = useRef<HTMLDivElement | null>(null);
+  const uploadBadgeRef = useRef<HTMLDivElement | null>(null);
+  const uploadedCardRef = useRef<HTMLDivElement | null>(null);
+
+  // Meaningful GSAP state transitions (drag-over & uploaded state entrance; no idle bouncing/pulsing)
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    if (hasNarrationSource && uploadedCardRef.current) {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          uploadedCardRef.current,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.24, ease: "power2.out", clearProps: "transform,opacity" }
+        );
+      });
+      return () => ctx.revert();
+    }
+  }, [hasNarrationSource]);
+
+  useEffect(() => {
+    if (!uploadBorderRef.current) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    gsap.to(uploadBorderRef.current, {
+      scale: isDraggingNarration ? 1.01 : 1,
+      duration: 0.18,
+      ease: "power2.out",
+    });
+  }, [isDraggingNarration]);
   const [showTranscriptEditor, setShowTranscriptEditor] = useState(false);
   const [copiedTranscript, setCopiedTranscript] = useState(false);
 
@@ -340,30 +376,60 @@ export function VideoNarrationInput({
           ) : (
             <>
               <div className="absolute -top-24 -right-24 w-48 h-48 bg-gradient-to-br from-orange-500/10 via-amber-500/10 to-transparent rounded-full blur-2xl pointer-events-none" />
-              <button
-                type="button"
-                onClick={onTriggerFileBrowse}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsDraggingNarration(true);
+              <div
+                ref={uploadBorderRef}
+                style={{
+                  backgroundImage: isDraggingNarration
+                    ? "linear-gradient(120deg, #ea580c, #f59e0b, #ea580c)"
+                    : "linear-gradient(120deg, #cbd5e1, #fb923c, #f59e0b, #cbd5e1)",
+                  backgroundSize: "200% 200%",
+                  backgroundPosition: "0% 50%",
                 }}
-                onDragLeave={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsDraggingNarration(false);
-                }}
-                onDrop={(e) => {
-                  setIsDraggingNarration(false);
-                  onDropFile(e);
-                }}
-                className={`w-full py-12 sm:py-20 md:py-24 border-2 border-dashed rounded-3xl transition-all duration-300 flex flex-col items-center justify-center gap-4 sm:gap-5 cursor-pointer group relative z-10 ${
+                className={`w-full p-[2px] rounded-2xl transition-shadow duration-300 relative z-10 group ${
                   isDraggingNarration
-                    ? "border-orange-500 bg-orange-50/40 scale-[1.01] shadow-md"
-                    : "border-slate-300 hover:border-orange-500 bg-slate-50/70 hover:bg-orange-50/20"
+                    ? "shadow-lg shadow-orange-500/25"
+                    : "hover:shadow-md hover:shadow-orange-500/15"
                 }`}
               >
-                <div className="relative">
+                <button
+                  ref={uploadZoneRef}
+                  type="button"
+                  onClick={onTriggerFileBrowse}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingNarration(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingNarration(false);
+                  }}
+                  onDrop={(e) => {
+                    setIsDraggingNarration(false);
+                    onDropFile(e);
+                  }}
+                  style={{ backgroundColor: isDraggingNarration ? "#FFF7ED" : "#FFFFFF" }}
+                  className={`relative overflow-hidden w-full py-10 sm:py-16 md:py-20 rounded-[14px] transition-colors duration-200 flex flex-col items-center justify-center gap-4 sm:gap-5 cursor-pointer min-h-[250px] touch-manipulation ${
+                    isDraggingNarration
+                      ? "bg-orange-50/90"
+                      : "bg-white group-hover:bg-orange-50/20"
+                  }`}
+                >
+                  {/* Subtle Animated Background Waveform */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-center gap-1.5 sm:gap-2 opacity-20"
+                  >
+                    {[28, 44, 64, 38, 76, 52, 88, 60, 88, 52, 76, 38, 64, 44, 28].map((h, i) => (
+                      <span
+                        key={i}
+                        style={{ height: `${h}px` }}
+                        className="narration-bg-wave-bar w-1 sm:w-1.5 rounded-full bg-gradient-to-t from-orange-500 to-amber-400 origin-center"
+                      />
+                    ))}
+                  </div>
+                  <div ref={uploadBadgeRef} className="relative z-10">
                   <div className="absolute -inset-3 bg-gradient-to-tr from-orange-500/20 via-amber-500/25 to-orange-500/20 rounded-3xl blur-xl opacity-75 group-hover:opacity-100 group-hover:scale-110 transition duration-500" />
                   <div className="relative h-18 w-18 sm:h-24 sm:w-24 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 p-0.5 shadow-xl shadow-orange-500/25 group-hover:scale-105 group-hover:shadow-orange-500/40 transition-all duration-300">
                     <div className="w-full h-full rounded-[14px] sm:rounded-[22px] bg-gradient-to-b from-white/15 to-transparent flex items-center justify-center relative overflow-hidden">
@@ -394,18 +460,31 @@ export function VideoNarrationInput({
                     />
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    Drag &amp; drop audio file here or tap to browse (files over {maxDurationLabel} auto-trim to first {maxDurationLabel})
+                    {allowOverLimitAutoTrim
+                      ? `Drag & drop audio file here or tap to browse (files over ${maxDurationLabel} auto-trim to first ${maxDurationLabel})`
+                      : `Drag & drop audio file here or tap to browse (up to ${maxDurationLabel} supported)`}
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-600 shadow-2xs">
-                  <span>MP3, WAV, M4A, or MP4 • Any length accepted</span>
+                <div className="flex flex-col items-center gap-2.5">
+                  <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-950 group-hover:bg-orange-600 text-white text-xs sm:text-sm font-black shadow-sm transition-colors">
+                    <Upload size={14} />
+                    <span>Tap to Choose Audio / Video</span>
+                  </span>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+                    <span>
+                      {allowOverLimitAutoTrim
+                        ? "MP3, WAV, M4A, or MP4 • Any length accepted"
+                        : `MP3, WAV, M4A, or MP4 • Max ${maxDurationLabel}`}
+                    </span>
+                  </div>
                 </div>
-              </button>
+                </button>
+              </div>
             </>
           )}
         </div>
       ) : (
-        <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
+        <div ref={uploadedCardRef} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-8 shadow-sm space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -446,9 +525,10 @@ export function VideoNarrationInput({
                 <button
                   type="button"
                   onClick={onClearSource}
-                  className="p-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600 transition cursor-pointer flex items-center gap-1.5"
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={13} />
+                  <span>Remove</span>
                 </button>
               </div>
             </div>
@@ -582,7 +662,7 @@ export function VideoNarrationInput({
 
       {/* Planning or Error Banner */}
       {isPlanning && (
-        <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 flex items-center gap-3 text-sm font-bold text-slate-800 shadow-xs animate-pulse">
+        <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 flex items-center gap-3 text-sm font-bold text-slate-800 shadow-xs">
           <Sparkles size={18} className="animate-spin text-orange-500" />
           <span>{planningMessage || `Transcribing speech and structuring ${aspectRatio} visual scene beats...`}</span>
         </div>

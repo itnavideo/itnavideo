@@ -114,10 +114,19 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
     console.warn("[renderAccess] Creator invite check bypassed:", error);
   }
 
+  let freeGrant = null;
   try {
-    await ensureFreeSignupCreditForUser(cleanUserId);
+    freeGrant = await ensureFreeSignupCreditForUser(cleanUserId);
   } catch (error) {
     console.warn("[renderAccess] Free signup credit bypassed:", error);
+  }
+
+  if (freeGrant && !isFreeSignupCreditActive(freeGrant)) {
+    return deniedAccess(
+      "free-trial-expired",
+      "Free Trial Expired",
+      "Your 7-day Free Trial has expired. Upgrade to Starter ($29.99 / ₹2,499) or Creator Pro ($69.99 / ₹5,999) to continue creating!"
+    );
   }
 
   const FREE_TOTAL_VIDEO_LIMIT = 2;
@@ -128,11 +137,12 @@ export async function getRenderAccessForUser(userId: string, request: RenderAcce
     return {
       allowed: true,
       planId: "free-signup-credit",
-      planName: "Free Trial (2 Videos)",
+      planName: "Free Trial (2 Videos · 7 Days)",
       activePaidPlan: false,
       used: totalFreeVideosUsed,
       limit: FREE_TOTAL_VIDEO_LIMIT,
       remaining: Math.max(0, FREE_TOTAL_VIDEO_LIMIT - totalFreeVideosUsed),
+      expiresAt: freeGrant?.expiresAt,
       watermark: true,
     };
   }

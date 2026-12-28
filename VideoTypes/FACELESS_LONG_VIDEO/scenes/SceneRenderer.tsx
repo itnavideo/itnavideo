@@ -1,76 +1,76 @@
 import React from 'react';
 import { FrameSequence, lerp, springMotion } from '../engine/nativePrimitives';
-import { VectorDrawingIcon } from '../_vendor/video-components/shared/graphics/VectorDrawingIcon';
-import { RotatingGlobe } from '../_vendor/video-components/shared/graphics/RotatingGlobe';
-import { WatercolorMap } from '../_vendor/video-components/shared/graphics/WatercolorMap';
-import { NewsArticleHighlight } from '../_vendor/video-components/shared/graphics/NewsArticleHighlight';
-import { SpinningTextWheel } from '../_vendor/video-components/shared/graphics/SpinningTextWheel';
+import { VectorDrawingIcon } from '../components/graphics/VectorDrawingIcon';
+import { RotatingGlobe } from '../components/graphics/RotatingGlobe';
+import { WatercolorMap } from '../components/graphics/WatercolorMap';
+import { NewsArticleHighlight } from '../components/graphics/NewsArticleHighlight';
+import { SpinningTextWheel } from '../components/graphics/SpinningTextWheel';
 import {
   AnimatedLineChart,
   BrowserWindowFrame,
   ProgressRingKPI,
   SoftBlurReveal,
   TerminalSimulator,
-} from '../_vendor/video-components/shared/graphics/RemocnPack';
-import { HelloZoom } from '../_vendor/snap-cn/hello-zoom';
-import { TextReveal } from '../_vendor/snap-cn/text-reveal';
-import { TextHighlight } from '../_vendor/snap-cn/text-highlight';
-import { TextSwap } from '../_vendor/snap-cn/text-swap';
-import { PunchLines } from '../_vendor/snap-cn/punch-lines';
-import { AnnounceTitle } from '../_vendor/snap-cn/announce-title';
-import { SpecSweep } from '../_vendor/snap-cn/spec-sweep';
-import { AnswerHighlight } from '../_vendor/snap-cn/answer-highlight';
-import { AgentSteps } from '../_vendor/snap-cn/agent-steps';
-import { CountGrid } from '../_vendor/snap-cn/count-grid';
+} from '../components/graphics/RemocnPack';
+import { HelloZoom } from '../animations/motion-kits/hello-zoom';
+import { TextReveal } from '../animations/motion-kits/text-reveal';
+import { TextHighlight } from '../animations/motion-kits/text-highlight';
+import { TextSwap } from '../animations/motion-kits/text-swap';
+import { PunchLines } from '../animations/motion-kits/punch-lines';
+import { AnnounceTitle } from '../animations/motion-kits/announce-title';
+import { SpecSweep } from '../animations/motion-kits/spec-sweep';
+import { AnswerHighlight } from '../animations/motion-kits/answer-highlight';
+import { AgentSteps } from '../animations/motion-kits/agent-steps';
+import { CountGrid } from '../animations/motion-kits/count-grid';
 import { SnapCnUIProvider } from '../../../lib/snap-cn-ui';
-import { VirtualCameraLayer, type VirtualCameraConfig } from '../_vendor/video-components/shared/overlays/VirtualCameraLayer';
-import { MOTION_CURVES } from '../_vendor/video-components/16x9/designSystem';
+import { VirtualCameraLayer, type VirtualCameraConfig } from '../layers/overlays/VirtualCameraLayer';
+import { MOTION_CURVES } from '../config/designSystem';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import { safeResolveMediaSrc } from '../../utils/safeMedia';
-import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '@/lib/utils/toDisplayText';
+import { toDisplayText, toDisplayTextArray, stripLeadingStepLabel } from '../../../lib/utils/toDisplayText';
 
-import type { BackgroundColorPalette } from '../_vendor/video-components/backgrounds/BackgroundCatalog';
-import { CustomComponentRenderer } from '../_vendor/video-components/components/CustomComponentRenderer';
+import type { BackgroundColorPalette } from '../backgrounds/BackgroundCatalog';
+import { CustomComponentRenderer } from '../components/CustomComponentRenderer';
 import type { CustomComponentId } from '@/services/ai/narrationComponentSync';
-import { HookScene } from '../_vendor/video-components/scenes/HookScene';
-import { OutroScene } from '../_vendor/video-components/scenes/OutroScene';
-import { TypographyScene } from '../_vendor/video-components/scenes/TypographyScene';
-import { SplitScreenLayout } from '../_vendor/video-components/16x9/components/SplitScreenLayout';
-import { StatScene } from '../_vendor/video-components/scenes/StatScene';
-import { ComparisonScene } from '../_vendor/video-components/scenes/ComparisonScene';
-import { QuoteScene } from '../_vendor/video-components/scenes/QuoteScene';
-import { ConclusionScene } from '../_vendor/video-components/scenes/ConclusionScene';
-import { ListScene } from '../_vendor/video-components/scenes/ListScene';
-import { FullBleedVisualScene } from '../_vendor/video-components/scenes/FullBleedVisualScene';
-import { FacelessGraphicScene } from '../_vendor/video-components/scenes/FacelessGraphicScene';
-import { ChapterTitleScene } from '../_vendor/video-components/scenes/ChapterTitleScene';
-import { CardConceptScene } from '../_vendor/video-components/scenes/CardConceptScene';
-import { EcosystemScene } from '../_vendor/video-components/scenes/EcosystemScene';
-import { RoadmapScene } from '../_vendor/video-components/scenes/RoadmapScene';
-import { WorkflowScene } from '../_vendor/video-components/scenes/WorkflowScene';
-import { GoalTargetScene } from '../_vendor/video-components/scenes/GoalTargetScene';
-import { PromptWindowScene } from '../_vendor/video-components/scenes/PromptWindowScene';
-import { CalendarGridScene } from '../_vendor/video-components/scenes/CalendarGridScene';
-import { MilestoneLadderScene } from '../_vendor/video-components/scenes/MilestoneLadderScene';
-import { ScriptBubbleScene } from '../_vendor/video-components/scenes/ScriptBubbleScene';
-import { DrawingStoryScene } from '../_vendor/video-components/scenes/DrawingStoryScene';
-import { HorizontalProcessStepsScene } from '../_vendor/video-components/scenes/HorizontalProcessStepsScene';
-import { StoryCharacterDeskScene } from '../_vendor/video-components/scenes/StoryCharacterDeskScene';
-import { ProductMockupFlowScene } from '../_vendor/video-components/scenes/ProductMockupFlowScene';
-import { BeforeAfterTransformationScene } from '../_vendor/video-components/scenes/BeforeAfterTransformationScene';
-import { InfographicScene } from '../_vendor/video-components/scenes/InfographicScene';
-import { RoughNotationScene } from '../_vendor/video-components/scenes/RoughNotationScene';
-import { LottieScene } from '../_vendor/video-components/scenes/LottieScene';
-import { AnimatedCodeDiffScene } from '../_vendor/video-components/scenes/AnimatedCodeDiffScene';
-import { ThreeGlobeScene } from '../_vendor/video-components/scenes/ThreeGlobeScene';
-import { MapFlyoverScene } from '../_vendor/video-components/scenes/MapFlyoverScene';
-import { KineticKitScene } from '../_vendor/video-components/scenes/KineticKitScene';
+import { HookScene } from './HookScene';
+import { OutroScene } from './OutroScene';
+import { TypographyScene } from './TypographyScene';
+import { SplitScreenLayout } from '../components/SplitScreenLayout';
+import { StatScene } from './StatScene';
+import { ComparisonScene } from './ComparisonScene';
+import { QuoteScene } from './QuoteScene';
+import { ConclusionScene } from './ConclusionScene';
+import { ListScene } from './ListScene';
+import { FullBleedVisualScene } from './FullBleedVisualScene';
+import { FacelessGraphicScene } from './FacelessGraphicScene';
+import { ChapterTitleScene } from './ChapterTitleScene';
+import { CardConceptScene } from './CardConceptScene';
+import { EcosystemScene } from './EcosystemScene';
+import { RoadmapScene } from './RoadmapScene';
+import { WorkflowScene } from './WorkflowScene';
+import { GoalTargetScene } from './GoalTargetScene';
+import { PromptWindowScene } from './PromptWindowScene';
+import { CalendarGridScene } from './CalendarGridScene';
+import { MilestoneLadderScene } from './MilestoneLadderScene';
+import { ScriptBubbleScene } from './ScriptBubbleScene';
+import { DrawingStoryScene } from './DrawingStoryScene';
+import { HorizontalProcessStepsScene } from './HorizontalProcessStepsScene';
+import { StoryCharacterDeskScene } from './StoryCharacterDeskScene';
+import { ProductMockupFlowScene } from './ProductMockupFlowScene';
+import { BeforeAfterTransformationScene } from './BeforeAfterTransformationScene';
+import { InfographicScene } from './InfographicScene';
+import { RoughNotationScene } from './RoughNotationScene';
+import { LottieScene } from './LottieScene';
+import { AnimatedCodeDiffScene } from './AnimatedCodeDiffScene';
+import { ThreeGlobeScene } from './ThreeGlobeScene';
+import { MapFlyoverScene } from './MapFlyoverScene';
+import { KineticKitScene } from './KineticKitScene';
 import { DynamicLibraryHost } from '../../components/DynamicLibraryHost';
-import { AdaptiveCard } from '../_vendor/video-components/shared/graphics/AdaptiveCard';
-import { TypingSearchBar } from '../_vendor/video-components/shared/graphics/MockupFrames';
-import { AnimatedBarChart, DonutBreakdown } from '../_vendor/video-components/shared/graphics/DataCharts';
-import { StickyNoteCard } from '../_vendor/video-components/shared/graphics/EditorialCards';
-import { SocialPostMockup, ChatConversation } from '../_vendor/video-components/shared/graphics/StorytellingFrames';
+import { AdaptiveCard } from '../components/graphics/AdaptiveCard';
+import { TypingSearchBar } from '../components/graphics/MockupFrames';
+import { AnimatedBarChart, DonutBreakdown } from '../components/graphics/DataCharts';
+import { StickyNoteCard } from '../components/graphics/EditorialCards';
+import { SocialPostMockup, ChatConversation } from '../components/graphics/StorytellingFrames';
 import {
   IPhoneNotificationCard,
   VsBattleCard,
@@ -78,10 +78,10 @@ import {
   NewspaperHeadlineCard,
   StampBadge,
   SupportingNoteCard,
-} from '../_vendor/video-components/shared/graphics/ViralMotionCards';
+} from '../components/graphics/ViralMotionCards';
 
-import { resolveSceneBrollUrl } from '../utils/mediaResolver';
-import { getSceneTiming, type TransitionPairResult } from '../utils/transitionEngine';
+import { resolveSceneBrollUrl } from '../helpers/mediaResolver';
+import { getSceneTiming, type TransitionPairResult } from '../helpers/transitionEngine';
 
 const LAYOUT_ALIAS_MAP: Record<string, string> = {
   curvedroadmap: 'curved_roadmap',
@@ -805,6 +805,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           headingFont={headingFont}
           bodyFont={typographyFont}
           sceneFrame={framesSinceSceneStart}
+          palette={palette}
         />
       );
     }
@@ -1388,6 +1389,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           headingFont={headingFont}
           bodyFont={typographyFont}
           sceneFrame={framesSinceSceneStart}
+          palette={palette}
         />
       );
     }
@@ -1406,6 +1408,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           headingFont={headingFont}
           bodyFont={typographyFont}
           sceneFrame={framesSinceSceneStart}
+          palette={palette}
         />
       );
     }
@@ -1422,6 +1425,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           headingFont={headingFont}
           bodyFont={typographyFont}
           sceneFrame={framesSinceSceneStart}
+          palette={palette}
         />
       );
     }
@@ -1437,6 +1441,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           headingFont={headingFont}
           bodyFont={typographyFont}
           sceneFrame={framesSinceSceneStart}
+          palette={palette}
         />
       );
     }
@@ -1748,6 +1753,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             accentColor={(globeScene as any).accentColor || palette.accent}
             headingFont={headingFont}
             typographyFont={typographyFont}
+            sceneFrame={isGlobeActive ? currentFramesSinceSceneStart : 0}
             palette={palette}
           />
         </div>

@@ -73,7 +73,7 @@ export default function PricingPage() {
               <ArrowRight size={16} />
             </Link>
             <p className="text-xs text-slate-500">
-              Stripe payment integration is coming soon to support flexible Pay-As-You-Go and credit-based usage alongside standard plans.
+              Flexible monthly subscription plans powered by Razorpay and Stripe.
             </p>
           </div>
         </div>
@@ -200,7 +200,7 @@ export default function PricingPage() {
             <h2 className="mt-4 text-2xl font-black text-slate-900 font-sans">Simple, transparent billing.</h2>
             <ul className="mt-6 grid gap-4 text-xs sm:text-sm text-slate-700 sm:grid-cols-2">
               {[
-                "Top up credits or switch packs anytime.",
+                "Switch or upgrade plans anytime.",
                 "Failed system renders automatically refund credits.",
                 "Monthly credits valid for full 30 days.",
                 "Private uploads and render downloads stored safely.",
@@ -258,7 +258,7 @@ export default function PricingPage() {
               },
               {
                 q: "Do credits expire?",
-                a: "Credits are valid for 30 days from the purchase date. You can top up or change plans anytime whenever you need additional video credits.",
+                a: "Credits are valid for 30 days from the purchase date. You can upgrade or change plans anytime.",
               },
               {
                 q: "What happens if a render generation fails?",
@@ -266,11 +266,11 @@ export default function PricingPage() {
               },
               {
                 q: "What payment methods do you accept?",
-                a: "We support major credit and debit cards and Razorpay, with Stripe payment integration coming soon for flexible Pay-As-You-Go and credit-based usage.",
+                a: "We support major credit and debit cards and Razorpay.",
               },
               {
                 q: "Can I upgrade or change plans anytime?",
-                a: "Yes! You can upgrade your plan or top up additional credit packs at any time directly from your account dashboard.",
+                a: "Yes! You can upgrade or change your plan at any time directly from your account dashboard.",
               },
             ].map(({ q, a }) => (
               <div key={q} className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm hover:border-orange-500/40 transition">

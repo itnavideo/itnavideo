@@ -3,7 +3,7 @@ import { FrameSequence, NativeAudio } from '../engine/nativePrimitives';
 import {
   MultiLayerAudioOverlay,
   type DynamicAudioLayer,
-} from '../_vendor/video-components/shared/overlays/MultiLayerAudioOverlay';
+} from '../layers/overlays/MultiLayerAudioOverlay';
 import { detectIntentionalSilenceWindows } from '../../../services/ai/sfxEngine';
 import { safeResolveMediaSrc } from '../../utils/safeMedia';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';

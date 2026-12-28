@@ -73,45 +73,77 @@ export async function uploadFileViaPresign(
     throw new Error(presign.error || `Could not prepare cloud upload for ${file.name}`);
   }
 
-  // Direct PUT upload to S3 presigned URL with explicit matching Content-Type header
+  let finalKey = String(presign.key);
+
+  const fallbackProxyUpload = async (): Promise<string> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("contentType", contentType);
+    fd.append("userId", userId || "guest_user");
+    const proxyHeaders: Record<string, string> = {};
+    if (headers.Authorization) {
+      proxyHeaders.Authorization = headers.Authorization;
+    }
+    const proxyRes = await fetch("/api/media/upload", {
+      method: "POST",
+      headers: proxyHeaders,
+      body: fd,
+    });
+    const proxyJson = await proxyRes.json().catch(() => ({}));
+    if (!proxyRes.ok || !proxyJson.ok || !proxyJson.key) {
+      throw new Error(proxyJson.error || `Fallback upload failed (${proxyRes.status}).`);
+    }
+    onProgress?.(100);
+    return String(proxyJson.key);
+  };
+
+  // Direct PUT upload to S3/R2 presigned URL with automatic same-origin fallback on CORS/network failure
   if (onProgress) {
-    await new Promise<void>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", presign.uploadUrl, true);
-      xhr.setRequestHeader("Content-Type", contentType);
-      if (xhr.upload) {
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", presign.uploadUrl, true);
+        xhr.setRequestHeader("Content-Type", contentType);
+        if (xhr.upload) {
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) {
+              onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+            }
+          };
+        }
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`Direct cloud upload failed (${xhr.status}). Please check network connectivity.`));
           }
         };
-      }
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve();
-        } else {
-          reject(new Error(`Direct cloud upload failed (${xhr.status}). Please check network connectivity.`));
-        }
-      };
-      xhr.onerror = () => reject(new Error(`Network error during upload of ${file.name}`));
-      xhr.ontimeout = () => reject(new Error(`Upload timed out for ${file.name}`));
-      xhr.send(file);
-    });
+        xhr.onerror = () => reject(new Error(`Network error during upload of ${file.name}`));
+        xhr.ontimeout = () => reject(new Error(`Upload timed out for ${file.name}`));
+        xhr.send(file);
+      });
+    } catch {
+      finalKey = await fallbackProxyUpload();
+    }
   } else {
-    const uploadRes = await fetch(presign.uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": contentType,
-      },
-      body: file,
-    });
+    try {
+      const uploadRes = await fetch(presign.uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": contentType,
+        },
+        body: file,
+      });
 
-    if (!uploadRes.ok) {
-      throw new Error(`Direct cloud upload failed (${uploadRes.status}). Please check network connectivity.`);
+      if (!uploadRes.ok) {
+        throw new Error(`Direct cloud upload failed (${uploadRes.status}). Please check network connectivity.`);
+      }
+    } catch {
+      finalKey = await fallbackProxyUpload();
     }
   }
 
-  const key = String(presign.key);
+  const key = finalKey;
   // Return a string primitive wrapper that also allows .url and .key access
   const result = Object.assign(new String(key), {
     url: key,

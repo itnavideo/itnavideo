@@ -39,7 +39,7 @@ function getPlanPricing(planId: string, currency: 'USD' | 'INR') {
         savingsLine: 'Monthly billing · cancel anytime',
       };
     }
-    if (planId === 'pro' || planId === 'payg') {
+    if (planId === 'pro') {
       return {
         displayPrice: '$69.99',
         periodLabel: '/month',
@@ -54,7 +54,7 @@ function getPlanPricing(planId: string, currency: 'USD' | 'INR') {
         savingsLine: 'Monthly billing · cancel anytime',
       };
     }
-    if (planId === 'pro' || planId === 'payg') {
+    if (planId === 'pro') {
       return {
         displayPrice: '₹5,999',
         periodLabel: '/month',
@@ -243,8 +243,8 @@ export function SubscriptionPricingCards({
           </p>
         )}
 
-        {/* 3-Column Grid (Creator Mini, Starter, Pay As You Go) */}
-        <div className="mt-12 grid gap-6 md:grid-cols-3 max-w-6xl mx-auto items-stretch">
+        {/* Pricing Plans Grid (Starter, Creator Pro) */}
+        <div className="mt-12 grid gap-6 md:grid-cols-2 max-w-4xl mx-auto items-stretch">
           {pricingPlans.filter((plan) => plan.id !== "free").map((plan) => {
             const isPopular = plan.popular;
             const isComingSoon = Boolean(plan.comingSoon);
@@ -309,33 +309,19 @@ export function SubscriptionPricingCards({
                 </ul>
 
                 {/* Action CTA Button */}
-                {isComingSoon ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMessage(
-                        "Stripe Pay As You Go credit packs (starting at $10 / ₹999) are launching soon. Meanwhile, you can start immediately with Creator Mini or Starter!"
-                      )
-                    }
-                    className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-100 py-3.5 px-5 text-xs sm:text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200/80 cursor-pointer"
-                  >
-                    <span>Stripe PAYG Coming Soon</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={loading || Boolean(loadingPlan)}
-                    onClick={() => buyPlan(plan)}
-                    className={`mt-8 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 px-5 text-xs sm:text-sm font-bold text-white shadow-md active:scale-98 transition-all cursor-pointer ${
-                      isPopular
-                        ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-orange-500/30 hover:shadow-orange-500/40"
-                        : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20 hover:shadow-orange-500/30"
-                    }`}
-                  >
-                    {loadingPlan === plan.id && <Loader2 size={16} className="animate-spin" />}
-                    {loadingPlan === plan.id ? "Preparing checkout..." : `Get Started with ${planShortName}`}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={loading || Boolean(loadingPlan)}
+                  onClick={() => buyPlan(plan)}
+                  className={`mt-8 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 px-5 text-xs sm:text-sm font-bold text-white shadow-md active:scale-98 transition-all cursor-pointer ${
+                    isPopular
+                      ? "bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-orange-500/30 hover:shadow-orange-500/40"
+                      : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20 hover:shadow-orange-500/30"
+                  }`}
+                >
+                  {loadingPlan === plan.id && <Loader2 size={16} className="animate-spin" />}
+                  {loadingPlan === plan.id ? "Preparing checkout..." : `Get Started with ${planShortName}`}
+                </button>
               </article>
             );
           })}

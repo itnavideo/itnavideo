@@ -372,7 +372,7 @@ export default function YoutubeSubtitlesPageClient() {
       <StudioHeader
         studioName="YouTube Subtitles Generator"
         aspectRatioLabel="16:9 Cinema"
-        badgeLabel="FREE · 5/Day"
+        badgeLabel="1 Credit / min"
         alternateFormat={{
           label: "Switch to 9:16 Shorts",
           href: "/dashboard/auto-caption",

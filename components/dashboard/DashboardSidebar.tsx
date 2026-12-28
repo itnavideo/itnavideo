@@ -51,7 +51,7 @@ export default function DashboardSidebar({
           onClick={() => onCloseMobile?.()}
           className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-lg"
         >
-          <BrandLogo />
+          <BrandLogo href={null} />
         </Link>
         {onCloseMobile && (
           <button

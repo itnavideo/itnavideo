@@ -626,15 +626,14 @@ export function AutoCaptionDualTabStudio({
             })}
           </nav>
 
-          {/* Right: Render Rate & Free Badge */}
+          {/* Right: Render Rate */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-50/80 px-3.5 py-1.5 text-right shadow-xs backdrop-blur-xs">
-              <span className="block text-[9px] font-black uppercase tracking-wider text-emerald-600">
-                Daily Allowance
+            <div className="rounded-2xl border border-orange-500/25 bg-orange-50/80 px-3.5 py-1.5 text-right shadow-xs backdrop-blur-xs">
+              <span className="block text-[9px] font-black uppercase tracking-wider text-orange-600">
+                Render Cost
               </span>
-              <span className="text-xs sm:text-sm font-black text-emerald-700 flex items-center gap-1.5 justify-end">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                FREE · 5 Videos/Day
+              <span className="text-xs sm:text-sm font-black text-orange-700 flex items-center gap-1.5 justify-end">
+                1 Credit / Short
               </span>
             </div>
           </div>

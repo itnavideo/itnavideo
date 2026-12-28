@@ -3,9 +3,12 @@ import { getAppSettingFromServer, setAppSettingFromServer } from "@/services/sup
 
 const FREE_SIGNUP_CREDIT_PREFIX = "free_signup_credit";
 const FREE_SIGNUP_CREDIT_AMOUNT = 2;        // New users get 2 free videos one-time (any studio, 9:16 or 16:9)
-const FREE_DAILY_VIDEO_LIMIT = 2;
-const FREE_SIGNUP_CREDIT_ROLLOUT_AT = "2026-07-04T00:00:00.000Z";
-const FREE_SIGNUP_CREDIT_EXPIRES_AT = "2099-12-31T23:59:59.000Z";
+const FREE_SIGNUP_TRIAL_DAYS = 7;           // One-time trial expires 7 days after signup
+const LEGACY_NEVER_EXPIRES_AT = "2099-12-31T23:59:59.000Z";
+
+function computeSevenDayExpiryIso(fromDate = new Date()): string {
+  return new Date(fromDate.getTime() + FREE_SIGNUP_TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
 
 export type FreeSignupCreditGrant = {
   userId: string;
@@ -41,7 +44,9 @@ export async function ensureFreeSignupCreditForUser(userId: string) {
       // Continue even if authUser lookup has issues
     }
 
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
+    const expiresAt = computeSevenDayExpiryIso(nowDate);
     const grant: FreeSignupCreditGrant = {
       userId: cleanUserId,
       email: userEmail,
@@ -49,11 +54,11 @@ export async function ensureFreeSignupCreditForUser(userId: string) {
       amount: FREE_SIGNUP_CREDIT_AMOUNT,
       reason: "Free signup credit",
       grantedAt: now,
-      expiresAt: FREE_SIGNUP_CREDIT_EXPIRES_AT,
+      expiresAt,
       transaction: {
         type: "free_signup_credit",
         amount: FREE_SIGNUP_CREDIT_AMOUNT,
-        reason: "New user one-time trial — 2 free videos across any studio",
+        reason: "New user one-time trial — 2 free videos (valid for 7 days)",
         createdAt: now,
       },
     };
@@ -66,7 +71,8 @@ export async function ensureFreeSignupCreditForUser(userId: string) {
     return grant;
   } catch (error) {
     console.warn(`[freeTrialCredits] Failed to ensure free credit: ${error instanceof Error ? error.message : String(error)}`);
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
     const fallbackGrant: FreeSignupCreditGrant = {
       userId: cleanUserId,
       email: null,
@@ -74,11 +80,11 @@ export async function ensureFreeSignupCreditForUser(userId: string) {
       amount: FREE_SIGNUP_CREDIT_AMOUNT,
       reason: "Free signup credit fallback",
       grantedAt: now,
-      expiresAt: FREE_SIGNUP_CREDIT_EXPIRES_AT,
+      expiresAt: computeSevenDayExpiryIso(nowDate),
       transaction: {
         type: "free_signup_credit",
         amount: FREE_SIGNUP_CREDIT_AMOUNT,
-        reason: "New user one-time trial — 2 free videos across any studio",
+        reason: "New user one-time trial — 2 free videos (valid for 7 days)",
         createdAt: now,
       },
     };
@@ -142,42 +148,33 @@ function normalizeFreeSignupCredit(value: unknown, expectedUserId: string): Free
     : {};
   if (item.freeTrialGranted !== true) return null;
 
+  const grantedAt = sanitizeString(item.grantedAt);
+  const rawExpiresAt = sanitizeString(item.expiresAt);
+  const grantedMs = Date.parse(grantedAt);
+  const resolvedExpiresAt =
+    rawExpiresAt && rawExpiresAt !== LEGACY_NEVER_EXPIRES_AT
+      ? rawExpiresAt
+      : computeSevenDayExpiryIso(Number.isFinite(grantedMs) ? new Date(grantedMs) : new Date());
+
   const grant: FreeSignupCreditGrant = {
     userId: sanitizeString(item.userId),
     email: sanitizeString(item.email) || null,
     freeTrialGranted: true,
     amount: Math.max(0, Math.round(Number(item.amount) || FREE_SIGNUP_CREDIT_AMOUNT)),
     reason: sanitizeString(item.reason) || "Free signup credit",
-    grantedAt: sanitizeString(item.grantedAt),
-    expiresAt: sanitizeString(item.expiresAt) || FREE_SIGNUP_CREDIT_EXPIRES_AT,
+    grantedAt,
+    expiresAt: resolvedExpiresAt,
     transaction: {
       type: "free_signup_credit",
       amount: FREE_SIGNUP_CREDIT_AMOUNT,
-      reason: "New user free trial — 1 free credit (9:16 Short up to 90s)",
-      createdAt: sanitizeString(transaction.createdAt) || sanitizeString(item.grantedAt),
+      reason: "New user one-time trial — 2 free videos (valid for 7 days)",
+      createdAt: sanitizeString(transaction.createdAt) || grantedAt,
     },
   };
 
   if (grant.userId !== expectedUserId || !grant.freeTrialGranted || !grant.grantedAt) return null;
   return grant;
 }
-
-export function isFreeUserAllowedToday(rendersToday: number): boolean {
-  return rendersToday < FREE_DAILY_VIDEO_LIMIT;
-}
-
-export function countFreeRendersToday(renderTimestamps: string[]): number {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
-  return renderTimestamps.filter((ts) => {
-    const d = new Date(ts);
-    return !Number.isNaN(d.getTime()) && d >= todayStart && d <= todayEnd;
-  }).length;
-}
-
-export { FREE_DAILY_VIDEO_LIMIT };
 
 function sanitizeString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";

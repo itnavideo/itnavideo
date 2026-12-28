@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   Captions,
@@ -21,6 +23,7 @@ import {
 import { HOMEPAGE_WORKFLOW_COUNT } from '@/constants/homepageWorkflows';
 
 export function HomepageTrustStrip() {
+  const stripRef = useRef<HTMLElement | null>(null);
   const facts = [
     { label: '15+ AI Video Studios', Icon: ListChecks },
     { label: 'Ultra-Fast Cloud Rendering', Icon: Cloud },
@@ -28,11 +31,40 @@ export function HomepageTrustStrip() {
     { label: '1080p Full HD Export', Icon: CheckCircle2 },
   ];
 
+  useEffect(() => {
+    const root = stripRef.current;
+    if (!root) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.trust-fact-card',
+        { y: 10, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.32,
+          stagger: 0.05,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: root,
+            start: 'top 90%',
+            once: true,
+          },
+        }
+      );
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section aria-label="Platform facts" className="border-b border-stone-200/80 bg-white px-4 py-5 sm:px-6">
+    <section ref={stripRef} aria-label="Platform facts" className="border-b border-stone-200/80 bg-white px-4 py-5 sm:px-6">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 lg:grid-cols-4">
         {facts.map(({ label, Icon }) => (
-          <div key={label} className="flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/80 bg-white px-3.5 py-3 text-center text-xs font-bold text-slate-700 shadow-xs transition hover:border-orange-500/30 hover:text-zinc-950 hover:bg-orange-50/30">
+          <div key={label} className="trust-fact-card flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/80 bg-white px-3.5 py-3 text-center text-xs font-bold text-slate-700 shadow-xs transition hover:border-orange-500/30 hover:text-zinc-950 hover:bg-orange-50/30">
             <Icon size={15} className="shrink-0 text-orange-600" />
             <span>{label}</span>
           </div>
@@ -115,7 +147,7 @@ export function PlatformJourney() {
   const current = steps[activeStep] || steps[0];
 
   return (
-    <section className="relative border-b border-stone-200/80 bg-white px-4 py-16 sm:px-6 sm:py-24 overflow-hidden text-slate-900">
+    <section id="how-it-works" className="relative scroll-mt-20 border-b border-stone-200/80 bg-white px-4 py-16 sm:px-6 sm:py-24 overflow-hidden text-slate-900">
       <div className="relative z-10 mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-5xl font-sans">

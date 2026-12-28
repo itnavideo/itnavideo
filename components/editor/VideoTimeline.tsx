@@ -16,6 +16,8 @@ import {
   Type,
   Scissors,
   Layers,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { EditorLayer, EditorTrack, EditorTrackKind, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
 
@@ -159,12 +161,52 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
   }
 
   const orderedTracks: EditorTrack[] = [...project.tracks].sort((a, b) => a.order - b.order);
+  const sceneLayers = [...project.layers]
+    .filter((l) => l.kind === 'scene')
+    .sort((a, b) => a.startSec - b.startSec);
+
+  const jumpToAdjacentScene = (dir: -1 | 1) => {
+    if (sceneLayers.length === 0) return;
+    const currentIdx = sceneLayers.findIndex(
+      (s) => currentSec >= s.startSec - 0.05 && currentSec < s.endSec - 0.05
+    );
+    const targetIdx =
+      currentIdx === -1
+        ? 0
+        : Math.max(0, Math.min(sceneLayers.length - 1, currentIdx + dir));
+    const target = sceneLayers[targetIdx];
+    if (target) {
+      onFrameChange(Math.round(target.startSec * fps));
+      onSelectLayers([target.id]);
+    }
+  };
 
   return (
     <div className="flex flex-col h-full bg-[#0E1117] border border-zinc-800/80 rounded-xl overflow-hidden select-none">
       {/* Timeline Toolbar */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-zinc-800/80 bg-[#131720] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 sm:px-3 py-1.5 border-b border-zinc-800/80 bg-[#131720] text-xs">
         <div className="flex items-center gap-1.5 flex-wrap">
+          {sceneLayers.length > 0 && (
+            <div className="inline-flex items-center rounded-md border border-zinc-700/80 bg-zinc-900/80 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => jumpToAdjacentScene(-1)}
+                title="Previous Scene"
+                className="p-1.5 hover:bg-zinc-800 text-zinc-200 cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span className="px-1.5 text-[10px] font-semibold text-zinc-400">Scenes</span>
+              <button
+                type="button"
+                onClick={() => jumpToAdjacentScene(1)}
+                title="Next Scene"
+                className="p-1.5 hover:bg-zinc-800 text-zinc-200 cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={onAddTextLayer}
@@ -289,7 +331,7 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
       {/* Main Split: Track Headers + Scrollable Track Lanes */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Track Headers */}
-        <div className="w-48 shrink-0 border-r border-zinc-800/80 bg-[#11151E] flex flex-col">
+        <div className="w-28 sm:w-44 lg:w-48 shrink-0 border-r border-zinc-800/80 bg-[#11151E] flex flex-col">
           <div className="h-7 border-b border-zinc-800/80 px-3 flex items-center text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Tracks ({orderedTracks.length})
           </div>
@@ -387,9 +429,13 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
                       <div
                         key={layer.id}
                         onMouseDown={(e) => startClipDrag(e, layer, 'move')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectLayers([layer.id]);
+                        }}
                         style={{ left, width }}
-                        className={`absolute top-1 bottom-1 rounded-md border px-2 flex items-center justify-between text-[11px] font-medium truncate transition-shadow ${colorClass} ${
-                          isSelected ? 'ring-2 ring-white shadow-lg z-10' : 'opacity-90 hover:opacity-100'
+                        className={`absolute top-1 bottom-1 rounded-md border px-2 flex items-center justify-between text-[11px] font-medium truncate transition-shadow touch-manipulation ${colorClass} ${
+                          isSelected ? 'ring-2 ring-white ring-offset-1 ring-offset-[#0E1117] shadow-xl z-20' : 'opacity-90 hover:opacity-100'
                         } ${!layer.visible ? 'opacity-40 saturate-50' : ''} ${
                           layer.locked || tr.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'
                         }`}

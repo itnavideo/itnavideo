@@ -1,9 +1,8 @@
 /**
  * Free-tier feature access policy.
  *
- * Per product policy: free users (no active paid plan, including the free
- * signup-credit trial) may only use `autoCaption` and `youtubeSubtitleGenerator`.
- * All other video types require a paid plan.
+ * Per product policy: new users get 2 free videos one-time after signup (valid for 7 days)
+ * across any studio. Once the 2-video trial is used or expires, all studios require a paid plan.
  *
  * Founder accounts (itnavideo@gmail.com) have full unrestricted access across
  * every studio, feature, and resolution.
@@ -24,11 +23,8 @@ export type FreeTierEntitlement = {
   };
 };
 
-/** Feature ids that remain accessible to free users. */
-export const FREE_FEATURE_IDS = new Set<string>([
-  'autoCaption',
-  'youtubeSubtitleGenerator',
-]);
+/** No permanent free tools; new users get a 2-video / 7-day trial across all studios. */
+export const FREE_FEATURE_IDS = new Set<string>([]);
 
 export const PERMANENT_FOUNDER_EMAILS = new Set<string>([
   'itnavideo@gmail.com',

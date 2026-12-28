@@ -1,5 +1,5 @@
 import { VideoComposition } from '../FACELESS_LONG_VIDEO/engine/nativePrimitives';
-import { DEFAULT_FPS, secondsToFrames } from '../constants';
+import { DEFAULT_FPS, MAX_FACELESS_VIDEO_SECONDS, secondsToFrames } from '../constants';
 import {
   FacelessLongVideoTemplate,
   type FacelessLongVideoProps,
@@ -8,7 +8,6 @@ import {
 export type FacelessVideoProps = FacelessLongVideoProps;
 export const FacelessVideoTemplate = FacelessLongVideoTemplate;
 
-const MAX_FACELESS_VIDEO_SECONDS = 300; // Strictly up to 5 minutes (300s)
 const MIN_FACELESS_VIDEO_SECONDS = 5;
 
 function resolveValidDurationSeconds(props: FacelessVideoProps): number {

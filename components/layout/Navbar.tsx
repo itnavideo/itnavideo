@@ -347,6 +347,14 @@ export default function Navbar() {
           {/* RIGHT SIDE: AUTH & CTA */}
           <div className="hidden lg:flex items-center gap-3">
             {user ? (
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-orange-600 hover:bg-orange-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                >
+                  <LayoutDashboard size={14} />
+                  <span>Dashboard</span>
+                </Link>
               <div className="relative">
                 <button
                   type="button"
@@ -416,6 +424,7 @@ export default function Navbar() {
                     </div>
                   </div>
                 )}
+              </div>
               </div>
             ) : (
               <div className="flex items-center gap-3">

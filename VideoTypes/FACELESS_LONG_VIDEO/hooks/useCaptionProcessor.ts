@@ -1,26 +1,28 @@
 import React from 'react';
-import { splitCaptionChunksToShortPills, type CaptionChunk } from '../_vendor/video-components/captions/videocaptions';
+import { splitCaptionChunksToShortPills, type CaptionChunk } from '../captions/videocaptions';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
 import {
   buildMergedSpeechIntervals,
   buildValidatedCaptionTimeline,
   collectCaptionWords,
-} from '../utils/captionUtils';
+  normalizeToCaptionChunks,
+  type FlatWordInput,
+} from '../helpers/captionUtils';
 
 export function useCaptionProcessor(
-  captions: CaptionChunk[] | undefined,
-  subtitleChunks: CaptionChunk[] | undefined,
+  captions: Array<CaptionChunk | FlatWordInput> | undefined,
+  subtitleChunks: Array<CaptionChunk | FlatWordInput> | undefined,
   showCaptions: boolean,
   sceneBlueprint: SceneBlueprintItem[],
   durationSeconds?: number,
   fps = 30
 ) {
   const usableCaptions = React.useMemo(
-    () => buildValidatedCaptionTimeline(captions, durationSeconds, fps),
+    () => buildValidatedCaptionTimeline(normalizeToCaptionChunks(captions), durationSeconds, fps),
     [captions, durationSeconds, fps]
   );
   const usableSubtitleChunks = React.useMemo(
-    () => buildValidatedCaptionTimeline(subtitleChunks, durationSeconds, fps),
+    () => buildValidatedCaptionTimeline(normalizeToCaptionChunks(subtitleChunks), durationSeconds, fps),
     [subtitleChunks, durationSeconds, fps]
   );
 
@@ -54,20 +56,17 @@ export function useCaptionProcessor(
   );
 
   const speechActiveIntervals = React.useMemo(() => {
-    if (activeCaptions && activeCaptions.length > 0) {
-      return activeCaptions.map((c) => ({
-        start: Number(c.start ?? (c as any).startSeconds ?? 0),
-        end: Number(c.end ?? (c as any).endSeconds ?? 0),
-      }));
+    const source = usableCaptions.length >= usableSubtitleChunks.length
+      ? usableCaptions
+      : usableSubtitleChunks;
+    if (source.length > 0) {
+      return source.map((c) => ({ start: c.start, end: c.end }));
     }
-    return sceneBlueprint.map((sc) => ({
-      start: Number(sc.narrationSegment?.startSeconds ?? 0),
-      end: Number(
-        sc.narrationSegment?.endSeconds ??
-          Number(sc.narrationSegment?.startSeconds ?? 0) + (sc.duration || 5)
-      ),
-    }));
-  }, [activeCaptions, sceneBlueprint]);
+    return sceneBlueprint.map((sc) => {
+      const start = Number(sc.narrationSegment?.startSeconds ?? 0);
+      return { start, end: Number(sc.narrationSegment?.endSeconds ?? start + (sc.duration || 5)) };
+    });
+  }, [usableCaptions, usableSubtitleChunks, sceneBlueprint]);
 
   return {
     usableCaptions,

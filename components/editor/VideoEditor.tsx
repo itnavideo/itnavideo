@@ -32,6 +32,8 @@ interface VideoEditorProps {
   onSyncCompiledProps?: (compiled: FacelessLongVideoProps & { topicTitle: string }) => void;
   onExportVideo: (compiled: FacelessLongVideoProps & { topicTitle: string }) => void;
   onBackToSetup?: () => void;
+  externalFrame?: number;
+  onExternalFrameChange?: (frame: number) => void;
 }
 
 export const VideoEditor: React.FC<VideoEditorProps> = ({
@@ -41,17 +43,56 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   onSyncCompiledProps,
   onExportVideo,
   onBackToSetup,
+  externalFrame,
+  onExternalFrameChange,
 }) => {
   const [project, setProject] = useState<FacelessEditorProject>(() =>
     facelessPropsToProject(initialProps)
   );
   const [past, setPast] = useState<FacelessEditorProject[]>([]);
   const [future, setFuture] = useState<FacelessEditorProject[]>([]);
-  const [currentFrame, setCurrentFrame] = useState<number>(0);
+  const [currentFrame, setCurrentFrame] = useState<number>(externalFrame ?? 0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const currentFrameRef = useRef<number>(currentFrame);
+  currentFrameRef.current = currentFrame;
+
+  useEffect(() => {
+    if (
+      typeof externalFrame === 'number' &&
+      Number.isFinite(externalFrame) &&
+      externalFrame !== currentFrameRef.current
+    ) {
+      setIsPlaying(false);
+      setCurrentFrame(externalFrame);
+    }
+  }, [externalFrame]);
+
+  useEffect(() => {
+    onExternalFrameChange?.(currentFrame);
+  }, [currentFrame, onExternalFrameChange]);
   const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [pendingDraftConflict, setPendingDraftConflict] = useState<FacelessEditorProject | null>(null);
+  const [mobilePane, setMobilePane] = useState<'monitor' | 'assets' | 'inspector'>('monitor');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveAbortRef = useRef<AbortController | null>(null);
+  const revisionRef = useRef<number>(0);
+  const editorContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const getBlueprintSignature = (scenes?: Array<{ heading?: string; duration?: number }>) => {
+    if (!Array.isArray(scenes) || scenes.length === 0) return '';
+    return scenes
+      .map((s) => `${String(s?.heading || '').trim()}:${Number(s?.duration || 0).toFixed(1)}`)
+      .join('|');
+  };
+
+  const getProjectSceneSignature = (proj: FacelessEditorProject) => {
+    const sceneLayers = (proj.layers || []).filter((l) => l.kind === 'scene');
+    if (sceneLayers.length === 0) return '';
+    return sceneLayers
+      .map((l) => `${String(l.sceneData?.heading || l.name || '').trim()}:${(Number(l.endSec || 0) - Number(l.startSec || 0)).toFixed(1)}`)
+      .join('|');
+  };
 
   // Re-hydrate if initialProps gets a fresh AI plan from zero scenes -> planned scenes
   const prevSceneCountRef = useRef<number>((initialProps.sceneBlueprint || []).length);
@@ -80,8 +121,17 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         const json = await res.json().catch(() => ({}));
         const saved = json?.draft?.state?.editorProject as FacelessEditorProject | undefined;
         if (!cancelled && saved && saved.version === 1 && Array.isArray(saved.layers) && saved.layers.length > 0) {
-          if ((initialProps.sceneBlueprint || []).length === 0) {
+          const currentScenes = initialProps.sceneBlueprint || [];
+          if (currentScenes.length === 0) {
             setProject(saved);
+          } else {
+            const currentSig = getBlueprintSignature(currentScenes);
+            const savedSig = getProjectSceneSignature(saved);
+            if (savedSig && savedSig === currentSig) {
+              setProject(saved);
+            } else {
+              setPendingDraftConflict(saved);
+            }
           }
         }
       } catch {
@@ -95,6 +145,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
   const commitProject = useCallback(
     (updater: (prev: FacelessEditorProject) => FacelessEditorProject) => {
+      revisionRef.current += 1;
       setProject((prev) => {
         const next = { ...updater(prev), updatedAt: new Date().toISOString() };
         setPast((p) => [...p.slice(-39), prev]);
@@ -125,31 +176,42 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     });
   }, [project]);
 
-  const saveDraft = useCallback(async (proj: FacelessEditorProject) => {
+  const saveDraft = useCallback(async (proj: FacelessEditorProject, targetRevision?: number) => {
+    const reqRev = typeof targetRevision === 'number' ? targetRevision : revisionRef.current;
+    if (saveAbortRef.current) {
+      saveAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    saveAbortRef.current = controller;
     setSaveState('saving');
     try {
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
       if (!token) {
-        setSaveState('idle');
+        if (reqRev === revisionRef.current) setSaveState('idle');
         return;
       }
       const res = await fetch('/api/projects/draft', {
         method: 'PUT',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           studioKey: 'faceless-video-editor',
-          step: 7,
+          step: 6,
           title: proj.title,
-          state: { editorProject: proj },
+          state: { editorProject: proj, revision: reqRev },
         }),
       });
+      if (reqRev !== revisionRef.current) return;
       setSaveState(res.ok ? 'saved' : 'error');
-    } catch {
-      setSaveState('error');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      if (reqRev === revisionRef.current) {
+        setSaveState('error');
+      }
     }
   }, []);
 
@@ -158,9 +220,10 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     const compiled = projectToFacelessProps(project);
     onSyncCompiledProps?.(compiled);
 
+    const scheduledRev = revisionRef.current;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
-      void saveDraft(project);
+      void saveDraft(project, scheduledRev);
     }, 1500);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -319,8 +382,19 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      const isEditingInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+      const target = e.target as HTMLElement | null;
+      const container = editorContainerRef.current;
+      if (container && target && !container.contains(target) && !container.contains(document.activeElement)) {
+        return;
+      }
+      const tag = target?.tagName?.toLowerCase();
+      const isEditingInput =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable || target?.closest?.('[contenteditable="true"]'));
+      if (isEditingInput) return;
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) handleRedo();
@@ -332,7 +406,6 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         handleRedo();
         return;
       }
-      if (isEditingInput) return;
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -352,32 +425,36 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   }, [handleUndo, handleRedo, handleDeleteSelected, project.durationSeconds, project.fps]);
 
   return (
-    <div className="flex flex-col h-[860px] w-full bg-[#090B10] text-zinc-100 rounded-2xl border border-zinc-800 overflow-hidden shadow-2xl">
+    <div
+      ref={editorContainerRef}
+      tabIndex={-1}
+      className="flex flex-col min-h-[580px] lg:h-[min(860px,calc(100dvh-160px))] w-full bg-slate-950 text-slate-100 rounded-3xl border border-slate-800 overflow-hidden shadow-xl outline-none"
+    >
       {/* Top Studio Header Bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-zinc-800 bg-[#11141C]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-slate-800 bg-slate-900/95">
         <div className="flex items-center gap-3">
           {onBackToSetup ? (
             <button
               type="button"
               onClick={onBackToSetup}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Setup
             </button>
           ) : null}
           <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-orange-600/20 border border-orange-500/40 flex items-center justify-center text-orange-400">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 flex items-center justify-center text-white shadow-sm shadow-orange-600/30">
               <Film className="h-4 w-4" />
             </div>
             <input
               type="text"
               value={project.title}
               onChange={(e) => commitProject((prev) => ({ ...prev, title: e.target.value }))}
-              className="bg-transparent border border-transparent hover:border-zinc-700 focus:border-orange-500 rounded px-2 py-0.5 text-sm font-semibold text-white outline-none w-56"
+              className="bg-transparent border border-transparent hover:border-slate-700 focus:border-orange-500 rounded-xl px-2 py-1 text-sm font-black tracking-tight text-white outline-none w-44 sm:w-56"
             />
-            <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-semibold text-amber-300">
-              16:9 Faceless Editor
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-extrabold tracking-wide text-amber-300">
+              16:9 Cinema Editor
             </span>
           </div>
         </div>
@@ -388,7 +465,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             disabled={past.length === 0}
             onClick={handleUndo}
             title="Undo (Ctrl+Z)"
-            className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-30 cursor-pointer"
+            className="p-2 rounded-xl hover:bg-slate-800 text-slate-300 disabled:opacity-30 transition cursor-pointer"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -397,7 +474,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             disabled={future.length === 0}
             onClick={handleRedo}
             title="Redo (Ctrl+Y)"
-            className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-300 disabled:opacity-30 cursor-pointer"
+            className="p-2 rounded-xl hover:bg-slate-800 text-slate-300 disabled:opacity-30 transition cursor-pointer"
           >
             <Redo2 className="h-4 w-4" />
           </button>
@@ -405,7 +482,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           <button
             type="button"
             onClick={() => void saveDraft(project)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
           >
             {saveState === 'saving' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
@@ -414,14 +491,22 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            <span>{saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved' : 'Save Draft'}</span>
+            <span>
+              {saveState === 'saving'
+                ? 'Saving...'
+                : saveState === 'saved'
+                  ? 'Saved'
+                  : saveState === 'error'
+                    ? 'Unsaved changes'
+                    : 'Save Draft'}
+            </span>
           </button>
 
           <button
             type="button"
             disabled={isRendering}
             onClick={() => onExportVideo(projectToFacelessProps(project))}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shadow-lg cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-600/25 transition cursor-pointer disabled:opacity-60"
           >
             {isRendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             <span>{isRendering ? 'Rendering 1080p...' : 'Render & Export 16:9'}</span>
@@ -429,9 +514,54 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         </div>
       </div>
 
-      {/* Upper 3-Pane Workspace */}
-      <div className="flex-1 flex gap-2 p-2 min-h-0">
-        <div className="w-72 shrink-0 min-h-0">
+      {pendingDraftConflict && (
+        <div className="mx-2 mt-2 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-950/60 text-amber-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>
+            A previously saved timeline draft ({pendingDraftConflict.layers.filter((l) => l.kind === 'scene').length} scenes) differs from your current AI scenes.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setProject(pendingDraftConflict);
+                setPendingDraftConflict(null);
+              }}
+              className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer"
+            >
+              Restore Saved Timeline
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDraftConflict(null)}
+              className="px-2.5 py-1 rounded-lg border border-amber-400/40 hover:bg-amber-900/60 text-amber-100 font-semibold cursor-pointer"
+            >
+              Keep Current Scenes
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile / Tablet Pane Switcher (< lg) */}
+      <div className="flex lg:hidden items-center gap-1 px-2 pt-2">
+        {(['monitor', 'assets', 'inspector'] as const).map((pane) => (
+          <button
+            key={pane}
+            type="button"
+            onClick={() => setMobilePane(pane)}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition cursor-pointer ${
+              mobilePane === pane
+                ? 'bg-orange-600 text-white'
+                : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+            }`}
+          >
+            {pane === 'monitor' ? 'Preview' : pane === 'assets' ? 'Assets' : 'Inspector'}
+          </button>
+        ))}
+      </div>
+
+      {/* Upper 3-Pane Workspace (Desktop 3-col grid, Mobile/Tablet tabbed) */}
+      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[240px_minmax(0,1fr)_288px] xl:grid-cols-[288px_minmax(0,1fr)_320px] gap-2 p-2 min-h-0">
+        <div className={`${mobilePane === 'assets' ? 'flex-1 min-h-[280px]' : 'hidden'} lg:block lg:min-h-0`}>
           <VideoAssetsPanel
             project={project}
             selectedLayer={selectedLayer}
@@ -502,7 +632,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           />
         </div>
 
-        <div className="flex-1 min-w-0 min-h-0">
+        <div className={`${mobilePane === 'monitor' ? 'flex-1 min-h-[240px]' : 'hidden'} lg:block min-w-0 min-h-0`}>
           <VideoMonitor
             project={project}
             currentFrame={currentFrame}
@@ -520,7 +650,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           />
         </div>
 
-        <div className="w-80 shrink-0 min-h-0">
+        <div className={`${mobilePane === 'inspector' ? 'flex-1 min-h-[280px]' : 'hidden'} lg:block min-w-0 min-h-0`}>
           <VideoInspectorPanel
             project={project}
             selectedLayer={selectedLayer}
@@ -537,7 +667,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       </div>
 
       {/* Bottom Multitrack Timeline */}
-      <div className="h-72 px-2 pb-2 shrink-0">
+      <div className="h-52 sm:h-60 lg:h-72 px-2 pb-2 shrink-0">
         <VideoTimeline
           project={project}
           currentFrame={currentFrame}

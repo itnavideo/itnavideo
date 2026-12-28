@@ -94,7 +94,7 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
     id: "auto-caption",
     title: "Auto Caption Generator",
     description: "Generate accurate, animated word-by-word captions with kinetic highlights and emoji accents.",
-    badge: "FREE · 5/Day · 9:16 & 16:9",
+    badge: "9:16 & 16:9",
     imageCard: "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png",
     icon: Captions,
     iconBgClass: "bg-orange-500/15 border border-orange-500/30",
@@ -107,7 +107,7 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
       id: "auto-caption",
       title: "Auto Caption Generator",
       description: "Select whether you want vertical captions for social reels or widescreen subtitles for YouTube videos.",
-      categoryBadge: "100% Free Daily Tier",
+      categoryBadge: "9:16 & 16:9 Captions",
       options: [
         {
           aspectRatio: "9:16",
@@ -115,8 +115,8 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
           sublabel: "Instagram Reels · Shorts · TikTok Vertical",
           resolution: "1080×1920 Full HD",
           duration: "Up to 90 Seconds",
-          pricing: "FREE · 5/Day",
-          isFree: true,
+          pricing: "1 Credit",
+          isFree: false,
           image: "https://res.cloudinary.com/dhouh9idx/image/upload/v1792945595/file_00000000df688211bc2231047185512d_ifk1xc.png",
           href: "/dashboard/auto-caption",
           features: [
@@ -132,8 +132,8 @@ export const UNIFIED_STUDIO_TOOLS: UnifiedToolItem[] = [
           sublabel: "YouTube Videos · Landscape Captions",
           resolution: "1920×1080 Full HD",
           duration: "Up to 5 Minutes",
-          pricing: "FREE · 5/Day",
-          isFree: true,
+          pricing: "1 Credit / min",
+          isFree: false,
           image: "https://res.cloudinary.com/dhouh9idx/image/upload/v1792946360/youtube_subtitles_generator_who62l.png",
           href: "/dashboard/youtube-subtitles",
           features: [

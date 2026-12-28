@@ -109,11 +109,11 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     : (availableAssetsPool && availableAssetsPool.length > 0)
       ? availableAssetsPool
       : searchS3AssetCatalog(fullTranscript, {
-          maxResults: isShorts ? 20 : 36,
-          aspectRatio,
-          preferRaster: !isShorts,
-          allowFallback: !isShorts,
-        });
+        maxResults: isShorts ? 20 : 36,
+        aspectRatio,
+        preferRaster: !isShorts,
+        allowFallback: !isShorts,
+      });
   const usedAssetIds = new Set<string>();
 
   // Track layout & visual history to break repetition
@@ -259,11 +259,11 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       const sceneQuery = `${heading} ${supportingText} ${scene.visualAssetRequirement || ''} ${text}`.trim();
       const sceneSpecificMatches = allowPlatformAssets
         ? searchS3AssetCatalog(sceneQuery, {
-            maxResults: 10,
-            aspectRatio,
-            preferRaster: !isShorts,
-            allowFallback: false,
-          })
+          maxResults: 10,
+          aspectRatio,
+          preferRaster: !isShorts,
+          allowFallback: false,
+        })
         : [];
       const match = sceneSpecificMatches.find((a) => !usedAssetIds.has(a.id));
       if (match) {
@@ -288,11 +288,11 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       const sceneQuery = `${heading} ${supportingText} ${scene.visualAssetRequirement || ''} ${text}`.trim();
       const sceneSpecificMatches = allowPlatformAssets
         ? searchS3AssetCatalog(sceneQuery, {
-            maxResults: 10,
-            aspectRatio,
-            preferRaster: !isShorts,
-            allowFallback: false,
-          })
+          maxResults: 10,
+          aspectRatio,
+          preferRaster: !isShorts,
+          allowFallback: false,
+        })
         : [];
       const candidatePool = [...sceneSpecificMatches, ...fallbackAssets];
       const freshMatch = candidatePool.find((a) => {
@@ -366,6 +366,37 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       : undefined;
     if ((currentLayout === 'horizontal_process' || currentLayout === 'workflow' || currentLayout === 'checklist') && !listItems) {
       listItems = extractStructuredStepsFromText(text, heading);
+    }
+
+    // ── CHECK 7A: SEMANTIC QUALITY GUARD (Reject chopped sentence fragments & 1-word empty comparisons) ──
+    if (
+      (currentLayout === 'horizontal_process' || currentLayout === 'workflow' || currentLayout === 'checklist') &&
+      Array.isArray(listItems) &&
+      listItems.length >= 2
+    ) {
+      const normNarration = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const normJoined = listItems.join(' ').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const isChoppedSentence =
+        normJoined.length >= 12 &&
+        (normNarration.includes(normJoined) || normJoined.includes(normNarration));
+      if (isChoppedSentence) {
+        currentLayout = 'card_concept';
+        listItems = undefined;
+      }
+    }
+
+    if (
+      (currentLayout === 'comparison' || currentLayout === 'vs_battle' || currentLayout === 'before_after_transformation') &&
+      comparisonItems
+    ) {
+      const leftWords = String(comparisonItems.left || '').trim().split(/\s+/).filter(Boolean).length;
+      const rightWords = String(comparisonItems.right || '').trim().split(/\s+/).filter(Boolean).length;
+      const hasLeftPts = Array.isArray((comparisonItems as any).leftPoints) && (comparisonItems as any).leftPoints.length >= 2;
+      const hasRightPts = Array.isArray((comparisonItems as any).rightPoints) && (comparisonItems as any).rightPoints.length >= 2;
+      if (leftWords < 2 && rightWords < 2 && !hasLeftPts && !hasRightPts) {
+        currentLayout = 'card_concept';
+        comparisonItems = undefined;
+      }
     }
 
     // ── CHECK 7B: SMART REMOCN & SNAPCN LAYOUT UPGRADES (When no custom B-roll image is attached) ──
@@ -454,9 +485,9 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
         : composition?.canvasLayout === 'split_screen_right_media'
           ? 'left-text-right-media'
           : currentLayout === 'data_visualization' ||
-              String(currentLayout) === 'data_dashboard' ||
-              currentLayout === 'horizontal_process' ||
-              currentLayout === 'workflow'
+            String(currentLayout) === 'data_dashboard' ||
+            currentLayout === 'horizontal_process' ||
+            currentLayout === 'workflow'
             ? 'top-header-bottom-visual'
             : 'center-hero-clean';
     const graphicZonePlan = {
@@ -496,9 +527,9 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
       cinematography,
       ...(structuredMotionRig
         ? {
-            motionReferenceId: structuredMotionRig.id,
-            structuredMotionRig,
-          }
+          motionReferenceId: structuredMotionRig.id,
+          structuredMotionRig,
+        }
         : {}),
       sceneNumber: sceneNum,
       sceneType: scene.sceneType || (sceneNum === 1 ? 'hook' : 'main_point'),
@@ -669,9 +700,9 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
     videoType === 'facelessVideo'
       ? healedScenes
       : (planCustomComponentsForScenes(healedScenes as any[], {
-          backgroundTheme: effectiveBgTheme,
-          isLightCanvas: !bgPalette.isDark,
-        }) as unknown as SceneBlueprintItem[]);
+        backgroundTheme: effectiveBgTheme,
+        isLightCanvas: !bgPalette.isDark,
+      }) as unknown as SceneBlueprintItem[]);
 
   console.log('[PRE_RENDER_QUALITY_AUDIT] Autonomous inspection completed:', {
     scenesCount: syncedScenes.length,

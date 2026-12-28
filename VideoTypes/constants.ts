@@ -5,6 +5,7 @@
 
 export const DEFAULT_FPS = 30;
 export const PLATFORM_FPS = 30;
+export const MAX_FACELESS_VIDEO_SECONDS = 300;
 
 /**
  * Converts duration in seconds to total frame count.

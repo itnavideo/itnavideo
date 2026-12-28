@@ -20,72 +20,86 @@ export async function GET(request: NextRequest) {
     }
     const effectiveUserId = userId || email;
 
-    const founderAccess = await getFounderTestAccessForUser(effectiveUserId, 1, email);
+    const [founderAccess, entitlement, creatorGrant] = await Promise.all([
+      getFounderTestAccessForUser(effectiveUserId, 1, email),
+      getBillingEntitlementFromServer(userId),
+      getCreatorInviteGrantForUser(userId),
+    ]);
+
+    const cacheHeaders = { "Cache-Control": "private, max-age=15, stale-while-revalidate=30" };
+
     if (founderAccess) {
-      return NextResponse.json({
-        ok: true,
-        active: true,
-        entitlement: {
+      return NextResponse.json(
+        {
+          ok: true,
           active: true,
-          status: "active",
-          userId: effectiveUserId,
-          email: email || "itnavideo@gmail.com",
-          planId: founderAccess.planId,
-          planName: founderAccess.planName,
-          monthlyVideoLimit: founderAccess.limit,
-          amount: 0,
-          currency: "INR",
-          paymentId: "internal-founder",
-          orderId: "internal-founder",
-          activatedAt: "2000-01-01T00:00:00.000Z",
-          expiresAt: founderAccess.expiresAt,
+          entitlement: {
+            active: true,
+            status: "active",
+            userId: effectiveUserId,
+            email: email || "itnavideo@gmail.com",
+            planId: founderAccess.planId,
+            planName: founderAccess.planName,
+            monthlyVideoLimit: founderAccess.limit,
+            amount: 0,
+            currency: "INR",
+            paymentId: "internal-founder",
+            orderId: "internal-founder",
+            activatedAt: "2000-01-01T00:00:00.000Z",
+            expiresAt: founderAccess.expiresAt,
+          },
+          usage: {
+            used: founderAccess.used,
+            limit: founderAccess.limit,
+            remaining: founderAccess.remaining,
+          },
         },
-        usage: {
-          used: founderAccess.used,
-          limit: founderAccess.limit,
-          remaining: founderAccess.remaining,
-        },
-      });
+        { headers: cacheHeaders }
+      );
     }
 
-    const entitlement = await getBillingEntitlementFromServer(userId);
     const active = isEntitlementActive(entitlement);
     if (active && entitlement) {
       const creditWindow = getEntitlementCreditWindow(entitlement);
       const usage = await getBillingUsageForUser(userId, creditWindow.startAt, creditWindow.endAt, entitlement.monthlyVideoLimit);
-      return NextResponse.json({
-        ok: true,
-        active,
-        entitlement: { ...entitlement, active: true, creditRenewalAt: creditWindow.endAt },
-        usage,
-        creditWindow,
-      });
+      return NextResponse.json(
+        {
+          ok: true,
+          active,
+          entitlement: { ...entitlement, active: true, creditRenewalAt: creditWindow.endAt },
+          usage,
+          creditWindow,
+        },
+        { headers: cacheHeaders }
+      );
     }
 
-    const creatorGrant = await getCreatorInviteGrantForUser(userId);
     if (creatorGrant && isCreatorInviteGrantActive(creatorGrant)) {
       const usage = await getBillingUsageForUser(userId, creatorGrant.claimedAt, creatorGrant.expiresAt, creatorGrant.maxVideos);
-      return NextResponse.json({
-        ok: true,
-        active: true,
-        entitlement: {
-          userId,
-          email: creatorGrant.email,
-          planId: "creator-invite",
-          planName: `Creator Trial (${creatorGrant.creatorHandle})`,
-          creatorHandle: creatorGrant.creatorHandle,
-          monthlyVideoLimit: creatorGrant.maxVideos,
-          amount: 0,
-          currency: "INR",
-          paymentId: `creator-invite:${creatorGrant.token}`,
-          orderId: creatorGrant.token,
-          status: "active",
-          activatedAt: creatorGrant.claimedAt,
-          expiresAt: creatorGrant.expiresAt,
+      return NextResponse.json(
+        {
+          ok: true,
+          active: true,
+          entitlement: {
+            userId,
+            email: creatorGrant.email,
+            planId: "creator-invite",
+            planName: `Creator Trial (${creatorGrant.creatorHandle})`,
+            creatorHandle: creatorGrant.creatorHandle,
+            monthlyVideoLimit: creatorGrant.maxVideos,
+            amount: 0,
+            currency: "INR",
+            paymentId: `creator-invite:${creatorGrant.token}`,
+            orderId: creatorGrant.token,
+            status: "active",
+            activatedAt: creatorGrant.claimedAt,
+            expiresAt: creatorGrant.expiresAt,
+          },
+          usage,
+          creditWindow: { startAt: creatorGrant.claimedAt, endAt: creatorGrant.expiresAt },
         },
-        usage,
-        creditWindow: { startAt: creatorGrant.claimedAt, endAt: creatorGrant.expiresAt },
-      });
+        { headers: cacheHeaders }
+      );
     }
 
     const freeSignupCredit = await ensureFreeSignupCreditForUser(userId);

@@ -11,10 +11,10 @@ import { pricingPlans } from '@/lib/billing/plans';
 import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 
 // Code-split below-the-fold interactive showcases so Hero LCP stays fast
-const BusyBusinessShowcase = nextDynamic(() => import('@/components/landing/BusyBusinessShowcase'), { ssr: false });
-const TenStudiosHubArchitecture = nextDynamic(() => import('@/components/landing/TenStudiosHubArchitecture'), { ssr: false });
-const TestimonialSection = nextDynamic(() => import('@/components/landing/TestimonialSection'), { ssr: false });
-const HomepageFeedbackBanner = nextDynamic(() => import('@/components/feedback/HomepageFeedbackBanner'), { ssr: false });
+const BusyBusinessShowcase = nextDynamic(() => import('@/components/landing/BusyBusinessShowcase'));
+const TenStudiosHubArchitecture = nextDynamic(() => import('@/components/landing/TenStudiosHubArchitecture'));
+const TestimonialSection = nextDynamic(() => import('@/components/landing/TestimonialSection'));
+const HomepageFeedbackBanner = nextDynamic(() => import('@/components/feedback/HomepageFeedbackBanner'));
 const HomepagePricing = nextDynamic(() => import('@/components/landing/PricingSection'), { ssr: true });
 const FAQSection = nextDynamic(() => import('@/components/landing/FAQSection'), { ssr: true });
 

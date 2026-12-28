@@ -23,7 +23,7 @@ The **Faceless Video Generator** (`facelessVideo`) converts voiceover narration 
 14. [Frame Rate Architecture (FPS 30 & Millisecond Timing)](#14-frame-rate-architecture-fps-30--millisecond-timing)
 15. [Production Audit, Quality Assurance & Boring Infrastructure](#15-production-audit-quality-assurance--boring-infrastructure)
 16. [Credit Economics & Billing Policy](#16-credit-economics--billing-policy)
-17. [Technical Infrastructure & Remotion Integration](#17-technical-infrastructure--remotion-integration)
+17. [Technical Infrastructure & Native Chromium/FFmpeg Engine](#17-technical-infrastructure--native-chromiumffmpeg-engine)
 
 ---
 
@@ -125,13 +125,13 @@ Understanding the storytelling balance between primary narrative and supporting 
 
 ## 5. Multi-Layer Timeline Architecture (10+ Layers)
 
-To match professional editing software (Premiere Pro, DaVinci Resolve) without running heavy local timelines, Remotion structures each scene into isolated composable layers:
+To match professional editing software (Premiere Pro, DaVinci Resolve) without running heavy local timelines, the native Chromium/FFmpeg engine (`VideoTypes/FACELESS_LONG_VIDEO/`) structures each scene into isolated composable layers:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │ 16:9 FULL HD MASTER COMPOSITION STACK (1920×1080 @ 30 FPS)             │
 │                                                                        │
-│ Layer 11: Multi-Track Audio (Voiceover, Ducked BGM, Impact SFX)        │
+│ Layer 11: Multi-Track Audio (Voiceover, Ducked BGM, Approved Local SFX)│
 │ Layer 10: Brand Watermark (Free-tier / trial accounts only)            │
 │ Layer 9 : Top Overlays (Notification badges, Subscribe bells, Emojis)   │
 │ Layer 8 : Kinetic Typography & Subtitles (Word-level glow & color sync)│
@@ -159,10 +159,10 @@ To match professional editing software (Premiere Pro, DaVinci Resolve) without r
 | :--- | :--- | :--- |
 | **Narration + Timing** | Groq Whisper (Data) | Exact word-level timestamps (millisecond precision) |
 | **Scene Structure, Component Choice, Text** | AI Director | What each scene says and shows (blueprint only) |
-| **Component Visuals (Cards, Hook, Stat)** | Component Code (Remotion TSX) | Size, color, position, spring physics animation |
-| **Captions** | Caption Module (Code) | Word chunking, kinetic highlight, bottom zone position |
-| **Background Music + Ducking** | Audio Mixer (Code) | Dynamic volume envelope derived from word timings |
-| **Sound Effects** | SFX Planner (Code) | Exactly one pop per card/icon entrance, from plan |
+| **Component Visuals (Cards, Hook, Stat)** | Component Code (`VideoTypes/FACELESS_LONG_VIDEO/`) | Size, color, position, spring physics animation |
+| **Captions** | Caption Module (`captionUtils.ts`) | 7-step validation, integer frame snapping, bottom safe-zone |
+| **Background Music + Ducking** | Audio Mixer (`AudioRenderer.tsx`) | Independent fade-in/out + speech ducking + silence drop |
+| **Sound Effects** | Internal Local-Only SFX (`AudioRenderer.tsx`) | Approved local `/assets/sound-effects/` only; silent fallback if unavailable |
 | **Icons / Images** | Asset Picker (AI suggests, Code enforces rules) | Which asset, slot element budget, cooldown/no-repeat |
 | **Transitions** | Theme Config (Code) | Fixed 8-frame crossfade / wipe |
 
@@ -186,13 +186,13 @@ To match professional editing software (Premiere Pro, DaVinci Resolve) without r
 > [!IMPORTANT]
 > **The Factory Gatekeeper Rule**: In a manufacturing plant, line workers say *"Kaam ho gaya (Done)"*, but products **never leave the factory floor** without the Floor Quality Supervisor stamping the inspection sheet.
 > 
-> Layer owners (captions, SFX, charts, music mixer) produce their assets, but the **Pre-Render QA Gatekeeper (Code)** runs a 7-point audit before Remotion Lambda renders a single frame:
+> Layer owners (captions, charts, music mixer) produce their assets, but the **Pre-Render QA Gatekeeper (Code)** runs a 7-point audit before the Cloud Run Chromium/FFmpeg renderer renders a single frame:
 > 
 > 1. **Word Coverage Audit**: 100% of spoken words from Groq Whisper have a matching caption chunk; zero missing words, zero orphan silence gaps.
 > 2. **Safe-Zone Boundary Audit**: No card, chart, or text bleeds into the top 76px or bottom 128px subtitle reservation zone.
 > 3. **Asset Cooldown Audit**: No icon, stickman, or photo is repeated within the video (anti-monotony cooldown rule).
 > 4. **Audio Decibel Audit**: BGM ducks down smoothly to 0.06 during narration; master audio mix peaks cleanly below $-1.5\text{ dBFS}$ with zero distortion.
-> 5. **SFX Sync Audit**: Every SFX cue matches a real visual event frame; zero ghost sound cues in silent beats.
+> 5. **Local-Only SFX Policy**: No AI-generated, random, or external SFX; only approved local `/assets/sound-effects/` assets play if present, otherwise silent.
 > 6. **Typography Wrap Audit**: Headings never exceed 2 lines; zero single-word orphan overflow lines.
 > 7. **Contrast & Border Audit**: Text contrast ratio is $\ge 4.5:1$; zero PPT-style card borders or box wrappers on clean canvases.
 >
@@ -226,7 +226,7 @@ flowchart TD
         TD["Typography Director"]
         FD["Fonts Director (Font 1 / Font 2)"]
         MUS["Music Director (BGM & Ducking)"]
-        SFX["SFX Director (Impact & Swish)"]
+        SFX["Internal Local SFX (Silent Fallback)"]
         TRD["Transition Director (Cuts, L/J-Cuts)"]
     end
 
@@ -240,7 +240,7 @@ flowchart TD
 2. **Camera Director**: Applies continuous 5% slow Ken Burns scale drift (`1.0x` to `1.05x`) on screenshots and images so the canvas never feels frozen.
 3. **Typography Director**: Handles word-level pronunciation highlights (e.g. shifts word color from white to vibrant accent at the exact audio millisecond).
 4. **Transition Director**: Coordinates cut transitions, fades, and acoustic L-Cuts/J-Cuts between scenes.
-5. **Video Manager**: Resolves cross-director conflicts, validates asset availability in S3/Cloudinary, and runs the **Final Production Audit** before dispatching to AWS Lambda.
+5. **Video Manager**: Resolves cross-director conflicts, validates asset availability in R2/S3/Cloudinary, and runs the **Final Production Audit** before dispatching to Google Cloud Run.
 
 ---
 
@@ -251,7 +251,7 @@ Instead of naively placing a random stock video behind a sentence, the engine pe
 ```
 ┌──────────────┐     ┌───────────────┐     ┌──────────────┐     ┌──────────────┐
 │  1. IDENTIFY │ ──> │ 2. CONCEPTUAL │ ──> │ 3. STRUCTURE │ ──> │ 4. DISPATCH  │
-│  Transcript  │     │ Visual Intent │     │ Modular JSON │     │ AWS Lambda   │
+│  Transcript  │     │ Visual Intent │     │ Modular JSON │     │ Cloud Run    │
 │  & Cadence   │     │ & Layout Plan │     │ Scene Blueprint│   │ 30 FPS Render│
 └──────────────┘     └───────────────┘     └──────────────┘     └──────────────┘
 ```
@@ -329,7 +329,7 @@ Rather than generating an unmaintainable monolithic JSON file or describing 9,00
 
 ### Division of Responsibilities:
 * **AI Engine Responsibility**: Determines scene boundaries, meaning, visual layout types, copy, asset prompts, and timing in **milliseconds**.
-* **Remotion Lambda Responsibility**: Converts milliseconds to exact frames (`frames = (ms / 1000) * 30`), performs sub-pixel coordinate interpolation, mixes audio channels, and renders the 1080p MP4.
+* **Native Chromium/FFmpeg Renderer Responsibility (`renderNativeVideo.ts`)**: Converts seconds to exact integer frames (`Math.round(seconds * 30)`), renders React scenes deterministically in Playwright Chromium, mixes audio channels in FFmpeg, and outputs the 1080p MP4.
 
 ---
 
@@ -359,11 +359,11 @@ Visual and acoustic transitions are coordinated to prevent jarring cuts:
 
 ---
 
-## 14. Frame Rate Architecture (FPS 30 & Millisecond Timing)
+## 14. Frame Rate Architecture (FPS 30 & Frame-Boundary Timing)
 
 * **Why 30 FPS?**: 30 FPS delivers crisp, broadcast-standard motion while saving 50% cloud render compute and egress cost compared to 60 FPS.
-* **Millisecond Storage Standard**: All timings in backend JSON are stored strictly in milliseconds:
-  $$\text{Render Frame} = \left\lfloor \frac{\text{timeMs}}{1000} \times 30 \right\rfloor$$
+* **Frame-Boundary Snapping Standard**: All caption and scene timings are snapped to integer frame boundaries (`Math.round(seconds * fps)`) to eliminate floating-point drift:
+  $$\text{Render Frame} = \text{round}(\text{seconds} \times 30)$$
 * **Total Frame Budget**:
   * 1 Minute = 1,800 frames
   * 3 Minutes = 5,400 frames
@@ -377,12 +377,12 @@ A great product succeeds on the reliability of its foundational infrastructure:
 
 ### Mandatory Boring Infrastructure:
 1. **Secure File Uploads**: Direct-to-S3 presigned URLs (no large video streams passing through Cloud Run memory).
-2. **Job Queue & Status Polling**: Real-time polling `/api/reels/jobs/status` with self-healing retry logic.
-3. **Render History & 48h Download Vault**: Expiring presigned S3 download links.
+2. **Job Queue & Status Polling**: Real-time polling `/api/videos/jobs/status` with self-healing retry logic.
+3. **Render History & Download Vault**: Expiring presigned R2/S3 download links.
 4. **Safe Error Refunds**: Failed renders automatically release credit reservations.
 
 ### Pre-Render Production Audit:
-Before invoking AWS Lambda, the Video Manager executes an automated audit checklist:
+Before invoking Google Cloud Run, the Video Manager executes an automated audit checklist:
 * [x] Audio file duration $\le 300.0\text{s}$ (5 minutes).
 * [x] Every scene has at least one visible background/media layer.
 * [x] Subtitles do not overflow canvas title-safe zones (54px top/bottom, 96px sides).
@@ -405,18 +405,21 @@ Before invoking AWS Lambda, the Video Manager executes an automated audit checkl
 
 ---
 
-## 17. Technical Infrastructure & Remotion Integration
+## 17. Technical Infrastructure & Native Chromium/FFmpeg Engine
 
 | Component | Technical Specification |
 | :--- | :--- |
 | **Studio Route** | `/dashboard/faceless-video` |
-| **Landing Marketing Page** | `/faceless-video` |
+| **Landing Marketing Page** | `/video-types/faceless-video` (and `/faceless-video`) |
 | **Tool Identifier** | `facelessVideo` |
-| **Remotion Composition ID**| `FACELESS_LONG_VIDEO` (in `remotion/index.ts`) |
+| **Composition ID** | `FACELESS-VIDEO` / `FACELESS-LONG-VIDEO` (`VideoTypes/FACELESS_LONG_VIDEO/`) |
+| **Self-Contained Module Tree** | `VideoBuilder.tsx`, `config/videoConfig.ts`, `engine/nativePrimitives.tsx`, `hooks/*`, `utils/*`, `scenes/SceneRenderer.tsx`, `layers/LayerRenderer.tsx`, `audio/AudioRenderer.tsx`, `_vendor/` |
 | **Cloud Hosting** | Google Cloud Run (`itnavideo-web` in `us-central1`) |
-| **Render Engine** | AWS Lambda (`remotionlambda-useast1-2zq6twaok1` in `us-east-1`) |
+| **Render Engine** | Native Playwright Chromium + FFmpeg (`services/native-renderer/renderNativeVideo.ts` on Cloud Run `itnavideo-16x9-renderer`) — zero Remotion dependency |
 | **Transcription API** | Groq Whisper Cloud API (`whisper-large-v3-turbo`) |
 | **AI Fallback & Direction** | Google Gemini 2.0 Flash (`asia-south1`) |
+| **Font Policy** | Strict Google Fonts loading (`useFontLoader.ts`) — zero silent fallback |
+| **SFX & Effects Policy** | Local-only `/assets/sound-effects/` (silent fallback); Film Grain & Ambient Particles opt-in / theme-gated |
 | **Output Codec** | H.264 MP4, 30 FPS, AAC 192kbps Audio |
 
 ---

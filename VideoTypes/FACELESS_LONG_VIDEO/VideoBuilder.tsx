@@ -6,10 +6,10 @@ import {
   useVideoSettings,
 } from './engine/nativePrimitives';
 import { VideoVisualThemeProvider } from '../theme/VideoVisualTheme';
-import { DEFAULT_SHUTTER_ANGLE_DEGREES } from './_vendor/video-components/16x9/designSystem';
-import { DEFAULT_FPS, secondsToFrames } from '../constants';
+import { DEFAULT_SHUTTER_ANGLE_DEGREES } from './config/designSystem';
+import { DEFAULT_FPS, MAX_FACELESS_VIDEO_SECONDS, secondsToFrames } from '../constants';
 import { isValidMediaUrl, safeResolveMediaSrc } from '../utils/safeMedia';
-import { resolveCreativeFontStack } from './_vendor/video-components/fonts/fontCatalog';
+import { resolveCreativeFontStack } from './fonts/fontCatalog';
 import {
   EMPTY_LAYER_ARRAY,
   resolveFacelessPalette,
@@ -18,18 +18,25 @@ import {
 import { useFontLoader } from './hooks/useFontLoader';
 import { useMediaResolver } from './hooks/useMediaResolver';
 import { useCaptionProcessor } from './hooks/useCaptionProcessor';
-import { resolveSceneBrollUrl } from './utils/mediaResolver';
+import { resolveSceneBrollUrl } from './helpers/mediaResolver';
 import {
   buildResolvedTransitionEvents,
   computeTransitionPair,
   getSceneTiming,
   normalizeTransitionKey,
-} from './utils/transitionEngine';
+} from './helpers/transitionEngine';
 import { SceneRenderer } from './scenes/SceneRenderer';
 import { AudioRenderer } from './audio/AudioRenderer';
 import { BackgroundLayerGroup, ForegroundLayerGroup } from './layers/LayerRenderer';
 
 export type { FacelessLongVideoProps };
+
+const resolveDurationSeconds = (value: unknown) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0
+    ? Math.max(5, Math.min(MAX_FACELESS_VIDEO_SECONDS, n))
+    : 60;
+};
 
 export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const {
@@ -66,15 +73,15 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     cameraConfig,
     visualTheme = 'modern-saas',
     fontFamily,
-    headingFont: rawHeadingFont = 'Montserrat, sans-serif',
-    typographyFont: rawTypographyFont = 'Montserrat, sans-serif',
+    headingFont: rawHeadingFont,
+    typographyFont: rawTypographyFont,
     accentFont,
     canvasTexture = 'solid',
     motionBlurShutterAngle: rawMotionBlurShutterAngle = DEFAULT_SHUTTER_ANGLE_DEGREES,
     renderQualityMode = 'final',
     brandColorLock,
     duckingDb = -14,
-    sceneTransitionStyle = 'crossfade',
+    sceneTransitionStyle,
     pacingStyle = 'cinematic',
     templateConfig = {
       captionThemeId: 'bold_yellow',
@@ -86,17 +93,14 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     showCaptions = true,
   } = props;
 
-  const safeDurationSeconds =
-    Number.isFinite(Number(durationSeconds)) && Number(durationSeconds) > 0
-      ? Number(durationSeconds)
-      : 60;
+  const safeDurationSeconds = resolveDurationSeconds(durationSeconds);
   const safeTemplateConfig = templateConfig && typeof templateConfig === 'object' ? templateConfig : {};
 
   const isDraftMode = renderQualityMode === 'draft';
   const motionBlurShutterAngle = isDraftMode ? 0 : rawMotionBlurShutterAngle;
 
-  const headingFont = resolveCreativeFontStack(fontFamily || rawHeadingFont, 'display');
-  const typographyFont = resolveCreativeFontStack(rawTypographyFont || fontFamily, 'body');
+  const headingFont = resolveCreativeFontStack(fontFamily || rawHeadingFont || 'Montserrat, sans-serif', 'display');
+  const typographyFont = resolveCreativeFontStack(rawTypographyFont || fontFamily || 'Montserrat, sans-serif', 'body');
   const subheadingFont = headingFont;
   const resolvedAccentFont = accentFont?.trim()
     ? resolveCreativeFontStack(accentFont, 'handwriting')
@@ -127,7 +131,17 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   } = useMediaResolver(props);
   const effectiveTrimStartSeconds = canonicalMedia.trimStartSeconds ?? mediaTrimStartSeconds;
 
-  const safeSceneBlueprint = Array.isArray(sceneBlueprint) ? sceneBlueprint : EMPTY_LAYER_ARRAY;
+  const safeSceneBlueprint = React.useMemo(() => {
+    const list = Array.isArray(sceneBlueprint) ? sceneBlueprint : EMPTY_LAYER_ARRAY;
+    const starts = list.map((sc, i) =>
+      i === 0 ? 0 : getSceneTiming(sc, i, fps, list.length, safeDurationSeconds).startFrame
+    );
+    return list.map((sc, i) => ({
+      ...sc,
+      visualStartFrame: starts[i],
+      visualEndFrame: starts[i + 1] ?? Math.round(safeDurationSeconds * fps),
+    }));
+  }, [sceneBlueprint, fps, safeDurationSeconds]);
 
   const {
     activeCaptions,
@@ -181,7 +195,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const rawTransitionType =
     currentSceneIdx === 0
       ? 'intro-zoom'
-      : normalizedStudioStyle || normalizeTransitionKey(currentScene?.transition) || cycleTransition;
+      : normalizeTransitionKey(currentScene?.transition) || normalizedStudioStyle || cycleTransition;
   const transitionType =
     pacingStyle !== 'dynamic' && (rawTransitionType === 'glitch-cut' || rawTransitionType === 'flash-cut')
       ? 'crossfade'
@@ -252,6 +266,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
     return Array.isArray(stickerEvents) && stickerEvents.length > 0 ? stickerEvents : [];
   }, [stickerEvents, safeTemplateConfig.stickerPackId]);
 
+  const sfxOn = enableSfx && facelessEnableSfx;
   const hasVisibleCaptions = showCaptions !== false && activeCaptions.length > 0;
   const captionSafeZoneStyle: React.CSSProperties = React.useMemo(() => {
     const sidePad = 24;
@@ -322,7 +337,7 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           height={height}
           durationSeconds={safeDurationSeconds}
           creatorHandle={creatorHandle}
-          backgroundTheme={backgroundTheme}
+          backgroundTheme={activeBackgroundTheme}
           palette={palette}
           headingFont={headingFont}
           subheadingFont={subheadingFont}
@@ -362,8 +377,8 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
           bgmVolume={canonicalMusic.volume ?? props.bgmVolume}
           autoDucking={props.autoDucking}
           duckingDb={duckingDb}
-          enableSfx={enableSfx}
-          facelessEnableSfx={facelessEnableSfx}
+          enableSfx={sfxOn}
+          facelessEnableSfx={sfxOn}
           sfxEvents={sfxEvents}
           resolvedAudioLayers={resolvedAudioLayers}
           speechActiveIntervals={speechActiveIntervals}
@@ -438,8 +453,7 @@ export const FacelessLongVideoComposition = () => (
     }}
     calculateMetadata={({ props }) => {
       const p = (props || {}) as FacelessLongVideoProps;
-      const raw = Number(p.durationSeconds);
-      const durationSeconds = Number.isFinite(raw) && raw > 0 ? Math.max(5, Math.min(1800, raw)) : 60;
+      const durationSeconds = resolveDurationSeconds(p.durationSeconds);
       return {
         durationInFrames: secondsToFrames(durationSeconds, DEFAULT_FPS),
         fps: DEFAULT_FPS,

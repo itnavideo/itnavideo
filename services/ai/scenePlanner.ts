@@ -1816,8 +1816,8 @@ export async function generateStructuredSceneBlueprint(
   const creatorDirective = lockedCreator ? `\nCREATOR STYLE LOCK (${lockedCreator.name} ${lockedCreator.handle}): ${lockedCreator.tagline}. Favor components: ${lockedCreator.recommendedComponents.join(', ')}. Accent: ${lockedCreator.palette.accent}.` : '';
 
   const MAX_CHUNK_DURATION_SEC = isShorts ? 30 : 48;
-  const CHUNK_CONCURRENCY = 2;
-  const INTER_WAVE_DELAY_MS = 200;
+  const CHUNK_CONCURRENCY = 3;
+  const INTER_WAVE_DELAY_MS = 50;
 
   // Bounded time + scene chunking: prevents oversized LLM prompts & JSON truncation on 3–5 min videos
   const sceneChunks: Array<{ chunkIndex: number; segments: typeof timelineSegments }> = [];

@@ -720,8 +720,8 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                     </p>
                   </div>
                 </div>
-                <span className="font-mono font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
-                  FREE · 5 Videos/Day
+                <span className="font-mono font-bold text-orange-800 bg-orange-100 border border-orange-300 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
+                  1 Credit / min
                 </span>
               </div>
             </div>
@@ -1086,8 +1086,8 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
                         </p>
                       </div>
                     </div>
-                    <span className="font-mono font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
-                      FREE · 5 Videos/Day
+                    <span className="font-mono font-bold text-orange-800 bg-orange-100 border border-orange-300 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
+                      1 Credit / min
                     </span>
                   </div>
                 </div>

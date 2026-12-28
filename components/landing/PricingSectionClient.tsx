@@ -104,9 +104,9 @@ const PLAN_CARDS = [
     priceINRAnnual: 0,
     priceUSDMonthly: 0,
     priceUSDAnnual: 0,
-    description: 'New users get 2 free videos one-time — no credit card required.',
+    description: 'New users get 2 free videos one-time (valid for 7 days) — no credit card required.',
     credits: '2 Free Videos',
-    videoCapacity: 'One-Time · Any Studio',
+    videoCapacity: '7-Day Trial · Any Studio',
     videoTypes: 'All 15 Active Video Studios',
     shortLimit: '2 free videos total',
     longLimit: '1080p Full HD (with watermark)',
@@ -166,39 +166,39 @@ const COMPARISON_ROWS = [
   {
     category: 'Video Workflows',
     items: [
-      { name: 'Auto Caption Generator (9:16)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'YouTube Subtitle Generator (16:9)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'Faceless Video & Talking Head (16:9)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'Faceless Shorts & Talking Head Shorts (9:16)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'Long Video Clips & Promo (9:16)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'Whiteboard, Compare & Split Screen (9:16)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'Image to Video & Book Summary (16:9)', free: '2-Video Trial', mini: true, starter: true, payg: true },
-      { name: 'AI Audio Cleaner', free: '2-Video Trial', mini: true, starter: true, payg: true },
+      { name: 'Auto Caption Generator (9:16)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'YouTube Subtitle Generator (16:9)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'Faceless Video & Talking Head (16:9)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'Faceless Shorts & Talking Head Shorts (9:16)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'Long Video Clips & Promo (9:16)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'Whiteboard, Compare & Split Screen (9:16)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'Image to Video & Book Summary (16:9)', free: '2-Video Trial', starter: true, pro: true },
+      { name: 'AI Audio Cleaner', free: '2-Video Trial', starter: true, pro: true },
     ],
   },
   {
     category: 'Usage & Credit Economics',
     items: [
-      { name: 'Credits Included', free: '2 Free (One-Time)', mini: '25 Credits', starter: '120 Credits', payg: '35+ Credits / Pack' },
-      { name: '9:16 Shorts & Reels (1 credit each)', free: 'Up to 2', mini: '25 videos', starter: '120 videos', payg: '35+ videos' },
-      { name: '16:9 Widescreen (1 credit / min)', free: 'Up to 2 videos', mini: '25 mins', starter: '120 mins', payg: '35+ mins' },
-      { name: 'Billing Type', free: 'Free', mini: 'Monthly', starter: 'Monthly', payg: 'Monthly' },
+      { name: 'Credits Included', free: '2 Free (One-Time)', starter: '120 Credits', pro: '300 Credits' },
+      { name: '9:16 Shorts & Reels (1 credit each)', free: 'Up to 2', starter: '120 videos', pro: '300 videos' },
+      { name: '16:9 Widescreen (1 credit / min)', free: 'Up to 2 videos', starter: '120 mins', pro: '300 mins' },
+      { name: 'Billing Type', free: 'Free', starter: 'Monthly', pro: 'Monthly' },
     ],
   },
   {
     category: 'Output & Quality',
     items: [
-      { name: 'Export Resolution', free: '1080p Full HD', mini: '1080p Full HD', starter: '1080p Full HD', payg: '1080p Full HD' },
-      { name: 'Itnavideo Watermark', free: 'Included', mini: 'No Watermark', starter: 'No Watermark', payg: 'No Watermark' },
-      { name: 'Aspect Ratios Supported', free: '9:16 & 16:9', mini: '9:16 & 16:9', starter: '9:16 & 16:9', payg: '9:16 & 16:9' },
-      { name: 'Render Queue Priority', free: 'Standard Queue', mini: 'Fast Queue', starter: 'Priority Queue', payg: 'Fast Queue' },
+      { name: 'Export Resolution', free: '1080p Full HD', starter: '1080p Full HD', pro: '1080p Full HD' },
+      { name: 'Itnavideo Watermark', free: 'Included', starter: 'No Watermark', pro: 'No Watermark' },
+      { name: 'Aspect Ratios Supported', free: '9:16 & 16:9', starter: '9:16 & 16:9', pro: '9:16 & 16:9' },
+      { name: 'Render Queue Priority', free: 'Standard Queue', starter: 'Priority Queue', pro: 'Priority Queue' },
     ],
   },
   {
     category: 'Billing & Support',
     items: [
-      { name: 'Support Level', free: 'Email Support', mini: 'Email Support', starter: 'Priority Email', payg: 'Email Support' },
-      { name: 'Payment Gateway', free: 'No Card Needed', mini: 'Razorpay / Stripe Soon', starter: 'Razorpay / Stripe Soon', payg: 'Stripe Coming Soon' },
+      { name: 'Support Level', free: 'Email Support', starter: 'Priority Email', pro: 'Priority Email' },
+      { name: 'Payment Gateway', free: 'No Card Needed', starter: 'Razorpay / Cards', pro: 'Razorpay / Cards' },
     ],
   },
 ];
@@ -229,13 +229,6 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
     async (planId: string) => {
       if (planId === "free") {
         router.push(user ? "/dashboard" : "/signup");
-        return;
-      }
-      if (planId === "payg") {
-        setMessage({
-          type: "info",
-          text: "Stripe Pay As You Go credit packs (min. $10 / ₹999) are launching soon. Start today with Creator Mini or Starter!",
-        });
         return;
       }
 
@@ -277,7 +270,7 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
         }
 
         const planCredits =
-          planId === 'starter' ? 100 : planId === 'mini' ? 25 : planId === 'payg' ? 35 : 5;
+          planId === 'pro' ? 300 : planId === 'starter' ? 120 : 2;
 
         // GA4 Funnel Step: Begin Checkout
         trackBeginCheckout({
@@ -599,9 +592,8 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
           {/* Quick Examples */}
           <div className="mt-6 pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-slate-400 text-[11px]">
             <span className="font-bold text-white">Example Capacity:</span>
-            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Creator Mini (25 Credits)</strong> = 25 Shorts OR 25 Min 16:9</span>
-            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Starter (100 Credits)</strong> = 100 Shorts OR 100 Min 16:9</span>
-            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Pay As You Go (From $10 / ₹999)</strong> = 35+ Credit Packs</span>
+            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Starter (120 Credits)</strong> = 120 Shorts OR 24 × 5-Min 16:9</span>
+            <span className="bg-[#151821] px-2.5 py-1 rounded-lg border border-white/[0.08]"><strong>Creator Pro (300 Credits)</strong> = 300 Shorts OR 60 × 5-Min 16:9</span>
           </div>
         </div>
 
@@ -632,17 +624,16 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                 <thead>
                   <tr className="border-b border-white/[0.08] bg-[#151821]">
                     <th className="p-4 font-black text-white font-sans">Features &amp; Workflows</th>
-                    <th className="p-4 font-black text-slate-300 text-center font-sans">Free Plan</th>
-                    <th className="p-4 font-black text-slate-300 text-center font-sans">Creator Mini</th>
+                    <th className="p-4 font-black text-slate-300 text-center font-sans">Free Trial</th>
                     <th className="p-4 font-black text-purple-300 text-center font-sans bg-purple-500/10">Starter (Best Value)</th>
-                    <th className="p-4 font-black text-white text-center font-sans">Pay As You Go</th>
+                    <th className="p-4 font-black text-white text-center font-sans">Creator Pro</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05]">
                   {COMPARISON_ROWS.map((sec, idx) => (
                     <tr key={idx} className="contents">
                       <tr className="bg-[#151821]/60 border-y border-white/[0.08]">
-                        <td colSpan={5} className="px-4 py-2.5 font-black text-[11px] uppercase tracking-wider text-purple-300 font-sans">
+                        <td colSpan={4} className="px-4 py-2.5 font-black text-[11px] uppercase tracking-wider text-purple-300 font-sans">
                           {sec.category}
                         </td>
                       </tr>
@@ -661,15 +652,6 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                             )}
                           </td>
 
-                          {/* Creator Mini */}
-                          <td className="p-3.5 text-center text-slate-300 font-medium">
-                            {typeof row.mini === 'boolean' ? (
-                              row.mini ? <Check size={16} className="text-purple-300 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
-                            ) : (
-                              <span className="font-bold text-white">{row.mini}</span>
-                            )}
-                          </td>
-
                           {/* Starter */}
                           <td className="p-3.5 text-center bg-purple-500/5 font-bold text-purple-300">
                             {typeof row.starter === 'boolean' ? (
@@ -679,12 +661,12 @@ export function PricingSectionClient({ proPrice, businessPrice, enterprisePrice 
                             )}
                           </td>
 
-                          {/* Pay As You Go */}
+                          {/* Creator Pro */}
                           <td className="p-3.5 text-center text-white font-extrabold">
-                            {typeof row.payg === 'boolean' ? (
-                              row.payg ? <Check size={16} className="text-emerald-400 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
+                            {typeof row.pro === 'boolean' ? (
+                              row.pro ? <Check size={16} className="text-emerald-400 mx-auto" strokeWidth={3} /> : <X size={16} className="text-zinc-600 mx-auto" />
                             ) : (
-                              <span className="font-extrabold text-white">{row.payg}</span>
+                              <span className="font-extrabold text-white">{row.pro}</span>
                             )}
                           </td>
                         </tr>

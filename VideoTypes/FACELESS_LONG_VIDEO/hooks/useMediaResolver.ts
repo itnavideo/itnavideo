@@ -4,7 +4,7 @@ import {
   isVideoMedia as isVideoFile,
   safeResolveMediaSrc,
 } from '../../utils/safeMedia';
-import { isAudioFile } from '../utils/mediaResolver';
+import { isAudioFile } from '../helpers/mediaResolver';
 import {
   resolveCanonicalMediaConfig,
   type FacelessLongVideoProps,
@@ -43,6 +43,8 @@ export function useMediaResolver(props: FacelessLongVideoProps) {
       props.bgmUrl,
       props.bgmVolume,
       props.musicVolume,
+      (props as any).bgmEnabled,
+      (props as any).musicEnabled,
     ]
   );
 

@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Allow LAN / mobile dev access in Next.js 16
+  allowedDevOrigins: ['192.168.1.6'],
+
   // Standalone output for self-hosting.
   output: 'standalone',
 

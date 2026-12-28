@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, LayoutDashboard } from "lucide-react";
 
 /**
  * StudioStepper — Flexible multi-step progress indicator for all Itnavideo studios.
@@ -68,9 +68,10 @@ export function StudioStepper({
     >
       {steps.map((s, idx) => {
         const isActive = currentStep === s.step;
-        const isCompleted = currentStep > s.step;
+        const isOverview = s.step === 0;
+        const isCompleted = !isOverview && currentStep > s.step;
         const isFuture = currentStep < s.step;
-        const isClickable = isCompleted || isActive || allowJumpAhead;
+        const isClickable = isCompleted || isActive || allowJumpAhead || isOverview;
         const isLast = idx === totalSteps - 1;
 
         return (
@@ -80,59 +81,96 @@ export function StudioStepper({
               type="button"
               role="tab"
               aria-selected={isActive}
-              aria-label={`Step ${s.step}: ${s.title}${s.desc ? ` — ${s.desc}` : ""}`}
+              tabIndex={isActive ? 0 : -1}
+              aria-label={isOverview ? `Overview: ${s.title}` : `Step ${s.step}: ${s.title}${s.desc ? ` — ${s.desc}` : ""}`}
               disabled={!isClickable}
               onClick={() => handleClick(s.step)}
+              onKeyDown={(e) => {
+                if (!onStepClick) return;
+                const clickableSteps = steps.filter(
+                  (st) => st.step === 0 || st.step <= currentStep || allowJumpAhead
+                );
+                const curIdx = clickableSteps.findIndex((st) => st.step === s.step);
+                if (curIdx === -1) return;
+                if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  const next = clickableSteps[(curIdx + 1) % clickableSteps.length];
+                  if (next) onStepClick(next.step);
+                } else if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  const prev = clickableSteps[(curIdx - 1 + clickableSteps.length) % clickableSteps.length];
+                  if (prev) onStepClick(prev.step);
+                } else if (e.key === "Home") {
+                  e.preventDefault();
+                  if (clickableSteps[0]) onStepClick(clickableSteps[0].step);
+                } else if (e.key === "End") {
+                  e.preventDefault();
+                  const last = clickableSteps[clickableSteps.length - 1];
+                  if (last) onStepClick(last.step);
+                }
+              }}
               className={[
                 "flex items-center gap-1.5 sm:gap-2 min-h-[44px] min-w-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs transition-all shrink-0",
-                "outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-1",
+                "outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1",
                 isClickable ? "cursor-pointer" : "cursor-default",
-                isActive
+                isOverview
+                  ? isActive
+                    ? "bg-slate-950 text-white font-extrabold shadow-sm border border-slate-900"
+                    : "bg-slate-100 text-slate-700 font-bold border border-slate-200 hover:bg-slate-200/70"
+                  : isActive
                   ? "bg-white text-orange-600 font-extrabold shadow-sm border border-orange-300 ring-2 ring-orange-500/20"
                   : isCompleted
                   ? "bg-emerald-50/80 text-emerald-800 font-bold border border-emerald-200/80 hover:bg-emerald-100/70"
                   : "text-slate-500 font-semibold hover:text-slate-800 hover:bg-slate-100/70",
               ].join(" ")}
             >
-              {/* Circle indicator */}
-              <span
-                className={[
-                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black transition-all",
-                  isActive
-                    ? "bg-orange-600 text-white shadow-xs shadow-orange-500/40"
-                    : isCompleted
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-100 border border-slate-300 text-slate-600",
-                ].join(" ")}
-                aria-hidden="true"
-              >
-                {isCompleted ? (
-                  <Check size={10} strokeWidth={3.5} />
-                ) : (
-                  s.step
-                )}
-              </span>
+              {/* Circle indicator or Overview icon */}
+              {isOverview ? (
+                <LayoutDashboard size={13} className="shrink-0" aria-hidden="true" />
+              ) : (
+                <span
+                  className={[
+                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black transition-all",
+                    isActive
+                      ? "bg-orange-600 text-white shadow-xs shadow-orange-500/40"
+                      : isCompleted
+                      ? "bg-emerald-600 text-white"
+                      : "bg-slate-100 border border-slate-300 text-slate-600",
+                  ].join(" ")}
+                  aria-hidden="true"
+                >
+                  {isCompleted ? (
+                    <Check size={10} strokeWidth={3.5} />
+                  ) : (
+                    s.step
+                  )}
+                </span>
+              )}
 
               {/* Title — hidden on mobile, visible on sm+ */}
               <span className="hidden sm:block leading-none whitespace-nowrap">
                 {s.title}
               </span>
 
-              {/* On mobile: show title only for active step */}
-              {isActive && (
-                <span className="sm:hidden leading-none whitespace-nowrap text-orange-600 font-black">
+              {/* On mobile: show title for active step or Overview */}
+              {(isActive || isOverview) && (
+                <span className={`sm:hidden leading-none whitespace-nowrap font-black ${isOverview ? (isActive ? "text-white" : "text-slate-700") : "text-orange-600"}`}>
                   {s.title}
                 </span>
               )}
             </button>
 
-            {/* Chevron connector between steps (not after last) */}
+            {/* Visual divider after Overview, chevron between workflow steps */}
             {!isLast && (
-              <ChevronRight
-                size={13}
-                className={`shrink-0 ${isCompleted ? "text-emerald-500" : "text-slate-300"}`}
-                aria-hidden="true"
-              />
+              isOverview ? (
+                <div className="h-5 w-px bg-slate-300 mx-1 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronRight
+                  size={13}
+                  className={`shrink-0 ${isCompleted ? "text-emerald-500" : "text-slate-300"}`}
+                  aria-hidden="true"
+                />
+              )
             )}
           </React.Fragment>
         );

@@ -1,21 +1,39 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { MAX_FACELESS_VIDEO_SECONDS } from '../../VideoTypes/constants';
+import { NATIVE_RENDER_GOOGLE_FONT_FAMILIES } from '../../VideoTypes/FACELESS_LONG_VIDEO/fonts/fontCatalog';
 
-function runFfmpegAsync(args: string[]): Promise<{ status: number; stderr: string }> {
+function runFfmpegAsync(args: string[], timeoutMs = 10 * 60 * 1000): Promise<{ status: number; stderr: string }> {
   return new Promise((resolve) => {
     const proc = spawn('ffmpeg', args);
     let stderr = '';
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try {
+        proc.kill('SIGKILL');
+      } catch {}
+      resolve({ status: 1, stderr: `${stderr}\nffmpeg timed out after ${timeoutMs}ms` });
+    }, timeoutMs);
     proc.stderr.on('data', (d) => {
       stderr += d.toString();
     });
     proc.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       resolve({ status: code ?? 1, stderr });
     });
     proc.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       resolve({ status: 1, stderr: err.message });
     });
   });
@@ -29,6 +47,8 @@ export interface NativeAudioInput {
   voiceUrl?: string;
   bgmUrl?: string;
   bgmVolume?: number;
+  duckingDb?: number;
+  autoDucking?: boolean;
   sfxEvents?: Array<{
     sfxUrl?: string;
     startSeconds?: number;
@@ -53,6 +73,26 @@ export interface NativeVideoRenderOptions {
   x264Preset?: string;
 }
 
+export interface NativeRenderManifest {
+  compositionId: string;
+  blueprintHash: string;
+  chromiumVersion: string;
+  fps: number;
+  width: number;
+  height: number;
+  durationSec: number;
+  totalFrames: number;
+  fontFamiliesCount: number;
+  hasVoice: boolean;
+  hasBgm: boolean;
+  bgmVolume: number | null;
+  autoDucking: boolean;
+  duckingDb: number | null;
+  sfxCount: number;
+  seed: string | number | null;
+  renderedAt: string;
+}
+
 export interface NativeVideoRenderMetrics {
   outputPath: string;
   frames: number;
@@ -66,6 +106,7 @@ export interface NativeVideoRenderMetrics {
   framesCaptured: number;
   framesReusedFromCache: number;
   fileSizeBytes: number;
+  manifest: NativeRenderManifest;
 }
 
 function resolveTemplateEntry(repoRoot: string, compositionId?: string): { filePath: string; exportName: string } {
@@ -176,7 +217,128 @@ async function buildEngineAppBundle(
   }
 }
 
+const MAX_FFMPEG_SFX_INPUTS = 24;
+const MAX_BROLL_DOWNLOAD_BYTES = 150 * 1024 * 1024; // 150 MB
+
+function isPrivateOrBlockedHost(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h || h === 'localhost' || h === '::1' || h.endsWith('.local') || h.endsWith('.internal')) {
+    return true;
+  }
+  if (/^127\./.test(h) || /^10\./.test(h) || /^0\./.test(h) || /^169\.254\./.test(h)) return true;
+  if (/^192\.168\./.test(h)) return true;
+  const m172 = h.match(/^172\.(\d+)\./);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  if (/^(fc|fd|fe80)/i.test(h)) return true;
+  return false;
+}
+
+function isSafeRemoteMediaUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    if (parsed.protocol === 'http:' && process.env.NODE_ENV === 'production') return false;
+    if (isPrivateOrBlockedHost(parsed.hostname)) return false;
+    const extraAllow = (process.env.ALLOWED_MEDIA_HOSTS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (extraAllow.length > 0) {
+      const host = parsed.hostname.toLowerCase();
+      return extraAllow.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function streamDownloadToFile(
+  url: string,
+  destPath: string,
+  maxBytes: number,
+  timeoutMs: number
+): Promise<boolean> {
+  if (!isSafeRemoteMediaUrl(url)) {
+    console.warn(`[native-renderer] Blocked unsafe remote media URL: ${url}`);
+    return false;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: controller.signal, redirect: 'follow' });
+    if (!resp.ok || !resp.body) {
+      console.warn(`[native-renderer] B-roll fetch failed (${resp.status}) for ${url}`);
+      return false;
+    }
+    if (resp.url && !isSafeRemoteMediaUrl(resp.url)) {
+      console.warn(`[native-renderer] Blocked unsafe redirect destination: ${resp.url}`);
+      return false;
+    }
+    const contentLen = Number(resp.headers.get('content-length') || 0);
+    if (Number.isFinite(contentLen) && contentLen > maxBytes) {
+      console.warn(`[native-renderer] B-roll exceeds max size (${contentLen} bytes): ${url}`);
+      return false;
+    }
+
+    const reader = resp.body.getReader();
+    const out = fs.createWriteStream(destPath);
+    let received = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          received += value.byteLength;
+          if (received > maxBytes) {
+            throw new Error(`Exceeded max download size (${maxBytes} bytes)`);
+          }
+          if (!out.write(value)) {
+            await new Promise<void>((r) => out.once('drain', r));
+          }
+        }
+      }
+      await new Promise<void>((resolve, reject) => {
+        out.end(() => resolve());
+        out.on('error', reject);
+      });
+      return true;
+    } catch (streamErr) {
+      out.destroy();
+      fs.rmSync(destPath, { force: true });
+      throw streamErr;
+    }
+  } catch (err) {
+    console.warn(`[native-renderer] B-roll download error for ${url}:`, err instanceof Error ? err.message : String(err));
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function resolveLocalSfxInput(repoRoot: string, rawUrl: string): string | null {
+  const clean = rawUrl.trim();
+  if (!clean || /^https?:\/\//i.test(clean)) return null;
+  const rel = clean.replace(/^\/+/, '');
+  if (!rel.startsWith('assets/sound-effects/')) return null;
+  const sfxDir = path.resolve(repoRoot, 'public', 'assets', 'sound-effects');
+  const candidate = path.resolve(repoRoot, 'public', rel);
+  const relFromSfx = path.relative(sfxDir, candidate);
+  if (!relFromSfx || relFromSfx.startsWith('..') || path.isAbsolute(relFromSfx)) return null;
+  return fs.existsSync(candidate) ? candidate : null;
+}
+
+function resolveSafeAudioInputUrl(rawUrl?: string): string | undefined {
+  const clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!clean) return undefined;
+  if (/^https?:\/\//i.test(clean)) {
+    return isSafeRemoteMediaUrl(clean) ? clean : undefined;
+  }
+  return fs.existsSync(clean) ? clean : undefined;
+}
+
 function buildAudioMixFilterAndArgs(
+  repoRoot: string,
   audio: NativeAudioInput | undefined,
   durationSec: number
 ): { inputs: string[]; filterComplex: string; hasAudio: boolean } {
@@ -184,40 +346,64 @@ function buildAudioMixFilterAndArgs(
   const filterParts: string[] = [];
   let idx = 1; // Input 0 is videoOnlyMp4
 
-  const hasVoice = Boolean(audio?.voiceUrl);
-  const hasBgm = Boolean(audio?.bgmUrl);
-  const validSfx = (audio?.sfxEvents || []).filter((s) => Boolean(s.sfxUrl));
+  const safeVoiceUrl = resolveSafeAudioInputUrl(audio?.voiceUrl);
+  const safeBgmUrl = resolveSafeAudioInputUrl(audio?.bgmUrl);
+  const hasVoice = Boolean(safeVoiceUrl);
+  const hasBgm = Boolean(safeBgmUrl);
+  const safeDuration = Math.max(0.1, Number(durationSec) || 60);
+  const validSfx = (audio?.sfxEvents || [])
+    .map((s) => {
+      const startSec = Number(s.startSeconds ?? s.timeSeconds ?? 0);
+      const resolvedUrl = s.sfxUrl ? resolveLocalSfxInput(repoRoot, s.sfxUrl) : null;
+      return { ...s, startSec, resolvedUrl };
+    })
+    .filter((s) => Boolean(s.resolvedUrl) && Number.isFinite(s.startSec) && s.startSec >= 0 && s.startSec < safeDuration)
+    .sort((a, b) => a.startSec - b.startSec)
+    .slice(0, MAX_FFMPEG_SFX_INPUTS);
 
   if (!hasVoice && !hasBgm && validSfx.length === 0) {
     return { inputs: [], filterComplex: '', hasAudio: false };
   }
 
+  const shouldDuck = audio?.autoDucking !== false;
+  const rawDuckDb = Number(audio?.duckingDb);
+  const clampedDuckDb = Number.isFinite(rawDuckDb) ? Math.max(-28, Math.min(-2, rawDuckDb)) : -14;
+  const duckRatio = Math.max(2, Math.min(14, Number((Math.abs(clampedDuckDb) / 2.2).toFixed(1))));
+  const duckThreshold = Math.abs(clampedDuckDb) >= 18 ? '0.015' : Math.abs(clampedDuckDb) <= 9 ? '0.03' : '0.02';
+
   let voiceLabel = '';
   let voiceSidechainLabel = '';
-  if (hasVoice && audio?.voiceUrl) {
-    inputs.push('-i', audio.voiceUrl);
-    if (hasBgm) {
+  if (hasVoice && safeVoiceUrl) {
+    inputs.push('-i', safeVoiceUrl);
+    if (hasBgm && shouldDuck) {
       filterParts.push(
-        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[voice][voice_sc]`
+        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,apad=whole_dur=${safeDuration},asplit=2[voice][voice_sc]`
       );
       voiceLabel = '[voice]';
       voiceSidechainLabel = '[voice_sc]';
     } else {
-      filterParts.push(`[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[voice]`);
+      filterParts.push(
+        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,apad=whole_dur=${safeDuration}[voice]`
+      );
       voiceLabel = '[voice]';
     }
     idx++;
   }
 
   let bgmLabel = '';
-  if (hasBgm && audio?.bgmUrl) {
-    inputs.push('-stream_loop', '-1', '-i', audio.bgmUrl);
-    const bgmVol = audio.bgmVolume ?? 0.22;
+  if (hasBgm && safeBgmUrl) {
+    inputs.push('-stream_loop', '-1', '-i', safeBgmUrl);
+    const bgmVol = Math.max(0, Math.min(1, Number(audio?.bgmVolume ?? 0.22)));
+    const fadeInDur = Math.min(1, safeDuration * 0.25);
+    const fadeOutDur = Math.min(2, safeDuration * 0.35);
+    const fadeOutStart = Math.max(0, Number((safeDuration - fadeOutDur).toFixed(3)));
     filterParts.push(
-      `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${durationSec},asetpts=PTS-STARTPTS,volume=${bgmVol}[bgm_raw]`
+      `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,volume=${bgmVol},afade=t=in:st=0:d=${fadeInDur},afade=t=out:st=${fadeOutStart}:d=${fadeOutDur}[bgm_raw]`
     );
-    if (hasVoice) {
-      filterParts.push(`[bgm_raw]${voiceSidechainLabel}sidechaincompress=threshold=0.02:ratio=6:attack=25:release=250[bgm_ducked]`);
+    if (hasVoice && shouldDuck) {
+      filterParts.push(
+        `[bgm_raw]${voiceSidechainLabel}sidechaincompress=threshold=${duckThreshold}:ratio=${duckRatio}:attack=25:release=250[bgm_ducked]`
+      );
       bgmLabel = '[bgm_ducked]';
     } else {
       bgmLabel = '[bgm_raw]';
@@ -227,13 +413,13 @@ function buildAudioMixFilterAndArgs(
 
   const sfxLabels: string[] = [];
   for (const sfx of validSfx) {
-    if (!sfx.sfxUrl) continue;
-    inputs.push('-i', sfx.sfxUrl);
-    const delayMs = Math.max(0, Math.round(Number(sfx.startSeconds ?? sfx.timeSeconds ?? 0) * 1000));
-    const vol = sfx.volume ?? 0.45;
+    if (!sfx.resolvedUrl) continue;
+    inputs.push('-i', sfx.resolvedUrl);
+    const delayMs = Math.max(0, Math.round(sfx.startSec * 1000));
+    const vol = Math.max(0, Math.min(1, Number(sfx.volume ?? 0.45)));
     const lbl = `[sfx${idx}]`;
     filterParts.push(
-      `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${vol},adelay=${delayMs}|${delayMs}${lbl}`
+      `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${vol},adelay=${delayMs}|${delayMs},atrim=0:${safeDuration},asetpts=PTS-STARTPTS,apad=whole_dur=${safeDuration}${lbl}`
     );
     sfxLabels.push(lbl);
     idx++;
@@ -294,10 +480,19 @@ async function preExtractVideoFrames(
     return { frameMap: {}, closeServer: async () => {} };
   }
 
+  const resolvedWorkDir = path.resolve(workDir);
   const server = http.createServer((req, res) => {
-    const cleanRel = decodeURIComponent((req.url || '/').replace(/^\/+/, ''));
-    const full = path.join(workDir, cleanRel);
-    if (!full.startsWith(workDir) || !fs.existsSync(full)) {
+    let cleanRel = '';
+    try {
+      cleanRel = decodeURIComponent((req.url || '/').split('?')[0].replace(/^\/+/, ''));
+    } catch {
+      res.statusCode = 400;
+      res.end();
+      return;
+    }
+    const full = path.resolve(resolvedWorkDir, cleanRel);
+    const rel = path.relative(resolvedWorkDir, full);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(full)) {
       res.statusCode = 404;
       res.end();
       return;
@@ -313,26 +508,46 @@ async function preExtractVideoFrames(
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const frameMap: Record<string, string[]> = {};
+  const MAX_EXTRACTED_FRAMES_BYTES = 800 * 1024 * 1024;
+  let totalExtractedBytes = 0;
+
   const extractOne = async (vUrl: string, i: number) => {
+    if (totalExtractedBytes >= MAX_EXTRACTED_FRAMES_BYTES) {
+      console.warn(`[native-renderer] Skipping frame extraction for ${vUrl}: tmpfs frame budget reached`);
+      return;
+    }
     const subDirName = `vframes_${i}`;
     const outDir = path.join(workDir, subDirName);
     fs.mkdirSync(outDir, { recursive: true });
     let localInput = vUrl;
+    let dlPath = '';
     if (/^https?:\/\//i.test(vUrl)) {
-      const dlPath = path.join(workDir, `vsrc_${i}.mp4`);
-      const resp = await fetch(vUrl);
-      if (resp.ok) {
-        fs.writeFileSync(dlPath, Buffer.from(await resp.arrayBuffer()));
-        localInput = dlPath;
+      dlPath = path.join(workDir, `vsrc_${i}.mp4`);
+      let downloaded = false;
+      for (let attempt = 0; attempt < 2 && !downloaded; attempt++) {
+        downloaded = await streamDownloadToFile(vUrl, dlPath, MAX_BROLL_DOWNLOAD_BYTES, 20000);
+        if (downloaded) {
+          localInput = dlPath;
+        }
       }
+      if (!downloaded) return;
+    } else if (!fs.existsSync(vUrl)) {
+      return;
     }
-    const pattern = path.join(outDir, 'f_%06d.jpg');
-    const res = await runFfmpegAsync(
-      ['-v', 'error', '-y', '-threads', '2', '-i', localInput, '-vf', `fps=${fps}`, '-q:v', '4', pattern]
-    );
-    if (res.status === 0) {
-      const files = fs.readdirSync(outDir).filter((f) => f.endsWith('.jpg')).sort();
-      frameMap[vUrl] = files.map((f) => `${baseUrl}/${subDirName}/${f}`);
+    try {
+      const pattern = path.join(outDir, 'f_%06d.jpg');
+      const res = await runFfmpegAsync(
+        ['-v', 'error', '-y', '-threads', '2', '-i', localInput, '-vf', `fps=${fps}`, '-q:v', '4', pattern]
+      );
+      if (res.status === 0) {
+        const files = fs.readdirSync(outDir).filter((f) => f.endsWith('.jpg')).sort();
+        for (const f of files) {
+          totalExtractedBytes += fs.statSync(path.join(outDir, f)).size;
+        }
+        frameMap[vUrl] = files.map((f) => `${baseUrl}/${subDirName}/${f}`);
+      }
+    } finally {
+      if (dlPath) fs.rmSync(dlPath, { force: true });
     }
   };
 
@@ -359,6 +574,17 @@ async function preExtractVideoFrames(
 export async function renderNativeVideo(
   options: NativeVideoRenderOptions
 ): Promise<NativeVideoRenderMetrics> {
+  if (!Number.isFinite(options.durationSec) || options.durationSec <= 0) {
+    throw new Error(`Invalid render durationSec: ${options.durationSec}`);
+  }
+  if (
+    (!options.compositionId || /^FACELESS-(LONG-)?VIDEO$/i.test(options.compositionId)) &&
+    options.durationSec > MAX_FACELESS_VIDEO_SECONDS
+  ) {
+    throw new Error(
+      `Faceless Video duration (${options.durationSec}s) exceeds maximum ${MAX_FACELESS_VIDEO_SECONDS}s.`
+    );
+  }
   const repoRoot = process.cwd();
   const fps = options.fps ?? 30;
   const width = options.width ?? 1920;
@@ -366,8 +592,10 @@ export async function renderNativeVideo(
   const totalFrames = Math.max(1, Math.round(options.durationSec * fps));
   const isLandscape16x9 = width > height;
   const cpuLimit = Math.max(1, os.cpus().length);
-  const memGb = os.totalmem() / (1024 * 1024 * 1024);
-  const memLimit = Math.max(1, Math.floor(memGb / 1.5));
+  const totalMemGb = os.totalmem() / (1024 * 1024 * 1024);
+  const freeMemGb = os.freemem() / (1024 * 1024 * 1024);
+  const effectiveMemGb = Math.min(totalMemGb, Math.max(1.5, freeMemGb + 0.5));
+  const memLimit = Math.max(1, Math.floor(effectiveMemGb / 1.5));
   const glMode = options.gl ?? 'angle';
   // Leave CPU headroom for per-shard FFmpeg x264 encoding & software GL so workers don't thrash
   const maxRecommendedWorkers = glMode === 'swangle' ? Math.max(1, Math.floor(cpuLimit / 2)) : cpuLimit;
@@ -406,9 +634,10 @@ export async function renderNativeVideo(
     const bundlePath = path.join(workDir, 'app.bundle.js');
     fs.writeFileSync(bundlePath, bundleJs);
 
+    const googleFontsHref = `https://fonts.googleapis.com/css2?${NATIVE_RENDER_GOOGLE_FONT_FAMILIES.map((f) => `family=${f}`).join('&')}&display=swap`;
     const htmlShell = `<!DOCTYPE html><html><head><meta charset="utf-8" />
-      <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Oswald:wght@700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
-      <style>*{box-sizing:border-box}html,body{width:${width}px;height:${height}px;margin:0;padding:0;overflow:hidden}</style>
+      <link href="${googleFontsHref}" rel="stylesheet" />
+      <style>*{box-sizing:border-box}*,*::before,*::after{transition:none !important}html,body{width:${width}px;height:${height}px;margin:0;padding:0;overflow:hidden}</style>
       <script>window.__videoFrameMap=${JSON.stringify(videoExtract.frameMap)};</script>
       </head><body><div id="root"></div></body></html>`;
 
@@ -436,9 +665,11 @@ export async function renderNativeVideo(
       });
 
     const tLaunch0 = Date.now();
-    // Launch a dedicated browser per worker so tabs don't contend on a single compositor/GPU process
-    const browsers = await Promise.all(Array.from({ length: workers }, () => launchWorkerBrowser()));
-    const launchSec = Number(((Date.now() - tLaunch0) / 1000).toFixed(2));
+    // Launch a dedicated browser per worker and track each instance immediately so partial failures clean up
+    const browsers: any[] = [];
+    const activeFfmpegProcs = new Set<ReturnType<typeof spawn>>();
+    let launchSec = 0;
+    let chromiumVersion = 'unknown';
 
     let totalCaptured = 0;
     let totalReused = 0;
@@ -447,6 +678,17 @@ export async function renderNativeVideo(
     const ffmpegThreadsPerShard = String(Math.max(1, Math.min(2, Math.floor(cpuLimit / workers))));
 
     try {
+      await Promise.all(
+        Array.from({ length: workers }, async (_, idx) => {
+          const b = await launchWorkerBrowser();
+          browsers[idx] = b;
+        })
+      );
+      if (browsers[0] && typeof browsers[0].version === 'function') {
+        chromiumVersion = String(browsers[0].version());
+      }
+      launchSec = Number(((Date.now() - tLaunch0) / 1000).toFixed(2));
+
       const chunkSize = Math.ceil(totalFrames / workers);
 
       await Promise.all(
@@ -489,10 +731,37 @@ export async function renderNativeVideo(
             '-pix_fmt', 'yuv420p',
             shardMp4,
           ]);
+          activeFfmpegProcs.add(ff);
           const ffDone = new Promise<void>((res, rej) => {
             let err = '';
+            let settled = false;
+            const shardTimeout = setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              try { ff.kill('SIGKILL'); } catch {}
+              rej(new Error(`shard ${wIdx} ffmpeg timed out`));
+            }, 10 * 60 * 1000);
             ff.stderr.on('data', (d) => (err += d.toString()));
-            ff.on('close', (c) => (c === 0 ? res() : rej(new Error(`shard ffmpeg error: ${err}`))));
+            ff.stdin.on('error', (pipeErr) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(shardTimeout);
+              rej(new Error(`shard ${wIdx} ffmpeg stdin error: ${pipeErr.message}`));
+            });
+            ff.on('error', (procErr) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(shardTimeout);
+              rej(new Error(`shard ${wIdx} ffmpeg spawn error: ${procErr.message}`));
+            });
+            ff.on('close', (c) => {
+              activeFfmpegProcs.delete(ff);
+              if (settled) return;
+              settled = true;
+              clearTimeout(shardTimeout);
+              if (c === 0) res();
+              else rej(new Error(`shard ${wIdx} ffmpeg error: ${err}`));
+            });
           });
 
           let prevHash = '';
@@ -504,9 +773,11 @@ export async function renderNativeVideo(
                 __setFrame: (n: number) => void;
                 __ready?: boolean;
                 __decodedImgSrcs?: Set<string>;
+                __failedImgSrcs?: Set<string>;
               };
               w.__setFrame(fr);
               if (!w.__decodedImgSrcs) w.__decodedImgSrcs = new Set<string>();
+              if (!w.__failedImgSrcs) w.__failedImgSrcs = new Set<string>();
 
               const imgs = document.images;
               if (imgs.length > 0) {
@@ -514,18 +785,27 @@ export async function renderNativeVideo(
                 for (let i = 0; i < imgs.length; i++) {
                   const img = imgs[i];
                   const src = img.currentSrc || img.src || '';
-                  if (img.complete && src && w.__decodedImgSrcs.has(src)) continue;
+                  if (src && (w.__decodedImgSrcs.has(src) || w.__failedImgSrcs.has(src))) continue;
                   pending.push(
-                    img.complete
-                      ? img.decode().catch(() => {}).then(() => { if (src) w.__decodedImgSrcs!.add(src); })
-                      : new Promise<void>((res) => {
-                          img.addEventListener(
-                            'load',
-                            () => img.decode().catch(() => {}).finally(() => { if (src) w.__decodedImgSrcs!.add(src); res(); }),
-                            { once: true }
-                          );
-                          img.addEventListener('error', () => res(), { once: true });
-                        })
+                    Promise.race([
+                      img.complete
+                        ? (img.naturalWidth > 0
+                            ? img.decode().catch(() => {}).then(() => { if (src) w.__decodedImgSrcs!.add(src); })
+                            : Promise.resolve().then(() => { if (src) w.__failedImgSrcs!.add(src); }))
+                        : new Promise<void>((res) => {
+                            img.addEventListener(
+                              'load',
+                              () => img.decode().catch(() => {}).finally(() => { if (src) w.__decodedImgSrcs!.add(src); res(); }),
+                              { once: true }
+                            );
+                            img.addEventListener(
+                              'error',
+                              () => { if (src) w.__failedImgSrcs!.add(src); res(); },
+                              { once: true }
+                            );
+                          }),
+                      new Promise<void>((res) => setTimeout(() => { if (src) w.__failedImgSrcs!.add(src); res(); }, 3000)),
+                    ])
                   );
                 }
                 if (pending.length > 0) await Promise.all(pending);
@@ -534,10 +814,12 @@ export async function renderNativeVideo(
               let stateHash = '';
               if (hashDom) {
                 const rootEl = document.getElementById('root');
-                const hasCanvas = rootEl ? rootEl.querySelector('canvas') !== null : false;
+                const hasDynamicMedia = rootEl
+                  ? rootEl.querySelector('canvas, video, svg animate, svg animateTransform, svg animateMotion') !== null
+                  : false;
                 if (rootEl) {
-                  if (hasCanvas) {
-                    stateHash = `canvas:${fr}`;
+                  if (hasDynamicMedia) {
+                    stateHash = `dynamic:${fr}`;
                   } else {
                     const html = rootEl.innerHTML;
                     let h = 2166136261;
@@ -594,13 +876,20 @@ export async function renderNativeVideo(
         })
       );
     } finally {
-      await Promise.all(browsers.map((b) => b.close().catch(() => {})));
+      for (const proc of activeFfmpegProcs) {
+        try { proc.kill('SIGKILL'); } catch {}
+      }
+      activeFfmpegProcs.clear();
+      await Promise.all(browsers.filter(Boolean).map((b) => b.close().catch(() => {})));
     }
     const captureSec = Number(((Date.now() - tCap0) / 1000).toFixed(2));
 
-    // Concat shards (-c copy)
+    // Verify & Concat shards (-c copy)
     const tConcat0 = Date.now();
-    const validShards = shardPaths.filter(Boolean);
+    const validShards = shardPaths.filter((p) => Boolean(p) && fs.existsSync(p) && fs.statSync(p).size > 0);
+    if (validShards.length === 0) {
+      throw new Error('No valid video shards were produced by Chromium workers.');
+    }
     const concatListPath = path.join(workDir, 'concat.txt');
     fs.writeFileSync(
       concatListPath,
@@ -617,7 +906,38 @@ export async function renderNativeVideo(
 
     // Audio mix + final mux (+faststart)
     const tAudio0 = Date.now();
-    const audioPlan = buildAudioMixFilterAndArgs(options.audio, options.durationSec);
+    const resolvedAudio: NativeAudioInput | undefined = options.audio
+      ? {
+          ...options.audio,
+          duckingDb:
+            options.audio.duckingDb ??
+            (typeof options.inputProps.duckingDb === 'number' ? options.inputProps.duckingDb : undefined),
+          autoDucking:
+            options.audio.autoDucking ??
+            (typeof options.inputProps.autoDucking === 'boolean' ? options.inputProps.autoDucking : undefined),
+        }
+      : undefined;
+    if (resolvedAudio?.bgmUrl && /^https?:\/\//i.test(resolvedAudio.bgmUrl.trim())) {
+      try {
+        const bgmProbe = await fetch(resolvedAudio.bgmUrl.trim(), {
+          method: 'HEAD',
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!bgmProbe.ok) {
+          console.warn(
+            `[native-renderer] BGM URL returned HTTP ${bgmProbe.status}, falling back without BGM: ${resolvedAudio.bgmUrl}`
+          );
+          resolvedAudio.bgmUrl = undefined;
+        }
+      } catch (bgmErr) {
+        console.warn(
+          `[native-renderer] BGM URL unreachable, falling back without BGM: ${resolvedAudio.bgmUrl}`,
+          bgmErr instanceof Error ? bgmErr.message : String(bgmErr)
+        );
+        resolvedAudio.bgmUrl = undefined;
+      }
+    }
+    const audioPlan = buildAudioMixFilterAndArgs(repoRoot, resolvedAudio, options.durationSec);
     if (audioPlan.hasAudio) {
       const muxArgs = [
         '-v', 'error', '-y',
@@ -628,6 +948,7 @@ export async function renderNativeVideo(
         '-map', '[aout]',
         '-c:v', 'copy',
         '-c:a', 'aac',
+        '-ar', '48000',
         '-b:a', '192k',
         '-shortest',
         '-movflags', '+faststart',
@@ -649,9 +970,33 @@ export async function renderNativeVideo(
     const totalSec = Number(((Date.now() - tAll0) / 1000).toFixed(2));
     const fileSizeBytes = fs.statSync(options.outputPath).size;
     const peakRssMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
-    console.log('[NATIVE_RENDER_TIMINGS]', {
+    const blueprintHash = createHash('sha256')
+      .update(JSON.stringify(options.inputProps.sceneBlueprint ?? options.inputProps))
+      .digest('hex')
+      .slice(0, 16);
+
+    const manifest: NativeRenderManifest = {
       compositionId: options.compositionId || 'FACELESS-LONG-VIDEO',
-      frames: totalFrames,
+      blueprintHash,
+      chromiumVersion,
+      fps,
+      width,
+      height,
+      durationSec: options.durationSec,
+      totalFrames,
+      fontFamiliesCount: NATIVE_RENDER_GOOGLE_FONT_FAMILIES.length,
+      hasVoice: Boolean(resolvedAudio?.voiceUrl),
+      hasBgm: Boolean(resolvedAudio?.bgmUrl),
+      bgmVolume: resolvedAudio?.bgmVolume ?? null,
+      autoDucking: resolvedAudio?.autoDucking !== false,
+      duckingDb: resolvedAudio?.duckingDb ?? null,
+      sfxCount: resolvedAudio?.sfxEvents?.length ?? 0,
+      seed: (options.inputProps.renderSeed as string | number | undefined) ?? null,
+      renderedAt: new Date().toISOString(),
+    };
+
+    console.log('[NATIVE_RENDER_TIMINGS]', {
+      ...manifest,
       workers,
       cpuCount: os.cpus().length,
       frameCacheEnabled,
@@ -683,6 +1028,7 @@ export async function renderNativeVideo(
       framesCaptured: totalCaptured,
       framesReusedFromCache: totalReused,
       fileSizeBytes,
+      manifest,
     };
   } finally {
     await closeVideoServer().catch(() => {});

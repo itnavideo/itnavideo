@@ -6,6 +6,8 @@ import Link from "next/link";
 import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { supabase } from "@/lib/supabase/client";
+import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
 import { FacelessVideoStudio } from "@/components/dashboard/FacelessVideoStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -70,6 +72,12 @@ export default function FacelessVideoPageClient() {
 
   // Job, billing and render history
   const [jobStatus, setJobStatus] = useState<JobStatus>({ state: "idle" });
+  const [pollRecovery, setPollRecovery] = useState<{
+    lastCheckedAt: number | null;
+    consecutiveFailures: number;
+    isReconnecting: boolean;
+  }>({ lastCheckedAt: null, consecutiveFailures: 0, isReconnecting: false });
+  const manualPollRef = useRef<(() => void) | null>(null);
 
   const {
     user,
@@ -99,8 +107,8 @@ export default function FacelessVideoPageClient() {
     initialRemoveAiWatermark: true,
     recentRendersStorageKey: "itnavideo_faceless_projects",
     initialAudio: {
-      bgmTrackId: "not-for-nothing",
-      bgmUrl: "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3",
+      bgmTrackId: AWS_BGM_TRACKS[0]?.id || "not-for-nothing-otis-mcdonald",
+      bgmUrl: AWS_BGM_TRACKS[0]?.path || "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3",
     },
     draft: {
       step: studioDraftSnapshot?.step ?? 1,
@@ -141,10 +149,22 @@ export default function FacelessVideoPageClient() {
   const [isPlanningAudio, setIsPlanningAudio] = useState(false);
   const [planningMessage, setPlanningMessage] = useState<string>("");
   const [planningError, setPlanningError] = useState<string | null>(null);
-  const [creatorStyle, setCreatorStyle] = useState<string>("");
   const cachedAudioKeyRef = useRef<string>("");
   const cachedUploadedImagesRef = useRef<Map<string, { key: string; url: string }>>(new Map());
   const lastStoryboardPayloadRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (lastStoryboardPayloadRef.current) return;
+    try {
+      const raw = sessionStorage.getItem("itnavideo_faceless_last_render_snapshot");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          lastStoryboardPayloadRef.current = parsed;
+        }
+      }
+    } catch {}
+  }, []);
 
   // In-flight guard
   const renderRequestInFlightRef = useRef(false);
@@ -207,22 +227,21 @@ export default function FacelessVideoPageClient() {
   const handleTranscribeAndPlan = async (
     audioFile: File,
     brandNamesHint?: string,
-    durationSecondsHint?: number,
-    creatorStyleOverride?: string
+    durationSecondsHint?: number
   ) => {
     if (!user) {
       router.push("/login?returnUrl=/dashboard/faceless-video");
       return null;
     }
 
+    if (durationSecondsHint && durationSecondsHint > 300) {
+      setPlanningError("Audio must be 5 minutes (300 seconds) or shorter.");
+      return null;
+    }
+
     setIsPlanningAudio(true);
     setPlanningError(null);
-    const willAutoTrim = Boolean(durationSecondsHint && durationSecondsHint > 300);
-    setPlanningMessage(
-      willAutoTrim
-        ? "Uploading audio & trimming to first 5 minutes..."
-        : "Uploading voiceover safely to cloud storage..."
-    );
+    setPlanningMessage("Uploading voiceover safely to cloud storage...");
     try {
       const activeUserId = user?.id || "guest_user";
 
@@ -249,29 +268,28 @@ export default function FacelessVideoPageClient() {
         }
       }
 
-      setPlanningMessage(
-        willAutoTrim
-          ? "Trimming to first 5:00, transcribing your audio & preparing scenes..."
-          : "Transcribing your audio & preparing scenes..."
-      );
+      setPlanningMessage("Transcribing your audio & preparing scenes...");
 
-      // 3. Call dedicated plan endpoint with brandNamesHint bias
+      // 3. Call dedicated plan endpoint with brandNamesHint bias & auth token
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
       const planRes = await fetch("/api/videos/plan-faceless-video", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify({
           audioUrl,
           mediaKey,
           userId: activeUserId,
           durationSeconds: durationSecondsHint || undefined,
-          trimIfLonger: willAutoTrim,
           topicTitle,
           assetMode: assetSourceMode,
           uploadedImageUrls,
           backgroundTheme,
           fontFamily,
           accentFont,
-          creatorStyle: (creatorStyleOverride ?? creatorStyle) || undefined,
           brandNamesHint,
         }),
       });
@@ -302,7 +320,7 @@ export default function FacelessVideoPageClient() {
         uploadedAssets: planPayload.uploadedAssets || [],
         mediaKey: planPayload.trimmedMediaKey || mediaKey,
         audioUrl: planPayload.trimmedAudioUrl || audioUrl,
-        wasTrimmed: Boolean(planPayload.wasTrimmed || willAutoTrim),
+        wasTrimmed: Boolean(planPayload.wasTrimmed),
         originalDurationSeconds: durationSecondsHint || planPayload.durationSeconds,
       };
     } catch (err: any) {
@@ -331,6 +349,15 @@ export default function FacelessVideoPageClient() {
 
     if (isActualPayload) {
       lastStoryboardPayloadRef.current = storyboardPayload;
+      try {
+        const serializable = {
+          ...storyboardPayload,
+          customBgmFile: undefined,
+          userMediaClips: undefined,
+          sceneCustomImageFiles: undefined,
+        };
+        sessionStorage.setItem("itnavideo_faceless_last_render_snapshot", JSON.stringify(serializable));
+      } catch {}
     }
     const activeStoryboard = (isActualPayload ? storyboardPayload : lastStoryboardPayloadRef.current) || {};
     const resolvedCachedKey = String(activeStoryboard?.mediaKey || cachedAudioKeyRef.current || "").trim();
@@ -468,9 +495,9 @@ export default function FacelessVideoPageClient() {
       // 2. Submit Render Job with Approved Storyboard Blueprint
       const fetchOptionsBody = JSON.stringify({
           mediaKey,
-          fileName: selectedFile?.name || "youtube-audio-5m.mp3",
-          contentType: selectedFile?.type || "audio/mpeg",
-          mediaType: "audio",
+          fileName: selectedFile?.name || (/\.(mp4|mov|webm|m4v)$/i.test(mediaKey || "") ? "youtube-video-5m.mp4" : "youtube-audio-5m.mp3"),
+          contentType: selectedFile?.type || (selectedFile?.type?.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(selectedFile?.name || mediaKey || "") ? "video/mp4" : "audio/mpeg"),
+          mediaType: (selectedFile?.type?.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(selectedFile?.name || mediaKey || "")) ? "video" : "audio",
           mode: "facelessVideo",
           removeAiWatermark: Boolean(removeAiWatermark),
           showCaptions: activeStoryboard?.showCaptions !== undefined ? activeStoryboard.showCaptions : showCaptions,
@@ -504,13 +531,18 @@ export default function FacelessVideoPageClient() {
           visualTheme: activeStoryboard?.visualTheme || visualTheme || "modern-saas",
           backgroundTheme: activeStoryboard?.backgroundTheme || backgroundTheme || "solid-white",
           canvasTexture: activeStoryboard?.canvasTexture || "solid",
-          creatorStyle: activeStoryboard?.creatorStyle || creatorStyle || undefined,
+          motionBlurShutterAngle: activeStoryboard?.motionBlurShutterAngle,
+          brandColorLock: activeStoryboard?.brandColorLock,
+          renderQualityMode: activeStoryboard?.renderQualityMode === "draft" ? "draft" : "final",
           sceneTransitionStyle: activeStoryboard?.sceneTransitionStyle || "crossfade",
           fontFamily: activeStoryboard?.fontFamily || fontFamily || "Montserrat",
           accentFont: activeStoryboard?.accentFont || accentFont || "Caveat",
           customBgUrl: activeStoryboard?.customBgUrl || resolvedCustomBgUrl || "",
           sceneBlueprint: finalSceneBlueprint,
           brollUrls: finalBrollUrls,
+          textLayers: activeStoryboard?.textLayers,
+          imageLayers: activeStoryboard?.imageLayers,
+          mediaLayers: activeStoryboard?.mediaLayers,
           approvedCaptions: activeStoryboard?.approvedCaptions,
           segments: activeStoryboard?.segments,
           transcript: activeStoryboard?.transcript,
@@ -611,10 +643,14 @@ export default function FacelessVideoPageClient() {
 
     let attempts = 0;
     let consecutivePollErrors = 0;
+    let isPollInFlight = false;
     const MAX_ATTEMPTS = 600;
-    const MAX_TRANSIENT_POLL_ERRORS = 4;
+    const MAX_TRANSIENT_POLL_ERRORS = 8;
+    setPollRecovery({ lastCheckedAt: null, consecutiveFailures: 0, isReconnecting: false });
 
-    pollIntervalRef.current = setInterval(async () => {
+    const runPollTick = async () => {
+      if (isPollInFlight) return;
+      isPollInFlight = true;
       attempts++;
       if (attempts > MAX_ATTEMPTS) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -622,8 +658,9 @@ export default function FacelessVideoPageClient() {
         localStorage.removeItem("itnavideo_faceless_active_job");
         setJobStatus({
           state: "error",
-          message: "Render took longer than expected. Please check back shortly or retry.",
+          message: "Status polling timed out, but your video may still be processing. Please check Render History or retry.",
         });
+        isPollInFlight = false;
         return;
       }
 
@@ -644,6 +681,11 @@ export default function FacelessVideoPageClient() {
           const isTransientHttp = statusRes.status >= 500 || statusRes.status === 429;
           if (isTransientHttp && consecutivePollErrors < MAX_TRANSIENT_POLL_ERRORS) {
             consecutivePollErrors++;
+            setPollRecovery((prev) => ({
+              lastCheckedAt: prev.lastCheckedAt,
+              consecutiveFailures: consecutivePollErrors,
+              isReconnecting: true,
+            }));
             console.warn(`[FacelessVideo] Transient poll status ${statusRes.status} (${consecutivePollErrors}/${MAX_TRANSIENT_POLL_ERRORS})`);
             return;
           }
@@ -652,11 +694,16 @@ export default function FacelessVideoPageClient() {
           localStorage.removeItem("itnavideo_faceless_active_job");
           setJobStatus({
             state: "error",
-            message: statusPayload.error || "Unable to check rendering progress.",
+            message: statusPayload.error || "Unable to check rendering progress (status check failed).",
           });
           return;
         }
         consecutivePollErrors = 0;
+        setPollRecovery({
+          lastCheckedAt: Date.now(),
+          consecutiveFailures: 0,
+          isReconnecting: false,
+        });
 
         if (statusPayload.state === "cancelled") {
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -726,8 +773,23 @@ export default function FacelessVideoPageClient() {
           }));
         }
       } catch (pollErr) {
+        consecutivePollErrors++;
+        setPollRecovery((prev) => ({
+          lastCheckedAt: prev.lastCheckedAt,
+          consecutiveFailures: consecutivePollErrors,
+          isReconnecting: true,
+        }));
         console.warn("[FacelessVideo] Polling loop transient error:", pollErr);
+      } finally {
+        isPollInFlight = false;
       }
+    };
+
+    manualPollRef.current = () => {
+      void runPollTick();
+    };
+    pollIntervalRef.current = setInterval(() => {
+      void runPollTick();
     }, 3000);
   }
 
@@ -775,7 +837,7 @@ export default function FacelessVideoPageClient() {
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
         {draft.pendingDraft && jobStatus.state === "idle" && !isLocked && (
-          <div className="px-4 pt-2 bg-zinc-950">
+          <div className="px-3 sm:px-4 pt-2.5">
             <MainPipelineDraftBanner
               pendingDraft={draft.pendingDraft}
               saveStatus={draft.saveStatus}
@@ -831,7 +893,36 @@ export default function FacelessVideoPageClient() {
             description="Turn voiceover narration into 16:9 documentary-style faceless videos. Free accounts can use Auto Captions and the YouTube Subtitles Generator — upgrade to render faceless videos in 1080p on the cloud."
           />
         ) : jobStatus.state !== "idle" ? (
-          <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full">
+          <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full space-y-3">
+            {jobStatus.state === "rendering" && (
+              <div
+                className={`rounded-xl border px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2 ${
+                  pollRecovery.isReconnecting
+                    ? "border-amber-300 bg-amber-50 text-amber-900"
+                    : "border-slate-200 bg-white text-slate-600"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">
+                    {pollRecovery.isReconnecting
+                      ? `Status check reconnecting (retry #${pollRecovery.consecutiveFailures}) — your render is still running.`
+                      : "Status sync active"}
+                  </span>
+                  {pollRecovery.lastCheckedAt && (
+                    <span className="text-[11px] opacity-75">
+                      Last checked: {new Date(pollRecovery.lastCheckedAt).toLocaleTimeString()}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => manualPollRef.current?.()}
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-800 cursor-pointer"
+                >
+                  Check Now
+                </button>
+              </div>
+            )}
             <InteractiveRenderEngine
               mode="facelessVideo"
               status={{
@@ -843,19 +934,68 @@ export default function FacelessVideoPageClient() {
               }}
               title={jobStatus.title || topicTitle || (selectedFile?.name ? selectedFile.name.replace(/\.[^/.]+$/, "") : "") || "Faceless AI Video"}
               fileName={selectedFile?.name}
-              onRetry={() => handleStartRender()}
+              onRetry={() => handleStartRender(lastStoryboardPayloadRef.current || undefined)}
               onReset={() => {
                 setSelectedFile(null);
                 setFacelessImageFiles([]);
                 cachedAudioKeyRef.current = "";
                 cachedUploadedImagesRef.current.clear();
                 lastStoryboardPayloadRef.current = null;
+                try { sessionStorage.removeItem("itnavideo_faceless_last_render_snapshot"); } catch {}
                 setPlanningError(null);
                 setPlanningMessage("");
                 setJobStatus({ state: "idle" });
               }}
               onCancel={() => setShowCancelModal(true)}
             />
+
+            {jobStatus.state === "ready" &&
+              Array.isArray(lastStoryboardPayloadRef.current?.sceneBlueprint) &&
+              lastStoryboardPayloadRef.current.sceneBlueprint.length > 0 && (() => {
+                const scenes = lastStoryboardPayloadRef.current!.sceneBlueprint;
+                const formatTs = (sec: number) => {
+                  const s = Math.max(0, Math.floor(sec));
+                  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+                  const ss = String(s % 60).padStart(2, "0");
+                  return `${mm}:${ss}`;
+                };
+                const chapterLines = scenes.map((sc: any, idx: number) => {
+                  const startSec = idx === 0 ? 0 : Number(sc?.narrationSegment?.startSeconds ?? idx * 10);
+                  const title = String(sc?.headline || sc?.title || sc?.layoutType || `Section ${idx + 1}`).trim();
+                  return `${formatTs(startSec)} ${title}`;
+                });
+                const chaptersText = chapterLines.join("\n");
+                return (
+                  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900">YouTube Chapter Timestamps</h3>
+                        <p className="text-xs text-slate-500">Paste directly into your YouTube video description.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            if (!navigator.clipboard?.writeText) {
+                              throw new Error("Clipboard unavailable");
+                            }
+                            await navigator.clipboard.writeText(chaptersText);
+                            toast.success("YouTube chapters copied!");
+                          } catch {
+                            toast.error("Unable to copy chapters. Please try again.");
+                          }
+                        }}
+                        className="rounded-xl bg-slate-900 hover:bg-slate-800 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                      >
+                        Copy Chapters
+                      </button>
+                    </div>
+                    <pre className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs font-mono text-slate-700 whitespace-pre-wrap leading-relaxed">
+                      {chaptersText}
+                    </pre>
+                  </div>
+                );
+              })()}
           </div>
         ) : (
           <FacelessVideoStudio
@@ -893,8 +1033,6 @@ export default function FacelessVideoPageClient() {
             onDraftChange={setStudioDraftSnapshot}
             visualTheme={visualTheme}
             onVisualThemeChange={(t) => updateVisualStyle({ visualTheme: t })}
-            creatorStyle={creatorStyle}
-            onCreatorStyleChange={(id) => setCreatorStyle(id || "")}
             backgroundTheme={backgroundTheme}
             onBackgroundThemeChange={(t) => updateVisualStyle({ backgroundTheme: t })}
             fontFamily={fontFamily}

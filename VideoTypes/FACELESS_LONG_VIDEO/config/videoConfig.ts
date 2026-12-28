@@ -1,27 +1,28 @@
 import { z } from 'zod';
-import type { CaptionChunk } from '../_vendor/video-components/captions/videocaptions';
+import { MAX_FACELESS_VIDEO_SECONDS } from '../../constants';
+import type { CaptionChunk } from '../captions/videocaptions';
 import type { CreativeAssetsVideoPlan } from '../../../services/ai/visualLibraryBridge';
-import type { ChapterCardEvent } from '../_vendor/video-components/shared/overlays/UniversalLowerThird';
-import type { StickerEvent } from '../_vendor/video-components/shared/overlays/UniversalStickerLayer';
-import type { KineticEmojiEvent } from '../_vendor/video-components/shared/overlays/KineticEmojiLayer';
-import type { DynamicTextLayer } from '../_vendor/video-components/shared/overlays/MultiLayerTextOverlay';
-import type { DynamicImageLayer } from '../_vendor/video-components/shared/overlays/MultiLayerImageOverlay';
-import type { DynamicSvgLayer } from '../_vendor/video-components/shared/overlays/MultiLayerSvgOverlay';
-import type { DynamicEffectLayer } from '../_vendor/video-components/shared/overlays/MultiLayerEffectsOverlay';
-import type { DynamicAdjustmentLayer } from '../_vendor/video-components/shared/overlays/MultiLayerAdjustmentOverlay';
-import type { DynamicTransitionEvent } from '../_vendor/video-components/shared/overlays/MultiLayerTransitionOverlay';
-import type { DynamicMaskLayer } from '../_vendor/video-components/shared/overlays/MultiLayerMaskOverlay';
-import type { DynamicPatternLayer } from '../_vendor/video-components/shared/overlays/MultiLayerPatternOverlay';
-import type { DynamicCalloutLayer } from '../_vendor/video-components/shared/overlays/MultiLayerCalloutOverlay';
-import type { DynamicIsometricLayer } from '../_vendor/video-components/shared/overlays/IsometricPerspectiveOverlay';
-import type { DynamicGaugeLayer } from '../_vendor/video-components/shared/overlays/MultiLayerGaugeOverlay';
-import type { DynamicAudioVisualizerLayer } from '../_vendor/video-components/shared/overlays/MultiLayerAudioVisualizerOverlay';
-import type { DynamicBackgroundLayer } from '../_vendor/video-components/shared/overlays/MultiLayerBackgroundOverlay';
-import type { DynamicAudioLayer } from '../_vendor/video-components/shared/overlays/MultiLayerAudioOverlay';
-import type { VirtualCameraConfig } from '../_vendor/video-components/shared/overlays/VirtualCameraLayer';
+import type { ChapterCardEvent } from '../layers/overlays/UniversalLowerThird';
+import type { StickerEvent } from '../layers/overlays/UniversalStickerLayer';
+import type { KineticEmojiEvent } from '../layers/overlays/KineticEmojiLayer';
+import type { DynamicTextLayer } from '../layers/overlays/MultiLayerTextOverlay';
+import type { DynamicImageLayer } from '../layers/overlays/MultiLayerImageOverlay';
+import type { DynamicSvgLayer } from '../layers/overlays/MultiLayerSvgOverlay';
+import type { DynamicEffectLayer } from '../layers/overlays/MultiLayerEffectsOverlay';
+import type { DynamicAdjustmentLayer } from '../layers/overlays/MultiLayerAdjustmentOverlay';
+import type { DynamicTransitionEvent } from '../layers/overlays/MultiLayerTransitionOverlay';
+import type { DynamicMaskLayer } from '../layers/overlays/MultiLayerMaskOverlay';
+import type { DynamicPatternLayer } from '../layers/overlays/MultiLayerPatternOverlay';
+import type { DynamicCalloutLayer } from '../layers/overlays/MultiLayerCalloutOverlay';
+import type { DynamicIsometricLayer } from '../layers/overlays/IsometricPerspectiveOverlay';
+import type { DynamicGaugeLayer } from '../layers/overlays/MultiLayerGaugeOverlay';
+import type { DynamicAudioVisualizerLayer } from '../layers/overlays/MultiLayerAudioVisualizerOverlay';
+import type { DynamicBackgroundLayer } from '../layers/overlays/MultiLayerBackgroundOverlay';
+import type { DynamicAudioLayer } from '../layers/overlays/MultiLayerAudioOverlay';
+import type { VirtualCameraConfig } from '../layers/overlays/VirtualCameraLayer';
 import type { VideoVisualTheme } from '../../theme/VideoVisualTheme';
 import type { SceneBlueprintItem } from '../../../services/ai/sceneBlueprintTypes';
-import { getBackgroundPalette, type BackgroundColorPalette } from '../_vendor/video-components/backgrounds/BackgroundCatalog';
+import { getBackgroundPalette, type BackgroundColorPalette } from '../backgrounds/BackgroundCatalog';
 
 export const FACELESS_IMAGE_VISUALS_ENABLED = true;
 
@@ -79,7 +80,7 @@ export type DynamicMediaLayer =
     });
 
 export const CreativeAssetsPlanSchema = z.object({
-  aspectRatio: z.enum(['16:9', '9:16']),
+  aspectRatio: z.literal('16:9'),
   captionsEnabled: z.boolean(),
   bgmUrl: z.string().optional(),
   scenes: z.array(
@@ -111,7 +112,7 @@ export type TimedLayer<T> = T & Partial<BaseLayer>;
 export function normalizeLayerTiming<T extends Record<string, any>>(
   layers: Array<TimedLayer<T>> | undefined,
   fps = 30,
-  totalFrames = 1800,
+  totalFrames = MAX_FACELESS_VIDEO_SECONDS * fps,
   defaultZIndex = 20
 ): Array<T & BaseLayer> {
   if (!Array.isArray(layers) || layers.length === 0) return [];
@@ -121,12 +122,12 @@ export function normalizeLayerTiming<T extends Record<string, any>>(
   return layers
     .filter((l) => Boolean(l) && l.enabled !== false)
     .map((l, idx) => {
-      const startFrame = Number.isFinite(Number(l.startFrame))
+      const startFrame = l.startFrame != null && Number.isFinite(Number(l.startFrame))
         ? Math.max(0, Math.round(Number(l.startFrame)))
         : Math.max(0, Math.round(Number(l.startSeconds ?? 0) * safeFps));
-      const rawDurFrames = Number.isFinite(Number(l.durationFrames))
+      const rawDurFrames = l.durationFrames != null && Number.isFinite(Number(l.durationFrames))
         ? Math.round(Number(l.durationFrames))
-        : Number.isFinite(Number(l.durationSeconds))
+        : l.durationSeconds != null && Number.isFinite(Number(l.durationSeconds))
           ? Math.round(Number(l.durationSeconds) * safeFps)
           : safeTotal - startFrame;
       const durationFrames = Math.max(1, Math.min(safeTotal - startFrame, rawDurFrames));
@@ -347,15 +348,17 @@ export function resolveFacelessPalette(
   if (!brandColorLock?.enabled) return base;
   const isHex = (v?: string) => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v.trim());
   const bgHex = isHex(brandColorLock.primaryBgHex) ? brandColorLock.primaryBgHex!.trim().toUpperCase() : base.bg;
-  const surfaceHex = isHex(brandColorLock.secondarySurfaceHex)
-    ? brandColorLock.secondarySurfaceHex!.trim().toUpperCase()
-    : base.cardBg;
   const accentHex = isHex(brandColorLock.accentHex) ? brandColorLock.accentHex!.trim().toUpperCase() : base.accent;
   const r = parseInt(bgHex.slice(1, 3), 16) / 255;
   const g = parseInt(bgHex.slice(3, 5), 16) / 255;
   const b = parseInt(bgHex.slice(5, 7), 16) / 255;
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const isDarkLocked = lum < 0.45;
+  const surfaceHex = isHex(brandColorLock.secondarySurfaceHex)
+    ? brandColorLock.secondarySurfaceHex!.trim().toUpperCase()
+    : isDarkLocked === base.isDark
+      ? base.cardBg
+      : isDarkLocked ? '#1E293B' : '#FFFFFF';
   return {
     ...base,
     isDark: isDarkLocked,

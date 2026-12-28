@@ -295,40 +295,54 @@ export const FreezeLayer: React.FC<{
 };
 
 export const ImgAsset: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = ({ src, onLoad, onError, ...rest }) => {
-  const [done, setDone] = useState(false);
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
+  const settledSrcRef = React.useRef<string | null>(null);
   useEffect(() => {
     if (!src || typeof src !== 'string') return;
     const rt = getRuntime();
+    if (settledSrcRef.current === src || imgRef.current?.complete) {
+      settledSrcRef.current = src;
+      rt.pendingImages.delete(src);
+      rt.updateReady();
+      return;
+    }
     rt.pendingImages.add(src);
     rt.updateReady();
+    const safetyTimer = setTimeout(() => {
+      settledSrcRef.current = src;
+      rt.pendingImages.delete(src);
+      rt.updateReady();
+    }, 3000);
     return () => {
+      clearTimeout(safetyTimer);
       rt.pendingImages.delete(src);
       rt.updateReady();
     };
-  }, [src, done]);
+  }, [src]);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       {...rest}
+      ref={imgRef}
       alt={rest.alt ?? ''}
       src={src}
       onLoad={(e) => {
         if (typeof src === 'string') {
+          settledSrcRef.current = src;
           const rt = getRuntime();
           rt.pendingImages.delete(src);
           rt.updateReady();
         }
-        setDone(true);
         onLoad?.(e);
       }}
       onError={(e) => {
         if (typeof src === 'string') {
+          settledSrcRef.current = src;
           const rt = getRuntime();
           rt.pendingImages.delete(src);
           rt.updateReady();
         }
-        setDone(true);
         onError?.(e);
       }}
     />

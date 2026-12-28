@@ -2,20 +2,41 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useAuth } from "@/components/auth/AuthContext";
-import DemoPreviewModal from "@/components/dashboard/DemoPreviewModal";
-import WelcomeModal from "@/components/auth/WelcomeModal";
 import DashboardSidebar, { type DashboardTab } from "@/components/dashboard/DashboardSidebar";
-import SupportModal from "@/components/dashboard/SupportModal";
 import Studio3DIcon from "@/components/dashboard/Studio3DIcons";
-import GeneratedVideosTab from "@/components/dashboard/GeneratedVideosTab";
-import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
-import AnnouncementsTab from "@/components/dashboard/AnnouncementsTab";
-import FormatSelectorModal, {
-  type UnifiedToolModalData,
-} from "@/components/dashboard/shared/FormatSelectorModal";
+import type { UnifiedToolModalData } from "@/components/dashboard/shared/FormatSelectorModal";
+
+const DemoPreviewModal = dynamic(() => import("@/components/dashboard/DemoPreviewModal"), { ssr: false });
+const WelcomeModal = dynamic(() => import("@/components/auth/WelcomeModal"), { ssr: false });
+const SupportModal = dynamic(() => import("@/components/dashboard/SupportModal"), { ssr: false });
+const PhoneQrDownloadModal = dynamic(() => import("@/components/dashboard/PhoneQRScanVideo"), { ssr: false });
+const FormatSelectorModal = dynamic(() => import("@/components/dashboard/shared/FormatSelectorModal"), { ssr: false });
+const GeneratedVideosTab = dynamic(() => import("@/components/dashboard/GeneratedVideosTab"), {
+  ssr: false,
+  loading: () => (
+    <div className="space-y-4 py-6">
+      <div className="h-8 w-48 rounded-lg bg-slate-100 animate-pulse" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
+        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
+        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
+      </div>
+    </div>
+  ),
+});
+const AnnouncementsTab = dynamic(() => import("@/components/dashboard/AnnouncementsTab"), {
+  ssr: false,
+  loading: () => (
+    <div className="space-y-3 py-6">
+      <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+      <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+    </div>
+  ),
+});
 import { PLATFORM_MODE_CONFIG } from "@/lib/config/platformMode";
 import { DailyDownloadBadge } from "@/components/dashboard/DailyDownloadBadge";
 import { trackEvent } from "@/components/analytics/PostHogProvider";
@@ -787,12 +808,17 @@ export default function DashboardClient() {
     };
   }, []);
 
-  // Fetch billing entitlement & credits with real-time refresh listeners
+  // Fetch billing entitlement & credits with real-time refresh listeners (throttled on window focus)
+  const lastBillingFetchRef = useRef<number>(0);
+
   useEffect(() => {
     if (!user?.id) return;
     const currentUserId = user.id;
     let active = true;
-    async function fetchBilling() {
+    async function fetchBilling(force = false) {
+      const now = Date.now();
+      if (!force && now - lastBillingFetchRef.current < 30_000) return;
+      lastBillingFetchRef.current = now;
       try {
         const res = await fetch(
           `/api/billing/entitlement?userId=${encodeURIComponent(currentUserId)}&email=${encodeURIComponent(user?.email || "")}`
@@ -810,18 +836,21 @@ export default function DashboardClient() {
       }
     }
 
-    void fetchBilling();
+    void fetchBilling(true);
 
-    const handleRefresh = () => {
-      void fetchBilling();
+    const handleForceRefresh = () => {
+      void fetchBilling(true);
     };
-    window.addEventListener("billing:refresh", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
+    const handleFocusRefresh = () => {
+      void fetchBilling(false);
+    };
+    window.addEventListener("billing:refresh", handleForceRefresh);
+    window.addEventListener("focus", handleFocusRefresh);
 
     return () => {
       active = false;
-      window.removeEventListener("billing:refresh", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
+      window.removeEventListener("billing:refresh", handleForceRefresh);
+      window.removeEventListener("focus", handleFocusRefresh);
     };
   }, [user]);
 
@@ -1024,15 +1053,12 @@ export default function DashboardClient() {
     sectionVariant: "widescreen" | "vertical" | "default" = "default",
     extraClassName = ""
   ) => {
-    const isFree = tool.badge?.startsWith("FREE");
     const isComingSoon = tool.badge === "Coming Soon";
     const isLandscape = tool.aspectRatio.includes("16:9");
     const isVertical = tool.aspectRatio.includes("9:16");
     const isWidescreenCard = sectionVariant === "widescreen";
     const isVerticalCard = sectionVariant === "vertical";
-    const costLabel = isFree
-      ? "FREE · 5/Day"
-      : isComingSoon
+    const costLabel = isComingSoon
       ? "Coming Soon"
       : isLandscape
       ? "1 Credit / min"
@@ -1074,11 +1100,7 @@ export default function DashboardClient() {
             <span className="rounded-md border border-slate-200/80 bg-white/90 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-slate-700 transition-colors duration-150 group-hover:border-slate-300">
               {tool.aspectRatio}
             </span>
-            {isFree ? (
-              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
-                {costLabel}
-              </span>
-            ) : isComingSoon ? (
+            {isComingSoon ? (
               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                 {costLabel}
               </span>
@@ -1117,7 +1139,7 @@ export default function DashboardClient() {
           isComingSoon ? "" : "active:translate-y-0"
         } motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${aspectGeometryClass} ${getCardToneClasses(
           tool,
-          Boolean(isFree),
+          false,
           isComingSoon,
           sectionVariant
         )} ${extraClassName}`}
@@ -1177,7 +1199,7 @@ export default function DashboardClient() {
               href={tool.slug}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 group-hover:text-orange-600 transition-colors duration-150"
             >
-              <span>{isFree ? "Start Free" : "Open Studio"}</span>
+              <span>Open Studio</span>
               <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-orange-600 motion-reduce:transition-none" />
             </Link>
           )}
@@ -1228,7 +1250,7 @@ export default function DashboardClient() {
                 href="/dashboard"
                 className="shrink-0 lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-lg"
               >
-                <BrandLogo />
+                <BrandLogo href={null} />
               </Link>
               <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500">
                 <span className="font-medium text-slate-400">Workspace</span>

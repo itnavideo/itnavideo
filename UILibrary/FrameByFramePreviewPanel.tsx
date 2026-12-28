@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, Clock, Eye, Film, Palette, Volume2 } from "lucide-react";
+import { StudioStateCard } from "@/components/dashboard/shared/StudioStateCard";
 import type { CanvasTexture } from "@/video-components/backgrounds/backgroundColors";
 import type { SceneTransitionStyle } from "@/UILibrary/videoscenes";
 import { MicroTemplateRenderer } from "@/video-components/visualLibraryIndex";
@@ -38,11 +39,15 @@ export interface FrameByFramePreviewPanelProps {
   fps?: number;
   onSeekToFrame: (frame: number, sceneNum?: number) => void;
   onTestStyleDirection: (direction: {
+    version: number;
     backgroundTheme: string;
     canvasTexture: CanvasTexture;
     transitionStyle: SceneTransitionStyle;
+    visualTheme: "modern-saas" | "dark-editorial" | "minimal-editorial";
+    fontFamily: string;
     directionId: string;
   }) => void;
+  onGoToUpload?: () => void;
 }
 
 export function FrameByFramePreviewPanel({
@@ -55,6 +60,7 @@ export function FrameByFramePreviewPanel({
   fps = 30,
   onSeekToFrame,
   onTestStyleDirection,
+  onGoToUpload,
 }: FrameByFramePreviewPanelProps) {
   const [activeDirectionId, setActiveDirectionId] = useState<string | null>(null);
   const [showAllScenes, setShowAllScenes] = useState(false);
@@ -110,7 +116,17 @@ export function FrameByFramePreviewPanel({
     });
   }, [activeItems, activeScene, aspectRatio, beatTimeSec, currentBackgroundTheme, fontFamily, scenes.length, targetSceneNum]);
 
-  if (scenes.length === 0) return null;
+  if (scenes.length === 0) {
+    return (
+      <StudioStateCard
+        variant="empty"
+        title="Scene Design Preview"
+        description="Your frame-by-frame preview will appear after your narration has been planned."
+        actionLabel={onGoToUpload ? "Go to Step 1: Upload" : undefined}
+        onAction={onGoToUpload}
+      />
+    );
+  }
   const reservedZoneLabel = activeScene?.graphicZonePlan?.reservedSlot
     ? activeScene.graphicZonePlan.reservedSlot.replace(/-/g, " ")
     : "center hero clean";
@@ -121,10 +137,19 @@ export function FrameByFramePreviewPanel({
 
   const handleApplyDirection = (dir: StyleDirectionOption) => {
     setActiveDirectionId(dir.id);
+    const isDarkDir = /black|dark|navy|midnight|slate|obsidian/i.test(`${dir.id} ${dir.backgroundTheme}`);
+    const resolvedVisualTheme = isDarkDir
+      ? "dark-editorial"
+      : dir.canvasTexture === "paper" || dir.canvasTexture === "dot-grid"
+        ? "minimal-editorial"
+        : "modern-saas";
     onTestStyleDirection({
+      version: 1,
       backgroundTheme: dir.backgroundTheme,
       canvasTexture: dir.canvasTexture,
       transitionStyle: dir.transitionStyle,
+      visualTheme: resolvedVisualTheme,
+      fontFamily: fontFamily || "Montserrat",
       directionId: dir.id,
     });
   };
@@ -138,11 +163,16 @@ export function FrameByFramePreviewPanel({
             <Film size={18} />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900">
-              Frame-by-Frame Plan &amp; 3-Direction Preview
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Second-by-second timing, light ripple / audio-drop cues, and instant 3-direction style testing before rendering
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm sm:text-base font-black text-slate-900">
+                Scene Design Preview &amp; 3-Direction Plan
+              </h3>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">
+                Scene Design Preview — Final rendering may differ.
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Concept-level beat timing &amp; 3-direction style testing. Use the Timeline Monitor above for full layer/caption preview before 1080p MP4 export.
             </p>
           </div>
         </div>
@@ -273,6 +303,9 @@ export function FrameByFramePreviewPanel({
           >
             <MicroTemplateRenderer {...beatPreview.renderProps} />
           </div>
+          <p className="text-center text-[10px] font-medium text-slate-500">
+            Scene Design Preview — Final rendering may differ.
+          </p>
         </div>
       )}
 
@@ -312,8 +345,8 @@ export function FrameByFramePreviewPanel({
                     ))}
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-600 leading-snug">{dir.reason}</p>
-                <div className="text-[10px] font-mono text-slate-500">
+                <p className="text-xs text-slate-600 leading-snug">{dir.reason}</p>
+                <div className="text-[11px] font-mono text-slate-500">
                   {dir.canvasTexture} · {dir.transitionStyle}
                 </div>
               </button>

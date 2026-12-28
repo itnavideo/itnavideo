@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createReadUrl } from '@/lib/aws/mediaStorage';
+import { createSupabaseServerClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { checkRateLimit, getClientIp } from '@/services/rateLimit/inMemoryRateLimiter';
 import { probeMediaDurationSeconds, trimMediaToMp3AndUpload } from '@/lib/media/facelessAudioTrim';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
@@ -25,10 +27,70 @@ import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+export type TimingSource = 'whisper_word' | 'forced_alignment' | 'estimated_segment';
+
+export interface TimedWord {
+  word: string;
+  start: number;
+  end: number;
+  timingSource: TimingSource;
+  confidence?: number;
+}
+
+export interface SpeechToken {
+  id: string;
+  originalText: string;
+  captionText: string;
+  semanticText: string;
+  start: number;
+  end: number;
+  timingSource: TimingSource;
+  segmentId: string;
+}
+
 const MAX_FACELESS_LONG_DURATION_SECONDS = 300; // 300 seconds (5 minutes maximum strictly for 16:9 Faceless Video)
+
+function isSafeExternalMediaUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    if (u.protocol === 'http:' && process.env.NODE_ENV === 'production') return false;
+    const h = u.hostname.toLowerCase();
+    if (!h || h === 'localhost' || h === '::1' || h.endsWith('.local') || h.endsWith('.internal')) return false;
+    if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return false;
+    const m172 = h.match(/^172\.(\d+)\./);
+    if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(req: Request) {
   try {
+    let authenticatedUserId = '';
+    if (isSupabaseServerConfigured()) {
+      const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+      if (!token) {
+        return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
+      }
+      const supabase = createSupabaseServerClient();
+      const { data, error: authError } = await supabase.auth.getUser(token);
+      if (authError || !data?.user?.id) {
+        return NextResponse.json({ ok: false, error: 'Invalid or expired session.' }, { status: 401 });
+      }
+      authenticatedUserId = data.user.id;
+    }
+
+    const rateKey = `plan-faceless:${authenticatedUserId || getClientIp(req.headers)}`;
+    const rate = checkRateLimit({ key: rateKey, limit: 20, windowMs: 10 * 60 * 1000 });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many planning requests. Please wait a moment and try again.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const {
       topicTitle = '',
@@ -54,6 +116,10 @@ export async function POST(req: Request) {
     let audioUrl = String(body.audioUrl || '').trim();
     const mediaKey = String(body.mediaKey || '').trim();
 
+    if (mediaKey && (mediaKey.includes('..') || mediaKey.startsWith('/'))) {
+      return NextResponse.json({ ok: false, error: 'Invalid mediaKey.' }, { status: 400 });
+    }
+
     // Auto-resolve mediaKey into signed S3 read URL if needed
     if (!audioUrl && mediaKey) {
       try {
@@ -69,6 +135,10 @@ export async function POST(req: Request) {
       }
     }
 
+    if (audioUrl && !audioUrl.startsWith('data:') && !isSafeExternalMediaUrl(audioUrl)) {
+      return NextResponse.json({ ok: false, error: 'Invalid or unsafe audioUrl.' }, { status: 400 });
+    }
+
     let transcript = String(existingTranscript || '').trim();
     let segments: TranscriptSegment[] = Array.isArray(existingSegments) ? existingSegments : [];
     let words: Array<{ word: string; start: number; end: number }> = [];
@@ -78,31 +148,26 @@ export async function POST(req: Request) {
     let trimmedAudioUrl: string | undefined;
     let wasTrimmed = false;
 
-    // 0. If uploaded audio/video exceeds 5 minutes, trim cleanly to first 300s MP3 BEFORE Groq Whisper
+    // 0. Enforce 5-minute (300s) maximum duration consistently
     let detectedDuration = Number(inputDuration) || 0;
-    if (!transcript && audioUrl && !Boolean(body.skipPreTrim)) {
-      if (detectedDuration <= 0 && !Boolean(body.trimIfLonger)) {
+    if (detectedDuration > maxDurationLimit) {
+      return NextResponse.json(
+        { ok: false, error: `Audio must be ${Math.round(maxDurationLimit / 60)} minutes (${maxDurationLimit} seconds) or shorter.` },
+        { status: 400 }
+      );
+    }
+    if (!transcript && audioUrl) {
+      if (detectedDuration <= 0) {
         detectedDuration = await probeMediaDurationSeconds(audioUrl);
         if (detectedDuration > 0 && durationSeconds <= 0) {
           durationSeconds = detectedDuration;
         }
       }
-      if (Boolean(body.trimIfLonger) || detectedDuration > maxDurationLimit) {
-        try {
-          const trimmed = await trimMediaToMp3AndUpload({
-            inputUrl: audioUrl,
-            maxSeconds: maxDurationLimit,
-            userId: String(body.userId || 'guest_user'),
-            fileName: 'faceless-trimmed-5m.mp3',
-          });
-          audioUrl = trimmed.audioUrl;
-          trimmedMediaKey = trimmed.mediaKey;
-          trimmedAudioUrl = trimmed.audioUrl;
-          wasTrimmed = true;
-          durationSeconds = maxDurationLimit;
-        } catch (trimErr) {
-          console.warn('[PLAN_FACELESS] FFmpeg pre-trim skipped, falling back to capped transcription:', trimErr);
-        }
+      if (detectedDuration > maxDurationLimit) {
+        return NextResponse.json(
+          { ok: false, error: `Audio must be ${Math.round(maxDurationLimit / 60)} minutes (${maxDurationLimit} seconds) or shorter.` },
+          { status: 400 }
+        );
       }
     }
 
@@ -218,6 +283,7 @@ export async function POST(req: Request) {
     if (durationSeconds <= 0) {
       durationSeconds = Math.min(maxDurationLimit, segments.length > 0 ? segments[segments.length - 1].end : 60);
     }
+    durationSeconds = Math.max(5, Math.min(maxDurationLimit, durationSeconds));
 
     // 2. Split overly long Whisper segments using word timestamps, then validate & align
     if (words.length > 0 && segments.length > 0) {
@@ -439,7 +505,7 @@ export async function POST(req: Request) {
     }
 
     const librosaInsights = await analyzeAudioWithLibrosa(
-      typeof body.audioUrl === 'string' ? body.audioUrl : undefined
+      audioUrl || undefined
     );
     const rhythmAlignedScenes = applyAudioDrivenPacing(contractResult.scenes as any[], librosaInsights);
     const syncedSfxEvents = generateSFXEvents(
@@ -449,29 +515,72 @@ export async function POST(req: Request) {
       targetAspectRatio,
       librosaInsights
     );
-    const finalSfxEvents = (syncedSfxEvents.length > 0 ? syncedSfxEvents : healedSfxEvents).map((ev) => ({
-      ...ev,
-      sfxUrl: /^https?:\/\//i.test(String(ev.sfxUrl || ''))
-        ? String(ev.sfxUrl)
-        : toAbsoluteCloudAssetUrl(String(ev.sfxUrl || ''), targetAspectRatio),
-    }));
+    const finalSfxEvents = (syncedSfxEvents.length > 0 ? syncedSfxEvents : healedSfxEvents)
+      .map((ev) => {
+        const raw = String(ev.sfxUrl || '').trim();
+        const isApprovedLocal = raw.startsWith('/assets/sound-effects/') && !raw.includes('..');
+        return isApprovedLocal ? { ...ev, sfxUrl: raw } : null;
+      })
+      .filter((ev): ev is NonNullable<typeof ev> => ev !== null);
 
     // Ensure word-level timestamps are always synced with updated segments (e.g. after transcript re-plan)
-    const syncedWords =
+    // Weight each token by character length + punctuation pause so multi-syllable words don't rush.
+    const syncedWords: TimedWord[] =
       words.length > 0
-        ? words
+        ? words.map((w) => ({
+            word: w.word,
+            start: Number(w.start ?? 0),
+            end: Number(w.end ?? 0),
+            timingSource: 'whisper_word' as const,
+          }))
         : segments.flatMap((seg) => {
             const tokens = String(seg.text || '').trim().split(/\s+/).filter(Boolean);
             if (tokens.length === 0) return [];
             const sStart = Number(seg.start ?? 0);
             const sEnd = Math.max(sStart + 0.1, Number(seg.end ?? sStart + 1));
-            const step = (sEnd - sStart) / tokens.length;
-            return tokens.map((word, idx) => ({
-              word,
-              start: Number((sStart + idx * step).toFixed(3)),
-              end: Number((sStart + (idx + 1) * step).toFixed(3)),
-            }));
+            const totalSegDur = sEnd - sStart;
+            const weights = tokens.map((tok) => {
+              const coreLen = Math.max(2, tok.replace(/[^a-zA-Z0-9\u0900-\u097F]/g, '').length);
+              const pauseBonus = /[,.;:!?।]$/.test(tok) ? 1.5 : 0;
+              return coreLen + pauseBonus;
+            });
+            const totalWeight = Math.max(1, weights.reduce((acc, w) => acc + w, 0));
+            let cursor = sStart;
+            return tokens.map((word, idx) => {
+              const slice = (weights[idx] / totalWeight) * totalSegDur;
+              const wStart = cursor;
+              const wEnd = idx === tokens.length - 1 ? sEnd : Math.min(sEnd, cursor + slice);
+              cursor = wEnd;
+              return {
+                word,
+                start: Number(wStart.toFixed(3)),
+                end: Number(wEnd.toFixed(3)),
+                timingSource: 'estimated_segment' as const,
+              };
+            });
           });
+
+    const speechTokens: SpeechToken[] = syncedWords.map((w, idx) => {
+      const wMid = (Number(w.start ?? 0) + Number(w.end ?? 0)) / 2;
+      let segIdx = 0;
+      for (let i = 0; i < segments.length; i++) {
+        if (wMid >= segments[i].start && wMid <= segments[i].end) {
+          segIdx = i;
+          break;
+        }
+      }
+      const segText = String(segments[segIdx]?.text || w.word || '');
+      return {
+        id: `tok_${idx}`,
+        originalText: w.word,
+        captionText: w.word,
+        semanticText: segText,
+        start: Number(w.start ?? 0),
+        end: Number(w.end ?? 0),
+        timingSource: w.timingSource,
+        segmentId: `seg_${segIdx}`,
+      };
+    });
 
     return NextResponse.json({
       ok: true,
@@ -483,6 +592,7 @@ export async function POST(req: Request) {
       transcript,
       segments,
       words: syncedWords,
+      speechTokens,
       durationSeconds,
       sceneBlueprint: rhythmAlignedScenes,
       brollUrls: cloudBrollUrls,

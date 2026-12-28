@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAssetReadiness } from '../engine/nativePrimitives';
-import { loadGoogleFontStylesheet } from '../_vendor/video-components/fonts/fontCatalog';
+import { loadGoogleFontStylesheet } from '../fonts/fontCatalog';
 
 const SYSTEM_OR_GENERIC_FONTS = new Set([
   'sans-serif',
@@ -30,12 +30,6 @@ export function useFontLoader(
   const { delayRender, continueRender, cancelRender } = useAssetReadiness();
   const readinessRef = React.useRef({ delayRender, continueRender, cancelRender });
   readinessRef.current = { delayRender, continueRender, cancelRender };
-
-  const [fontLoadError, setFontLoadError] = React.useState<Error | null>(null);
-
-  if (fontLoadError) {
-    throw fontLoadError;
-  }
 
   const userSelectedFamilies = [
     ...new Set(
@@ -75,7 +69,6 @@ export function useFontLoader(
         try {
           readinessRef.current.cancelRender(err);
         } catch {}
-        setFontLoadError(err);
       });
 
     return () => {

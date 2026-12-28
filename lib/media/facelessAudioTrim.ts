@@ -104,7 +104,7 @@ export async function probeMediaDurationSeconds(inputUrl: string): Promise<numbe
     });
     const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/i);
     if (m) {
-      return Math.round(Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]));
+      return Number((Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])).toFixed(3));
     }
   } catch {
     // Best-effort probe
