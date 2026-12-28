@@ -35,17 +35,16 @@ export function HomepageStorySection() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.story-card-reveal',
-        { y: 18, opacity: 0 },
+        { y: 16, opacity: 0 },
         {
           y: 0,
           opacity: 1,
           duration: 0.42,
-          stagger: 0.1,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: root,
-            start: 'top 84%',
+            start: 'top 85%',
             once: true,
           },
         }
@@ -60,100 +59,58 @@ export function HomepageStorySection() {
       aria-labelledby="story-heading"
       className="border-b border-stone-200/80 bg-slate-50/70 px-4 py-10 sm:px-6 sm:py-14"
     >
-      <div className="mx-auto max-w-6xl rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 lg:p-10 shadow-xs">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* Left Column: Context & Challenge */}
-          <div className="story-card-reveal lg:col-span-7 flex flex-col justify-between space-y-5">
-            <div>
-              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-orange-600 mb-2.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
-                <span>Why Itnavideo</span>
-              </div>
+      <div className="story-card-reveal mx-auto max-w-4xl rounded-2xl border-2 border-slate-200 bg-white p-6 sm:p-10 shadow-sm">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-orange-600 mb-3">
+          <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
+          <span>Why Itnavideo</span>
+        </div>
 
-              <h2
-                id="story-heading"
-                className="text-2xl sm:text-3xl lg:text-[34px] font-black tracking-tight text-zinc-950 leading-[1.16]"
-              >
-                Creating Videos Shouldn&apos;t Take Away Time From What Matters.
-              </h2>
+        <h2
+          id="story-heading"
+          className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950 leading-snug"
+        >
+          Creating Videos Shouldn&apos;t Take Away Time From What Matters.
+        </h2>
 
-              <p className="mt-4 text-[15px] leading-relaxed text-slate-600">
-                In 2027, videos have become one of the most powerful ways to grow online:
-              </p>
+        <div className="mt-5 space-y-4 text-[15px] sm:text-base leading-relaxed text-slate-600">
+          <p>
+            In 2027, videos have become one of the most powerful ways to grow online. Some people create YouTube videos to earn through AdSense, others build their Instagram presence as influencers, grow followers, and earn through sponsorships. Businesses create videos to reach more customers, promote their products, and grow their brands.
+          </p>
 
-              {/* 3 Scannable Use-Case Pills / Cards */}
-              <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-                  <p className="text-xs font-extrabold text-zinc-950">YouTube Creators</p>
-                  <p className="mt-1 text-xs leading-snug text-slate-600">
-                    Grow channels &amp; earn through AdSense.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-                  <p className="text-xs font-extrabold text-zinc-950">Influencers</p>
-                  <p className="mt-1 text-xs leading-snug text-slate-600">
-                    Build Instagram presence &amp; sponsorships.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-                  <p className="text-xs font-extrabold text-zinc-950">Businesses</p>
-                  <p className="mt-1 text-xs leading-snug text-slate-600">
-                    Reach customers &amp; promote products.
-                  </p>
-                </div>
-              </div>
-            </div>
+          <p>
+            But here&apos;s the challenge:{' '}
+            <strong className="font-bold text-zinc-950">
+              Not everyone has time to create and edit videos.
+            </strong>
+          </p>
 
-            {/* Highlighted Challenge Block */}
-            <div className="rounded-2xl border-l-4 border-orange-500 bg-orange-50/45 px-4 py-3.5 space-y-1.5">
-              <p className="text-sm font-extrabold text-zinc-950">
-                But here&apos;s the challenge: Not everyone has time to create and edit videos.
-              </p>
-              <p className="text-[13px] sm:text-sm leading-relaxed text-slate-600">
-                Business owners need to focus on running their businesses. Professionals have full-time jobs. Even people with great content ideas often struggle to find the time, skills, or resources to turn them into professional videos.
-              </p>
-            </div>
-          </div>
+          <p>
+            Business owners need to focus on running their businesses. Professionals have full-time jobs. Even people with great content ideas often struggle to find the time, skills, or resources to turn them into professional videos.
+          </p>
 
-          {/* Right Column: High-Contrast Solution Card */}
-          <div className="story-card-reveal lg:col-span-5 rounded-2xl bg-zinc-950 text-white p-6 sm:p-7 flex flex-col justify-between shadow-sm">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-orange-400">
-                <Sparkles size={12} />
-                <span>The Itnavideo Solution</span>
-              </div>
+          <p className="font-bold text-zinc-950 text-base sm:text-lg pt-1">
+            That&apos;s exactly why we built Itnavideo.
+          </p>
 
-              <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
-                That&apos;s exactly why we built Itnavideo.
-              </h3>
+          <p>
+            You don&apos;t need to spend hours learning video editing or manually putting everything together. Simply record your audio, upload it to Itnavideo, choose the type of video you want, and click Generate. Our AI takes care of the editing, visuals, captions, B-rolls, animations, and everything needed to create your final video — all within minutes.
+          </p>
 
-              {/* Quick 4-Step Visual Flow */}
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-zinc-200 pt-1">
-                <span className="rounded-lg bg-white/10 px-2.5 py-1">1. Record</span>
-                <span className="text-orange-400">→</span>
-                <span className="rounded-lg bg-white/10 px-2.5 py-1">2. Upload</span>
-                <span className="text-orange-400">→</span>
-                <span className="rounded-lg bg-white/10 px-2.5 py-1">3. Pick Studio</span>
-                <span className="text-orange-400">→</span>
-                <span className="rounded-lg bg-orange-600 text-white px-2.5 py-1">4. Generate</span>
-              </div>
+          <p>
+            Whether you want to create Instagram Reels, YouTube videos, or other types of content, Itnavideo gives you multiple AI video creation studios to choose from based on your needs.
+          </p>
+        </div>
 
-              <p className="text-[13px] sm:text-sm leading-relaxed text-zinc-300">
-                You don&apos;t need to spend hours learning video editing or manually putting everything together. Our AI takes care of the editing, visuals, captions, B-rolls, animations, and everything needed to create your final video — all within minutes.
-              </p>
-
-              <p className="text-[13px] sm:text-sm leading-relaxed text-zinc-400">
-                Whether you want to create Instagram Reels, YouTube videos, or other types of content, Itnavideo gives you multiple AI video creation studios to choose from based on your needs.
-              </p>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-white/10">
-              <p className="text-sm font-extrabold text-white leading-snug">
-                You focus on your work and ideas.{' '}
-                <span className="text-orange-400">Let Itnavideo handle the video creation.</span>
-              </p>
-            </div>
-          </div>
+        <div className="mt-6 rounded-xl border border-orange-200 bg-orange-50/70 px-4 py-3.5 sm:px-5 sm:py-4">
+          <p
+            style={{ fontFamily: 'var(--font-caveat), "Caveat", cursive' }}
+            className="text-2xl sm:text-[26px] font-bold tracking-wide text-zinc-950 leading-snug"
+          >
+            You focus on your work and ideas.{' '}
+            <span style={{ fontFamily: 'inherit' }} className="font-bold text-orange-600">
+              Let Itnavideo handle the video creation.
+            </span>
+          </p>
         </div>
       </div>
     </section>
