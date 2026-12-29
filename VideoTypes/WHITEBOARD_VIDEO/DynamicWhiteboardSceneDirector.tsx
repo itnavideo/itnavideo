@@ -12,9 +12,12 @@ const loadGochiHand = createGoogleFontLoader('GochiHand');
 const loadKalam = createGoogleFontLoader('Kalam');
 const loadArchitectsDaughter = createGoogleFontLoader('ArchitectsDaughter');
 const loadJakarta = createGoogleFontLoader('PlusJakartaSans');
+const loadNotoNastaliqUrdu = createGoogleFontLoader('NotoNastaliqUrdu');
+const loadNotoSansDevanagari = createGoogleFontLoader('NotoSansDevanagari');
 
 import React, { useMemo } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { Img, interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { safeResolveMediaSrc } from '../utils/safeMedia';
 import { Whiteboard2DIcon } from '@/video-components/shared/graphics/Whiteboard2DIcon';
 import { WhiteboardHand } from '@/video-components/shared/graphics/WhiteboardHand';
 import { WhiteboardFlowArrow } from '@/video-components/shared/graphics/WhiteboardFlowArrow';
@@ -22,58 +25,69 @@ import type { WhiteboardScene, WhiteboardExplanationLine } from '@/services/ai/w
 import { useVideoVisualTheme } from '../theme/VideoVisualTheme';
 import type { VideoVisualTheme } from '@/services/design/visualDesignSystem';
 
-const { fontFamily: BALSAMIQ_FONT } = loadBalsamiqSans();
-const { fontFamily: PERMANENT_MARKER_FONT } = loadPermanentMarker();
-const { fontFamily: CAVEAT_FONT } = loadCaveat();
-const { fontFamily: COMIC_NEUE_FONT } = loadComicNeue();
-const { fontFamily: HANDLEE_FONT } = loadHandlee();
-const { fontFamily: SHADOWS_FONT } = loadShadowsIntoLight();
-const { fontFamily: SCHOOLBELL_FONT } = loadSchoolbell();
-const { fontFamily: INDIE_FLOWER_FONT } = loadIndieFlower();
-const { fontFamily: COMIC_RELIEF_FONT } = loadComicRelief();
-const { fontFamily: GOCHI_HAND_FONT } = loadGochiHand();
-const { fontFamily: KALAM_FONT } = loadKalam();
-const { fontFamily: ARCHITECT_FONT } = loadArchitectsDaughter();
-const { fontFamily: JAKARTA_FONT } = loadJakarta();
+// Lazy font loader cache: loads ONLY the selected handwriting font + 1 base sans-serif family
+const FONT_CACHE: Record<string, string> = {};
 
-const FONT_SANS = `${JAKARTA_FONT}, system-ui, sans-serif`;
+function loadSingleFont(key: string, loader: () => { fontFamily: string }, fallbackStack: string): string {
+  if (!FONT_CACHE[key]) {
+    try {
+      const { fontFamily } = loader();
+      FONT_CACHE[key] = `${fontFamily}, ${fallbackStack}`;
+    } catch {
+      FONT_CACHE[key] = fallbackStack;
+    }
+  }
+  return FONT_CACHE[key];
+}
 
-export const getWhiteboardFont = (personality: string = 'balsamiq') => {
+const FONT_SANS = loadSingleFont('jakarta', loadJakarta, 'system-ui, sans-serif');
+
+export const getWhiteboardFont = (
+  personality: string = 'balsamiq',
+  language: 'ur' | 'hi' | 'en' = 'en',
+  direction: 'rtl' | 'ltr' = 'ltr'
+): string => {
+  if (language === 'ur' || direction === 'rtl') {
+    return loadSingleFont('noto-nastaliq-urdu', loadNotoNastaliqUrdu, "'Noto Nastaliq Urdu', 'Gulzar', serif");
+  }
+  if (language === 'hi') {
+    return loadSingleFont('noto-sans-devanagari', loadNotoSansDevanagari, "'Noto Sans Devanagari', 'Kalam', sans-serif");
+  }
   switch (personality) {
     case 'balsamiq':
-      return `${BALSAMIQ_FONT}, 'Balsamiq Sans', cursive, sans-serif`;
+      return loadSingleFont('balsamiq', loadBalsamiqSans, "'Balsamiq Sans', cursive, sans-serif");
     case 'permanent':
     case 'permanent-marker':
-      return `${PERMANENT_MARKER_FONT}, 'Permanent Marker', cursive, sans-serif`;
+      return loadSingleFont('permanent-marker', loadPermanentMarker, "'Permanent Marker', cursive, sans-serif");
     case 'kids-hand':
     case 'gochi-hand':
-      return `${GOCHI_HAND_FONT}, 'Gochi Hand', cursive, sans-serif`;
+      return loadSingleFont('gochi-hand', loadGochiHand, "'Gochi Hand', cursive, sans-serif");
     case 'comic-neue':
-      return `${COMIC_NEUE_FONT}, 'Comic Neue', cursive, sans-serif`;
+      return loadSingleFont('comic-neue', loadComicNeue, "'Comic Neue', cursive, sans-serif");
     case 'caveat':
     case 'casual':
-      return `${CAVEAT_FONT}, 'Caveat', cursive, sans-serif`;
+      return loadSingleFont('caveat', loadCaveat, "'Caveat', cursive, sans-serif");
     case 'shadows':
     case 'shadows-into-light':
-      return `${SHADOWS_FONT}, 'Shadows Into Light', cursive, sans-serif`;
+      return loadSingleFont('shadows', loadShadowsIntoLight, "'Shadows Into Light', cursive, sans-serif");
     case 'schoolbell':
-      return `${SCHOOLBELL_FONT}, 'Schoolbell', cursive, sans-serif`;
+      return loadSingleFont('schoolbell', loadSchoolbell, "'Schoolbell', cursive, sans-serif");
     case 'handlee':
-      return `${HANDLEE_FONT}, 'Handlee', cursive, sans-serif`;
+      return loadSingleFont('handlee', loadHandlee, "'Handlee', cursive, sans-serif");
     case 'indie':
     case 'indie-flower':
-      return `${INDIE_FLOWER_FONT}, 'Indie Flower', cursive, sans-serif`;
+      return loadSingleFont('indie-flower', loadIndieFlower, "'Indie Flower', cursive, sans-serif");
     case 'comic-relief':
-      return `${COMIC_RELIEF_FONT}, 'Comic Relief', cursive, sans-serif`;
+      return loadSingleFont('comic-relief', loadComicRelief, "'Comic Relief', cursive, sans-serif");
     case 'clean':
-      return `${JAKARTA_FONT}, system-ui, sans-serif`;
+      return FONT_SANS;
     case 'architect':
-      return `${ARCHITECT_FONT}, 'Architects Daughter', cursive, sans-serif`;
+      return loadSingleFont('architect', loadArchitectsDaughter, "'Architects Daughter', cursive, sans-serif");
     case 'marker':
     case 'kalam':
-      return `${KALAM_FONT}, 'Kalam', cursive, sans-serif`;
+      return loadSingleFont('kalam', loadKalam, "'Kalam', cursive, sans-serif");
     default:
-      return `${BALSAMIQ_FONT}, 'Balsamiq Sans', cursive, sans-serif`;
+      return loadSingleFont('balsamiq', loadBalsamiqSans, "'Balsamiq Sans', cursive, sans-serif");
   }
 };
 
@@ -84,6 +98,10 @@ export interface DynamicWhiteboardSceneDirectorProps {
   markerColor?: string;
   fontPersonality?: string;
   visualTheme?: string | Partial<VideoVisualTheme>;
+  language?: 'ur' | 'hi' | 'en';
+  direction?: 'rtl' | 'ltr';
+  irManifest?: Record<string, unknown>;
+  renderManifest?: Record<string, unknown>;
 }
 
 /**
@@ -116,6 +134,10 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
   markerColor = 'auto',
   fontPersonality = 'marker',
   visualTheme,
+  language = 'en',
+  direction = 'ltr',
+  irManifest: _irManifest,
+  renderManifest: _renderManifest,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -128,7 +150,9 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
     if (!safeScenes.length) return 0;
     const idx = safeScenes.findIndex(s => currentTime >= s.startTime && currentTime < s.endTime);
     if (idx !== -1) return idx;
-    if (currentTime >= safeScenes[safeScenes.length - 1].endTime) return safeScenes.length - 1;
+    // Never jump back to scene 0 on a gap: pick the latest scene that already started
+    const precedingIdx = safeScenes.findLastIndex((s) => currentTime >= s.startTime);
+    if (precedingIdx !== -1) return precedingIdx;
     return 0;
   }, [safeScenes, currentTime]);
 
@@ -148,25 +172,60 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
     config: { damping: 16, stiffness: 120, mass: 0.8 },
   });
 
-  // Exit transition for erase_wipe or element_exit
-  const exitFrames = Math.round(0.4 * fps);
-  const isExiting = sceneLocalFrame > sceneDurationFrames - exitFrames;
+  // Deterministic 4-mode transition dispatcher with predictable start/end frame ranges
+  const transitionFrames = Math.round(0.4 * fps);
+  const isExiting = sceneLocalFrame > sceneDurationFrames - transitionFrames;
   const exitProgress = isExiting
-    ? interpolate(sceneLocalFrame, [sceneDurationFrames - exitFrames, sceneDurationFrames], [0, 1], {
-        extrapolateLeft: 'clamp',
-        extrapolateRight: 'clamp',
-      })
+    ? interpolate(sceneLocalFrame, [sceneDurationFrames - transitionFrames, sceneDurationFrames], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    })
     : 0;
+
+  const transitionState = useMemo(() => {
+    const mode = scene.transition || 'camera_pan';
+    if (mode === 'erase_wipe') {
+      return {
+        stageOpacity: 1 - exitProgress * 0.25,
+        stageTransform: `scale(${interpolate(entranceSpring, [0, 1], [0.96, 1])})`,
+        showEraseWipe: exitProgress > 0,
+      };
+    }
+    if (mode === 'element_exit') {
+      const enterY = interpolate(entranceSpring, [0, 1], [44, 0]);
+      const exitY = exitProgress * 70;
+      return {
+        stageOpacity: Math.min(entranceSpring, 1 - exitProgress),
+        stageTransform: `translateY(${enterY + exitY}px) scale(${interpolate(entranceSpring, [0, 1], [0.95, 1])})`,
+        showEraseWipe: false,
+      };
+    }
+    if (mode === 'match_cut') {
+      const enterScale = interpolate(entranceSpring, [0, 1], [1.08, 1]);
+      const exitScale = 1 + exitProgress * 0.10;
+      return {
+        stageOpacity: 1,
+        stageTransform: `scale(${enterScale * exitScale})`,
+        showEraseWipe: false,
+      };
+    }
+    // camera_pan (default)
+    return {
+      stageOpacity: 1 - exitProgress * 0.15,
+      stageTransform: `translateX(${-exitProgress * 120}px) scale(${interpolate(entranceSpring, [0, 1], [0.96, 1])})`,
+      showEraseWipe: false,
+    };
+  }, [scene.transition, entranceSpring, exitProgress]);
 
 
   const resolvedMarkerColor = markerColor === 'charcoal' ? '#0F172A'
     : markerColor === 'blue' ? '#2563EB'
-    : markerColor === 'crimson' ? '#DC2626'
-    : markerColor === 'emerald' ? '#059669'
-    : markerColor === 'amber' ? '#D97706'
-    : (markerColor && markerColor !== 'auto' ? markerColor : theme?.colors?.primary || '#2563EB');
+      : markerColor === 'crimson' ? '#DC2626'
+        : markerColor === 'emerald' ? '#059669'
+          : markerColor === 'amber' ? '#D97706'
+            : (markerColor && markerColor !== 'auto' ? markerColor : undefined);
 
-  const accentColor = resolvedMarkerColor || scene.accentColor || theme?.colors?.accent || '#3B82F6';
+  const accentColor = resolvedMarkerColor || scene.accentColor || theme?.colors?.primary || theme?.colors?.accent || '#2563EB';
 
   // ── Infinite Canvas Camera Panning & Zooming (SeeKen Canvas Glide) ─────────
   const prevWaypoint = CANVAS_WAYPOINTS[Math.max(0, activeSceneIndex - 1) % CANVAS_WAYPOINTS.length];
@@ -184,105 +243,124 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
   const zoom = interpolate(cameraSpring, [0, 1], [prevWaypoint.zoom, currWaypoint.zoom]);
 
 
-  // Synchronized Hand Motion: exactly follows text writing, underline, explanation lines, and icon sketching
+  // Archetype- & drawing-aware pen-tip coordinate system synchronized with stroke reveal
   const handCoords = useMemo(() => {
-    const isCenteredTitle = scene.archetype === 'keyword_slam';
-    const isSplitStory = scene.archetype === 'split_story';
-    const titleY = isCenteredTitle ? 480 : (isSplitStory ? 340 : 210);
-    const heroY = isCenteredTitle ? 880 : (isSplitStory ? 860 : (scene.explanationLines?.length ? 940 : 800));
+    const arch = scene.archetype;
+    const hasExpl = Boolean(scene.explanationLines?.length);
+    const titleY = arch === 'keyword_slam' ? 480 : arch === 'split_story' ? 320 : 220;
+
+    const heroBox =
+      arch === 'split_story'
+        ? { cx: 310, cy: 860, r: 170 }
+        : arch === 'keyword_slam'
+          ? { cx: 540, cy: 880, r: 160 }
+          : arch === 'split_comparison' || arch === 'before_after'
+            ? { cx: 540, cy: 840, r: 190 }
+            : arch === 'stat_callout' || arch === 'chart_scene'
+              ? { cx: 540, cy: 820, r: 210 }
+              : arch === 'step_ladder' || arch === 'checklist' || arch === 'funnel_pyramid'
+                ? { cx: 480, cy: 820, r: 200 }
+                : arch === 'character_bubble'
+                  ? { cx: 540, cy: 1120, r: 170 }
+                  : { cx: 540, cy: hasExpl ? 920 : 800, r: 185 };
+
+    const sampleWaypoints = (pts: Array<{ p: number; x: number; y: number }>, t: number) => {
+      let segIdx = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (t >= pts[i].p && t <= pts[i + 1].p) {
+          segIdx = i;
+          break;
+        }
+      }
+      const p0 = pts[segIdx];
+      const p1 = pts[segIdx + 1] || p0;
+      const span = Math.max(0.001, p1.p - p0.p);
+      const frac = Math.min(1, Math.max(0, (t - p0.p) / span));
+      return {
+        x: interpolate(frac, [0, 1], [p0.x, p1.x]),
+        y: interpolate(frac, [0, 1], [p0.y, p1.y]),
+      };
+    };
+
+    const getDrawingWaypoints = (drawingId: string, cx: number, cy: number, r: number) => {
+      if (drawingId.includes('chart') || drawingId.includes('growth')) {
+        return [
+          { p: 0.0, x: cx - r, y: cy + r * 0.6 },
+          { p: 0.25, x: cx - r * 0.4, y: cy + r * 0.2 },
+          { p: 0.5, x: cx, y: cy + r * 0.35 },
+          { p: 0.75, x: cx + r * 0.5, y: cy - r * 0.35 },
+          { p: 1.0, x: cx + r * 0.9, y: cy - r * 0.7 },
+        ];
+      }
+      if (drawingId.includes('target') || drawingId.includes('cycle') || drawingId.includes('jar') || drawingId.includes('bulb')) {
+        return [
+          { p: 0.0, x: cx, y: cy - r * 0.85 },
+          { p: 0.25, x: cx + r * 0.85, y: cy },
+          { p: 0.5, x: cx, y: cy + r * 0.85 },
+          { p: 0.75, x: cx - r * 0.85, y: cy },
+          { p: 1.0, x: cx, y: cy - r * 0.5 },
+        ];
+      }
+      if (arch === 'step_ladder' || arch === 'checklist' || arch === 'funnel_pyramid') {
+        return [
+          { p: 0.0, x: cx - r * 0.7, y: cy - r * 0.8 },
+          { p: 0.33, x: cx + r * 0.7, y: cy - r * 0.3 },
+          { p: 0.66, x: cx - r * 0.6, y: cy + r * 0.25 },
+          { p: 1.0, x: cx + r * 0.7, y: cy + r * 0.75 },
+        ];
+      }
+      return [
+        { p: 0.0, x: cx - r * 0.75, y: cy - r * 0.65 },
+        { p: 0.25, x: cx + r * 0.75, y: cy - r * 0.65 },
+        { p: 0.5, x: cx + r * 0.75, y: cy + r * 0.1 },
+        { p: 0.75, x: cx - r * 0.75, y: cy + r * 0.1 },
+        { p: 1.0, x: cx + r * 0.6, y: cy + r * 0.7 },
+      ];
+    };
 
     if (sceneProgress < 0.18) {
-      // Phase 1: Hand writes the title text from left to right directly on the letters
       const p = Math.min(1, sceneProgress / 0.16);
-      const x = interpolate(p, [0, 1], [160, 780]);
-      const y = titleY;
-      return { x, y, isDrawing: true, opacity: 1 };
+      return { x: interpolate(p, [0, 1], [160, 780]), y: titleY, isDrawing: true, opacity: 1 };
     } else if (sceneProgress < 0.25) {
-      // Phase 1b: Hand draws the accent underline below the title
       const p = Math.min(1, (sceneProgress - 0.18) / 0.07);
-      const x = interpolate(p, [0, 1], [160, 380]);
-      const y = titleY + 45;
-      return { x, y, isDrawing: true, opacity: 1 };
-    } else if (sceneProgress < 0.42 && scene.explanationLines?.length) {
-      // Phase 2: Hand writes the explanation bullet lines
+      return { x: interpolate(p, [0, 1], [160, 420]), y: titleY + 45, isDrawing: true, opacity: 1 };
+    } else if (sceneProgress < 0.42 && hasExpl) {
       const p = Math.min(1, (sceneProgress - 0.25) / 0.17);
       const lineIdx = p < 0.5 ? 0 : 1;
       const lineP = (p - lineIdx * 0.5) / 0.5;
-      const x = interpolate(lineP, [0, 1], [180, 760]);
-      const y = titleY + 95 + lineIdx * 52;
-      return { x, y, isDrawing: true, opacity: 1 };
+      const startX = arch === 'split_story' ? 560 : 180;
+      const endX = arch === 'split_story' ? 940 : 760;
+      return { x: interpolate(lineP, [0, 1], [startX, endX]), y: titleY + 110 + lineIdx * 52, isDrawing: true, opacity: 1 };
     } else if (sceneProgress < 0.78) {
-      // Phase 3: Hand sketches the central illustration stroke-by-stroke & shades colors
-      const sketchStart = scene.explanationLines?.length ? 0.42 : 0.28;
+      const sketchStart = hasExpl ? 0.42 : 0.25;
       const p = Math.min(1, Math.max(0, (sceneProgress - sketchStart) / (0.78 - sketchStart)));
-
-      if (p < 0.68) {
-        // 3a. Line Sketching Phase: Hand leads the black ink outline drawing path
-        const outlineP = p / 0.68;
-        const strokeWaypoints = [
-          { p: 0.00, x: 420, y: heroY - 145 },
-          { p: 0.10, x: 540, y: heroY - 170 },
-          { p: 0.20, x: 650, y: heroY - 135 },
-          { p: 0.30, x: 670, y: heroY - 70 },
-          { p: 0.40, x: 410, y: heroY - 60 },
-          { p: 0.50, x: 410, y: heroY + 15 },
-          { p: 0.60, x: 660, y: heroY + 25 },
-          { p: 0.70, x: 650, y: heroY + 95 },
-          { p: 0.80, x: 420, y: heroY + 90 },
-          { p: 0.90, x: 440, y: heroY + 155 },
-          { p: 1.00, x: 640, y: heroY + 155 },
+      if (p < 0.75) {
+        const outlineP = p / 0.75;
+        const pts = getDrawingWaypoints(scene.heroVisual.drawingId || '', heroBox.cx, heroBox.cy, heroBox.r);
+        const pt = sampleWaypoints(pts, outlineP);
+        return { x: pt.x, y: pt.y, isDrawing: true, opacity: 1 };
+      } else if (p < 0.90) {
+        const colorP = (p - 0.75) / 0.15;
+        const colorPts = [
+          { p: 0.0, x: heroBox.cx - heroBox.r * 0.45, y: heroBox.cy - heroBox.r * 0.35 },
+          { p: 0.5, x: heroBox.cx + heroBox.r * 0.45, y: heroBox.cy + heroBox.r * 0.1 },
+          { p: 1.0, x: heroBox.cx, y: heroBox.cy + heroBox.r * 0.45 },
         ];
-
-        let segIdx = 0;
-        for (let i = 0; i < strokeWaypoints.length - 1; i++) {
-          if (outlineP >= strokeWaypoints[i].p && outlineP <= strokeWaypoints[i + 1].p) {
-            segIdx = i;
-            break;
-          }
-        }
-        const p0 = strokeWaypoints[segIdx];
-        const p1 = strokeWaypoints[segIdx + 1] || p0;
-        const segSpan = Math.max(0.001, p1.p - p0.p);
-        const segFrac = Math.min(1, Math.max(0, (outlineP - p0.p) / segSpan));
-        const x = interpolate(segFrac, [0, 1], [p0.x, p1.x]);
-        const y = interpolate(segFrac, [0, 1], [p0.y, p1.y]);
-        return { x, y, isDrawing: true, opacity: 1 };
-      } else if (p < 0.88) {
-        // 3b. Delayed Color Accent Phase: Marker pen does energetic diagonal color shading sweeps
-        const colorP = (p - 0.68) / 0.20;
-        const colorWaypoints = [
-          { p: 0.00, x: 470, y: heroY - 50 },
-          { p: 0.25, x: 600, y: heroY - 10 },
-          { p: 0.50, x: 480, y: heroY + 30 },
-          { p: 0.75, x: 600, y: heroY + 60 },
-          { p: 1.00, x: 530, y: heroY + 90 },
-        ];
-        let segIdx = 0;
-        for (let i = 0; i < colorWaypoints.length - 1; i++) {
-          if (colorP >= colorWaypoints[i].p && colorP <= colorWaypoints[i + 1].p) {
-            segIdx = i;
-            break;
-          }
-        }
-        const p0 = colorWaypoints[segIdx];
-        const p1 = colorWaypoints[segIdx + 1] || p0;
-        const segSpan = Math.max(0.001, p1.p - p0.p);
-        const segFrac = Math.min(1, Math.max(0, (colorP - p0.p) / segSpan));
-        const x = interpolate(segFrac, [0, 1], [p0.x, p1.x]);
-        const y = interpolate(segFrac, [0, 1], [p0.y, p1.y]);
-        return { x, y, isDrawing: true, opacity: 1 };
+        const pt = sampleWaypoints(colorPts, colorP);
+        return { x: pt.x, y: pt.y, isDrawing: true, opacity: 1 };
       } else {
-        // 3c. Hand lifts off and glides downward
-        const exitP = (p - 0.88) / 0.12;
-        const x = interpolate(exitP, [0, 1], [530, 720]);
-        const y = interpolate(exitP, [0, 1], [heroY + 90, 2200]);
-        return { x, y, isDrawing: false, opacity: 1 - exitP * 0.5 };
+        const exitP = (p - 0.90) / 0.10;
+        return {
+          x: interpolate(exitP, [0, 1], [heroBox.cx, 720]),
+          y: interpolate(exitP, [0, 1], [heroBox.cy + heroBox.r * 0.45, 2200]),
+          isDrawing: false,
+          opacity: 1 - exitP * 0.5,
+        };
       }
     } else {
-      // Phase 4: Hand stays off-screen while audience reads key principle
       return { x: 720, y: 2200, isDrawing: false, opacity: 0 };
     }
-  }, [sceneProgress, scene.archetype, scene.explanationLines]);
+  }, [sceneProgress, scene.archetype, scene.explanationLines, scene.heroVisual.drawingId]);
 
   return (
     <div
@@ -304,6 +382,8 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
           backgroundSize: '40px 40px',
           opacity: 0.38,
           transform: `translate(${panX * 0.3}px, ${panY * 0.3}px)`,
+          willChange: 'transform',
+          contain: 'strict',
           pointerEvents: 'none',
         }}
       />
@@ -320,42 +400,43 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
         }}
       >
         {/* 9:16 Safe Area Stage Container */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 140,
-          left: 60,
-          right: 60,
-          bottom: 380, // Leaves bottom 20% safe for subtitles & platform UI
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          opacity: 1 - exitProgress,
-          transform: `scale(${interpolate(entranceSpring, [0, 1], [0.94, 1])})`,
-          transition: 'all 0.1s ease-out',
-        }}
-      >
-        {/* Render Specific Archetype with live writing & drawing reveals */}
-        {renderArchetypeContent(scene, sceneLocalFrame, fps, accentColor, sceneProgress, fontPersonality)}
-      </div>
+        <div
+          dir={direction}
+          style={{
+            position: 'absolute',
+            top: 140,
+            left: 60,
+            right: 60,
+            bottom: 380, // Leaves bottom 20% safe for subtitles & platform UI
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            opacity: transitionState.stageOpacity,
+            transform: transitionState.stageTransform,
+          }}
+        >
+          {/* Render Specific Archetype with live writing & drawing reveals */}
+          {renderArchetypeContent(scene, sceneLocalFrame, fps, accentColor, sceneProgress, fontPersonality, language, direction)}
+        </div>
 
-      {/* Real Photorealistic Hand Holding Marker */}
-      {showHand && (
-        <WhiteboardHand
-          targetX={handCoords.x}
-          targetY={handCoords.y}
-          isDrawing={handCoords.isDrawing}
-          opacity={handCoords.opacity}
-          scale={1.25}
-        />
-      )}
+        {/* Real Photorealistic Hand Holding Marker */}
+        {showHand && (
+          <WhiteboardHand
+            handStyle={handStyle}
+            targetX={handCoords.x}
+            targetY={handCoords.y}
+            isDrawing={handCoords.isDrawing}
+            opacity={handCoords.opacity}
+            scale={1.25}
+          />
+        )}
 
 
       </div>
 
       {/* Erase Wipe Transition Overlay */}
-      {scene.transition === 'erase_wipe' && exitProgress > 0 && (
+      {transitionState.showEraseWipe && (
         <div
           style={{
             position: 'absolute',
@@ -377,9 +458,24 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
 // ARCHETYPE RENDERERS (Clean Named Slots & Responsive 9:16 Flow)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function renderHighlightedText(line: WhiteboardExplanationLine) {
+function renderBidiSegment(text: string): React.ReactNode {
+  const tokens = text.split(/([A-Za-z0-9][A-Za-z0-9:._\-\/ ]*[A-Za-z0-9]|[A-Za-z0-9]+)/g);
+  return tokens.map((tok, i) => {
+    if (!tok) return null;
+    if (/^[A-Za-z0-9]/.test(tok)) {
+      return (
+        <bdi key={i} dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+          {tok}
+        </bdi>
+      );
+    }
+    return <React.Fragment key={i}>{tok}</React.Fragment>;
+  });
+}
+
+function renderHighlightedText(line: WhiteboardExplanationLine, isRtl: boolean = false) {
   if (!line.highlightWord || !line.text.toLowerCase().includes(line.highlightWord.toLowerCase())) {
-    return <span>{line.text}</span>;
+    return <span>{isRtl ? renderBidiSegment(line.text) : line.text}</span>;
   }
   const escaped = line.highlightWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const parts = line.text.split(new RegExp(`(${escaped})`, 'gi'));
@@ -400,11 +496,11 @@ function renderHighlightedText(line: WhiteboardExplanationLine) {
                 textDecorationColor: line.highlightColor || '#DC2626',
               }}
             >
-              {part}
+              {isRtl ? renderBidiSegment(part) : part}
             </span>
           );
         }
-        return <span key={pIdx}>{part}</span>;
+        return <span key={pIdx}>{isRtl ? renderBidiSegment(part) : part}</span>;
       })}
     </>
   );
@@ -415,8 +511,13 @@ function renderSceneTopHeader(
   activeHandwritingFont: string,
   accentColor: string,
   titleWriteProgress: number,
-  underlineProgress: number
+  underlineProgress: number,
+  isRtl: boolean = false,
+  language: 'ur' | 'hi' | 'en' = 'en'
 ) {
+  const revealClip = isRtl
+    ? `inset(0 0 0 ${(1 - titleWriteProgress) * 100}%)`
+    : `inset(0 ${(1 - titleWriteProgress) * 100}% 0 0)`;
   return (
     <div className="w-full text-center px-4 flex flex-col items-center">
       {/* Scene Timing Tag: e.g. SCENE 1 (0:00 - 0:04) */}
@@ -443,17 +544,20 @@ function renderSceneTopHeader(
 
       {/* Main Punchy Headline with Live Writing Clip Path */}
       <div
+        dir={isRtl ? 'rtl' : 'ltr'}
         style={{
           fontFamily: activeHandwritingFont,
-          fontSize: 58,
+          fontSize: isRtl ? 52 : 58,
           fontWeight: 800,
           color: '#0F172A',
-          lineHeight: 1.15,
-          clipPath: `inset(0 ${(1 - titleWriteProgress) * 100}% 0 0)`,
+          lineHeight: isRtl ? 1.65 : language === 'hi' ? 1.35 : 1.15,
+          textTransform: isRtl || language === 'hi' ? 'none' : 'uppercase',
+          unicodeBidi: 'plaintext',
+          clipPath: revealClip,
           display: 'inline-block',
         }}
       >
-        {scene.headline}
+        {isRtl ? renderBidiSegment(scene.headline) : scene.headline}
       </div>
       <div
         style={{
@@ -473,7 +577,8 @@ function renderExplanationBlock(
   explanationLines: WhiteboardExplanationLine[] | undefined,
   activeHandwritingFont: string,
   accentColor: string,
-  revealProgress: number
+  revealProgress: number,
+  isRtl: boolean = false
 ) {
   if (!explanationLines || explanationLines.length === 0) return null;
 
@@ -520,15 +625,19 @@ function renderExplanationBlock(
               ✓
             </span>
             <div
+              dir={isRtl ? 'rtl' : 'ltr'}
               style={{
                 fontFamily: activeHandwritingFont,
-                fontSize: 30,
+                fontSize: isRtl ? 28 : 30,
                 fontWeight: 700,
                 color: '#1E293B',
-                lineHeight: 1.35,
+                lineHeight: isRtl ? 1.85 : 1.35,
+                textAlign: isRtl ? 'right' : 'left',
+                unicodeBidi: 'plaintext',
+                flex: 1,
               }}
             >
-              {renderHighlightedText(line)}
+              {renderHighlightedText(line, isRtl)}
             </div>
           </div>
         );
@@ -543,10 +652,16 @@ function renderArchetypeContent(
   fps: number,
   accentColor: string,
   sceneProgress: number = 0,
-  fontPersonality: string = 'marker'
+  fontPersonality: string = 'marker',
+  language: 'ur' | 'hi' | 'en' = 'en',
+  direction: 'rtl' | 'ltr' = 'ltr'
 ) {
-  const activeHandwritingFont = getWhiteboardFont(fontPersonality);
+  const isRtl = direction === 'rtl' || language === 'ur';
+  const activeHandwritingFont = getWhiteboardFont(fontPersonality, language, direction);
   const { archetype, headline, heroVisual, supportingItems, statData, comparisonData } = scene;
+  const titleClipPath = isRtl
+    ? `inset(0 0 0 ${(1 - Math.min(1, Math.max(0, sceneProgress / 0.24))) * 100}%)`
+    : `inset(0 ${(1 - Math.min(1, Math.max(0, sceneProgress / 0.24))) * 100}% 0 0)`;
 
   // Progressive Writing & Drawing Timing
   const titleWriteProgress = Math.min(1, Math.max(0, sceneProgress / 0.24));
@@ -603,33 +718,39 @@ function renderArchetypeContent(
             position: 'relative',
           }}
         >
-          {/* Top/Left Header Text: Big, Short, Punchy with Underlines (Natural Left-to-Right Writing) */}
-          <div className="w-full flex flex-col items-start text-left">
+          {/* Top/Left Header Text: Big, Short, Punchy with Underlines (Direction-Aware) */}
+          <div className={`w-full flex flex-col ${isRtl ? 'items-end text-right' : 'items-start text-left'}`}>
             <div
+              dir={isRtl ? 'rtl' : 'ltr'}
               style={{
                 fontFamily: activeHandwritingFont,
-                fontSize: 56,
+                fontSize: isRtl ? 50 : 56,
                 fontWeight: 900,
                 color: '#0F172A',
-                lineHeight: 1.15,
-                clipPath: `inset(0 ${(1 - titleWriteProgress) * 100}% 0 0)`,
-                textTransform: 'uppercase',
-                letterSpacing: '-0.02em',
+                lineHeight: isRtl ? 1.65 : language === 'hi' ? 1.35 : 1.15,
+                clipPath: titleClipPath,
+                textTransform: isRtl || language === 'hi' ? 'none' : 'uppercase',
+                letterSpacing: isRtl ? '0' : '-0.02em',
+                unicodeBidi: 'plaintext',
               }}
             >
-              {headline.split(' ').map((word, wIdx) => {
-                const isHighlight = wIdx === headline.split(' ').length - 1 || word.length > 5;
-                return (
-                  <span
-                    key={wIdx}
-                    style={{
-                      color: isHighlight ? (wIdx % 2 === 0 ? '#1E40AF' : '#DC2626') : '#0F172A',
-                    }}
-                  >
-                    {word}{' '}
-                  </span>
-                );
-              })}
+              {isRtl ? (
+                renderBidiSegment(headline)
+              ) : (
+                headline.split(' ').map((word, wIdx) => {
+                  const isHighlight = wIdx === headline.split(' ').length - 1 || word.length > 5;
+                  return (
+                    <span
+                      key={wIdx}
+                      style={{
+                        color: isHighlight ? (wIdx % 2 === 0 ? '#1E40AF' : '#DC2626') : '#0F172A',
+                      }}
+                    >
+                      {word}{' '}
+                    </span>
+                  );
+                })
+              )}
             </div>
             <div
               style={{
@@ -707,12 +828,12 @@ function renderArchetypeContent(
     return (
       <div className="w-full h-full flex flex-col items-center justify-between py-4">
         {/* Top Headline Slot with Live Writing Reveal & Scene Timing */}
-        {renderSceneTopHeader(scene, activeHandwritingFont, accentColor, titleWriteProgress, underlineProgress)}
+        {renderSceneTopHeader(scene, activeHandwritingFont, accentColor, titleWriteProgress, underlineProgress, isRtl, language)}
 
         {/* Explanatory Points (Text Section with Highlights & Underlines) */}
         {scene.explanationLines && scene.explanationLines.length > 0 ? (
           <div className="w-full px-2 my-2">
-            {renderExplanationBlock(scene.explanationLines, activeHandwritingFont, accentColor, textRevealProgress)}
+            {renderExplanationBlock(scene.explanationLines, activeHandwritingFont, accentColor, textRevealProgress, isRtl)}
           </div>
         ) : null}
 
@@ -740,7 +861,6 @@ function renderArchetypeContent(
             boxShadow: '0 8px 24px -6px rgba(0,0,0,0.08)',
             opacity: bottomRevealProgress,
             transform: `scale(${0.9 + bottomRevealProgress * 0.1})`,
-            transition: 'all 0.15s ease-out',
           }}
         >
           {heroVisual.label || 'Master Principle'}
@@ -773,19 +893,27 @@ function renderArchetypeContent(
           <span>{scene.timeLabel || `SCENE ${scene.sceneIndex + 1}`}</span>
         </div>
         <div
+          dir={isRtl ? 'rtl' : 'ltr'}
           style={{
             fontFamily: activeHandwritingFont,
-            fontSize: 92,
+            fontSize: isRtl ? 72 : 92,
             fontWeight: 900,
             color: '#0F172A',
-            letterSpacing: '-0.04em',
+            letterSpacing: isRtl ? '0' : '-0.04em',
             textAlign: 'center',
-            lineHeight: 1.05,
-            clipPath: `inset(0 ${(1 - titleWriteProgress) * 100}% 0 0)`,
+            lineHeight: isRtl ? 1.55 : language === 'hi' ? 1.25 : 1.05,
+            unicodeBidi: 'plaintext',
+            clipPath: titleClipPath,
           }}
         >
-          <span style={{ color: accentColor }}>{headline.split(' ')[0]}</span>{' '}
-          {headline.split(' ').slice(1).join(' ')}
+          {isRtl ? (
+            renderBidiSegment(headline)
+          ) : (
+            <>
+              <span style={{ color: accentColor }}>{headline.split(' ')[0]}</span>{' '}
+              {headline.split(' ').slice(1).join(' ')}
+            </>
+          )}
         </div>
 
         <div className="flex items-center justify-center">
@@ -797,18 +925,25 @@ function renderArchetypeContent(
           />
         </div>
 
-        <div
-          style={{
-            fontFamily: activeHandwritingFont,
-            fontSize: 40,
-            fontWeight: 600,
-            color: '#64748B',
-            textAlign: 'center',
-            opacity: bottomRevealProgress,
-          }}
-        >
-          Pay close attention here ✍️
-        </div>
+        {(scene.explanationLines?.[0]?.text || scene.visualIntent?.takeaway) && (
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            style={{
+              fontFamily: activeHandwritingFont,
+              fontSize: isRtl ? 34 : 38,
+              fontWeight: 700,
+              color: '#334155',
+              textAlign: 'center',
+              lineHeight: isRtl ? 1.85 : 1.35,
+              unicodeBidi: 'plaintext',
+              opacity: bottomRevealProgress,
+            }}
+          >
+            {isRtl
+              ? renderBidiSegment(scene.explanationLines?.[0]?.text || scene.visualIntent?.takeaway || '')
+              : (scene.explanationLines?.[0]?.text || scene.visualIntent?.takeaway)}
+          </div>
+        )}
       </div>
     );
   }
@@ -885,10 +1020,10 @@ function renderArchetypeContent(
             </div>
             <div>
               <div style={{ fontFamily: activeHandwritingFont, fontSize: 26, fontWeight: 700, color: '#991B1B' }}>
-                {comparisonData?.leftTitle || 'Without System'}
+                {comparisonData?.leftTitle || 'Before'}
               </div>
               <div style={{ fontFamily: activeHandwritingFont, fontSize: 36, fontWeight: 700, color: '#0F172A' }}>
-                {comparisonData?.leftItem || 'Slow, confusing, manual work'}
+                {comparisonData?.leftItem || scene.explanationLines?.[0]?.text || headline}
               </div>
             </div>
           </div>
@@ -942,10 +1077,10 @@ function renderArchetypeContent(
             </div>
             <div>
               <div style={{ fontFamily: activeHandwritingFont, fontSize: 26, fontWeight: 700, color: accentColor }}>
-                {comparisonData?.rightTitle || 'With Smart Automation'}
+                {comparisonData?.rightTitle || 'After'}
               </div>
               <div style={{ fontFamily: activeHandwritingFont, fontSize: 36, fontWeight: 700, color: '#0F172A' }}>
-                {comparisonData?.rightItem || 'Instant execution, maximum output'}
+                {comparisonData?.rightItem || scene.explanationLines?.[1]?.text || headline}
               </div>
             </div>
           </div>
@@ -1024,7 +1159,7 @@ function renderArchetypeContent(
               lineHeight: 1,
             }}
           >
-            {statData?.number || '85%'}
+            {statData?.number || headline}
           </div>
           <div
             style={{
@@ -1035,7 +1170,7 @@ function renderArchetypeContent(
               marginTop: 12,
             }}
           >
-            {statData?.metric || 'Measured Impact'}
+            {statData?.metric || 'Key Insight'}
           </div>
         </div>
 
@@ -1051,7 +1186,7 @@ function renderArchetypeContent(
             padding: '16px 32px',
           }}
         >
-          📌 {statData?.context || 'Statistically proven result'}
+          {statData?.context ? `📌 ${statData.context}` : headline}
         </div>
       </div>
     );
@@ -1059,11 +1194,23 @@ function renderArchetypeContent(
 
   // 5. STEP LADDER / VERTICAL TIMELINE
   if (archetype === 'step_ladder') {
-    const steps = [
-      { num: '1', title: 'Start with clear focus', desc: 'Identify the exact lever' },
-      { num: '2', title: 'Eliminate friction', desc: 'Remove redundant steps' },
-      { num: '3', title: 'Automate & scale', desc: 'Let systems do the heavy lifting' },
-    ];
+    const rawItems =
+      supportingItems && supportingItems.length > 0
+        ? supportingItems.map((item) => item.text)
+        : (scene.explanationLines || []).map((el) => el.text);
+    const stepTexts = (rawItems.length > 0 ? rawItems : [headline]).slice(0, 4);
+    const steps = stepTexts.map((txt, idx) => ({
+      num: String(idx + 1),
+      title: txt,
+      desc: scene.explanationLines?.[idx]?.highlightWord
+        ? `Focus: ${scene.explanationLines[idx].highlightWord}`
+        : '',
+    }));
+
+
+
+
+
 
     return (
       <div className="w-full h-full flex flex-col justify-between py-6">
@@ -1121,52 +1268,57 @@ function renderArchetypeContent(
                       color={accentColor}
                       width={48}
                       height={48}
-                      label={idx === 1 ? 'Action ➔' : 'Result ➔'}
                       fontFamily={activeHandwritingFont}
                     />
                   </div>
                 )}
                 <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 24,
-                  backgroundColor: '#FFFFFF',
-                  border: `2px solid ${idx === 1 ? accentColor : '#CBD5E1'}`,
-                  borderRadius: 20,
-                  padding: '20px 24px',
-                  boxShadow: '0 6px 18px -4px rgba(0,0,0,0.06)',
-                  transform: `translateX(${(1 - stepSpring) * 60}px)`,
-                  opacity: stepSpring,
-                }}
-              >
-                <div
                   style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: '50%',
-                    backgroundColor: idx === 1 ? accentColor : '#0F172A',
-                    color: '#FFFFFF',
-                    fontFamily: activeHandwritingFont,
-                    fontSize: 26,
-                    fontWeight: 900,
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
+                    gap: 24,
+                    backgroundColor: '#FFFFFF',
+                    border: `2px solid ${idx === 1 ? accentColor : '#CBD5E1'}`,
+                    borderRadius: 20,
+                    padding: '20px 24px',
+                    boxShadow: '0 6px 18px -4px rgba(0,0,0,0.06)',
+                    transform: `translateX(${(1 - stepSpring) * 60}px)`,
+                    opacity: stepSpring,
                   }}
                 >
-                  {step.num}
-                </div>
-                <div>
-                  <div style={{ fontFamily: activeHandwritingFont, fontSize: 28, fontWeight: 800, color: '#0F172A' }}>
-                    {step.title}
+                  <div
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: '50%',
+                      backgroundColor: idx === 1 ? accentColor : '#0F172A',
+                      color: '#FFFFFF',
+                      fontFamily: activeHandwritingFont,
+                      fontSize: 26,
+                      fontWeight: 900,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {step.num}
                   </div>
-                  <div style={{ fontFamily: activeHandwritingFont, fontSize: 26, color: '#64748B' }}>
-                    {step.desc}
+                  <div>
+                    <div style={{ fontFamily: activeHandwritingFont, fontSize: 28, fontWeight: 800, color: '#0F172A' }}>
+                      {step.title}
+                      {idx === 0 && (
+                        <Img
+                          src={safeResolveMediaSrc('/assets/hand-gestures/hand-pointing-at-viewer.png', '9:16')}
+                          style={{ width: 44, height: 44, objectFit: 'contain', display: 'inline-block', marginLeft: 10, verticalAlign: 'middle' }}
+                        />
+                      )}
+                    </div>
+                    <div style={{ fontFamily: activeHandwritingFont, fontSize: 26, color: '#64748B' }}>
+                      {step.desc}
+                    </div>
                   </div>
                 </div>
-              </div>
               </React.Fragment>
             );
           })}
@@ -1175,7 +1327,277 @@ function renderArchetypeContent(
     );
   }
 
-  // 6. HUB AND SPOKE (Default Fallback)
+  // 6. BEFORE / AFTER TRANSFORMATION
+  if (archetype === 'before_after') {
+    const beforeText = comparisonData?.leftItem || supportingItems?.[0]?.text || scene.explanationLines?.[0]?.text || headline;
+    const afterText = comparisonData?.rightItem || supportingItems?.[1]?.text || scene.explanationLines?.[1]?.text || headline;
+    const arrowProg = Math.min(1, Math.max(0, (localFrame - 12) / 14));
+
+    return (
+      <div className="w-full h-full flex flex-col justify-between py-6 px-6">
+        <div className="w-full text-center flex flex-col items-center">
+          <div style={{ fontFamily: activeHandwritingFont, fontSize: 56, fontWeight: 800, color: '#0F172A' }}>
+            {headline}
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col justify-center gap-4 my-auto">
+          <div style={{ backgroundColor: '#FEF2F2', border: '3px dashed #EF4444', borderRadius: 24, padding: '24px 28px' }}>
+            <div style={{ fontFamily: activeHandwritingFont, fontSize: 22, fontWeight: 900, color: '#DC2626', marginBottom: 8 }}>
+              {comparisonData?.leftTitle || 'BEFORE'}
+            </div>
+            <div style={{ fontFamily: activeHandwritingFont, fontSize: 32, fontWeight: 700, color: '#0F172A' }}>
+              {beforeText}
+            </div>
+          </div>
+          <div className="flex justify-center my-[-6px] z-10">
+            <WhiteboardFlowArrow direction="down" drawProgress={arrowProg} color={accentColor} width={60} height={60} label="Shift ->" fontFamily={activeHandwritingFont} />
+          </div>
+          <div style={{ backgroundColor: '#ECFDF5', border: '3px solid #10B981', borderRadius: 24, padding: '24px 28px', boxShadow: '0 8px 20px rgba(16,185,129,0.12)' }}>
+            <div style={{ fontFamily: activeHandwritingFont, fontSize: 22, fontWeight: 900, color: '#059669', marginBottom: 8 }}>
+              {comparisonData?.rightTitle || 'AFTER'}
+            </div>
+            <div style={{ fontFamily: activeHandwritingFont, fontSize: 32, fontWeight: 800, color: '#0F172A' }}>
+              {afterText}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 7. CHECKLIST (Animated Tick Marks)
+  if (archetype === 'checklist') {
+    const checkItems = (
+      supportingItems && supportingItems.length > 0
+        ? supportingItems.map((i) => i.text)
+        : (scene.explanationLines || []).map((el) => el.text)
+    ).slice(0, 4);
+    const itemsToRender = checkItems.length > 0 ? checkItems : [headline];
+
+    return (
+      <div className="w-full h-full flex flex-col justify-between py-6 px-6">
+        <div className="w-full text-center flex flex-col items-center">
+          <div style={{ fontFamily: activeHandwritingFont, fontSize: 56, fontWeight: 800, color: '#0F172A' }}>
+            {headline}
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col justify-center gap-5 my-auto">
+          {itemsToRender.map((txt, idx) => {
+            const itemSpring = spring({ frame: Math.max(0, localFrame - idx * 10), fps, config: { damping: 14, stiffness: 120 } });
+            const tickProg = Math.min(1, Math.max(0, (localFrame - idx * 10 - 6) / 10));
+            return (
+              <div
+                key={idx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: '2px solid #CBD5E1',
+                  borderRadius: 20,
+                  padding: '20px 24px',
+                  opacity: itemSpring,
+                  transform: `translateY(${(1 - itemSpring) * 24}px)`,
+                }}
+              >
+                <svg width="40" height="40" viewBox="0 0 40 40" style={{ flexShrink: 0 }}>
+                  <rect x="4" y="4" width="32" height="32" rx="8" fill="#ECFDF5" stroke="#10B981" strokeWidth="3" />
+                  <path
+                    d="M11 20 L18 27 L30 13"
+                    fill="none"
+                    stroke="#059669"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray="32"
+                    strokeDashoffset={32 * (1 - tickProg)}
+                  />
+                </svg>
+                <div style={{ fontFamily: activeHandwritingFont, fontSize: 30, fontWeight: 800, color: '#0F172A' }}>
+                  {txt}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 8. CYCLE LOOP (Circular Process Nodes)
+  if (archetype === 'cycle_loop') {
+    const loopItems = (
+      supportingItems && supportingItems.length > 0
+        ? supportingItems.map((i) => i.text)
+        : (scene.explanationLines || []).map((el) => el.text)
+    ).slice(0, 4);
+    const nodes = loopItems.length > 0 ? loopItems : [headline];
+
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
+        <div style={{ fontFamily: activeHandwritingFont, fontSize: 54, fontWeight: 800, color: '#0F172A', textAlign: 'center' }}>
+          {headline}
+        </div>
+        <div className="relative flex items-center justify-center my-4">
+          <Whiteboard2DIcon type={heroVisual.drawingId} size={260} drawProgress={heroDrawProgress} animated={false} />
+        </div>
+        <div className="w-full grid grid-cols-2 gap-4 my-auto">
+          {nodes.map((txt, idx) => (
+            <div
+              key={idx}
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: `2.5px solid ${idx % 2 === 0 ? accentColor : '#0F172A'}`,
+                borderRadius: 20,
+                padding: '18px 20px',
+                fontFamily: activeHandwritingFont,
+                fontSize: 25,
+                fontWeight: 800,
+                color: '#0F172A',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: 18, color: accentColor, marginBottom: 4 }}>PHASE {idx + 1}</div>
+              {txt}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // 9. FUNNEL / PYRAMID (Narrowing Stages)
+  if (archetype === 'funnel_pyramid') {
+    const stageTexts = (
+      supportingItems && supportingItems.length > 0
+        ? supportingItems.map((i) => i.text)
+        : (scene.explanationLines || []).map((el) => el.text)
+    ).slice(0, 4);
+    const stages = stageTexts.length > 0 ? stageTexts : [headline];
+    const widths = ['100%', '84%', '68%', '54%'];
+
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
+        <div style={{ fontFamily: activeHandwritingFont, fontSize: 54, fontWeight: 800, color: '#0F172A', textAlign: 'center' }}>
+          {headline}
+        </div>
+        <div className="w-full flex-1 flex flex-col items-center justify-center gap-4 my-auto">
+          {stages.map((txt, idx) => {
+            const stageSpring = spring({ frame: Math.max(0, localFrame - idx * 8), fps, config: { damping: 14, stiffness: 120 } });
+            return (
+              <div
+                key={idx}
+                style={{
+                  width: widths[idx] || '54%',
+                  backgroundColor: idx === stages.length - 1 ? accentColor : '#FFFFFF',
+                  color: idx === stages.length - 1 ? '#FFFFFF' : '#0F172A',
+                  border: `2.5px solid ${idx === stages.length - 1 ? accentColor : '#0F172A'}`,
+                  borderRadius: 18,
+                  padding: '18px 22px',
+                  fontFamily: activeHandwritingFont,
+                  fontSize: 26,
+                  fontWeight: 800,
+                  textAlign: 'center',
+                  transform: `scale(${stageSpring})`,
+                  opacity: stageSpring,
+                }}
+              >
+                {txt}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 10. CHARACTER BUBBLE (Presenter + Hand-Drawn Speech Bubble)
+  if (archetype === 'character_bubble') {
+    const bubbleText = scene.explanationLines?.[0]?.text || supportingItems?.[0]?.text || headline;
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
+        <div style={{ fontFamily: activeHandwritingFont, fontSize: 54, fontWeight: 800, color: '#0F172A', textAlign: 'center' }}>
+          {headline}
+        </div>
+        <div
+          style={{
+            position: 'relative',
+            backgroundColor: '#FFFFFF',
+            border: `3px solid ${accentColor}`,
+            borderRadius: 28,
+            padding: '28px 32px',
+            fontFamily: activeHandwritingFont,
+            fontSize: 34,
+            fontWeight: 800,
+            color: '#0F172A',
+            textAlign: 'center',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.06)',
+            maxWidth: '92%',
+          }}
+        >
+          "{bubbleText}"
+        </div>
+        <div className="flex items-center justify-center my-auto">
+          <Whiteboard2DIcon type={heroVisual.drawingId || 'character_happy'} size={380} drawProgress={heroDrawProgress} animated={false} />
+        </div>
+      </div>
+    );
+  }
+
+  // 11. CHART SCENE (Data-Driven Hand-Drawn Bar Chart)
+  if (archetype === 'chart_scene') {
+    const chart = scene.chartData;
+    const labels = chart?.labels && chart.labels.length > 0 ? chart.labels : (supportingItems || []).map((i) => i.text).slice(0, 3);
+    const values = chart?.values && chart.values.length > 0 ? chart.values : [];
+    const maxVal = Math.max(1, ...values.map((v) => Math.abs(v)));
+
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
+        <div style={{ fontFamily: activeHandwritingFont, fontSize: 54, fontWeight: 800, color: '#0F172A', textAlign: 'center' }}>
+          {headline}
+        </div>
+        {values.length > 0 ? (
+          <div className="w-full flex-1 flex items-end justify-center gap-8 px-6 py-8 my-auto" style={{ borderBottom: '4px solid #0F172A' }}>
+            {values.slice(0, 5).map((val, idx) => {
+              const barSpring = spring({ frame: Math.max(0, localFrame - idx * 8), fps, config: { damping: 14, stiffness: 100 } });
+              const heightPct = Math.max(15, Math.round((Math.abs(val) / maxVal) * 100));
+              return (
+                <div key={idx} className="flex flex-col items-center gap-3 flex-1 h-full justify-end">
+                  <div style={{ fontFamily: activeHandwritingFont, fontSize: 28, fontWeight: 900, color: accentColor }}>
+                    {val}{chart?.unit || ''}
+                  </div>
+                  <div
+                    style={{
+                      width: '100%',
+                      maxWidth: 110,
+                      height: `${heightPct * 0.65 * barSpring}%`,
+                      backgroundColor: idx === values.length - 1 ? accentColor : '#1E40AF',
+                      borderRadius: '14px 14px 0 0',
+                      border: '3px solid #0F172A',
+                    }}
+                  />
+                  <div style={{ fontFamily: activeHandwritingFont, fontSize: 22, fontWeight: 700, color: '#0F172A', textAlign: 'center' }}>
+                    {labels[idx] || `#${idx + 1}`}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center my-auto">
+            <Whiteboard2DIcon type={heroVisual.drawingId || 'growth_chart'} size={360} drawProgress={heroDrawProgress} animated={false} />
+            {statData?.number && (
+              <div style={{ fontFamily: activeHandwritingFont, fontSize: 72, fontWeight: 900, color: accentColor, marginTop: 12 }}>
+                {statData.number}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 12. HUB AND SPOKE (Default Fallback)
   return (
     <div className="w-full h-full flex flex-col items-center justify-between py-6">
       <div className="w-full text-center flex flex-col items-center">
@@ -1230,7 +1652,6 @@ function renderArchetypeContent(
           color={accentColor}
           width={68}
           height={56}
-          label="Idea ➔"
           fontFamily={activeHandwritingFont}
         />
         <WhiteboardFlowArrow
@@ -1239,17 +1660,18 @@ function renderArchetypeContent(
           color="#0F172A"
           width={68}
           height={56}
-          label="Execute ➔"
           fontFamily={activeHandwritingFont}
         />
       </div>
 
       {/* Spoke Badges */}
       <div className="w-full grid grid-cols-2 gap-4 px-4">
-        {(supportingItems || [
-          { id: '1', text: 'Action 1' },
-          { id: '2', text: 'Action 2' },
-        ]).slice(0, 2).map((item, idx) => (
+        {((supportingItems && supportingItems.length > 0
+          ? supportingItems
+          : (scene.explanationLines && scene.explanationLines.length > 0
+              ? scene.explanationLines.map((el, i) => ({ id: `expl-${i}`, text: el.text }))
+              : [{ id: 'headline-0', text: headline }]))
+        ).slice(0, 2).map((item, idx) => (
           <div
             key={item.id}
             style={{

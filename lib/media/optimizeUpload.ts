@@ -105,12 +105,10 @@ export function calculateOptimalDimensions(
  * Longer videos need fewer frames per chunk to avoid OOM.
  */
 export function getOptimalFramesPerLambda(durationSeconds: number, isLongForm: boolean): number {
-  if (!isLongForm) return 120; // Short videos: standard
+  if (!isLongForm && durationSeconds <= 90) return 120; // Short videos: fast parallel chunks
 
-  // Long-form: scale down as duration increases
-  if (durationSeconds <= 60) return 300;
+  // Scale framesPerLambda for 3-10 minute videos so AWS Lambda stays within ~20-40 concurrent workers
   if (durationSeconds <= 180) return 240;
-  if (durationSeconds <= 300) return 180;
-  if (durationSeconds <= 420) return 150;
-  return 120; // 7-10 min: smallest chunks for safety
+  if (durationSeconds <= 360) return 320;
+  return 450; // 6-10 min (10,800-18,000 frames -> ~24-40 Lambda workers max)
 }

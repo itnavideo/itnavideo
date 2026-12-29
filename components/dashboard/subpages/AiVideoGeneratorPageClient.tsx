@@ -1,4 +1,5 @@
 'use client';
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from "next/link";
@@ -106,9 +107,9 @@ export default function AiVideoGeneratorPageClient() {
         progress: 0.1,
       });
 
-      const res = await fetch('/api/videos/jobs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/videos/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         signal: abortControllerRef.current?.signal,
         body: JSON.stringify({
           ...payload,
@@ -118,6 +119,10 @@ export default function AiVideoGeneratorPageClient() {
       });
 
       const data = await res.json();
+          if (data.state === "cancelled") {
+            setJobStatus({ state: "idle", message: data.message || "Render cancelled." });
+            return;
+          }
       if (!res.ok || !data.ok) {
         throw new Error(data.error || 'Failed to start cloud rendering job.');
       }
@@ -157,9 +162,7 @@ export default function AiVideoGeneratorPageClient() {
       }
 
       try {
-        const res = await fetch(
-          `/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}`
-        );
+        const res = await fetch(`/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}`, { headers: await getAuthHeaders() });
         const data = await res.json();
 
         if (data.status === 'done' && data.outputUrl) {

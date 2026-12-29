@@ -287,7 +287,7 @@ export function TypographyDemoSection() {
       heading="Kinetic Typography Video Demos"
       explanation="Transform speech, quotes, and voiceovers into high-energy kinetic text animations synced dynamically to every spoken word."
       videos={TYPOGRAPHY_DEMO_VIDEOS}
-      createHref="/dashboard?videoType=typography-video"
+      createHref="/dashboard?videoType=auto-caption"
       createLabel="Create Typography Video"
       activePlayingId={activePlayingId}
       onPlay={(id) => setActivePlayingId((prev) => (prev === id ? null : id))}
@@ -387,7 +387,7 @@ export default function DemoVideosShowcase() {
           heading="Kinetic Typography Video Demos"
           explanation="Transform speech, quotes, and voiceovers into high-energy kinetic text animations synced dynamically to every spoken word."
           videos={TYPOGRAPHY_DEMO_VIDEOS}
-          createHref="/dashboard/typography-video"
+          createHref="/dashboard/auto-caption"
           createLabel="Create Typography Video"
           activePlayingId={activePlayingId}
           onPlay={handlePlay}

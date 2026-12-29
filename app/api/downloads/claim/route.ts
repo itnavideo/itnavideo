@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { claimVideoDownload } from '@/services/supabase/downloadStore';
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const userId = body.userId || request.headers.get('x-user-id');
-    const videoId = body.videoId;
-    const videoType = body.videoType || 'generic';
-    const outputUrl = body.outputUrl;
-    const fileName = body.fileName;
-
-    if (!userId || userId === 'anonymous') {
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
       return NextResponse.json(
         {
           ok: false,
@@ -22,6 +17,13 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    const body = await request.json();
+    const userId = authenticatedUser.id;
+    const videoId = body.videoId;
+    const videoType = body.videoType || 'generic';
+    const outputUrl = body.outputUrl;
+    const fileName = body.fileName;
 
     if (!videoId) {
       return NextResponse.json(

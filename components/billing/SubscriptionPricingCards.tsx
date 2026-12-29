@@ -358,7 +358,7 @@ export function SubscriptionPricingCards({
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            <span>Credits Never Expire</span>
+            <span>30-Day Credit Validity</span>
           </div>
         </div>
       </div>

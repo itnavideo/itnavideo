@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -161,7 +162,7 @@ export default function LongVideoClipsPage() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: selectedFile.name,
@@ -277,8 +278,12 @@ export default function LongVideoClipsPage() {
               title: clip.title,
             });
 
-            const response = await fetch(`/api/videos/jobs/status?${statusParams.toString()}`);
+            const response = await fetch(`/api/videos/jobs/status?${statusParams.toString()}`, { headers: await getAuthHeaders() });
             const status = await response.json().catch(() => ({}));
+            if (status.state === "cancelled") {
+              setJobStatus({ state: "idle", message: status.message || "Render cancelled." });
+              return;
+            }
 
             if (!response.ok || !status.ok || status.state === "error" || (status.done && status.errors?.length)) {
               clip.status = "failed";

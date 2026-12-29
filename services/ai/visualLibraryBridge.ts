@@ -28,6 +28,9 @@ export interface BridgeSceneInput {
   headingText?: string;
   subheadingText?: string;
   bodyText?: string;
+  layoutType?: string;
+  customComponent?: string;
+  overlayComponent?: { componentId?: string };
   bulletItems?: string[];
   steps?: Array<{ title: string; description?: string; label?: string; badge?: string }>;
   chartData?: Array<{ label: string; value: number; formattedValue?: string; color?: string }>;
@@ -148,6 +151,9 @@ export function planCreativeAssetsForScenes(
 
     const hasExplicitNewVisual = Boolean(
       scene.imageUrl ||
+        scene.overlayComponent?.componentId ||
+        scene.customComponent ||
+        scene.layoutType === 'library_overlay' ||
         scene.steps?.length ||
         scene.chartData?.length ||
         scene.comparison ||

@@ -270,10 +270,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   onCaptionAnimationStyleChange,
   captionPosition = "bottom",
   onCaptionPositionChange,
-  facelessBgmMood = "upbeat",
+  facelessBgmMood = "none",
   onBgmMoodChange,
   userId = "",
-  selectedBgmTrackId = AWS_BGM_TRACKS[0]?.id || "not-for-nothing-otis-mcdonald",
+  selectedBgmTrackId = "none",
   onBgmTrackSelect,
   facelessBgmVolume = 0.12,
   onBgmVolumeChange,
@@ -290,7 +290,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   accentFont = "Caveat",
   onAccentFontChange,
   remainingCredits,
-  bgmEnabled = true,
+  bgmEnabled = false,
   onBgmEnabledChange,
   backgroundTheme = "solid-white",
   onBackgroundThemeChange,
@@ -492,16 +492,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
-  const DEFAULT_BGM_TRACK_ID = AWS_BGM_TRACKS[0]?.id || "not-for-nothing-otis-mcdonald";
-
   const normalizeBgmTrackId = (rawId?: string): string => {
     const clean = String(rawId || "").trim();
-    if (!clean) return DEFAULT_BGM_TRACK_ID;
-    const exact = AWS_BGM_TRACKS.find((t) => t.id === clean);
-    if (exact) return exact.id;
-    const byPath = AWS_BGM_TRACKS.find((t) => t.path !== "none" && t.path.includes(clean));
-    if (byPath) return byPath.id;
-    return DEFAULT_BGM_TRACK_ID;
+    if (!clean || clean === "none") return "none";
+    if (clean === "custom") return "custom";
+    return "none";
   };
 
   // Background Music State (Default 12%)
@@ -535,8 +530,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     setActiveAccentFont(fontId);
     onAccentFontChange?.(fontId);
   };
-  const [isBgmActive, setIsBgmActive] = useState<boolean>(bgmEnabled ?? true);
-  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [isBgmActive, setIsBgmActive] = useState<boolean>(bgmEnabled ?? false);
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("custom");
   const [customBgmFile, setCustomBgmFile] = useState<File | null>(null);
   const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
   const [customBgmName, setCustomBgmName] = useState<string>("");
@@ -671,7 +666,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
     if (!isBgmActive) {
       return { enabled: false, source: "none" as const, trackId: "none", url: "", customFile: null as File | null, volume: 0 };
     }
-    if (bgmSourceMode === "custom" && customBgmUrl) {
+    if (customBgmUrl) {
       return {
         enabled: true,
         source: "custom" as const,
@@ -681,23 +676,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         volume: normalizedBgmVolume,
       };
     }
-    if (selectedBgmTrack === "none") {
-      return { enabled: false, source: "none" as const, trackId: "none", url: "", customFile: null as File | null, volume: 0 };
-    }
-    const found =
-      AWS_BGM_TRACKS.find((t) => t.id === selectedBgmTrack) ||
-      AWS_BGM_TRACKS.find((t) => t.path !== "none" && t.path.includes(selectedBgmTrack)) ||
-      AWS_BGM_TRACKS[0];
-    const url = found ? getBgmTrackAudioUrl(found, "16:9") : "";
-    return {
-      enabled: Boolean(url),
-      source: (url ? "library" : "none") as "library" | "none",
-      trackId: found?.id || selectedBgmTrack,
-      url,
-      customFile: null as File | null,
-      volume: url ? normalizedBgmVolume : 0,
-    };
-  }, [isBgmActive, bgmSourceMode, customBgmUrl, customBgmFile, selectedBgmTrack, normalizedBgmVolume]);
+    return { enabled: false, source: "none" as const, trackId: "none", url: "", customFile: null as File | null, volume: 0 };
+  }, [isBgmActive, customBgmUrl, customBgmFile, normalizedBgmVolume]);
 
   const activeBgmPreviewUrl = resolvedMusicConfig.url || undefined;
 
@@ -1020,6 +1000,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           backgroundTheme: activeBackgroundTheme,
           fontFamily: activeFont,
           accentFont: activeAccentFont,
+          assetMode: toBackendAssetMode(assetUsageMode),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1399,6 +1380,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           backgroundTheme: activeBackgroundTheme,
           fontFamily: activeFont,
           accentFont: activeAccentFont,
+          assetMode: toBackendAssetMode(assetUsageMode),
         }),
       });
       const payload = await res.json().catch(() => ({}));
@@ -1498,7 +1480,10 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           : brollUrls,
       transcript: editableTranscript || transcriptText,
       segments: transcriptSegments,
-      durationSeconds: audioDurationSec || 60,
+      durationSeconds:
+        typeof compiled?.durationSeconds === "number" && compiled.durationSeconds > 0
+          ? compiled.durationSeconds
+          : audioDurationSec || 60,
       topicTitle: topicTitle.trim() || "",
       backgroundTheme: compiled?.backgroundTheme || activeBackgroundTheme || backgroundTheme || "solid-white",
       canvasTexture,
@@ -1507,11 +1492,21 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       brandColorLock: brandColorLock.enabled ? brandColorLock : undefined,
       fontFamily: compiled?.fontFamily || activeFont,
       accentFont: activeAccentFont,
-      bgmEnabled: resolvedMusicConfig.enabled,
+      bgmEnabled:
+        compiled && !compiled.bgmUrl && (compiled.bgmVolume ?? 0) === 0
+          ? false
+          : resolvedMusicConfig.enabled,
       bgmSourceMode: resolvedMusicConfig.source === "custom" ? "custom" : "library",
-      customBgmFile: resolvedMusicConfig.customFile,
+      customBgmFile:
+        compiled && !compiled.bgmUrl && (compiled.bgmVolume ?? 0) === 0
+          ? null
+          : resolvedMusicConfig.customFile,
       visualTheme: activeVisualTheme,
       showCaptions: typeof compiled?.showCaptions === "boolean" ? compiled.showCaptions : isCaptionsEnabled,
+      approvedCaptions:
+        Array.isArray(compiled?.captions) && compiled.captions.length > 0
+          ? compiled.captions
+          : undefined,
       subtitleStyle: compiled?.subtitleStyle || subtitleStyle,
       captionAnimationStyle,
       captionPosition: compiled?.captionPosition || captionPosition,
@@ -1525,14 +1520,27 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
       facelessPacingStyle,
       assetSourceMode,
       aspectRatio: "16:9",
-      bgmUrl: resolvedMusicConfig.url,
-      bgmTrackId: resolvedMusicConfig.trackId,
+      bgmUrl:
+        compiled && !compiled.bgmUrl && (compiled.bgmVolume ?? 0) === 0
+          ? ""
+          : resolvedMusicConfig.url,
+      bgmTrackId:
+        compiled && !compiled.bgmUrl && (compiled.bgmVolume ?? 0) === 0
+          ? "none"
+          : resolvedMusicConfig.trackId,
       userMediaClips,
       sceneCustomImageFiles,
       removeAiWatermark,
-      autoDucking,
+      autoDucking: typeof compiled?.autoDucking === "boolean" ? compiled.autoDucking : autoDucking,
       duckingStrength,
-      duckingDb: duckingStrength === "gentle" ? -8 : duckingStrength === "podcast" ? -20 : -14,
+      duckingDb:
+        typeof compiled?.duckingDb === "number"
+          ? compiled.duckingDb
+          : duckingStrength === "gentle"
+            ? -8
+            : duckingStrength === "podcast"
+              ? -20
+              : -14,
       sceneTransitionStyle: (compiled?.sceneTransitionStyle as SceneTransitionStyle) || sceneTransitionStyle,
       textLayers: compiled?.textLayers ?? editorLayerOverrides.textLayers,
       imageLayers: compiled?.imageLayers ?? editorLayerOverrides.imageLayers,
@@ -2376,6 +2384,7 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
 
               {audioSectionTab === "music" && (
                 <BackgroundMusic
+                  hideLibrary
                   enabled={isBgmActive}
                   onEnabledChange={(enabled) => {
                     setIsBgmActive(enabled);
@@ -2623,37 +2632,26 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                           </span>
                           <input
                             type="checkbox"
-                            checked={isBgmActive}
+                            checked={isBgmActive && Boolean(customBgmUrl)}
+                            disabled={!customBgmUrl}
                             onChange={(e) => {
                               setIsBgmActive(e.target.checked);
                               onBgmEnabledChange?.(e.target.checked);
                             }}
-                            className="accent-orange-600 cursor-pointer"
+                            className="accent-orange-600 cursor-pointer disabled:opacity-40"
                           />
                         </div>
-                        <select
-                          value={selectedBgmTrack}
-                          disabled={!isBgmActive}
-                          onChange={(e) => {
-                            const id = e.target.value;
-                            setSelectedBgmTrack(id);
-                            const found = AWS_BGM_TRACKS.find((t) => t.id === id);
-                            if (found) onBgmTrackSelect?.(found.id, getBgmTrackAudioUrl(found, "16:9"));
-                          }}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 disabled:opacity-50"
-                        >
-                          {AWS_BGM_TRACKS.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
+                        <p className="text-xs font-semibold text-slate-700 truncate">
+                          {isBgmActive && customBgmUrl
+                            ? customBgmName || "Custom Music File"
+                            : "No Background Music"}
+                        </p>
                         <button
                           type="button"
                           onClick={() => setCurrentStep(2)}
                           className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
                         >
-                          Open full music library →
+                          {customBgmUrl ? "Change or remove music →" : "Upload background music →"}
                         </button>
                       </div>
 

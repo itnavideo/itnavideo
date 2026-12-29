@@ -95,7 +95,6 @@ export const WhiteboardFlowArrow: React.FC<WhiteboardFlowArrowProps> = ({
           strokeLinejoin="round"
           strokeDasharray={pathLength}
           strokeDashoffset={strokeOffset}
-          style={{ transition: 'stroke-dashoffset 0.05s linear' }}
         />
 
         {/* Dynamic hand-drawn arrowhead */}

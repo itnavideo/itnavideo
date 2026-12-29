@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
@@ -201,7 +202,7 @@ export default function ImageToVideoDashboardPage() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`, { headers: await getAuthHeaders() });
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           const itvRenders: RecentRender[] = payload.renders.filter(
@@ -412,7 +413,7 @@ export default function ImageToVideoDashboardPage() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         signal: currentSignal,
         body: JSON.stringify({
           mediaKey,
@@ -510,10 +511,12 @@ export default function ImageToVideoDashboardPage() {
         }
 
         try {
-          const statusRes = await fetch(
-            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(plannedTitle)}&mode=imageToVideoAi`
-          );
+          const statusRes = await fetch(`/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&title=${encodeURIComponent(plannedTitle)}&mode=imageToVideoAi`, { headers: await getAuthHeaders() });
           const statusPayload = await statusRes.json().catch(() => ({}));
+          if (statusPayload.state === "cancelled") {
+            setJobStatus({ state: "idle", message: statusPayload.message || "Render cancelled." });
+            return;
+          }
 
           if (statusPayload.ok) {
             const serverState = statusPayload.state;
@@ -553,8 +556,8 @@ export default function ImageToVideoDashboardPage() {
 
               // Save to history endpoint
               fetch("/api/videos/history", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
                 body: JSON.stringify({
                   userId: user.id,
                   renderId,

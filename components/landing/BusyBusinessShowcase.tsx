@@ -85,7 +85,7 @@ export default function BusyBusinessShowcase() {
         <div className="showcase-reveal mt-8 sm:mt-10 pb-4 mx-auto flex items-center justify-center">
           <img
             src={getOptimizedCloudinaryUrl(HERO_SHOWCASE_IMAGE_URL, 900, 'good')}
-            alt="Professional business executive creating videos in 10 minutes"
+            alt="Professional business executive creating videos in minutes"
             width={900}
             height={600}
             className="w-full h-auto max-w-2xl sm:max-w-3xl lg:max-w-4xl object-contain select-none"

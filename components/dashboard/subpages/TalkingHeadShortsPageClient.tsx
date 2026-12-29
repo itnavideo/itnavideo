@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -184,7 +185,7 @@ export default function TalkingHeadShortsPageClient() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: firstMedia.name,
@@ -250,10 +251,12 @@ export default function TalkingHeadShortsPageClient() {
         }
 
         try {
-          const statusRes = await fetch(
-            `/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadShorts&title=${encodeURIComponent(plannedTitle)}`
-          );
+          const statusRes = await fetch(`/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName)}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadShorts&title=${encodeURIComponent(plannedTitle)}`, { headers: await getAuthHeaders() });
           const statusPayload = await statusRes.json().catch(() => ({}));
+          if (statusPayload.state === "cancelled") {
+            setJobStatus({ state: "idle", message: statusPayload.message || "Render cancelled." });
+            return;
+          }
 
           if (statusPayload.state === "ready" || statusPayload.state === "done") {
             clearInterval(pollInterval);

@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -98,9 +99,13 @@ export default function SplitScreenExplainerPageClient() {
     if (jobStatus.state === "rendering" && jobStatus.renderId) {
       interval = setInterval(async () => {
         try {
-          const res = await fetch(`/api/videos/jobs/status?renderId=${jobStatus.renderId}`);
+          const res = await fetch(`/api/videos/jobs/status?renderId=${encodeURIComponent(String(jobStatus.renderId))}${jobStatus.bucketName ? `&bucketName=${encodeURIComponent(jobStatus.bucketName)}` : ""}`, { headers: await getAuthHeaders() });
           if (!res.ok) return;
           const data = await res.json();
+          if (data.state === "cancelled") {
+            setJobStatus({ state: "idle", message: data.message || "Render cancelled." });
+            return;
+          }
           if (data.status === "completed" || data.status === "ready") {
             setJobStatus((prev) => ({
               ...prev,
@@ -223,7 +228,7 @@ export default function SplitScreenExplainerPageClient() {
       // 4. Submit Job to /api/videos/jobs
       const response = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey: creatorUpload.key || creatorUpload.url,
           fileName: creatorVideoFile.name,

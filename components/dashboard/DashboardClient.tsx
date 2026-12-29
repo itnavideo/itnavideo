@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useAuth } from "@/components/auth/AuthContext";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import DashboardSidebar, { type DashboardTab } from "@/components/dashboard/DashboardSidebar";
 import Studio3DIcon from "@/components/dashboard/Studio3DIcons";
 import type { UnifiedToolModalData } from "@/components/dashboard/shared/FormatSelectorModal";
@@ -644,6 +645,14 @@ const ROUTE_MAP: Record<string, string> = {
   bookSummary: "/dashboard/book-summary",
   "book-summary": "/dashboard/book-summary",
   "book-summary-video": "/dashboard/book-summary",
+  "ai-video-generator": "/dashboard/ai-video-generator",
+  aiVideoGenerator: "/dashboard/ai-video-generator",
+  "screen-recording": "/dashboard/screen-recording",
+  screenRecording: "/dashboard/screen-recording",
+  youtubeSubtitleGenerator: "/dashboard/youtube-subtitles",
+  whiteboard: "/dashboard/whiteboard-video",
+  whiteboardVideo: "/dashboard/whiteboard-video",
+  audioCleaner: "/dashboard/audio-cleaner",
 };
 
 function QueryRedirectHandler() {
@@ -651,7 +660,7 @@ function QueryRedirectHandler() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const videoType = searchParams?.get("videoType");
+    const videoType = searchParams?.get("videoType") || searchParams?.get("mode") || searchParams?.get("type");
     if (!videoType) return;
 
     const target = ROUTE_MAP[videoType];
@@ -733,19 +742,12 @@ function buildDownloadProxyUrl(mediaUrl: string, title?: string): string {
 }
 
 export default function DashboardClient() {
-  const { user, logout } = useAuth();
+  const router = useRouter();
+  const { user, loading: authLoading, logout } = useAuth();
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>("studios");
   const [activeCategory, setActiveCategory] = useState<DirectoryCategoryId>("all");
   const [formatFilter, setFormatFilter] = useState<"all" | "16:9" | "9:16">("all");
-  const [notifiedStudios, setNotifiedStudios] = useState<Record<string, boolean>>(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const raw = window.localStorage.getItem("itnavideo_upcoming_notify");
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [notifiedStudios, setNotifiedStudios] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [remainingCredits, setRemainingCredits] = useState<number | null>(null);
   const [creditsLoadedForUser, setCreditsLoadedForUser] = useState<string | null>(null);
@@ -753,8 +755,25 @@ export default function DashboardClient() {
   const [historyLoadedForUser, setHistoryLoadedForUser] = useState<string | null>(null);
   const [historyRetrying, setHistoryRetrying] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const creditsLoading = Boolean(user?.id) && creditsLoadedForUser !== user?.id;
-  const historyLoading = (Boolean(user?.id) && historyLoadedForUser !== user?.id) || historyRetrying;
+  const creditsLoading = authLoading || (Boolean(user?.id) && creditsLoadedForUser !== user?.id);
+  const historyLoading = authLoading || (Boolean(user?.id) && historyLoadedForUser !== user?.id) || historyRetrying;
+
+  // Redirect unauthenticated visitors to /login
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login?next=/dashboard");
+    }
+  }, [authLoading, user, router]);
+
+  // Hydrate notifiedStudios after mount to prevent SSR/client mismatch
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("itnavideo_upcoming_notify");
+      if (raw) setNotifiedStudios(JSON.parse(raw) as Record<string, boolean>);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   const [qrModalVideo, setQrModalVideo] = useState<{ url: string; title: string } | null>(null);
   const [previewRender, setPreviewRender] = useState<RecentRender | null>(null);
   const [selectedDemoTool, setSelectedDemoTool] = useState<VideoToolCard | null>(null);
@@ -820,8 +839,10 @@ export default function DashboardClient() {
       if (!force && now - lastBillingFetchRef.current < 30_000) return;
       lastBillingFetchRef.current = now;
       try {
+        const authHeaders = await getAuthHeaders();
         const res = await fetch(
-          `/api/billing/entitlement?userId=${encodeURIComponent(currentUserId)}&email=${encodeURIComponent(user?.email || "")}`
+          `/api/billing/entitlement?userId=${encodeURIComponent(currentUserId)}&email=${encodeURIComponent(user?.email || "")}`,
+          { headers: authHeaders }
         );
         const payload = await res.json().catch(() => ({}));
         if (active && res.ok && payload.ok && payload.entitlement) {
@@ -856,7 +877,8 @@ export default function DashboardClient() {
 
   const loadHistoryForUser = useCallback(async (currentUserId: string) => {
     try {
-      const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(currentUserId)}`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(currentUserId)}`, { headers: authHeaders });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || !payload.ok) {
         setHistoryError(payload.error || "Unable to load recent renders.");
@@ -864,7 +886,7 @@ export default function DashboardClient() {
       }
       setHistoryError(null);
       if (Array.isArray(payload.renders)) {
-        const normalized: RecentRender[] = payload.renders.slice(0, 8).map((r: Record<string, unknown>, idx: number) => {
+        const normalized: RecentRender[] = payload.renders.slice(0, 24).map((r: Record<string, unknown>, idx: number) => {
           const renderId = String(r.renderId || r.id || `render-${idx}`);
           const outputUrl = typeof r.outputUrl === "string" ? r.outputUrl : undefined;
           const outputFile = typeof r.outputFile === "string" ? r.outputFile : undefined;
@@ -910,7 +932,8 @@ export default function DashboardClient() {
     const currentUserId = user.id;
     let active = true;
     async function run() {
-      const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(currentUserId)}`).catch(() => null);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(currentUserId)}`, { headers: authHeaders }).catch(() => null);
       if (!active) return;
       if (!res) {
         setHistoryError("Network error while loading recent renders.");
@@ -926,7 +949,7 @@ export default function DashboardClient() {
       }
       setHistoryError(null);
       if (Array.isArray(payload.renders)) {
-        const normalized: RecentRender[] = payload.renders.slice(0, 8).map((r: Record<string, unknown>, idx: number) => {
+        const normalized: RecentRender[] = payload.renders.slice(0, 24).map((r: Record<string, unknown>, idx: number) => {
           const renderId = String(r.renderId || r.id || `render-${idx}`);
           const outputUrl = typeof r.outputUrl === "string" ? r.outputUrl : undefined;
           const outputFile = typeof r.outputFile === "string" ? r.outputFile : undefined;

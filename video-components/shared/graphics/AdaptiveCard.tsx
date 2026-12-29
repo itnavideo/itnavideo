@@ -37,7 +37,6 @@ export const AdaptiveCard: React.FC<AdaptiveCardProps> = ({
     color: palette.textPrimary,
     padding,
     borderRadius,
-    transition: 'all 0.2s ease',
     ...style,
   };
 

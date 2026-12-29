@@ -249,7 +249,7 @@ export default function TestimonialSection() {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={story.avatarUrl}
+                      src={getOptimizedAvatarUrl(story.avatarUrl, 80)}
                       alt={story.name}
                       className="h-full w-full object-cover"
                       loading="lazy"

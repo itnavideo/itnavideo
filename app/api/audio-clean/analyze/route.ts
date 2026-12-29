@@ -1,3 +1,4 @@
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import { NextResponse } from 'next/server';
 import { createReadUrl } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
@@ -63,10 +64,15 @@ function makeStreamingResponse(
 
 export async function POST(request: Request) {
   try {
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, error: 'Please log in first.' }, { status: 401 });
+    }
+
     const body = asRecord(await request.json());
     const submittedOptions = asRecord(body.audioCleanOptions);
     const mediaKey = String(body.mediaKey || '');
-    const userId = String(body.userId || '');
+    const userId = authenticatedUser.id;
     const options: AudioCleanOptions = {
       pacing: submittedOptions.pacing === 'natural' || submittedOptions.pacing === 'relaxed'
         ? (submittedOptions.pacing as 'natural' | 'relaxed')
@@ -83,12 +89,9 @@ export async function POST(request: Request) {
     if (!mediaKey) {
       return NextResponse.json({ ok: false, error: 'Please upload an audio file first.' }, { status: 400 });
     }
-    if (!userId) {
-      return NextResponse.json({ ok: false, error: 'Please log in first.' }, { status: 401 });
-    }
 
     // BM1 Fix: pass mode: 'audioClean' so the error message points users to upgrade
-    const access = await getRenderAccessForUser(userId, { mode: 'audioClean' });
+    const access = await getRenderAccessForUser(userId, { mode: 'audioClean', userEmail: authenticatedUser.email });
     if (!access.allowed) {
       return NextResponse.json(
         { ok: false, error: access.reason || 'An active plan is required to use AI Audio Cleaner. Upgrade at itnavideo.com/pricing', upgradeUrl: '/pricing' },

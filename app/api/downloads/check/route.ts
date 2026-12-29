@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserDailyDownloads } from '@/services/supabase/downloadStore';
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId') || request.headers.get('x-user-id');
+    const authenticatedUser = await getAuthenticatedUser(request);
+    const userId = authenticatedUser?.id || '';
 
     if (!userId || userId === 'anonymous') {
       return NextResponse.json({

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Eye, EyeOff, Loader2, Lock, Mail, Sparkles, User as UserIcon } from 'lucide-react';
@@ -46,6 +46,20 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const router = useRouter();
+
+  // Redirect already-authenticated users away from /signup
+  useEffect(() => {
+    let active = true;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const rawNext = params?.get('next') || '';
+    const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && data?.session?.user) {
+        router.replace(safeNext);
+      }
+    });
+    return () => { active = false; };
+  }, [router]);
 
   const handleSignup = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

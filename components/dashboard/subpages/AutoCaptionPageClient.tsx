@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -299,7 +300,7 @@ export default function AutoCaptionPage() {
     if (!user) return;
     async function fetchHistory() {
       try {
-        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`);
+        const res = await fetch(`/api/videos/history?userId=${encodeURIComponent(user?.id || "")}`, { headers: await getAuthHeaders() });
         const payload = await res.json().catch(() => ({}));
         if (res.ok && payload.ok && Array.isArray(payload.renders)) {
           const captionRenders: RecentRender[] = payload.renders.filter(
@@ -377,10 +378,12 @@ export default function AutoCaptionPage() {
       }
 
       try {
-        const statusRes = await fetch(
-          `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(plannedTitle)}&mode=autoCaption`
-        );
+        const statusRes = await fetch(`/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(plannedTitle)}&mode=autoCaption`, { headers: await getAuthHeaders() });
         const statusPayload = await statusRes.json().catch(() => ({}));
+          if (statusPayload.state === "cancelled") {
+            setJobStatus({ state: "idle", message: statusPayload.message || "Render cancelled." });
+            return;
+          }
 
         if (statusPayload.ok) {
           const serverState = statusPayload.state;
@@ -421,8 +424,8 @@ export default function AutoCaptionPage() {
 
             if (user) {
               fetch("/api/videos/history", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
                 body: JSON.stringify({
                   userId: user.id,
                   renderId,
@@ -471,9 +474,7 @@ export default function AutoCaptionPage() {
     const cleanupVisibility = attachVisibilityResumption(() => {
       const currentActive = getActiveRenderJob("autoCaption");
       if (currentActive && currentActive.renderId) {
-        fetch(
-          `/api/videos/jobs/status?jobId=${encodeURIComponent(currentActive.jobId || "")}&renderId=${encodeURIComponent(currentActive.renderId)}&bucketName=${encodeURIComponent(currentActive.bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(currentActive.title || "")}&mode=autoCaption`
-        ).then(r => r.json()).then(payload => {
+        getAuthHeaders().then((headers) => fetch(`/api/videos/jobs/status?jobId=${encodeURIComponent(currentActive.jobId || "")}&renderId=${encodeURIComponent(currentActive.renderId)}&bucketName=${encodeURIComponent(currentActive.bucketName || "")}&userId=${encodeURIComponent(user?.id || "")}&title=${encodeURIComponent(currentActive.title || "")}&mode=autoCaption`, { headers })).then(r => r.json()).then(payload => {
           if (payload.ok && payload.outputFile) {
             setJobStatus({
               state: "ready",
@@ -544,7 +545,7 @@ export default function AutoCaptionPage() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: fileToUpload.name,

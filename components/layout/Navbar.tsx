@@ -98,13 +98,23 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Prevent background scroll when mobile menu is open
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setIsOpen(false);
+    setActiveMenu(null);
+    setUserMenuOpen(false);
+  }, [pathname]);
+
+  // Prevent background scroll when mobile menu is open & always restore on unmount
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
     }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
   }, [isOpen]);
 
   const toggleMenu = (menu: 'products' | 'resources') => {

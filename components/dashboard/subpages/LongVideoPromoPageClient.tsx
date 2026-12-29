@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -169,7 +170,7 @@ export default function LongVideoPromoPage() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: selectedFile.name,
@@ -247,8 +248,12 @@ export default function LongVideoPromoPage() {
             attempt: String(attempts),
           });
 
-          const statusRes = await fetch(`/api/videos/jobs/status?${statusParams.toString()}`);
+          const statusRes = await fetch(`/api/videos/jobs/status?${statusParams.toString()}`, { headers: await getAuthHeaders() });
           const statusPayload = await statusRes.json().catch(() => ({}));
+          if (statusPayload.state === "cancelled") {
+            setJobStatus({ state: "idle", message: statusPayload.message || "Render cancelled." });
+            return;
+          }
 
           if (!statusRes.ok || !statusPayload.ok) {
             clearInterval(pollInterval);

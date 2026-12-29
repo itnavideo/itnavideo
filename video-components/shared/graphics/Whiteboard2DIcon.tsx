@@ -1,6 +1,8 @@
 import React from 'react';
 import * as LucideIcons from 'lucide-react';
-import { interpolate, useCurrentFrame } from '@/services/engine/runtime';
+import { Img, interpolate, useCurrentFrame } from '@/services/engine/runtime';
+import { safeResolveMediaSrc } from '@/VideoTypes/utils/safeMedia';
+import { WHITEBOARD_2D_BY_ID } from '@/services/ai/whiteboard2dCatalog';
 import {
   WHITEBOARD_VECTOR_DRAWINGS,
   resolveVectorDrawing,
@@ -114,9 +116,22 @@ export const Whiteboard2DIcon: React.FC<Whiteboard2DIconProps> = ({
     overflow: 'visible',
     clipPath: progressiveClip,
     filter: progressiveFilter,
-    transition: 'filter 0.08s ease-out',
     ...style,
   };
+
+  // ── 183+ Transparent 2D Whiteboard Illustrations Registry Lookup ──────────
+  const png2dEntry = WHITEBOARD_2D_BY_ID[type];
+  if (png2dEntry) {
+    return (
+      <div style={containerStyle} className={className}>
+        <Img
+          src={safeResolveMediaSrc(png2dEntry.url, '9:16')}
+          alt={png2dEntry.title}
+          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+        />
+      </div>
+    );
+  }
 
   // ── Procedural Vector Drawings Registry Lookup ────────────────────────────
   // Checks all 50+ procedural SVG vector drawings in lib/whiteboard/vectorDrawings.ts
@@ -163,7 +178,6 @@ export const Whiteboard2DIcon: React.FC<Whiteboard2DIconProps> = ({
                   strokeDasharray: isProgressive ? strokeLen : undefined,
                   strokeDashoffset: isProgressive ? dashOffset : undefined,
                   opacity: isProgressive ? (strokeProgress > 0.01 ? 1 : 0) : 1,
-                  transition: 'stroke 0.15s ease',
                 }}
               />
             );
@@ -1137,7 +1151,6 @@ export const Whiteboard2DIcon: React.FC<Whiteboard2DIconProps> = ({
                       strokeDasharray: isProgressive ? strokeLen : undefined,
                       strokeDashoffset: isProgressive ? dashOffset : undefined,
                       opacity: isProgressive ? (strokeProgress > 0.01 ? 1 : 0) : 1,
-                      transition: 'stroke 0.15s ease',
                     }}
                   />
                 );

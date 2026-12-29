@@ -117,7 +117,7 @@ export default function WelcomeModal({
           </div>
 
           <div className="rounded-lg bg-gradient-to-r from-[#FF6D00] to-[#FF8F00] px-3 py-1.5 text-xs font-black text-black shadow-md shadow-[#FF6D00]/20">
-            45 Free Credits Active
+            2 Free Videos Active
           </div>
         </div>
 

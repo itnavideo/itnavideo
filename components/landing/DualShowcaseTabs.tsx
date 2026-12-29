@@ -305,7 +305,7 @@ export default function DualShowcaseTabs() {
         {/* Bottom CTA Row */}
         <div className="mt-8 flex justify-center">
           <Link
-            href={activeTab === 'captions' ? '/dashboard/auto-caption' : '/dashboard/image-to-video-ai'}
+            href={activeTab === 'captions' ? '/dashboard/auto-caption' : '/dashboard/image-to-video'}
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-2.5 text-xs font-bold text-slate-800 shadow-2xs hover:border-orange-500/50 hover:bg-orange-50/50 hover:text-orange-950 transition active:scale-95"
           >
             <span>{activeTab === 'captions' ? 'Open Auto Caption Studio →' : 'Open Image to Video Studio →'}</span>

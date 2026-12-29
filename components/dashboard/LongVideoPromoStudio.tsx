@@ -8,7 +8,6 @@ import Image from "next/image";
 import {
   Sparkles, Upload, UploadCloud, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, RefreshCw, Tv, X, FileText, Volume2, VolumeX, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, ChevronLeft, ChevronRight, Music, ArrowRight, Search, Type, Youtube, Radio, ExternalLink, ArrowUp, MousePointerClick, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -241,12 +240,6 @@ export function LongVideoPromoStudio({
 
   return (
     <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
-      <StudioHeader
-        studioName="Long Video Promo"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        isWorking={isGenerating}
-      />
 
       {/* Unified Shared Studio Stepper */}
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">
@@ -526,7 +519,7 @@ export function LongVideoPromoStudio({
 
                 {/* AWS S3 Track Selector Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {AWS_BGM_TRACKS.map((track) => {
+                  {AWS_BGM_TRACKS.filter((t) => t.id === 'none').map((track) => {
                     const isSelected = (bgmTrackId || "parasail") === track.id;
                     const isAuditioning = auditioningTrack === track.id;
 

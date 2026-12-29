@@ -237,6 +237,10 @@ function isSafeRemoteMediaUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    // Allow internal loopback asset server used by gcp-renderer/render-worker.mjs (/tmp prefetch)
+    if (parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1') {
+      return true;
+    }
     if (parsed.protocol === 'http:' && process.env.NODE_ENV === 'production') return false;
     if (isPrivateOrBlockedHost(parsed.hostname)) return false;
     const extraAllow = (process.env.ALLOWED_MEDIA_HOSTS || '')
@@ -317,8 +321,16 @@ async function streamDownloadToFile(
 }
 
 function resolveLocalSfxInput(repoRoot: string, rawUrl: string): string | null {
-  const clean = rawUrl.trim();
-  if (!clean || /^https?:\/\//i.test(clean)) return null;
+  let clean = rawUrl.trim();
+  if (!clean) return null;
+  if (/^https?:\/\//i.test(clean)) {
+    try {
+      const parsed = new URL(clean);
+      clean = decodeURIComponent(parsed.pathname || '');
+    } catch {
+      return null;
+    }
+  }
   const rel = clean.replace(/^\/+/, '');
   if (!rel.startsWith('assets/sound-effects/')) return null;
   const sfxDir = path.resolve(repoRoot, 'public', 'assets', 'sound-effects');
@@ -330,7 +342,7 @@ function resolveLocalSfxInput(repoRoot: string, rawUrl: string): string | null {
 
 function resolveSafeAudioInputUrl(rawUrl?: string): string | undefined {
   const clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
-  if (!clean) return undefined;
+  if (!clean || ['none', 'null', 'undefined'].includes(clean.toLowerCase())) return undefined;
   if (/^https?:\/\//i.test(clean)) {
     return isSafeRemoteMediaUrl(clean) ? clean : undefined;
   }
@@ -702,6 +714,38 @@ export async function renderNativeVideo(
 
           const context = await browsers[wIdx].newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
           const page = await context.newPage();
+          const publicAssetsDir = path.resolve(repoRoot, 'public', 'assets');
+          await page.route('**/*', async (route: any) => {
+            try {
+              const reqUrl = route.request().url();
+              let relPath = '';
+              if (reqUrl.startsWith('https://media.itnavideo.com/assets/') || reqUrl.startsWith('http://media.itnavideo.com/assets/')) {
+                relPath = decodeURIComponent(new URL(reqUrl).pathname.replace(/^\/+/, ''));
+              } else if (/^(about:|http:\/\/127\.0\.0\.1|file:\/\/)/.test(reqUrl) && reqUrl.includes('/assets/')) {
+                const idx = reqUrl.indexOf('/assets/');
+                relPath = decodeURIComponent(reqUrl.slice(idx + 1).split('?')[0]);
+              }
+              if (relPath && relPath.startsWith('assets/')) {
+                const localFile = path.resolve(repoRoot, 'public', relPath);
+                const relFromAssets = path.relative(publicAssetsDir, localFile);
+                if (relFromAssets && !relFromAssets.startsWith('..') && !path.isAbsolute(relFromAssets) && fs.existsSync(localFile)) {
+                  const ext = path.extname(localFile).toLowerCase();
+                  const contentType =
+                    ext === '.png' ? 'image/png'
+                    : ext === '.webp' ? 'image/webp'
+                    : ext === '.svg' ? 'image/svg+xml'
+                    : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg'
+                    : ext === '.mp3' ? 'audio/mpeg'
+                    : 'application/octet-stream';
+                  await route.fulfill({ status: 200, contentType, body: fs.readFileSync(localFile) });
+                  return;
+                }
+              }
+            } catch {
+              // Fall through to network
+            }
+            await route.continue();
+          });
           await page.setContent(htmlShell, { waitUntil: 'domcontentloaded' });
           await page.addScriptTag({ path: bundlePath });
           await page.evaluate(
@@ -906,14 +950,53 @@ export async function renderNativeVideo(
 
     // Audio mix + final mux (+faststart)
     const tAudio0 = Date.now();
-    const resolvedAudio: NativeAudioInput | undefined = options.audio
+    const sfxEnabledByProps = options.inputProps.enableSfx !== false;
+    const bridgedPropSfx =
+      sfxEnabledByProps && Array.isArray(options.inputProps.sfxEvents)
+        ? (options.inputProps.sfxEvents as Array<Record<string, unknown>>)
+            .map((ev) => ({
+              sfxUrl: typeof ev?.audioUrl === 'string' ? ev.audioUrl : typeof ev?.sfxUrl === 'string' ? ev.sfxUrl : undefined,
+              startSeconds:
+                typeof ev?.startSeconds === 'number'
+                  ? ev.startSeconds
+                  : typeof ev?.startFrame === 'number'
+                    ? ev.startFrame / fps
+                    : undefined,
+              volume: typeof ev?.volume === 'number' ? ev.volume : 0.32,
+            }))
+            .filter((ev) => Boolean(ev.sfxUrl) && typeof ev.startSeconds === 'number')
+        : [];
+    const propVoiceUrl =
+      typeof options.inputProps.mediaSrc === 'string' && options.inputProps.mediaType !== 'video'
+        ? options.inputProps.mediaSrc
+        : undefined;
+    const propBgmUrl =
+      typeof options.inputProps.bgmUrl === 'string' && options.inputProps.bgmUrl !== 'none'
+        ? options.inputProps.bgmUrl
+        : undefined;
+    const propBgmVol =
+      typeof options.inputProps.bgmVolume === 'number' ? options.inputProps.bgmVolume : undefined;
+
+    const baseAudio: NativeAudioInput = {
+      ...(options.audio || {}),
+      voiceUrl: options.audio?.voiceUrl ?? propVoiceUrl,
+      bgmUrl: options.audio?.bgmUrl ?? propBgmUrl,
+      bgmVolume: options.audio?.bgmVolume ?? propBgmVol,
+      sfxEvents: !sfxEnabledByProps
+        ? []
+        : options.audio?.sfxEvents && options.audio.sfxEvents.length > 0
+          ? options.audio.sfxEvents
+          : bridgedPropSfx,
+    };
+    const hasAnyAudio = Boolean(baseAudio.voiceUrl || baseAudio.bgmUrl || (baseAudio.sfxEvents && baseAudio.sfxEvents.length > 0));
+    const resolvedAudio: NativeAudioInput | undefined = hasAnyAudio
       ? {
-          ...options.audio,
+          ...baseAudio,
           duckingDb:
-            options.audio.duckingDb ??
+            baseAudio.duckingDb ??
             (typeof options.inputProps.duckingDb === 'number' ? options.inputProps.duckingDb : undefined),
           autoDucking:
-            options.audio.autoDucking ??
+            baseAudio.autoDucking ??
             (typeof options.inputProps.autoDucking === 'boolean' ? options.inputProps.autoDucking : undefined),
         }
       : undefined;

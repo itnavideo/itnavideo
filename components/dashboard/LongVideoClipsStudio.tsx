@@ -8,7 +8,6 @@ import Image from "next/image";
 import {
   Sparkles, Upload, UploadCloud, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, RefreshCw, Tv, X, FileText, Volume2, VolumeX, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, ChevronLeft, ChevronRight, Plus, Flame, Tag, Music, Scissors, Wand2, ArrowRight, Search, Type, Layout, Clock, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -220,12 +219,6 @@ export function LongVideoClipsStudio({
 
   return (
     <div className="flex-1 w-full flex flex-col overflow-hidden bg-slate-50/70">
-      <StudioHeader
-        studioName="Long Video to Clips"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        isWorking={isGenerating}
-      />
       {/* Hidden Audio Elements */}
       <audio
         ref={bgmPreviewAudioRef}
@@ -598,13 +591,13 @@ export function LongVideoClipsStudio({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-700">
-                      Choose Background Music Track ({AWS_BGM_TRACKS.length})
+                      Background Music
                     </label>
                     <span className="text-[11px] text-slate-400">All royalty-free for YouTube monetization</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {AWS_BGM_TRACKS.map((track) => {
+                    {AWS_BGM_TRACKS.filter((t) => t.id === 'none').map((track) => {
                       const isSelected = selectedBgmTrack === track.id;
                       const isPlaying = playingTrackId === track.id;
 

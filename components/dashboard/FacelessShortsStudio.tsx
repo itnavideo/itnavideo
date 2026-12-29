@@ -17,7 +17,6 @@ import type { SafeZonePlatform } from "@/components/dashboard/PlatformSafeZoneOv
 import {
   Sparkles, Upload, UploadCloud, Volume2, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, AlertTriangle, RefreshCw, Tv, X, FileText, RotateCcw, Tag, Music, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, Clock, ChevronLeft, ChevronRight, Plus, ArrowRight, ArrowLeft, Search, Wand2, Bookmark, BookmarkCheck, Star, SlidersHorizontal, ShieldCheck, Mic, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -698,12 +697,6 @@ export function FacelessShortsStudio({
 
   return (
     <div className="w-full flex-1 flex flex-col min-h-0 bg-slate-50/70">
-      <StudioHeader
-        studioName="Faceless Shorts"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        isWorking={isGenerating}
-      />
 
       {/* Unified Shared Studio Stepper */}
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-8 pt-4">

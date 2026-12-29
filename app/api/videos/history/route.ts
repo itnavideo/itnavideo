@@ -5,6 +5,7 @@ import {
   upsertRenderHistoryFromServer,
 } from '@/services/supabase/siteStore';
 import { recordRenderUsageFromServer } from '@/services/billing/renderAccess';
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,13 +15,11 @@ const RENDER_RETENTION_MS = RENDER_RETENTION_HOURS * 60 * 60 * 1000;
 
 export async function GET(request: NextRequest) {
   try {
-    const userId = sanitizeString(request.nextUrl.searchParams.get('userId'));
-    if (!userId) {
-      return NextResponse.json({ ok: false, renders: [], error: 'userId is required' }, { status: 400 });
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, renders: [], error: 'Authentication required' }, { status: 401 });
     }
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
-      return NextResponse.json({ ok: true, renders: [] });
-    }
+    const userId = authenticatedUser.id;
 
     const renders = await listRecentRenderHistoryFromServer(userId, 24);
     const now = Date.now();
@@ -53,13 +52,17 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown> = {};
 
   try {
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, error: 'Authentication required' }, { status: 401 });
+    }
     body = await request.json();
 
-    const userId = sanitizeString(body.userId);
+    const userId = authenticatedUser.id;
     const renderId = sanitizeString(body.renderId);
 
-    if (!userId || !renderId) {
-      return NextResponse.json({ ok: false, error: 'userId and renderId are required' }, { status: 400 });
+    if (!renderId) {
+      return NextResponse.json({ ok: false, error: 'renderId is required' }, { status: 400 });
     }
 
     const expiresAt =
@@ -119,12 +122,16 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, error: 'Authentication required' }, { status: 401 });
+    }
     const body = await request.json().catch(() => ({}));
-    const userId = sanitizeString(body.userId || request.nextUrl.searchParams.get('userId'));
+    const userId = authenticatedUser.id;
     const renderId = sanitizeString(body.renderId || request.nextUrl.searchParams.get('renderId'));
 
-    if (!userId || !renderId) {
-      return NextResponse.json({ ok: false, error: 'userId and renderId are required' }, { status: 400 });
+    if (!renderId) {
+      return NextResponse.json({ ok: false, error: 'renderId is required' }, { status: 400 });
     }
 
     await deleteRenderHistoryFromServer({ userId, renderId });

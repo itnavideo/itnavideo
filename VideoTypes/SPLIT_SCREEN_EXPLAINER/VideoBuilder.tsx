@@ -535,13 +535,6 @@ export const SplitScreenExplainerTemplate: React.FC<SplitScreenExplainerProps> =
             loop
           />
         )}
-        {!finalBgmUrl && bgmUrl !== 'none' && (
-          <Audio
-            src={resolveUrl('assets/reusable/music/parasail-silent-partner.mp3')}
-            volume={bgmVolumeCurve}
-            loop
-          />
-        )}
         <BrandWatermark watermark={watermark} isLandscape={false} />
       </AbsoluteFill>
     </VideoVisualThemeProvider>

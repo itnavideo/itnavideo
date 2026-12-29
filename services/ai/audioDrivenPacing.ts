@@ -47,9 +47,14 @@ export function applyAudioDrivenPacing<T extends AudioDrivenScene>(
     const startSec = Number(sc.narrationSegment?.startSeconds ?? 0);
     const { snapped, changed } = idx > 0 ? snapToBeat(startSec, beats) : { snapped: startSec, changed: false };
     const isNearPeak = peaks.some((p) => Math.abs(p - snapped) <= 0.85);
+    const nextNarration = sc.narrationSegment && changed
+      ? { ...sc.narrationSegment, startSeconds: snapped }
+      : sc.narrationSegment;
 
     return {
       ...sc,
+      ...(nextNarration ? { narrationSegment: nextNarration } : {}),
+      ...(changed ? { visualStartFrame: Math.max(0, Math.round(snapped * 30)) } : {}),
       beatSnapped: changed,
       ...(isNearPeak
         ? {

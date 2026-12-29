@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Download, Sparkles, Clock, HelpCircle, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthContext';
+import { getAuthHeaders } from '@/lib/auth/getAuthHeaders';
 import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 
 export interface DailyDownloadBadgeProps {
@@ -23,7 +24,8 @@ export function DailyDownloadBadge({
   const fetchQuota = useCallback(async () => {
     if (!user) return;
     try {
-      const res = await fetch(`/api/downloads/check?userId=${encodeURIComponent(user.id || user.uid)}`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`/api/downloads/check?userId=${encodeURIComponent(user.id || user.uid)}`, { headers: authHeaders });
       const data = await res.json();
       if (data && data.ok) {
         setRemaining(Number(data.remaining));

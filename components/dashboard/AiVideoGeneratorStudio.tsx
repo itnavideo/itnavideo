@@ -42,7 +42,6 @@ import {
 } from 'lucide-react';
 import { BorderBeam } from '@/components/dashboard/BorderBeam';
 import { WatermarkRemoverToggle } from '@/components/dashboard/WatermarkRemoverToggle';
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
@@ -493,12 +492,6 @@ export default function AiVideoGeneratorStudio({
 
   return (
     <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
-      <StudioHeader
-        studioName="AI Video Generator"
-        badgeLabel="Google Cloud Run"
-        aspectRatioLabel="16:9"
-        isWorking={isRendering}
-      />
 
       {/* Unified Shared Studio Stepper */}
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">

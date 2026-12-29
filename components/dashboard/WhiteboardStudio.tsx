@@ -41,7 +41,6 @@ import {
   Download,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -64,12 +63,14 @@ export const WHITEBOARD_STEPS = [
   { step: 1, title: "Upload", desc: "Audio & Script" },
   { step: 2, title: "Music", desc: "Soundtrack & SFX" },
   { step: 3, title: "Style", desc: "Hand, Marker & Fonts" },
+  { step: 4, title: "Preview", desc: "Review & Render" },
 ] as const;
 
 import { WAVE_BARS } from "@/UILibrary/waveformBars";
 
 export interface WhiteboardStudioProps {
   selectedFile: File | null;
+  restoredMedia?: { key: string; fileName: string; contentType: string } | null;
   onSelectFile: (file: File | null) => void;
   topicTitle?: string;
   onTopicTitleChange?: (val: string) => void;
@@ -87,7 +88,12 @@ export interface WhiteboardStudioProps {
   onCustomBgmFileSelect?: (file: File | null) => void;
   enableSfx: boolean;
   onEnableSfxChange: (val: boolean) => void;
+  autoDucking?: boolean;
+  onAutoDuckingChange?: (val: boolean) => void;
+  duckingStrength?: "gentle" | "balanced" | "podcast";
+  onDuckingStrengthChange?: (val: "gentle" | "balanced" | "podcast") => void;
   editorialTranscript: string;
+  hasUserEditedTranscript?: boolean;
   onEditorialTranscriptChange: (text: string, isManual?: boolean) => void;
   onGenerate: (customScenes?: WhiteboardScene[]) => void;
   isGenerating: boolean;
@@ -102,6 +108,7 @@ type TranscribeState = "idle" | "uploading" | "processing" | "transcribing" | "r
 
 export function WhiteboardStudio({
   selectedFile,
+  restoredMedia = null,
   onSelectFile,
   topicTitle = "",
   onTopicTitleChange = () => { },
@@ -111,13 +118,20 @@ export function WhiteboardStudio({
   onMarkerColorChange,
   handStyle = "right",
   onHandStyleChange = () => { },
-  bgmTrackId = "parasail",
+  bgmTrackId = "none",
   onBgmTrackIdChange,
   bgmVolume = 0.12,
   onBgmVolumeChange,
+  customBgmFile = null,
+  onCustomBgmFileSelect,
   enableSfx = true,
   onEnableSfxChange,
+  autoDucking: controlledAutoDucking,
+  onAutoDuckingChange,
+  duckingStrength: controlledDuckingStrength,
+  onDuckingStrengthChange,
   editorialTranscript,
+  hasUserEditedTranscript = false,
   onEditorialTranscriptChange,
   onGenerate,
   isGenerating,
@@ -150,11 +164,43 @@ export function WhiteboardStudio({
   const [bgmCategory, setBgmCategory] = useState<string>("All");
   const [playingBgmId, setPlayingBgmId] = useState<string | null>(null);
   const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("library");
+  const [bgmSourceMode, setBgmSourceMode] = useState<"library" | "custom">("custom");
   const [customBgmUrl, setCustomBgmUrl] = useState<string>("");
   const [customBgmName, setCustomBgmName] = useState<string>("");
-  const [duckingStrength, setDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
-  const [autoDucking, setAutoDucking] = useState<boolean>(true);
+
+  // Sync preview blob URL with parent-owned customBgmFile & revoke on change/unmount
+  useEffect(() => {
+    if (!customBgmFile) {
+      setCustomBgmUrl((prev) => {
+        if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return "";
+      });
+      setCustomBgmName("");
+      return;
+    }
+    const nextUrl = URL.createObjectURL(customBgmFile);
+    setCustomBgmUrl((prev) => {
+      if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return nextUrl;
+    });
+    setCustomBgmName(customBgmFile.name);
+    setBgmSourceMode("custom");
+    return () => {
+      URL.revokeObjectURL(nextUrl);
+    };
+  }, [customBgmFile]);
+  const [localDuckingStrength, setLocalDuckingStrength] = useState<"gentle" | "balanced" | "podcast">("balanced");
+  const [localAutoDucking, setLocalAutoDucking] = useState<boolean>(true);
+  const autoDucking = controlledAutoDucking !== undefined ? controlledAutoDucking : localAutoDucking;
+  const duckingStrength = controlledDuckingStrength !== undefined ? controlledDuckingStrength : localDuckingStrength;
+  const setAutoDucking = (val: boolean) => {
+    setLocalAutoDucking(val);
+    onAutoDuckingChange?.(val);
+  };
+  const setDuckingStrength = (val: "gentle" | "balanced" | "podcast") => {
+    setLocalDuckingStrength(val);
+    onDuckingStrengthChange?.(val);
+  };
 
   // Step 3 Font Search & State
   const [fontSearch, setFontSearch] = useState<string>("");
@@ -169,9 +215,19 @@ export function WhiteboardStudio({
   const [transcribeError, setTranscribeError] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const transcribeReqVersionRef = useRef<number>(0);
+  const transcribeAbortRef = useRef<AbortController | null>(null);
 
-  // Create voiceover audio object URL
+  // Create voiceover audio object URL & guard against stale transcription races
   useEffect(() => {
+    // Reset playback state & currentTime whenever file changes
+    if (voiceoverAudioRef.current) {
+      voiceoverAudioRef.current.pause();
+      voiceoverAudioRef.current.currentTime = 0;
+    }
+    setIsVoiceoverPlaying(false);
+    setVoiceoverCurrentTime(0);
+
     if (selectedFile) {
       const url = URL.createObjectURL(selectedFile);
       setVoiceoverAudioUrl(url);
@@ -180,24 +236,34 @@ export function WhiteboardStudio({
       audio.src = url;
       audio.onloadedmetadata = () => {
         if (audio.duration && !isNaN(audio.duration)) {
-          setVoiceoverDuration(Math.min(90, Math.round(audio.duration)));
+          setVoiceoverDuration(Math.min(300, Math.round(audio.duration)));
         }
       };
 
       triggerDirectTranscription(selectedFile);
 
       return () => {
+        transcribeAbortRef.current?.abort();
+        transcribeReqVersionRef.current += 1;
         URL.revokeObjectURL(url);
       };
     } else {
+      transcribeAbortRef.current?.abort();
+      transcribeReqVersionRef.current += 1;
       setVoiceoverAudioUrl(null);
       setVoiceoverDuration(0);
       setTranscribeState("idle");
+      setTranscribeError(null);
     }
   }, [selectedFile]);
 
   // Transcribe audio using /api/videos/transcribe
   const triggerDirectTranscription = async (file: File) => {
+    transcribeAbortRef.current?.abort();
+    const controller = new AbortController();
+    transcribeAbortRef.current = controller;
+    const reqVersion = ++transcribeReqVersionRef.current;
+
     setTranscribeState("transcribing");
     setTranscribeError(null);
 
@@ -205,20 +271,64 @@ export function WhiteboardStudio({
       const data = await transcribeViaMainPipeline({
         file,
         fileName: file.name,
-        maxSeconds: 90,
+        maxSeconds: 300,
         mode: "whiteboardVideo",
       });
+      if (controller.signal.aborted || reqVersion !== transcribeReqVersionRef.current) {
+        return;
+      }
       if (data.transcript) {
-        onEditorialTranscriptChange(data.transcript, false);
+        // Never overwrite a user-edited or restored manual transcript
+        if (!hasUserEditedTranscript || !editorialTranscript.trim()) {
+          onEditorialTranscriptChange(data.transcript, false);
+        }
         setTranscribeState("ready");
       } else {
         setTranscribeState("error");
         setTranscribeError("Could not transcribe audio. You can type or paste script manually.");
       }
     } catch (err: any) {
+      if (controller.signal.aborted || reqVersion !== transcribeReqVersionRef.current) {
+        return;
+      }
       setTranscribeState("error");
       setTranscribeError(err?.message || "Transcription failed. Please check network connection.");
     }
+  };
+
+  // Cleanup BGM audition audio on unmount
+  useEffect(() => {
+    return () => {
+      if (bgmAudioRef.current) {
+        bgmAudioRef.current.pause();
+        bgmAudioRef.current.src = "";
+        bgmAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  // Validate audio file (type + 100MB max) for both file picker and drag-and-drop
+  const handleValidatedFileSelect = (file: File | null) => {
+    if (!file) {
+      onSelectFile(null);
+      return;
+    }
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    const allowedExts = new Set(["mp3", "wav", "m4a", "aac", "ogg", "flac", "webm"]);
+    const isAudioMime = file.type.startsWith("audio/");
+    if (!isAudioMime && !allowedExts.has(ext)) {
+      setTranscribeState("error");
+      setTranscribeError(`Unsupported file "${file.name}". Please upload MP3, WAV, M4A, AAC, or OGG audio.`);
+      return;
+    }
+    const maxBytes = 100 * 1024 * 1024; // 100 MB
+    if (file.size > maxBytes) {
+      setTranscribeState("error");
+      setTranscribeError(`Audio file is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max allowed is 100 MB.`);
+      return;
+    }
+    setTranscribeError(null);
+    onSelectFile(file);
   };
 
   // Toggle Voiceover Play/Pause
@@ -307,7 +417,7 @@ export function WhiteboardStudio({
 
     const sceneDuration = Math.max(5, Math.round((voiceoverDuration || 30) / Math.max(1, lines.length)));
 
-    return lines.slice(0, 8).map((line, idx) => ({
+    return lines.slice(0, 24).map((line, idx) => ({
       id: `scene-${idx}`,
       sceneIndex: idx,
       startTime: idx * sceneDuration,
@@ -372,16 +482,13 @@ export function WhiteboardStudio({
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
-  const isReadyToCreate = Boolean(selectedFile);
+  const isReadyToCreate = Boolean(
+    (selectedFile || (restoredMedia?.key && editorialTranscript.trim().length > 0)) &&
+    transcribeState !== "transcribing"
+  );
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-900 select-text font-sans">
-      <StudioHeader
-        studioName="Whiteboard Video"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        isWorking={isGenerating}
-      />
       {/* Hidden Voiceover Audio Element */}
       {voiceoverAudioUrl && (
         <audio
@@ -402,7 +509,7 @@ export function WhiteboardStudio({
         type="file"
         accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg"
         onChange={(e) => {
-          if (e.target.files?.[0]) onSelectFile(e.target.files[0]);
+          if (e.target.files?.[0]) handleValidatedFileSelect(e.target.files[0]);
           e.currentTarget.value = "";
         }}
         className="hidden"
@@ -435,8 +542,8 @@ export function WhiteboardStudio({
               titleHighlight="9:16 Explainer"
               description="Upload your explainer voiceover, add background music and SFX, customize the drawing hand, marker, and board theme, and generate a synced 9:16 whiteboard reel."
               aspectRatio="9:16"
-              timelineMarkers={["0:00", "0:20", "0:45", "1:10", "90s Max"]}
-              timelineHandNote="Up to 90 Seconds"
+              timelineMarkers={["0:00", "1:00", "2:30", "4:00", "5:00 Max"]}
+              timelineHandNote="Up to 5 Minutes"
               totalTimeLabel="~45s"
               onStartCreating={() => setCurrentStep(1)}
               onSelectStep={(s) => setCurrentStep(s)}
@@ -522,6 +629,32 @@ export function WhiteboardStudio({
                     )}
                   </div>
 
+                  {/* Restored Draft Audio Banner (when resuming draft without browser File) */}
+                  {!selectedFile && restoredMedia?.key && (
+                    <div className="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                          <Headphones size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-black text-emerald-950 truncate">
+                            Restored Audio: {restoredMedia.fileName}
+                          </p>
+                          <p className="text-[11px] text-emerald-700">
+                            Saved cloud voiceover ready to render or edit transcript below.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => audioInputRef.current?.click()}
+                        className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-bold text-emerald-800 cursor-pointer transition"
+                      >
+                        Replace Audio
+                      </button>
+                    </div>
+                  )}
+
                   {/* Dropzone */}
                   {!selectedFile ? (
                     <div
@@ -537,7 +670,7 @@ export function WhiteboardStudio({
                       onDrop={(e) => {
                         e.preventDefault();
                         setIsDraggingFile(false);
-                        if (e.dataTransfer.files?.[0]) onSelectFile(e.dataTransfer.files[0]);
+                        if (e.dataTransfer.files?.[0]) handleValidatedFileSelect(e.dataTransfer.files[0]);
                       }}
                       className={`group relative flex flex-col items-center justify-center rounded-[24px] sm:rounded-[28px] border-2 border-dashed min-h-[200px] sm:min-h-[240px] p-5 sm:p-10 text-center transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md ${isDraggingFile
                         ? "border-orange-500 bg-orange-50/70 scale-[1.005]"
@@ -554,7 +687,7 @@ export function WhiteboardStudio({
                       </p>
 
                       <p className="text-[11px] sm:text-xs text-slate-500 max-w-sm leading-relaxed mb-3 sm:mb-4">
-                        Supports MP3, WAV, M4A, AAC · Videos and audio longer than 90 seconds are supported. Only the first 90 seconds will be used.
+                        Supports MP3, WAV, M4A, AAC · Up to 5 minutes (300s) per whiteboard video.
                       </p>
 
                       <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -700,22 +833,52 @@ export function WhiteboardStudio({
                       </div>
 
                       {/* AI Speech Transcription Status Banner */}
-                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-2.5 text-emerald-900 font-bold min-w-0">
-                          <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-                          <span className="truncate">
-                            Speech Transcribed &amp; Scene Storyboard Ready (Groq Whisper Cloud AI)
+                      {transcribeState === "transcribing" ? (
+                        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5 text-amber-900 font-bold min-w-0">
+                            <RefreshCw size={16} className="text-amber-600 animate-spin shrink-0" />
+                            <span className="truncate">
+                              Transcribing voiceover with Groq Whisper Cloud AI...
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-md shrink-0">
+                            Please wait
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-md shrink-0">
-                          30 FPS Hand Sync
-                        </span>
-                      </div>
+                      ) : transcribeState === "error" ? (
+                        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5 text-red-900 font-bold min-w-0">
+                            <AlertCircle size={16} className="text-red-600 shrink-0" />
+                            <span className="truncate">
+                              {transcribeError || "Transcription failed. You can retry or edit script manually below."}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => selectedFile && triggerDirectTranscription(selectedFile)}
+                            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shrink-0 cursor-pointer transition"
+                          >
+                            Retry
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5 text-emerald-900 font-bold min-w-0">
+                            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                            <span className="truncate">
+                              Speech Transcribed &amp; Scene Storyboard Ready (Groq Whisper Cloud AI)
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-md shrink-0">
+                            30 FPS Hand Sync
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {/* Editorial Paragraph Transcript Reader & Editor */}
-                  {selectedFile && (
+                  {(selectedFile || restoredMedia?.key) && (
                     <EditorialTranscriptPanel
                       transcript={editorialTranscript}
                       onTranscriptChange={(next: string) => onEditorialTranscriptChange(next, true)}
@@ -798,26 +961,42 @@ export function WhiteboardStudio({
         {currentStep === 2 && (
           <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
             <BackgroundMusic
-              enabled={bgmTrackId !== "none"}
+              hideLibrary={true}
+              enabled={bgmTrackId !== "none" || Boolean(customBgmFile || customBgmUrl)}
               onEnabledChange={(en) => {
-                if (!en) onBgmTrackIdChange("none");
-                else if (bgmTrackId === "none") onBgmTrackIdChange("parasail");
+                if (!en) {
+                  onCustomBgmFileSelect?.(null);
+                  if (customBgmUrl.startsWith("blob:")) URL.revokeObjectURL(customBgmUrl);
+                  setCustomBgmUrl("");
+                  setCustomBgmName("");
+                  onBgmTrackIdChange("none");
+                } else {
+                  setBgmSourceMode("custom");
+                  onBgmTrackIdChange("custom");
+                }
               }}
-              sourceMode={bgmSourceMode}
-              onSourceModeChange={setBgmSourceMode}
-              selectedTrackId={bgmTrackId || "parasail"}
+              sourceMode="custom"
+              onSourceModeChange={() => setBgmSourceMode("custom")}
+              selectedTrackId={bgmTrackId || "none"}
               onSelectTrack={(trackId) => onBgmTrackIdChange(trackId)}
               volume={Math.round((bgmVolume ?? 0.12) * 100)}
               onVolumeChange={(v) => onBgmVolumeChange(v / 100)}
               customUrl={customBgmUrl}
-              customName={customBgmName}
+              customName={customBgmName || customBgmFile?.name || ""}
               onCustomUpload={(file) => {
-                const url = URL.createObjectURL(file);
-                setCustomBgmUrl(url);
-                setCustomBgmName(file.name);
+                onCustomBgmFileSelect?.(file);
+                if (!onCustomBgmFileSelect) {
+                  if (customBgmUrl.startsWith("blob:")) URL.revokeObjectURL(customBgmUrl);
+                  const url = URL.createObjectURL(file);
+                  setCustomBgmUrl(url);
+                  setCustomBgmName(file.name);
+                }
                 setBgmSourceMode("custom");
+                onBgmTrackIdChange("custom");
               }}
               onClearCustom={() => {
+                onCustomBgmFileSelect?.(null);
+                if (customBgmUrl.startsWith("blob:")) URL.revokeObjectURL(customBgmUrl);
                 setCustomBgmUrl("");
                 setCustomBgmName("");
               }}
@@ -1103,13 +1282,16 @@ export function WhiteboardStudio({
         {/* ======================================================================= */}
         {/* STEP 4 (final): PREVIEW (STUDIO MONITOR & SCENE STORYBOARD)             */}
         {/* ======================================================================= */}
-        {currentStep === WHITEBOARD_STEPS.length && (
+        {currentStep === WHITEBOARD_STEPS[WHITEBOARD_STEPS.length - 1].step && (
           <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
                   4. Studio Monitor &amp; Scene Storyboard
                 </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Concept Storyboard Preview — Final 1080×1920 video renders with hand-drawn SVG &amp; 2D assets.
+                </p>
                 <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                   Inspect simulated whiteboard scenes, fine-tune headlines and visual drawings, and launch 1080p render.
                 </p>
@@ -1342,7 +1524,7 @@ export function WhiteboardStudio({
 
                 <button
                   type="button"
-                  onClick={() => onGenerate(generatedScenes)}
+                  onClick={() => onGenerate()}
                   disabled={!isReadyToCreate || isGenerating}
                   className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-xs font-black transition cursor-pointer ${!isReadyToCreate
                     ? "bg-slate-200 text-slate-400 cursor-not-allowed"
@@ -1373,8 +1555,8 @@ export function WhiteboardStudio({
         steps={WHITEBOARD_STEPS}
         currentStep={currentStep}
         onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
-        onNext={() => setCurrentStep(Math.min(WHITEBOARD_STEPS.length, currentStep + 1))}
-        onGenerate={() => onGenerate(generatedScenes)}
+        onNext={() => setCurrentStep(Math.min(WHITEBOARD_STEPS.length - 1, currentStep + 1))}
+        onGenerate={() => onGenerate()}
         generateLabel="Create Whiteboard Video (1 Cr)"
         generateDisabled={!isReadyToCreate || isGenerating}
         isGenerating={isGenerating}

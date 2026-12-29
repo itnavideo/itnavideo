@@ -12,6 +12,7 @@
 
 import { GoogleGenAI } from '@google/genai';
 import { resolveVectorDrawing, WHITEBOARD_VECTOR_DRAWINGS } from '@/lib/whiteboard/vectorDrawings';
+import { validateWhiteboardAsset } from '@/lib/whiteboard/whiteboardAssetCatalog';
 import { WhiteboardAssetLedger, METAPHOR_MAP, WHITEBOARD_PALETTES } from './whiteboardLedger';
 import {
   WB_MAX_POINTS_PER_BOARD,
@@ -23,6 +24,7 @@ import {
 } from '@/lib/whiteboard/whiteboardConstants';
 import type { ReelWord } from './scenePlanner';
 import { buildWhiteboardPrompt } from './prompts/whiteboard.prompt';
+import { WHITEBOARD_2D_BY_ID, resolveBestWhiteboard2dAsset } from './whiteboard2dCatalog';
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
@@ -37,6 +39,8 @@ export type WhiteboardPoint = {
   focusStartTime: number;
   /** Spoken focus end. */
   focusEndTime: number;
+  wordStartIndex?: number;
+  wordEndIndex?: number;
   markerColor: string;
   bulletType: 'number' | 'bullet' | 'check' | 'arrow' | 'star';
   isHighlight?: boolean;
@@ -129,6 +133,8 @@ export interface WhiteboardExplanationLine {
 export interface WhiteboardScene {
   id: string;
   sceneIndex: number;
+  wordStartIndex?: number;
+  wordEndIndex?: number;
   startTime: number;
   endTime: number;
   duration: number;
@@ -176,6 +182,36 @@ export interface WhiteboardScene {
   accentColor: string;
 }
 
+export interface WhiteboardSceneIR {
+  id: string;
+  index: number;
+  timeline: {
+    startFrame: number;
+    endFrame: number;
+    wordStartIndex: number;
+    wordEndIndex: number;
+  };
+  archetype: WhiteboardArchetype;
+  content: {
+    headline: string;
+    explanationLines: string[];
+  };
+  assets: Array<{
+    id: string;
+    type: 'vector_drawing' | 'hand_gesture' | 'png_2d' | 'svg_component' | 'animated_chart';
+    layer: number;
+    animation: {
+      startFrame: number;
+      durationFrames: number;
+      animationType: string;
+    };
+  }>;
+  transition: {
+    type: string;
+    durationFrames: number;
+  };
+}
+
 export type WhiteboardPlan = {
   title: string;
   titleColor: string;
@@ -192,6 +228,8 @@ export type WhiteboardPlan = {
   source: 'groq-qwen' | 'gemini' | 'deterministic';
   aspectRatio: '9:16';
   scenes?: WhiteboardScene[];
+  irManifest?: WhiteboardSceneIR[];
+  renderManifest?: WhiteboardRenderManifest;
   assetLedgerSummary?: any;
 };
 
@@ -361,7 +399,7 @@ export function extractExplanationLinesFromBeat(
 
   return lines.slice(0, 3).map((lineText, idx) => {
     const candidates = lineText
-      .replace(/[^\w\s]/g, '')
+      .replace(/[^\p{L}\p{N}\s]/gu, '')
       .split(/\s+/)
       .filter(w => w.length >= 4 && !/^(with|from|that|this|have|been|they|will|what|when|your|more|some|also)$/i.test(w));
 
@@ -439,11 +477,32 @@ export function buildDynamicWhiteboardScenes(
   durationSeconds: number,
   topicTitle?: string
 ): { scenes: WhiteboardScene[]; ledgerSummary: any } {
-  const beats = segmentScriptIntoBeats(words, durationSeconds);
-  const ledger = new WhiteboardAssetLedger(words.length + Math.round(durationSeconds));
+  const cleanTopic = (topicTitle || 'Key Principles').trim();
+  const effectiveTranscript =
+    transcript && transcript.trim().length > 0
+      ? transcript
+      : durationSeconds >= 15
+        ? `Understanding ${cleanTopic} starts with one clear mindset shift that separates consistent winners from everyone else today. First, focus deeply on the core daily habit behind ${cleanTopic} instead of chasing quick shortcuts. Next, apply ${cleanTopic} step by step with simple measurable checkpoints every single week. In short, ${cleanTopic} turns small focused actions into compounding, lasting results over time.`
+        : `Understanding ${cleanTopic} starts with one clear idea. In short, ${cleanTopic} turns small actions into lasting results.`;
+
+  const effectiveWords: ReelWord[] =
+    words && words.length > 0
+      ? words
+      : (() => {
+          const tokens = effectiveTranscript.trim().split(/\s+/).filter(Boolean);
+          const step = Math.max(0.15, durationSeconds / Math.max(1, tokens.length));
+          return tokens.map((word, idx) => ({
+            word,
+            start: +(idx * step).toFixed(2),
+            end: +((idx + 1) * step).toFixed(2),
+          }));
+        })();
+  const beats = segmentScriptIntoBeats(effectiveWords, durationSeconds);
+  const ledger = new WhiteboardAssetLedger(effectiveWords.length + Math.round(durationSeconds));
+  const used2dIds = new Set<string>();
   const scenes: WhiteboardScene[] = [];
   const totalBeats = Math.max(1, beats.length);
-  const conceptBreakdown = extractConceptBreakdown(transcript);
+  const conceptBreakdown = extractConceptBreakdown(effectiveTranscript);
 
   beats.forEach((beat, bIdx) => {
     const lower = beat.text.toLowerCase();
@@ -461,26 +520,33 @@ export function buildDynamicWhiteboardScenes(
     else if (/\b(first|second|third|step|then|finally|phase|method)\b/.test(lower)) role = 'steps';
     else if (/\b(for example|like|instance|imagine|suppose|every day|after)\b/.test(lower)) role = 'example';
 
-    // 2. Concrete Metaphor Extraction
+    // 2. Concrete Metaphor & 2D Illustration Extraction
     let matchedMetaphorKey = '';
     let heroDrawingId = 'character_thinking';
 
-    for (const [key, variants] of Object.entries(METAPHOR_MAP)) {
-      if (lower.includes(key)) {
-        matchedMetaphorKey = key;
-        const candidateAssets = variants.map(v => ({ id: v, familyId: key, score: 90 }));
-        heroDrawingId = ledger.selectBestAsset(candidateAssets, bIdx);
-        break;
+    const matched2d = resolveBestWhiteboard2dAsset(`${beat.text} ${topicTitle || ''}`, used2dIds, 12);
+    if (matched2d) {
+      heroDrawingId = matched2d.entry.id;
+      matchedMetaphorKey = matched2d.entry.category;
+      used2dIds.add(matched2d.entry.id);
+    } else {
+      for (const [key, variants] of Object.entries(METAPHOR_MAP)) {
+        if (lower.includes(key)) {
+          matchedMetaphorKey = key;
+          const candidateAssets = variants.map(v => ({ id: v, familyId: key, score: 90 }));
+          heroDrawingId = ledger.selectBestAsset(candidateAssets, bIdx);
+          break;
+        }
       }
-    }
 
-    if (!matchedMetaphorKey) {
-      // Semantic fallback matching via vector drawings
-      const matchedDef = resolveVectorDrawing(beat.text);
-      heroDrawingId = ledger.selectBestAsset(
-        [{ id: matchedDef.id, familyId: matchedDef.category, score: 75 }],
-        bIdx
-      );
+      if (!matchedMetaphorKey) {
+        // Semantic fallback matching via vector drawings
+        const matchedDef = resolveVectorDrawing(beat.text);
+        heroDrawingId = ledger.selectBestAsset(
+          [{ id: matchedDef.id, familyId: matchedDef.category, score: 75 }],
+          bIdx
+        );
+      }
     }
 
     // 3. Archetype Selection with Pacing Rules
@@ -500,11 +566,25 @@ export function buildDynamicWhiteboardScenes(
       candidateArchetypes = ['step_ladder', 'checklist'];
       modality = 'structured_diagram';
     } else if (role === 'problem') {
-      candidateArchetypes = ['character_bubble', 'hero_center'];
+      candidateArchetypes = ['character_bubble', 'hero_center', 'split_story'];
       modality = 'illustrative_doodle';
     } else if (role === 'cta') {
-      candidateArchetypes = ['keyword_slam', 'hero_center'];
+      candidateArchetypes = ['keyword_slam', 'hero_center', 'hub_spoke'];
       modality = 'kinetic_keyword';
+    } else {
+      const diversePool: WhiteboardArchetype[] = [
+        'split_story',
+        'hero_center',
+        'checklist',
+        'cycle_loop',
+        'funnel_pyramid',
+        'hub_spoke',
+      ];
+      candidateArchetypes = [
+        diversePool[bIdx % diversePool.length],
+        diversePool[(bIdx + 1) % diversePool.length],
+        diversePool[(bIdx + 2) % diversePool.length],
+      ];
     }
 
     const archetype = ledger.pickDiverseArchetype(candidateArchetypes, totalBeats, bIdx);
@@ -514,9 +594,13 @@ export function buildDynamicWhiteboardScenes(
     const headlineWords = beat.text.split(/\s+/).slice(0, 4).join(' ');
     const headline = condenseToWhiteboardPhrase(headlineWords) || `Key Step ${bIdx + 1}`;
 
-    // 5. Stat data extraction if stat archetype
+    // 5. Stat data extraction ONLY if a real number exists in narration (never fabricate '85%')
     const numMatch = beat.text.match(/(\$?\d+[\d,.]*%?|\d+\s*(?:percent|x|k|m))/i);
-    const bigStat = numMatch ? numMatch[1] : '85%';
+    const bigStat = numMatch ? numMatch[1] : undefined;
+    const effectiveArchetype: WhiteboardArchetype =
+      (archetype === 'stat_callout' || archetype === 'chart_scene') && !bigStat
+        ? 'split_story'
+        : archetype;
 
     // 6. Transition selection (marker erase wipe every 3-4 scenes, element exit for internal steps)
     const transition: WhiteboardScene['transition'] =
@@ -538,15 +622,20 @@ export function buildDynamicWhiteboardScenes(
       soundOffTest: `${headline} represented by ${heroDrawingId}`,
     };
 
+    const beatStartIdx = effectiveWords.findIndex((w) => w.end >= beat.start - 0.05);
+    const beatEndIdx = effectiveWords.findLastIndex((w) => w.start <= beat.end + 0.05);
+
     scenes.push({
       id: `wb-scene-${bIdx}`,
       sceneIndex: bIdx,
+      wordStartIndex: beatStartIdx >= 0 ? beatStartIdx : 0,
+      wordEndIndex: beatEndIdx >= Math.max(0, beatStartIdx) ? beatEndIdx : Math.max(0, beatStartIdx),
       startTime: beat.start,
       endTime: beat.end,
       duration,
       timeLabel,
       explanationLines,
-      archetype,
+      archetype: effectiveArchetype,
       modality,
       visualIntent,
       headline,
@@ -562,13 +651,13 @@ export function buildDynamicWhiteboardScenes(
         drawingId: li === 0 ? heroDrawingId : 'process_step_curved_arrow',
         isHighlight: li === 0,
       })),
-      statData: archetype === 'stat_callout' || archetype === 'chart_scene' ? {
+      statData: (effectiveArchetype === 'stat_callout' || effectiveArchetype === 'chart_scene') && bigStat ? {
         number: bigStat,
         metric: beat.text.split(/\s+/).slice(0, 3).join(' '),
         trend: 'up',
         context: beat.text.slice(0, 40),
       } : undefined,
-      comparisonData: archetype === 'split_comparison' || archetype === 'before_after' ? {
+      comparisonData: effectiveArchetype === 'split_comparison' || effectiveArchetype === 'before_after' ? {
         leftTitle: 'Traditional',
         leftItem: beat.text.split(/\s+/).slice(0, 4).join(' '),
         leftIcon: 'comparison_cross_error',
@@ -576,12 +665,7 @@ export function buildDynamicWhiteboardScenes(
         rightItem: beat.text.split(/\s+/).slice(-4).join(' '),
         rightIcon: 'comparison_checkmark_success',
       } : undefined,
-      chartData: archetype === 'chart_scene' ? {
-        type: 'bar',
-        labels: ['Before', 'Now', 'After'],
-        values: [20, 55, 95],
-        unit: '%',
-      } : undefined,
+      chartData: undefined,
       transition,
       accentColor: ledger.selectedPalette.accent,
     });
@@ -957,8 +1041,29 @@ export function planDeterministicWhiteboard(input: WhiteboardPlanInput): Whitebo
 
 export async function planWhiteboardVideo(input: WhiteboardPlanInput): Promise<WhiteboardPlan> {
   const duration = Math.max(8, Number(input.durationSeconds) || 30);
-  const words = input.words || [];
+  // Sort & clamp Whisper word timestamps to [0, duration]
+  const words = [...(input.words || [])]
+    .filter((w) => Number.isFinite(Number(w.start)) && Number.isFinite(Number(w.end)))
+    .map((w) => {
+      const start = Math.max(0, Math.min(duration, Number(w.start)));
+      const end = Math.max(start, Math.min(duration, Number(w.end)));
+      return { ...w, start, end };
+    })
+    .sort((a, b) => a.start - b.start);
   const transcript = input.transcript || '';
+
+  // Long-form (>60s) 3-Layer Hierarchical Manifest:
+  // Layer 1 (GlobalVideoBible) -> Layer 2 (30-45s Chunked AI Planner) -> Layer 3 (Deterministic Compiler)
+  if (duration > 60 && (words.length > 0 || transcript.length > 600)) {
+    try {
+      const chunkedPlan = await planWhiteboardChunked(input, duration);
+      if (chunkedPlan && chunkedPlan.scenes && chunkedPlan.scenes.length > 0) {
+        return chunkedPlan;
+      }
+    } catch (chunkErr) {
+      console.warn('[WB_PLANNER] Chunked long-form planner failed, falling back to single-pass:', chunkErr);
+    }
+  }
 
   // 1. Try Groq Cloud LLM First (50/50 Rotation + Failover across GROQ_API_KEY & GROQ_API_KEY_2)
   const groqKeys = getGroqApiKeysRotated();
@@ -967,8 +1072,8 @@ export async function planWhiteboardVideo(input: WhiteboardPlanInput): Promise<W
       try {
         console.log(`[WB_PLANNER] Generating whiteboard director blueprint via Groq Cloud LLM (key #${i + 1})...`);
         const planned = await callGroqWhiteboardDirector(input, groqKeys[i]);
-        if (planned && planned.points && planned.points.length > 0) {
-          console.log(`[WB_PLANNER] Groq director succeeded: ${planned.points.length} points across boards`);
+        if (planned && planned.points && planned.points.length > 0 && planned.scenes && planned.scenes.length > 0) {
+          console.log(`[WB_PLANNER] Groq director succeeded: ${planned.points.length} points, ${planned.scenes.length} scenes`);
           return planned;
         }
       } catch (groqErr) {
@@ -983,7 +1088,7 @@ export async function planWhiteboardVideo(input: WhiteboardPlanInput): Promise<W
     try {
       console.log('[WB_PLANNER] Trying Gemini director fallback...');
       const planned = await callGeminiWhiteboardDirector(input, geminiKey);
-      if (planned && planned.points && planned.points.length > 0) {
+      if (planned && planned.points && planned.points.length > 0 && planned.scenes && planned.scenes.length > 0) {
         return planned;
       }
     } catch (geminiErr) {
@@ -1013,14 +1118,13 @@ async function callGroqWhiteboardDirector(input: WhiteboardPlanInput, apiKey: st
   const prompt = buildWhiteboardPrompt({
     transcript: input.transcript,
     durationSeconds: duration,
-    wordIndexSummary: wordIndexSummary.slice(0, 3000),
+    wordIndexSummary: wordIndexSummary.slice(0, 12000),
     fontPersonality: input.boardStyle,
     showHand: true,
   });
 
-  // Candidate models on Groq
+  // Candidate models on Groq (parse & validate inside loop so malformed JSON retries next model)
   const models = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
-  let jsonString = '';
 
   for (const model of models) {
     try {
@@ -1040,17 +1144,17 @@ async function callGroqWhiteboardDirector(input: WhiteboardPlanInput, apiKey: st
 
       if (res.ok) {
         const data = await res.json();
-        jsonString = data?.choices?.[0]?.message?.content || '';
-        if (jsonString) break;
+        const candidateJson = data?.choices?.[0]?.message?.content || '';
+        if (candidateJson) {
+          return parseAndValidatePlan(candidateJson, input, words, duration, 'groq-qwen');
+        }
       }
     } catch (e) {
       console.warn(`[WB_PLANNER] Groq model ${model} error:`, e);
     }
   }
 
-  if (!jsonString) return null;
-
-  return parseAndValidatePlan(jsonString, input, words, duration, 'groq-qwen');
+  return null;
 }
 
 // ── Gemini LLM Director Fallback ──────────────────────────────────────────────
@@ -1066,7 +1170,7 @@ async function callGeminiWhiteboardDirector(input: WhiteboardPlanInput, apiKey: 
   const prompt = buildWhiteboardPrompt({
     transcript: input.transcript,
     durationSeconds: duration,
-    wordIndexSummary: wordIndexSummary.slice(0, 2500),
+    wordIndexSummary: wordIndexSummary.slice(0, 12000),
     fontPersonality: input.boardStyle,
     showHand: true,
   });
@@ -1152,8 +1256,8 @@ function parseAndValidatePlan(
 
   if (rawInfo && typeof rawInfo === 'object') {
     infographicData = {
-      titlePrefix: String(rawInfo.titlePrefix || 'Why You Should'),
-      titleAccent: String(rawInfo.titleAccent || 'Save & Grow?'),
+      titlePrefix: String(rawInfo.titlePrefix || input.topicTitle || 'Key'),
+      titleAccent: String(rawInfo.titleAccent || 'Takeaway'),
       thoughtText: String(rawInfo.thoughtText || 'What if I need resources later?'),
       bracketHeader: String(rawInfo.bracketHeader || 'Key factors to consider...'),
       bracketItems: Array.isArray(rawInfo.bracketItems) && rawInfo.bracketItems.length > 0
@@ -1209,18 +1313,72 @@ function parseAndValidatePlan(
   // ── MANDATORY SCENE GUARANTEE ─────────────────────────────────────────────
   // Rule: every single whiteboard video MUST have scenes. No exceptions.
   if (Array.isArray(result.scenes) && result.scenes.length > 0) {
-    // LLM returned scenes — normalize and validate each one
-    plan.scenes = result.scenes.map((s: any, idx: number) => {
-      const stepDuration = duration / Math.max(1, result.scenes.length);
-      const startTime = +( (idx * stepDuration).toFixed(2) );
-      const endTime = +( Math.min(duration, (idx + 1) * stepDuration).toFixed(2) );
+    // Canonical Whisper word-index timeline: prefer wordStartIndex/wordEndIndex -> computePointTiming()
+    // so scene transitions follow real spoken word boundaries instead of arbitrary equal splits.
+    let wordCursor = 0;
+    const totalScenes = result.scenes.length;
+
+    const normalizedScenes: WhiteboardScene[] = result.scenes.map((s: any, idx: number) => {
+      const stepDuration = duration / Math.max(1, totalScenes);
+      const hasExplicitWordBounds =
+        words.length > 0 &&
+        Number.isFinite(Number(s.wordStartIndex)) &&
+        Number.isFinite(Number(s.wordEndIndex));
+      const hasValidExplicitTiming =
+        typeof s.startTime === 'number' &&
+        typeof s.endTime === 'number' &&
+        Number.isFinite(s.startTime) &&
+        Number.isFinite(s.endTime) &&
+        s.endTime > s.startTime;
+
+      let wsi: number | undefined;
+      let wei: number | undefined;
+      let startTime = +(idx * stepDuration).toFixed(2);
+      let endTime = +(Math.min(duration, (idx + 1) * stepDuration).toFixed(2));
+
+      if (hasExplicitWordBounds) {
+        const safeMaxIdx = Math.max(0, words.length - 1);
+        wsi = Math.max(0, Math.min(Number(s.wordStartIndex), safeMaxIdx));
+        wei = Math.max(wsi, Math.min(Number(s.wordEndIndex), safeMaxIdx));
+        const timing = computePointTiming(wsi, wei, words, duration);
+        startTime = +timing.startTime.toFixed(2);
+        endTime = +Math.min(duration, Math.max(startTime + 0.5, timing.endTime)).toFixed(2);
+        wordCursor = Math.min(safeMaxIdx, wei + 1);
+      } else if (hasValidExplicitTiming) {
+        startTime = +Math.max(0, s.startTime).toFixed(2);
+        endTime = +Math.min(duration, Math.max(startTime + 0.5, s.endTime)).toFixed(2);
+        if (words.length > 0) {
+          const matchedStart = words.findIndex((w) => w.end >= startTime);
+          const matchedEnd = words.findLastIndex((w) => w.start <= endTime);
+          wsi = matchedStart >= 0 ? matchedStart : wordCursor;
+          wei = matchedEnd >= (wsi ?? 0) ? matchedEnd : wsi;
+          wordCursor = Math.min(words.length - 1, (wei ?? wordCursor) + 1);
+        }
+      } else if (words.length > 0) {
+        // Align sequentially against Whisper words by proportional token budget
+        const remainingScenes = Math.max(1, totalScenes - idx);
+        const remainingWords = Math.max(1, words.length - wordCursor);
+        const sliceLen = Math.max(1, Math.round(remainingWords / remainingScenes));
+        wsi = Math.min(words.length - 1, wordCursor);
+        wei = idx === totalScenes - 1 ? words.length - 1 : Math.min(words.length - 1, wsi + sliceLen - 1);
+        const timing = computePointTiming(wsi, wei, words, duration);
+        startTime = +timing.startTime.toFixed(2);
+        endTime = +Math.min(duration, Math.max(startTime + 0.5, timing.endTime)).toFixed(2);
+        wordCursor = Math.min(words.length - 1, wei + 1);
+      }
+
       const timeLabel = s.timeLabel || `STEP ${idx + 1} (${formatSecondsToTimer(startTime)} - ${formatSecondsToTimer(endTime)})`;
 
-      // Resolve the drawingId — always fall back to semantic resolution if missing
+      // Resolve the drawingId — accepts 2D PNG catalog OR SVG vector drawings, falling back semantically
       const rawDrawingId = s.heroVisual?.drawingId || '';
-      const drawingDef = (rawDrawingId && WHITEBOARD_VECTOR_DRAWINGS[rawDrawingId])
-        ? WHITEBOARD_VECTOR_DRAWINGS[rawDrawingId]
-        : resolveVectorDrawing(`${s.headline || ''} ${s.heroVisual?.label || ''}`);
+      const matched2d = rawDrawingId && WHITEBOARD_2D_BY_ID[rawDrawingId]
+        ? WHITEBOARD_2D_BY_ID[rawDrawingId]
+        : null;
+      const drawingDef = matched2d
+        ? { id: matched2d.id }
+        : (rawDrawingId && WHITEBOARD_VECTOR_DRAWINGS[rawDrawingId])
+          ? WHITEBOARD_VECTOR_DRAWINGS[rawDrawingId]
+          : resolveVectorDrawing(`${s.headline || ''} ${s.heroVisual?.label || ''}`);
 
       // Guarantee explanationLines are NEVER empty — extract from headline if needed
       let explLines: WhiteboardExplanationLine[] = [];
@@ -1231,53 +1389,751 @@ function parseAndValidatePlan(
           highlightColor: el.highlightColor || (idx % 2 === 0 ? '#1E40AF' : '#DC2626'),
         }));
       } else {
-        // Build from headline — always produce at least 1 line
         explLines = extractExplanationLinesFromBeat(
           s.headline || `Step ${idx + 1}`,
           idx % 2 === 0 ? '#1E40AF' : '#DC2626'
         );
       }
 
+      // Preserve structured statData without fabricating numbers
+      const validatedStatData =
+        s.statData && typeof s.statData === 'object' && String(s.statData.number || '').trim()
+          ? {
+              number: String(s.statData.number).trim(),
+              metric: String(s.statData.metric || s.headline || 'Key Metric').trim(),
+              trend: (s.statData.trend === 'down' || s.statData.trend === 'neutral' ? s.statData.trend : 'up') as 'up' | 'down' | 'neutral',
+              context: s.statData.context ? String(s.statData.context).trim() : undefined,
+            }
+          : undefined;
+
+      // Preserve structured comparisonData
+      const validatedComparisonData =
+        s.comparisonData && typeof s.comparisonData === 'object' && (s.comparisonData.leftItem || s.comparisonData.rightItem)
+          ? {
+              leftTitle: String(s.comparisonData.leftTitle || 'Before'),
+              leftItem: String(s.comparisonData.leftItem || ''),
+              leftIcon: s.comparisonData.leftIcon ? String(s.comparisonData.leftIcon) : undefined,
+              rightTitle: String(s.comparisonData.rightTitle || 'After'),
+              rightItem: String(s.comparisonData.rightItem || ''),
+              rightIcon: s.comparisonData.rightIcon ? String(s.comparisonData.rightIcon) : undefined,
+            }
+          : undefined;
+
+      // Preserve structured chartData only if labels and numeric values are valid
+      const validatedChartData =
+        s.chartData &&
+        typeof s.chartData === 'object' &&
+        Array.isArray(s.chartData.labels) &&
+        Array.isArray(s.chartData.values) &&
+        s.chartData.labels.length > 0 &&
+        s.chartData.values.length > 0
+          ? {
+              type: (s.chartData.type === 'line' || s.chartData.type === 'pie' ? s.chartData.type : 'bar') as 'bar' | 'line' | 'pie',
+              labels: s.chartData.labels.map((l: unknown) => String(l)),
+              values: s.chartData.values.map((v: unknown) => Number(v) || 0),
+              unit: s.chartData.unit ? String(s.chartData.unit) : undefined,
+            }
+          : undefined;
+
+      // Preserve supportingItems
+      const validatedSupportingItems = Array.isArray(s.supportingItems) && s.supportingItems.length > 0
+        ? s.supportingItems.map((item: any, ii: number) => ({
+            id: String(item?.id || `item-${ii}`),
+            text: String(item?.text || '').trim(),
+            drawingId: item?.drawingId && WHITEBOARD_VECTOR_DRAWINGS[item.drawingId] ? String(item.drawingId) : undefined,
+            isHighlight: Boolean(item?.isHighlight),
+          })).filter((item: { text: string }) => item.text.length > 0)
+        : undefined;
+
+      // Never allow stat_callout without real statData.number (prevents fabricated stats)
+      const requestedArchetype = (s.archetype || 'split_story') as WhiteboardArchetype;
+      const safeArchetype: WhiteboardArchetype =
+        requestedArchetype === 'stat_callout' && !validatedStatData
+          ? 'split_story'
+          : requestedArchetype === 'chart_scene' && !validatedChartData && !validatedStatData
+          ? 'split_story'
+          : (requestedArchetype === 'split_comparison' || requestedArchetype === 'before_after') && !validatedComparisonData
+          ? 'split_story'
+          : requestedArchetype;
+
       return {
-        id: `wb-scene-${idx}`,
+        id: String(s.id || `wb-scene-${idx}`),
         sceneIndex: idx,
+        wordStartIndex: wsi,
+        wordEndIndex: wei,
         startTime,
         endTime,
-        duration: +( (endTime - startTime).toFixed(2) ),
+        duration: +(Math.max(0.5, endTime - startTime).toFixed(2)),
         timeLabel,
-        archetype: (s.archetype || 'split_story') as WhiteboardArchetype,
-        modality: 'illustrative_doodle' as const,
+        archetype: safeArchetype,
+        modality: (s.modality || 'illustrative_doodle') as WhiteboardScene['modality'],
         visualIntent: {
           beatIndex: idx,
-          role: idx === 0 ? 'hook' : idx === result.scenes.length - 1 ? 'cta' : 'explain' as const,
-          takeaway: s.headline || 'Key Step',
-          type: 'concept' as const,
-          entities: [drawingDef.id],
-          action: 'explain',
-          emotion: 'clarity',
-          metaphors: [drawingDef.id],
-          soundOffTest: s.headline || 'Key Step',
+          role: (s.visualIntent?.role || (idx === 0 ? 'hook' : idx === result.scenes.length - 1 ? 'cta' : 'explain')) as VisualIntent['role'],
+          takeaway: String(s.visualIntent?.takeaway || s.headline || 'Key Step'),
+          type: (s.visualIntent?.type || 'concept') as VisualIntent['type'],
+          entities: Array.isArray(s.visualIntent?.entities) && s.visualIntent.entities.length > 0 ? s.visualIntent.entities.map(String) : [drawingDef.id],
+          action: String(s.visualIntent?.action || 'explain'),
+          emotion: String(s.visualIntent?.emotion || 'clarity'),
+          metaphors: Array.isArray(s.visualIntent?.metaphors) && s.visualIntent.metaphors.length > 0 ? s.visualIntent.metaphors.map(String) : [drawingDef.id],
+          soundOffTest: String(s.visualIntent?.soundOffTest || s.headline || 'Key Step'),
         },
         headline: String(s.headline || `Step ${idx + 1}`).toUpperCase(),
         explanationLines: explLines,
         heroVisual: {
           drawingId: drawingDef.id,
           label: s.heroVisual?.label || s.headline || 'Step',
-          scale: 1,
+          metaphor: s.heroVisual?.metaphor ? String(s.heroVisual.metaphor) : undefined,
+          scale: typeof s.heroVisual?.scale === 'number' && Number.isFinite(s.heroVisual.scale) ? s.heroVisual.scale : 1,
         },
-        transition: idx % 3 === 0 && idx > 0 ? 'erase_wipe' : 'camera_pan' as const,
-        accentColor: idx % 2 === 0 ? COLORS.blue : '#DC2626',
+        supportingItems: validatedSupportingItems,
+        statData: validatedStatData,
+        comparisonData: validatedComparisonData,
+        chartData: validatedChartData,
+        transition: (s.transition || (idx % 3 === 0 && idx > 0 ? 'erase_wipe' : 'camera_pan')) as WhiteboardScene['transition'],
+        accentColor: String(s.accentColor || (idx % 2 === 0 ? COLORS.blue : '#DC2626')),
       };
     });
+
+    // Enforce contiguous, gap-free canonical timeline [0, duration]
+    normalizedScenes.sort((a, b) => a.startTime - b.startTime);
+    if (normalizedScenes.length > 0) {
+      normalizedScenes[0].startTime = 0;
+      for (let i = 1; i < normalizedScenes.length; i++) {
+        const prev = normalizedScenes[i - 1];
+        const curr = normalizedScenes[i];
+        curr.startTime = +Math.max(prev.startTime + 0.5, Math.min(duration - 0.5, curr.startTime)).toFixed(2);
+        prev.endTime = curr.startTime;
+        prev.duration = +(Math.max(0.5, prev.endTime - prev.startTime).toFixed(2));
+        prev.timeLabel = `STEP ${i} (${formatSecondsToTimer(prev.startTime)} - ${formatSecondsToTimer(prev.endTime)})`;
+      }
+      const last = normalizedScenes[normalizedScenes.length - 1];
+      last.endTime = +Math.max(last.startTime + 0.5, duration).toFixed(2);
+      last.duration = +(Math.max(0.5, last.endTime - last.startTime).toFixed(2));
+      last.timeLabel = `STEP ${normalizedScenes.length} (${formatSecondsToTimer(last.startTime)} - ${formatSecondsToTimer(last.endTime)})`;
+    }
+    plan.scenes = normalizedScenes;
+    plan.irManifest = compileManifestToIR(normalizedScenes, 30);
+    plan.renderManifest = compileToRenderManifestV2(
+      buildGlobalVideoBible(input, duration),
+      normalizedScenes
+    );
   } else {
     // LLM did NOT return scenes — build them deterministically from transcript beats
     // This is the guaranteed fallback that always produces complete per-scene JSON
     console.log('[WB_PLANNER] LLM returned no scenes — building scenes deterministically from transcript beats');
     const { scenes: builtScenes, ledgerSummary } = buildDynamicWhiteboardScenes(words, input.transcript, duration, input.topicTitle);
     plan.scenes = builtScenes;
+    plan.irManifest = compileManifestToIR(builtScenes, 30);
+    plan.renderManifest = compileToRenderManifestV2(
+      buildGlobalVideoBible(input, duration),
+      builtScenes
+    );
     plan.assetLedgerSummary = ledgerSummary;
   }
 
   return plan;
 }
 
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 3-LAYER HIERARCHICAL LONG-FORM MANIFEST (>60s / >5 min 9:16 Whiteboard)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export interface GlobalVideoBible {
+  title: string;
+  language: 'ur' | 'hi' | 'en';
+  direction: 'rtl' | 'ltr';
+  tone: 'educational' | 'storytelling' | 'business' | 'motivational';
+  visualTheme: string;
+  primaryColor: string;
+  accentColor: string;
+  assetVocabulary: string[];
+  glossary: string[];
+}
+
+/**
+ * Layer 1: Generate Global Video Bible once for the entire long-form video.
+ */
+export function buildGlobalVideoBible(
+  input: WhiteboardPlanInput,
+  durationSeconds: number
+): GlobalVideoBible {
+  const transcript = input.transcript || '';
+  const detectedLang: 'ur' | 'hi' | 'en' =
+    /[\u0600-\u06FF]/.test(transcript) ? 'ur' :
+    /[\u0900-\u097F]/.test(transcript) ? 'hi' : 'en';
+
+  const breakdown = extractConceptBreakdown(transcript);
+  const glossary = [
+    breakdown.character,
+    breakdown.place,
+    breakdown.action,
+    breakdown.frequency,
+  ].filter(Boolean) as string[];
+
+  return {
+    title: input.topicTitle || (detectedLang === 'ur' ? 'اہم معلومات' : 'Whiteboard Explainer'),
+    language: detectedLang,
+    direction: detectedLang === 'ur' ? 'rtl' : 'ltr',
+    tone: /money|invest|save|profit|finance|business/i.test(transcript) ? 'business' : 'educational',
+    visualTheme: input.boardStyle || 'educational',
+    primaryColor: COLORS.blue,
+    accentColor: '#DC2626',
+    assetVocabulary: Object.keys(WHITEBOARD_VECTOR_DRAWINGS).slice(0, 24),
+    glossary,
+  };
+}
+
+/**
+ * Layer 2: Chunked AI Scene Planner (~35-45s Whisper word windows with sliding context).
+ */
+async function planWhiteboardChunked(
+  input: WhiteboardPlanInput,
+  totalDuration: number
+): Promise<WhiteboardPlan | null> {
+  const words = input.words || [];
+  const bible = buildGlobalVideoBible(input, totalDuration);
+  const CHUNK_TARGET_SEC = 40;
+
+  // Build time-bounded chunks from Whisper words (or transcript paragraphs if no words)
+  const chunks: Array<{ startSec: number; endSec: number; wordOffset: number; words: ReelWord[]; text: string }> = [];
+
+  if (words.length > 0) {
+    let chunkStartIdx = 0;
+    while (chunkStartIdx < words.length) {
+      const chunkStartSec = Number(words[chunkStartIdx].start) || 0;
+      let chunkEndIdx = chunkStartIdx;
+      while (
+        chunkEndIdx < words.length - 1 &&
+        (Number(words[chunkEndIdx].end) - chunkStartSec) < CHUNK_TARGET_SEC
+      ) {
+        chunkEndIdx++;
+      }
+      // Prefer ending on sentence punctuation if within +8s
+      for (let look = chunkEndIdx; look < Math.min(words.length - 1, chunkEndIdx + 14); look++) {
+        if (/[.!?।۔]$/.test(words[look].word)) {
+          chunkEndIdx = look;
+          break;
+        }
+      }
+      const slice = words.slice(chunkStartIdx, chunkEndIdx + 1);
+      const endSec =
+        chunkEndIdx === words.length - 1
+          ? totalDuration
+          : Math.max(chunkStartSec + 5, Number(slice[slice.length - 1]?.end) || chunkStartSec + CHUNK_TARGET_SEC);
+      chunks.push({
+        startSec: chunkStartSec,
+        endSec,
+        wordOffset: chunkStartIdx,
+        words: slice,
+        text: slice.map((w) => w.word).join(' '),
+      });
+      chunkStartIdx = chunkEndIdx + 1;
+    }
+  } else {
+    const sentences = (input.transcript || '').split(/(?<=[.!?।۔])\s+/).filter(Boolean);
+    const numChunks = Math.max(2, Math.ceil(totalDuration / CHUNK_TARGET_SEC));
+    const perChunk = Math.max(1, Math.ceil(sentences.length / numChunks));
+    for (let i = 0; i < numChunks; i++) {
+      const segText = sentences.slice(i * perChunk, (i + 1) * perChunk).join(' ');
+      if (!segText) continue;
+      const startSec = +((i / numChunks) * totalDuration).toFixed(2);
+      const endSec = +(((i + 1) / numChunks) * totalDuration).toFixed(2);
+      chunks.push({ startSec, endSec, wordOffset: 0, words: [], text: segText });
+    }
+  }
+
+  if (chunks.length === 0) return null;
+
+  const groqKeys = getGroqApiKeysRotated();
+  const geminiKey = input.apiKey || process.env.GEMINI_API_KEY;
+  const allScenes: WhiteboardScene[] = [];
+  const allPoints: WhiteboardPoint[] = [];
+
+  for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+    const chunk = chunks[cIdx];
+    const chunkDuration = Math.max(5, chunk.endSec - chunk.startSec);
+    // Relative words starting at 0 for this chunk so computePointTiming maps cleanly
+    const relWords: ReelWord[] = chunk.words.map((w) => ({
+      ...w,
+      start: Math.max(0, Number(w.start) - chunk.startSec),
+      end: Math.max(0.05, Number(w.end) - chunk.startSec),
+    }));
+
+    const prevContext = allScenes
+      .slice(-2)
+      .map((s) => `[${s.archetype}] ${s.headline}`)
+      .join(' | ');
+
+    const chunkInput: WhiteboardPlanInput = {
+      ...input,
+      transcript: chunk.text,
+      words: relWords,
+      durationSeconds: chunkDuration,
+      topicTitle: prevContext
+        ? `${bible.title} (Part ${cIdx + 1}/${chunks.length}; prev: ${prevContext})`
+        : `${bible.title} (Part ${cIdx + 1}/${chunks.length})`,
+    };
+
+    let chunkPlan: WhiteboardPlan | null = null;
+    if (groqKeys.length > 0) {
+      try {
+        chunkPlan = await callGroqWhiteboardDirector(chunkInput, groqKeys[cIdx % groqKeys.length]);
+      } catch {
+        chunkPlan = null;
+      }
+    }
+    if (!chunkPlan && geminiKey) {
+      try {
+        chunkPlan = await callGeminiWhiteboardDirector(chunkInput, geminiKey);
+      } catch {
+        chunkPlan = null;
+      }
+    }
+    if (!chunkPlan) {
+      chunkPlan = planDeterministicWhiteboard(chunkInput);
+    }
+
+    // Offset chunk timings and word indices back to global video timeline
+    const maxGlobalWordIdx = Math.max(0, words.length - 1);
+    const chunkScenes = (chunkPlan.scenes || []).map((sc, sIdx) => {
+      const hasWordRange = typeof sc.wordStartIndex === 'number' && typeof sc.wordEndIndex === 'number';
+      const globalWsi = hasWordRange
+        ? Math.min(maxGlobalWordIdx, chunk.wordOffset + Math.max(0, sc.wordStartIndex!))
+        : undefined;
+      const globalWei = hasWordRange
+        ? Math.min(maxGlobalWordIdx, Math.max(globalWsi ?? 0, chunk.wordOffset + Math.max(0, sc.wordEndIndex!)))
+        : undefined;
+      return {
+        ...sc,
+        id: `wb-c${cIdx}-s${sIdx}`,
+        sceneIndex: allScenes.length + sIdx,
+        wordStartIndex: globalWsi,
+        wordEndIndex: globalWei,
+        startTime: +(chunk.startSec + sc.startTime).toFixed(2),
+        endTime: +(Math.min(totalDuration, chunk.startSec + sc.endTime)).toFixed(2),
+      };
+    });
+    allScenes.push(...chunkScenes);
+
+    const chunkPoints = (chunkPlan.points || []).map((pt) => {
+      const hasPtWords = typeof pt.wordStartIndex === 'number' && typeof pt.wordEndIndex === 'number';
+      const ptWsi = hasPtWords
+        ? Math.min(maxGlobalWordIdx, chunk.wordOffset + Math.max(0, pt.wordStartIndex!))
+        : undefined;
+      const ptWei = hasPtWords
+        ? Math.min(maxGlobalWordIdx, Math.max(ptWsi ?? 0, chunk.wordOffset + Math.max(0, pt.wordEndIndex!)))
+        : undefined;
+      return {
+        ...pt,
+        wordStartIndex: ptWsi,
+        wordEndIndex: ptWei,
+        startTime: +(chunk.startSec + pt.startTime).toFixed(3),
+        endTime: +(Math.min(totalDuration, chunk.startSec + pt.endTime)).toFixed(3),
+        focusStartTime: +(chunk.startSec + pt.focusStartTime).toFixed(3),
+        focusEndTime: +(Math.min(totalDuration, chunk.startSec + pt.focusEndTime)).toFixed(3),
+      };
+    });
+    allPoints.push(...chunkPoints);
+  }
+
+  const compiledScenes = compileWhiteboardManifest(bible, allScenes, totalDuration);
+
+  return {
+    title: bible.title,
+    titleColor: bible.primaryColor,
+    layoutType: 'infographic',
+    infographicData: planWhiteboardInfographicData(input.transcript, bible.title, totalDuration),
+    showHand: true,
+    language: bible.language,
+    direction: bible.direction,
+    points: allPoints.length > 0 ? allPoints : planDeterministicWhiteboard(input).points,
+    conclusion: bible.language === 'ur' ? 'مکمل' : 'Key takeaway unlocked.',
+    conclusionTime: +(Math.max(1, totalDuration - 1.5).toFixed(3)),
+    scenes: compiledScenes,
+    irManifest: compileManifestToIR(compiledScenes, 30),
+    renderManifest: compileToRenderManifestV2(bible, compiledScenes),
+    source: 'groq-qwen',
+    aspectRatio: '9:16',
+  };
+}
+
+/**
+ * Layer 3: Deterministic Scene Compiler — validates assets, safe-area text, and contiguous timings.
+ */
+export function compileWhiteboardManifest(
+  bible: GlobalVideoBible,
+  scenes: WhiteboardScene[],
+  totalDuration: number
+): WhiteboardScene[] {
+  if (!scenes.length) return [];
+
+  const compiled = scenes.map((sc, idx) => {
+    const rawId = sc.heroVisual?.drawingId || '';
+    const matched2d = rawId && WHITEBOARD_2D_BY_ID[rawId] ? WHITEBOARD_2D_BY_ID[rawId] : null;
+    const drawingDef = matched2d
+      ? { id: matched2d.id }
+      : (rawId && WHITEBOARD_VECTOR_DRAWINGS[rawId])
+        ? WHITEBOARD_VECTOR_DRAWINGS[rawId]
+        : resolveVectorDrawing(`${sc.headline} ${sc.heroVisual?.label || ''}`);
+
+    return {
+      ...sc,
+      sceneIndex: idx,
+      headline: String(sc.headline || `Step ${idx + 1}`).slice(0, 72),
+      accentColor: sc.accentColor || (idx % 2 === 0 ? bible.primaryColor : bible.accentColor),
+      heroVisual: {
+        ...sc.heroVisual,
+        drawingId: drawingDef.id,
+      },
+    };
+  });
+
+  compiled[0].startTime = 0;
+  for (let i = 1; i < compiled.length; i++) {
+    const prev = compiled[i - 1];
+    const curr = compiled[i];
+    curr.startTime = +Math.max(prev.startTime + 0.5, Math.min(totalDuration - 0.5, curr.startTime)).toFixed(2);
+    prev.endTime = curr.startTime;
+    prev.duration = +(Math.max(0.5, prev.endTime - prev.startTime).toFixed(2));
+    prev.timeLabel = `STEP ${i} (${formatSecondsToTimer(prev.startTime)} - ${formatSecondsToTimer(prev.endTime)})`;
+  }
+  const last = compiled[compiled.length - 1];
+  last.endTime = +Math.max(last.startTime + 0.5, totalDuration).toFixed(2);
+  last.duration = +(Math.max(0.5, last.endTime - last.startTime).toFixed(2));
+  last.timeLabel = `STEP ${compiled.length} (${formatSecondsToTimer(last.startTime)} - ${formatSecondsToTimer(last.endTime)})`;
+
+  return compiled;
+}
+
+/**
+ * Supports regenerating a single scene without rebuilding the entire long-form video.
+ */
+export function regenerateSingleWhiteboardScene(
+  bible: GlobalVideoBible,
+  scenes: WhiteboardScene[],
+  targetIndex: number,
+  words: ReelWord[],
+  totalDuration: number
+): WhiteboardScene[] {
+  const target = scenes[targetIndex];
+  if (!target) return scenes;
+
+  const beatWords = words.filter((w) => Number(w.start) >= target.startTime && Number(w.end) <= target.endTime);
+  const beatText = beatWords.map((w) => w.word).join(' ') || target.headline;
+  const { scenes: rebuilt } = buildDynamicWhiteboardScenes(
+    beatWords,
+    beatText,
+    Math.max(3, target.duration),
+    bible.title
+  );
+
+  if (!rebuilt.length) return scenes;
+  const replacement: WhiteboardScene = {
+    ...rebuilt[0],
+    id: target.id,
+    sceneIndex: targetIndex,
+    startTime: target.startTime,
+    endTime: target.endTime,
+    duration: target.duration,
+    timeLabel: target.timeLabel,
+  };
+
+  return scenes.map((s, i) => (i === targetIndex ? replacement : s));
+}
+
+/**
+ * Compiles WhiteboardScene[] into compact semantic Intermediate Representation (WhiteboardSceneIR[])
+ * with frame-accurate timelines, typed asset references, and transition descriptors.
+ */
+export function compileSceneToIR(
+  scene: WhiteboardScene,
+  fps: number = 30
+): WhiteboardSceneIR {
+  const startFrame = Math.max(0, Math.round(scene.startTime * fps));
+  const endFrame = Math.max(startFrame + 1, Math.round(scene.endTime * fps));
+  const durationFrames = Math.max(1, endFrame - startFrame);
+
+  const heroId = scene.heroVisual?.drawingId || 'lightbulb_idea';
+  const chartValidation = scene.archetype === 'chart_scene'
+    ? validateWhiteboardAsset('wb_bar_chart', { chartValuesCount: scene.chartData?.values?.length || 0 })
+    : null;
+  const useChartAsset = Boolean(chartValidation?.ok);
+
+  const assets: WhiteboardSceneIR['assets'] = [
+    {
+      id: useChartAsset ? 'wb_bar_chart' : heroId,
+      type: useChartAsset ? 'animated_chart' : 'vector_drawing',
+      layer: 1,
+      animation: {
+        startFrame: Math.round(durationFrames * 0.25),
+        durationFrames: Math.max(12, Math.round(durationFrames * 0.50)),
+        animationType: useChartAsset ? 'bar_grow' : 'stroke_draw',
+      },
+    },
+  ];
+
+  if (scene.archetype === 'step_ladder' || scene.archetype === 'checklist' || scene.archetype === 'split_comparison') {
+    const gestureId = scene.archetype === 'split_comparison' ? 'hand-open-palm-presenting-left' : 'hand-pointing-at-viewer';
+    const gestureCheck = validateWhiteboardAsset(gestureId);
+    if (gestureCheck.ok) {
+      assets.push({
+        id: gestureId,
+        type: 'hand_gesture',
+        layer: 2,
+        animation: {
+          startFrame: Math.round(durationFrames * 0.15),
+          durationFrames: Math.max(10, Math.round(durationFrames * 0.35)),
+          animationType: 'glide_cue',
+        },
+      });
+    }
+  }
+
+  return {
+    id: scene.id,
+    index: scene.sceneIndex,
+    timeline: {
+      startFrame,
+      endFrame,
+      wordStartIndex: scene.wordStartIndex ?? 0,
+      wordEndIndex: scene.wordEndIndex ?? 0,
+    },
+    archetype: scene.archetype,
+    content: {
+      headline: scene.headline,
+      explanationLines: (scene.explanationLines || []).map((l) => l.text),
+    },
+    assets,
+    transition: {
+      type: scene.transition || 'camera_pan',
+      durationFrames: Math.round(0.4 * fps),
+    },
+  };
+}
+
+export function compileManifestToIR(
+  scenes: WhiteboardScene[],
+  fps: number = 30
+): WhiteboardSceneIR[] {
+  return scenes.map((s) => compileSceneToIR(s, fps));
+}
+
+export interface WhiteboardQualityAudit {
+  ok: boolean;
+  warnings: string[];
+  sceneCount: number;
+  totalDuration: number;
+}
+
+/**
+ * Automated pre-render quality audit for Whiteboard 9:16 plans.
+ */
+export function auditWhiteboardPlanQuality(
+  plan: WhiteboardPlan,
+  expectedDuration: number
+): WhiteboardQualityAudit {
+  const warnings: string[] = [];
+  const scenes = plan.scenes || [];
+
+  if (scenes.length === 0) {
+    warnings.push('Plan contains 0 scenes.');
+  }
+
+  for (let i = 0; i < scenes.length; i++) {
+    const sc = scenes[i];
+    if (!sc.headline || !sc.headline.trim()) {
+      warnings.push(`Scene ${i} has an empty headline.`);
+    }
+    if (!WHITEBOARD_VECTOR_DRAWINGS[sc.heroVisual?.drawingId || '']) {
+      warnings.push(`Scene ${i} uses unknown drawingId "${sc.heroVisual?.drawingId}".`);
+    }
+    if (sc.archetype === 'stat_callout' && !sc.statData?.number) {
+      warnings.push(`Scene ${i} is stat_callout without statData.number.`);
+    }
+    if (i > 0 && Math.abs(sc.startTime - scenes[i - 1].endTime) > 0.1) {
+      warnings.push(`Gap/overlap between scene ${i - 1} (${scenes[i - 1].endTime}s) and scene ${i} (${sc.startTime}s).`);
+    }
+  }
+
+  const lastEnd = scenes.length > 0 ? scenes[scenes.length - 1].endTime : 0;
+  if (scenes.length > 0 && Math.abs(lastEnd - expectedDuration) > 1.0) {
+    warnings.push(`Final scene ends at ${lastEnd}s vs expected ${expectedDuration}s.`);
+  }
+
+  return {
+    ok: warnings.length === 0,
+    warnings,
+    sceneCount: scenes.length,
+    totalDuration: lastEnd,
+  };
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// VERSIONED RENDER MANIFEST v2.0 (Decoupled Timing, Slots & Anchor Bounds)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export interface VisualAssetSlot {
+  kind: 'vector_svg' | 'png_2d' | 'animated_webp';
+  assetId: string;
+  resolvedSrc?: string;
+  label?: string;
+  /** Normalized [0..1] anchor box in 1080x1920 stage for WhiteboardHand tracking */
+  anchorBox: { x: number; y: number; width: number; height: number };
+}
+
+export interface WhiteboardCompiledScene {
+  id: string;
+  index: number;
+  timing: {
+    startSec: number;
+    endSec: number;
+    wordStartIndex: number;
+    wordEndIndex: number;
+    phases: {
+      headlineEndPct: number;
+      heroDrawEndPct: number;
+      supportEndPct: number;
+    };
+  };
+  archetype: WhiteboardArchetype;
+  transition: {
+    type: 'erase_wipe' | 'camera_pan' | 'element_exit' | 'match_cut';
+    sfxId?: 'marker_swipe' | 'whoosh_soft' | null;
+  };
+  cameraWaypoint: { x: number; y: number; zoom: number };
+  slots: {
+    headline: { text: string; highlightWord?: string; highlightColor?: string };
+    primaryVisual?: VisualAssetSlot;
+    secondaryVisuals?: VisualAssetSlot[];
+    bullets?: Array<{ text: string; highlightWord?: string; iconRef?: VisualAssetSlot }>;
+    chart?: { kind: 'bar' | 'line' | 'stat'; labels: string[]; values: number[]; unit?: string };
+  };
+}
+
+export interface WhiteboardRenderManifest {
+  version: '2.0';
+  bible: {
+    title: string;
+    themeId: string;
+    fontPersonality: string;
+    markerColor: string;
+    handStyle: 'right' | 'left' | 'none';
+    palette: { primary: string; accent: string; danger: string; success: string };
+  };
+  scenes: WhiteboardCompiledScene[];
+}
+
+function getArchetypeAnchorBox(archetype: WhiteboardArchetype): VisualAssetSlot['anchorBox'] {
+  switch (archetype) {
+    case 'split_story':
+      return { x: 0.12, y: 0.34, width: 0.36, height: 0.28 };
+    case 'keyword_slam':
+      return { x: 0.28, y: 0.36, width: 0.44, height: 0.24 };
+    case 'character_bubble':
+      return { x: 0.26, y: 0.46, width: 0.48, height: 0.28 };
+    case 'stat_callout':
+    case 'chart_scene':
+      return { x: 0.16, y: 0.32, width: 0.68, height: 0.34 };
+    default:
+      return { x: 0.25, y: 0.34, width: 0.50, height: 0.30 };
+  }
+}
+
+export function compileToRenderManifestV2(
+  bible: GlobalVideoBible,
+  scenes: WhiteboardScene[],
+  opts?: { fontPersonality?: string; markerColor?: string; handStyle?: 'right' | 'left' | 'none' }
+): WhiteboardRenderManifest {
+  const waypoints = [
+    { x: 0, y: 0, zoom: 1.0 },
+    { x: -60, y: -40, zoom: 1.04 },
+    { x: 60, y: 40, zoom: 1.03 },
+    { x: -40, y: 50, zoom: 1.05 },
+  ];
+
+  const compiledScenes: WhiteboardCompiledScene[] = scenes.map((sc, idx) => {
+    const heroId = sc.heroVisual?.drawingId || 'lightbulb_idea';
+    const assetCheck = validateWhiteboardAsset(heroId);
+    const primaryVisual: VisualAssetSlot = {
+      kind: assetCheck.entry?.type === 'hand_gesture' ? 'png_2d' : assetCheck.entry?.type === 'animated_webp' ? 'animated_webp' : 'vector_svg',
+      assetId: assetCheck.entry?.id || heroId,
+      resolvedSrc: assetCheck.entry?.src,
+      label: sc.heroVisual?.label,
+      anchorBox: getArchetypeAnchorBox(sc.archetype),
+    };
+
+    const bullets = (sc.explanationLines || []).map((el) => ({
+      text: el.text,
+      highlightWord: el.highlightWord,
+    }));
+
+    const chart =
+      sc.chartData && sc.chartData.values.length > 0
+        ? {
+            kind: sc.chartData.type as 'bar' | 'line',
+            labels: sc.chartData.labels,
+            values: sc.chartData.values,
+            unit: sc.chartData.unit,
+          }
+        : sc.statData?.number
+        ? {
+            kind: 'stat' as const,
+            labels: [sc.statData.metric || sc.headline],
+            values: [parseFloat(sc.statData.number.replace(/[^0-9.-]/g, '')) || 0],
+          }
+        : undefined;
+
+    return {
+      id: sc.id,
+      index: idx,
+      timing: {
+        startSec: sc.startTime,
+        endSec: sc.endTime,
+        wordStartIndex: sc.wordStartIndex ?? 0,
+        wordEndIndex: sc.wordEndIndex ?? 0,
+        phases: {
+          headlineEndPct: 0.22,
+          heroDrawEndPct: 0.68,
+          supportEndPct: 0.88,
+        },
+      },
+      archetype: sc.archetype,
+      transition: {
+        type: sc.transition || 'camera_pan',
+        sfxId: sc.transition === 'erase_wipe' ? 'marker_swipe' : null,
+      },
+      cameraWaypoint: waypoints[idx % waypoints.length],
+      slots: {
+        headline: {
+          text: sc.headline,
+          highlightWord: sc.explanationLines?.[0]?.highlightWord,
+          highlightColor: sc.accentColor,
+        },
+        primaryVisual,
+        bullets: bullets.length > 0 ? bullets : undefined,
+        chart,
+      },
+    };
+  });
+
+  return {
+    version: '2.0',
+    bible: {
+      title: bible.title,
+      themeId: bible.visualTheme,
+      fontPersonality: opts?.fontPersonality || 'balsamiq',
+      markerColor: opts?.markerColor || 'auto',
+      handStyle: opts?.handStyle || 'right',
+      palette: {
+        primary: bible.primaryColor,
+        accent: bible.accentColor,
+        danger: '#DC2626',
+        success: '#059669',
+      },
+    },
+    scenes: compiledScenes,
+  };
+}

@@ -72,9 +72,9 @@ export function FeaturePaywall({ featureName, description, className = '' }: Fea
           </Link>
 
           <p className="mt-4 text-center text-xs text-slate-400">
-            Already paying? Re-check your subscription in{' '}
-            <Link href="/dashboard/settings" className="font-semibold text-slate-600 hover:text-orange-600">
-              Settings
+            Already paying? View your active plan on{' '}
+            <Link href="/pricing" className="font-semibold text-slate-600 hover:text-orange-600">
+              Plans &amp; Billing
             </Link>
             .
           </p>

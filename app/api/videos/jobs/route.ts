@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { toAssetUrl } from '@/lib/assets/assetBaseUrl';
@@ -50,7 +51,7 @@ function getFontForLanguage(lang?: string): string {
   if (clean === 'korean') return 'Noto Sans KR, sans-serif';
   return 'Plus Jakarta Sans, sans-serif';
 }
-import { generateSFXEvents } from '@/services/ai/sfxEngine';
+import { generateSFXEvents, planAiDirectorSfxEvents } from '@/services/ai/sfxEngine';
 import { BGM_CATALOG } from '@/Media/audio/s3AudioCatalog';
 import { runFacelessSequentialCheckin } from '@/services/ai/video-planner/facelessPipelineOrchestrator';
 import { detectChaptersFromTranscript } from '@/services/ai/chapterDetector';
@@ -543,7 +544,8 @@ export async function POST(request: Request) {
     : Array.isArray(body.stockUrls)
       ? body.stockUrls.map((value: unknown) => readString(value)).filter(Boolean)
       : [];
-  const bgmKey = readString(body.bgmKey);
+  const rawCustomBgmUrl = readString(body.customBgmUrl);
+  const bgmKey = readString(body.bgmKey) || (rawCustomBgmUrl && !/^(https?:|blob:)/i.test(rawCustomBgmUrl) ? rawCustomBgmUrl : '');
   const bgmVolume = typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.15;
   const subtitleStyle = readString(body.subtitleStyle) || 'demo-storyteller';
   const explanationImageKey = readString(body.explanationImageKey);
@@ -589,15 +591,17 @@ export async function POST(request: Request) {
       : (templateName === 'SCREEN_RECORDING' && body.aspectRatio === '9:16')
         ? 'SCREEN-RECORDING-SHORTS'
         : templateConfig.compositionId;
-  const userId = readString(body.userId);
+  const authenticatedUser = await getAuthenticatedUser(request);
+  // Never trust client-supplied body.userId or body.userEmail for founder/billing checks
+  const userId = authenticatedUser?.id || '';
   const jobStartedAt = Date.now();
   const timings: Record<string, number> = {};
   const markTiming = (stage: string) => {
     timings[stage] = Date.now() - jobStartedAt;
     return timings[stage];
   };
-  const userEmail = readString(body.userEmail || body.email);
-  const isFounder = isFounderEmail(userEmail) || isFounderUser(userId);
+  const userEmail = authenticatedUser?.email || '';
+  const isFounder = Boolean(authenticatedUser && (isFounderEmail(userEmail) || isFounderUser(userId)));
   const removeAiWatermark = Boolean(body.removeAiWatermark);
   const rateLimit = checkRateLimit({
     key: `reels-job:${userId || ip}`,
@@ -679,6 +683,13 @@ export async function POST(request: Request) {
         },
         { status: access.activePaidPlan ? 403 : 402 },
       );
+    }
+
+    if (mediaKey && (mediaKey.includes('..') || mediaKey.startsWith('/'))) {
+      return NextResponse.json({ ok: false, error: 'Invalid mediaKey.' }, { status: 400 });
+    }
+    if (mediaKey && userId && mediaKey.startsWith('uploads/raw/') && !mediaKey.startsWith(`uploads/raw/${userId}/`)) {
+      return NextResponse.json({ ok: false, error: 'Forbidden mediaKey ownership mismatch.' }, { status: 403 });
     }
 
     let mediaUrl = mediaKey ? await createReadUrl(mediaKey) : '';
@@ -806,7 +817,7 @@ export async function POST(request: Request) {
           const anchorUrl = typeof rawAnchorUrl === 'string' ? rawAnchorUrl : '';
           if (!anchorUrl || typeof anchorUrl !== 'string' || /^\s*blob:/i.test(anchorUrl)) return { url: '', targetPhrase: anchor?.targetPhrase, sequenceIndex: idx, originalKey: '' };
           if (anchorUrl.startsWith('http://') || anchorUrl.startsWith('https://')) {
-            return { url: anchorUrl, targetPhrase: anchor?.targetPhrase, sequenceIndex: (anchor as any).sequenceIndex ?? idx, originalKey: anchorUrl };
+          return { url: anchorUrl, targetPhrase: anchor?.targetPhrase, sequenceIndex: (anchor as any).sequenceIndex ?? idx, originalKey: anchorUrl };
           }
           const signed = readString(await createReadUrl(anchorUrl));
           return { url: signed, targetPhrase: anchor?.targetPhrase, sequenceIndex: (anchor as any).sequenceIndex ?? idx, originalKey: anchorUrl };
@@ -824,9 +835,10 @@ export async function POST(request: Request) {
       !safeBgmOwner ||
       cleanBgmKey.startsWith(`uploads/raw/${safeBgmOwner}/`) ||
       cleanBgmKey.startsWith('uploads/raw/guest_');
+    const fallbackBgmUrl = readString(body.bgmUrl) || rawCustomBgmUrl;
     const customBgmUrl = cleanBgmKey && isBgmKeyAllowed
       ? readString(await createReadUrl(cleanBgmKey))
-      : (readString(body.bgmUrl) && !/^\s*blob:/i.test(readString(body.bgmUrl)) ? readString(body.bgmUrl) : '');
+      : (fallbackBgmUrl && !/^\s*blob:/i.test(fallbackBgmUrl) ? fallbackBgmUrl : '');
     markTiming('signed_url_prepare_ms');
 
     if (mode === 'compare' && comparisonImageUrls.length !== 2) {
@@ -1200,7 +1212,6 @@ export async function POST(request: Request) {
 
           if (isNaN(startSec) || startSec < 0) startSec = idx * defaultDur;
           if (isNaN(endSec) || endSec <= startSec) endSec = (idx + 1) * defaultDur;
-
           return {
             id: s.id || s.sceneId || `scene-${idx + 1}`,
             startSeconds: startSec,
@@ -1263,7 +1274,6 @@ export async function POST(request: Request) {
             targetPhrase: resolvedImageAnchors[idx].targetPhrase,
             sequenceIndex: resolvedImageAnchors[idx].sequenceIndex ?? idx,
           } : undefined);
-
           return {
             url: u.originalUrl,
             title: u.descriptiveFilename || u.originalFileName || `Image ${idx + 1}`,
@@ -2381,7 +2391,7 @@ export async function POST(request: Request) {
               const start = Number(overlay.start ?? finalCaptions[index]?.start ?? 0);
               const id = readString(overlay.id) || `compare-pose-${index + 1}`;
               const previewSticker = previewStickerOverrides.get(id);
-              return {
+          return {
                 id,
                 start,
                 end: Number(overlay.end ?? finalCaptions[index]?.end ?? (start + 2.5)),
@@ -2433,7 +2443,6 @@ export async function POST(request: Request) {
             captions: finalCaptions,
             winner: compareWinnerValue,
           });
-
           return {
             audioUrl: planningMedia.mediaUrl,
             mediaUrl: planningMedia.mediaUrl,
@@ -2461,7 +2470,9 @@ export async function POST(request: Request) {
             captions: finalCaptions,
             transcriptSegments: finalCaptions,
             overlayTimeline: plannedOverlayTimeline,
-            bgmUrl: customBgmUrl || readString(body.bgmUrl) || (body.bgmTrackId && body.bgmTrackId !== 'none' ? ('assets/reusable/music/' + (body.bgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : body.bgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : body.bgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : body.bgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : body.bgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : 'parasail-silent-partner.mp3')) : undefined),
+            bgmUrl: readString(body.bgmTrackId) === 'none'
+              ? undefined
+              : (customBgmUrl || readString(body.bgmUrl) || undefined),
             bgmVolume: typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.12,
             aspectRatio: (readString(body.aspectRatio) === '16:9' ? '16:9' : '9:16') as '9:16' | '16:9',
             durationSeconds: Math.min(90, renderWindow.durationSeconds || 90),
@@ -2487,7 +2498,6 @@ export async function POST(request: Request) {
           const beatPeakFrames = findBeatPeaks(energyTimeline, 0.65, 8);
 
           const captionScenes = buildAutoCaptionScenes(finalCaptions, durationSec);
-
           return {
             scenes: captionScenes,
             captions: finalCaptions,
@@ -2523,8 +2533,26 @@ export async function POST(request: Request) {
           const visualTheme = readString(body.visualTheme) || 'educational';
           const wbAspectRatio = '9:16' as const;
 
+          // Only accept a client-supplied plan when it is an explicitly user-edited,
+          // validated scene manifest. Never bypass planWhiteboardVideo() with naive client stubs.
+          const rawClientPlan = body.planIsUserEdited === true && isRecord(body.plan) ? body.plan : null;
+          const validClientScenes = Array.isArray(rawClientPlan?.scenes)
+            ? rawClientPlan.scenes.filter(
+                (s: unknown): s is Record<string, any> =>
+                  isRecord(s) &&
+                  typeof s.startTime === 'number' &&
+                  typeof s.endTime === 'number' &&
+                  s.endTime > s.startTime &&
+                  Boolean(readString(s.headline || s.text))
+              )
+            : [];
+          const trustedClientPlan =
+            rawClientPlan && validClientScenes.length > 0
+              ? { ...rawClientPlan, scenes: validClientScenes, source: 'user-edited-plan' }
+              : null;
+
           // Pass word-level timestamps so planner can compute real timing.
-          const wbPlan: Record<string, any> = (isRecord(body.plan) ? body.plan : null) || await planWhiteboardVideo({
+          const wbPlan: Record<string, any> = trustedClientPlan || await planWhiteboardVideo({
             transcript: activeTranscript,
             segments: wbSegments.map((s) => ({ start: s.start, end: s.end, text: s.text })),
             words: wbWords,
@@ -2547,6 +2575,32 @@ export async function POST(request: Request) {
             segmentCount: wbSegments.length,
             aspectRatio: wbAspectRatio,
           });
+          const wbSfxEnabled = body.enableSfx !== false;
+          const wbSfxEvents =
+            wbSfxEnabled && wbScenes.length > 0
+              ? await planAiDirectorSfxEvents(
+                  wbScenes.map((sc: any, idx: number) => ({
+                    sceneNumber: idx + 1,
+                    duration: Math.max(1, Number(sc.duration) || 4),
+                    heading: String(sc.headline || ''),
+                    visualStyle: String(sc.archetype || 'split_story'),
+                    visualDirection: String(sc.heroVisual?.drawingId || ''),
+                    supportingText: Array.isArray(sc.explanationLines)
+                      ? sc.explanationLines.map((l: any) => l?.text || '').join(' ')
+                      : '',
+                    narrationSegment: {
+                      text: String(sc.headline || ''),
+                      startSeconds: Number(sc.startTime) || 0,
+                      endSeconds: Number(sc.endTime) || 4,
+                    },
+                  })),
+                  30,
+                  renderWindow.durationSeconds
+                ).catch((sfxErr) => {
+                  console.warn('[WHITEBOARD_SFX] AI Director SFX planning skipped:', sfxErr);
+                  return [];
+                })
+              : [];
 
           return {
             title: wbPlan?.title || topicTitle || 'Whiteboard Explainer',
@@ -2567,9 +2621,21 @@ export async function POST(request: Request) {
             fontPersonality,
             boardStyle: wbBoard,
             visualTheme,
-            bgmUrl: customBgmUrl || readString(body.bgmUrl) || (body.bgmTrackId && body.bgmTrackId !== 'none' ? ('assets/reusable/music/' + (body.bgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : body.bgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : body.bgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : body.bgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : body.bgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : 'parasail-silent-partner.mp3')) : undefined),
-            bgmVolume: typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.12,
-            enableSfx: body.enableSfx !== false,
+            bgmUrl: readString(body.bgmTrackId) === 'none'
+              ? undefined
+              : (customBgmUrl || readString(body.bgmUrl) || undefined),
+            bgmVolume: (() => {
+              const baseVol = typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.12;
+              const useDucking = body.autoDucking !== false;
+              if (!useDucking) return baseVol;
+              const strength = readString(body.duckingStrength) || 'balanced';
+              const factor = strength === 'gentle' ? 0.8 : strength === 'podcast' ? 0.35 : 0.6;
+              return +(Math.max(0, Math.min(1, baseVol * factor)).toFixed(3));
+            })(),
+            enableSfx: wbSfxEnabled,
+            sfxEvents: wbSfxEvents,
+            irManifest: wbPlan?.irManifest,
+            renderManifest: wbPlan?.renderManifest,
             aspectRatio: wbAspectRatio,
             captions: [],
             durationSeconds: renderWindow.durationSeconds,
@@ -2593,7 +2659,7 @@ export async function POST(request: Request) {
           const transcriptChunks = (renderWindow.segments || []).map((seg: any) => {
             const sStart = Number(seg.start || 0);
             const sEnd = Number(seg.end || 0);
-            return {
+          return {
               text: String(seg.text || ''),
               start: sStart,
               end: sEnd,
@@ -2806,9 +2872,23 @@ export async function POST(request: Request) {
             assetMode: (readString(body.assetMode) as 'library' | 'upload' | 'mix') || 'mix',
           });
 
+          const approvedLocalSfxEvents = Array.isArray(body.sfxEvents)
+            ? body.sfxEvents.filter(
+                (ev: any) =>
+                  ev &&
+                  typeof ev.sfxUrl === 'string' &&
+                  ev.sfxUrl.startsWith('/assets/sound-effects/') &&
+                  !ev.sfxUrl.includes('..')
+              )
+            : [];
+
           const healedSfxEvents = isSfxExplicitlyDisabled
             ? []
-            : generateSFXEvents(healedScenes as any, 30, renderWindow.durationSeconds, targetAspectRatio);
+            : approvedLocalSfxEvents.length > 0
+              ? approvedLocalSfxEvents
+              : targetVideoType === 'facelessVideo'
+                ? await planAiDirectorSfxEvents(healedScenes as any, 30, renderWindow.durationSeconds)
+                : generateSFXEvents(healedScenes as any, 30, renderWindow.durationSeconds, targetAspectRatio);
 
           console.log('[FACELESS_VIDEO_PRE_RENDER_AUDIT]', {
             totalScenes: healedScenes.length,
@@ -2887,7 +2967,7 @@ export async function POST(request: Request) {
             if (canonicalUrl) {
               canonicalBrollUrls[sNum] = canonicalUrl;
             }
-            return {
+          return {
               ...sc,
               sceneNumber: sNum,
               assetUrl: canonicalUrl,
@@ -2907,27 +2987,38 @@ export async function POST(request: Request) {
 
           const requestedTrackId = readString(body.bgmTrackId).toLowerCase().trim();
           const normalizedBgmMood = readString(body.facelessBgmMood).toLowerCase().trim();
-          const catalogTrack = requestedTrackId && requestedTrackId !== 'none' && requestedTrackId !== 'custom'
-            ? BGM_CATALOG.find((t) => t.id.toLowerCase() === requestedTrackId)
-            : undefined;
+          const catalogTrack =
+            targetVideoType === 'facelessVideo'
+              ? undefined
+              : requestedTrackId && requestedTrackId !== 'none' && requestedTrackId !== 'custom'
+                ? BGM_CATALOG.find((t) => t.id.toLowerCase() === requestedTrackId)
+                : undefined;
+          const safeCustomBgmUrl = customBgmUrl && !/^\s*blob:/i.test(customBgmUrl) ? customBgmUrl : '';
+          const rawClientBgmUrl = readString(body.bgmUrl) || readString(body.musicUrl);
+          const cleanClientBgmUrl =
+            rawClientBgmUrl &&
+            !/^\s*blob:/i.test(rawClientBgmUrl) &&
+            rawClientBgmUrl.trim().toLowerCase() !== 'none'
+              ? rawClientBgmUrl.trim()
+              : '';
           const isBgmDisabled =
             body.bgmEnabled === false ||
             body.musicEnabled === false ||
             normalizedBgmMood === 'none' ||
-            requestedTrackId === 'none';
-          const safeCustomBgmUrl = customBgmUrl && !/^\s*blob:/i.test(customBgmUrl) ? customBgmUrl : '';
-          const rawClientBgmUrl = readString(body.bgmUrl) || readString(body.musicUrl);
-          const safeClientBgmUrl = rawClientBgmUrl && !/^\s*blob:/i.test(rawClientBgmUrl) ? rawClientBgmUrl : '';
+            requestedTrackId === 'none' ||
+            (targetVideoType === 'facelessVideo' && !safeCustomBgmUrl && !cleanClientBgmUrl);
           const rawResolvedBgmUrl = isBgmDisabled
-            ? 'none'
-            : (safeCustomBgmUrl ||
-                catalogTrack?.url ||
-                safeClientBgmUrl ||
-                creativeAssetsPlan?.bgmUrl ||
-                'assets/reusable/music/parasail-silent-partner.mp3');
+            ? ''
+            : targetVideoType === 'facelessVideo'
+              ? (safeCustomBgmUrl || cleanClientBgmUrl)
+              : (safeCustomBgmUrl ||
+                  catalogTrack?.url ||
+                  cleanClientBgmUrl ||
+                  creativeAssetsPlan?.bgmUrl ||
+                  '');
           const resolvedBgmUrl =
-            rawResolvedBgmUrl === 'none'
-              ? 'none'
+            !rawResolvedBgmUrl || rawResolvedBgmUrl.toLowerCase() === 'none'
+              ? ''
               : toAbsoluteCloudAssetUrl(rawResolvedBgmUrl, targetAspectRatio);
 
           const rawCustomBgUrl = readString(body.customBgUrl);
@@ -2963,7 +3054,6 @@ export async function POST(request: Request) {
           if (!pipelineCheckin.passed) {
             throw new Error(pipelineCheckin.blockers[0] || 'Faceless pipeline final check-in failed.');
           }
-
           return {
             title: videoTitle,
             creatorHandle: readString(body.creatorHandle) || undefined,
@@ -3000,6 +3090,23 @@ export async function POST(request: Request) {
             facelessEnableSfx: !isSfxExplicitlyDisabled,
             chapterEvents,
             stickerEvents,
+            enableKineticEmojis: targetVideoType === 'facelessVideo' || targetVideoType === 'facelessShorts',
+            emojiEvents:
+              (targetVideoType === 'facelessVideo' || targetVideoType === 'facelessShorts') &&
+              Array.isArray(normalizedHealedScenes)
+                ? normalizedHealedScenes
+                    .filter((_: any, idx: number) => idx % 2 === 1)
+                    .slice(0, 12)
+                    .map((sc: any, idx: number) => ({
+                      id: `fv-emoji-${idx}`,
+                      emojiUrl: `/assets/animated-emojis/${
+                        ['smiling-face-with-sunglasses', 'light-bulb', 'rocket', 'fire', 'chart-increasing', 'money-bag'][idx % 6]
+                      }.webp`,
+                      startFrame: Math.max(0, Math.round((Number(sc.startSeconds) || 0) * 30) + 12),
+                      durationFrames: 45,
+                      position: idx % 2 === 0 ? 'top-right' : 'top-left',
+                    }))
+                : [],
             templateConfig: {
               captionThemeId: subtitleStyle,
               lowerThirdId: 'tech_modern',
@@ -3084,7 +3191,7 @@ export async function POST(request: Request) {
             if (Math.abs(editedTokens.length - polisherWords.length) <= Math.max(4, polisherWords.length * 0.35)) {
               polisherWords = editedTokens.map((w, idx) => {
                 const orig = polisherWords[Math.min(idx, polisherWords.length - 1)];
-                return {
+          return {
                   word: w,
                   start: orig.start,
                   end: orig.end,
@@ -3094,7 +3201,6 @@ export async function POST(request: Request) {
           }
 
           const shortsCaptions = buildCompareCaptionsFromGroq({ ...renderWindow, words: polisherWords });
-
           return {
             title: shortsTitle,
             aspectRatio: '9:16',
@@ -3147,7 +3253,7 @@ export async function POST(request: Request) {
             if (Math.abs(editedTokens.length - polisherWords.length) <= Math.max(4, polisherWords.length * 0.35)) {
               polisherWords = editedTokens.map((w, idx) => {
                 const orig = polisherWords[Math.min(idx, polisherWords.length - 1)];
-                return {
+          return {
                   word: w,
                   start: orig.start,
                   end: orig.end,
@@ -3157,7 +3263,6 @@ export async function POST(request: Request) {
           }
 
           const polisherCaptions = buildCompareCaptionsFromGroq({ ...renderWindow, words: polisherWords });
-
           return {
             title: polisherTitle,
             aspectRatio: '16:9',
@@ -3213,7 +3318,7 @@ export async function POST(request: Request) {
               sourceHeight: typeof c.height === 'number' ? c.height : undefined,
               words: idx === 0 ? renderWindow.words : undefined,
             });
-            return {
+          return {
               src: String(c.src || c.url || mediaUrl || ''),
               title: clipTitle,
               durationSec: cleaned.keptDurationSec || clipDur,
@@ -3252,7 +3357,6 @@ export async function POST(request: Request) {
               : uploadedImageUrls;
 
           const splitCaptions = buildCompareCaptionsFromGroq(renderWindow);
-
           return {
             title: splitTitle,
             topicTitle: splitTitle,
@@ -3299,7 +3403,6 @@ export async function POST(request: Request) {
           const promoBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
             ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))
             : undefined);
-
           return {
             thumbnailSrc: promoThumbnailUrl || readString(body.promoThumbnailUrl) || readString(body.thumbnailUrl) || autoYtThumbnail || '',
             thumbnailKey: promoThumbnailImageKey || undefined,

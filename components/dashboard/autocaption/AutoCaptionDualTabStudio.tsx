@@ -9,7 +9,6 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
   Search, Film, Sparkles, ChevronDown, ChevronRight, Upload, Check, Play, Pause, RotateCcw, FileVideo, CheckCircle2, Globe, Mic, Volume2, VolumeX, Music, Sliders, SlidersHorizontal, Flame, Zap, Download, ArrowRight, Clock, Settings2, Maximize2, Minimize2, ShieldCheck, Type, Eye, Layers, ArrowLeft, FileAudio, Headphones, UploadCloud, X, } from "lucide-react";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -328,6 +327,7 @@ export function AutoCaptionDualTabStudio({
   // Filtered BGM Tracks
   const filteredBgmTracks = useMemo(() => {
     return AWS_BGM_TRACKS.filter((track) => {
+      if (track.id !== "none") return false;
       if (bgmCategory !== "All" && track.category !== bgmCategory) {
         return false;
       }
@@ -415,13 +415,6 @@ export function AutoCaptionDualTabStudio({
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-900 select-text font-sans">
-      <StudioHeader
-        studioName="Auto Caption"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        alternateFormat={{ label: "16:9 YouTube Subtitles", href: "/dashboard/youtube-subtitles" }}
-        isWorking={isWorking}
-      />
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* P0 AUDIT: 90-SECOND SEGMENT SELECTION MODAL                            */}

@@ -62,6 +62,7 @@ export interface BackgroundMusicProps {
   onCustomUpload: (file: File) => void;
   onClearCustom: () => void;
   aspectRatio?: "16:9" | "9:16";
+  hideLibrary?: boolean;
 }
 
 /**
@@ -81,6 +82,7 @@ export function BackgroundMusic({
   onCustomUpload,
   onClearCustom,
   aspectRatio = "9:16",
+  hideLibrary = true,
 }: BackgroundMusicProps) {
   const [playingPreview, setPlayingPreview] = useState<string | null>(null);
   const [moodFilter, setMoodFilter] = useState<string>("all");
@@ -180,7 +182,9 @@ export function BackgroundMusic({
             Background Music
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 leading-snug sm:leading-relaxed">
-            Pick a library track, upload your own audio, or mute music.
+            {hideLibrary
+              ? "Upload your own background music file, or turn background music off."
+              : "Pick a library track, upload your own audio, or mute music."}
           </p>
         </div>
       </div>
@@ -194,7 +198,7 @@ export function BackgroundMusic({
           className="hidden"
         />
 
-        {/* Compact 3-Tab Segmented Source Selector (Single Row on Mobile) */}
+        {/* Compact Segmented Source Selector */}
         <div className="space-y-2 max-w-4xl mx-auto">
           <div className="flex items-center justify-between gap-2 px-0.5">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 font-mono">
@@ -202,30 +206,34 @@ export function BackgroundMusic({
             </span>
             <span className="text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full truncate max-w-[65%]">
               {!enabled
-                ? "No Music"
-                : sourceMode === "custom" && customUrl
-                  ? `Custom: ${customName || "Uploaded"}`
+                ? "No Background Music"
+                : hideLibrary || (sourceMode === "custom" && customUrl)
+                  ? customUrl
+                    ? `Custom: ${customName || "Uploaded"}`
+                    : "Upload Audio File"
                   : activeLibraryTrack.label}
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl sm:rounded-2xl border border-slate-200">
-            <button
-              type="button"
-              onClick={() => {
-                onEnabledChange(true);
-                onSourceModeChange("library");
-                if (playingPreview === "custom") stopPreview();
-              }}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                enabled && sourceMode === "library"
-                  ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/40"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Music size={14} className="shrink-0" />
-              <span className="truncate">Library</span>
-            </button>
+          <div className={`grid ${hideLibrary ? "grid-cols-2" : "grid-cols-3"} gap-1.5 p-1 bg-slate-100 rounded-xl sm:rounded-2xl border border-slate-200`}>
+            {!hideLibrary && (
+              <button
+                type="button"
+                onClick={() => {
+                  onEnabledChange(true);
+                  onSourceModeChange("library");
+                  if (playingPreview === "custom") stopPreview();
+                }}
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                  enabled && sourceMode === "library"
+                    ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/40"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Music size={14} className="shrink-0" />
+                <span className="truncate">Library</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -235,13 +243,13 @@ export function BackgroundMusic({
                 if (playingPreview && playingPreview !== "custom") stopPreview();
               }}
               className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                enabled && sourceMode === "custom"
+                enabled && (hideLibrary || sourceMode === "custom")
                   ? "bg-white text-orange-600 shadow-sm ring-1 ring-orange-500/40"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <UploadCloud size={14} className="shrink-0" />
-              <span className="truncate">Upload</span>
+              <span className="truncate">{hideLibrary ? "Add Background Music" : "Upload"}</span>
             </button>
 
             <button
@@ -257,7 +265,7 @@ export function BackgroundMusic({
               }`}
             >
               <VolumeX size={14} className="shrink-0" />
-              <span className="truncate">None</span>
+              <span className="truncate">{hideLibrary ? "No Background Music" : "None"}</span>
             </button>
           </div>
         </div>
@@ -270,7 +278,7 @@ export function BackgroundMusic({
               Your video will be created with your voiceover narration only.
             </p>
           </div>
-        ) : sourceMode === "library" ? (
+        ) : !hideLibrary && sourceMode === "library" ? (
           <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-150">
             {/* Active Library Track Hero */}
             <div className="rounded-2xl sm:rounded-3xl border-2 border-orange-500/80 bg-gradient-to-r from-orange-50/90 via-amber-50/40 to-white p-5 sm:p-7 shadow-sm space-y-5 sm:space-y-6">

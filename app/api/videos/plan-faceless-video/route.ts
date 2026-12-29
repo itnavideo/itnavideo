@@ -7,7 +7,7 @@ import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
 import { transcribeMediaWithGeminiFallback } from '@/services/ai/geminiTranscription';
 import { generateStructuredSceneBlueprint } from '@/services/ai/scenePlanner';
 import { planFacelessGraphics } from '@/services/ai/video-planner/facelessGraphicPlanner';
-import { generateSFXEvents } from '@/services/ai/sfxEngine';
+import { generateSFXEvents, planAiDirectorSfxEvents } from '@/services/ai/sfxEngine';
 import {
   validateAndAlignTranscript,
   splitLongSegmentsByWordTimestamps,
@@ -118,6 +118,9 @@ export async function POST(req: Request) {
 
     if (mediaKey && (mediaKey.includes('..') || mediaKey.startsWith('/'))) {
       return NextResponse.json({ ok: false, error: 'Invalid mediaKey.' }, { status: 400 });
+    }
+    if (mediaKey && authenticatedUserId && mediaKey.startsWith('uploads/raw/') && !mediaKey.startsWith(`uploads/raw/${authenticatedUserId}/`)) {
+      return NextResponse.json({ ok: false, error: 'Forbidden mediaKey ownership mismatch.' }, { status: 403 });
     }
 
     // Auto-resolve mediaKey into signed S3 read URL if needed
@@ -508,11 +511,10 @@ export async function POST(req: Request) {
       audioUrl || undefined
     );
     const rhythmAlignedScenes = applyAudioDrivenPacing(contractResult.scenes as any[], librosaInsights);
-    const syncedSfxEvents = generateSFXEvents(
+    const syncedSfxEvents = await planAiDirectorSfxEvents(
       rhythmAlignedScenes as any,
       30,
       durationSeconds,
-      targetAspectRatio,
       librosaInsights
     );
     const finalSfxEvents = (syncedSfxEvents.length > 0 ? syncedSfxEvents : healedSfxEvents)
@@ -528,37 +530,37 @@ export async function POST(req: Request) {
     const syncedWords: TimedWord[] =
       words.length > 0
         ? words.map((w) => ({
-            word: w.word,
-            start: Number(w.start ?? 0),
-            end: Number(w.end ?? 0),
-            timingSource: 'whisper_word' as const,
-          }))
+          word: w.word,
+          start: Number(w.start ?? 0),
+          end: Number(w.end ?? 0),
+          timingSource: 'whisper_word' as const,
+        }))
         : segments.flatMap((seg) => {
-            const tokens = String(seg.text || '').trim().split(/\s+/).filter(Boolean);
-            if (tokens.length === 0) return [];
-            const sStart = Number(seg.start ?? 0);
-            const sEnd = Math.max(sStart + 0.1, Number(seg.end ?? sStart + 1));
-            const totalSegDur = sEnd - sStart;
-            const weights = tokens.map((tok) => {
-              const coreLen = Math.max(2, tok.replace(/[^a-zA-Z0-9\u0900-\u097F]/g, '').length);
-              const pauseBonus = /[,.;:!?।]$/.test(tok) ? 1.5 : 0;
-              return coreLen + pauseBonus;
-            });
-            const totalWeight = Math.max(1, weights.reduce((acc, w) => acc + w, 0));
-            let cursor = sStart;
-            return tokens.map((word, idx) => {
-              const slice = (weights[idx] / totalWeight) * totalSegDur;
-              const wStart = cursor;
-              const wEnd = idx === tokens.length - 1 ? sEnd : Math.min(sEnd, cursor + slice);
-              cursor = wEnd;
-              return {
-                word,
-                start: Number(wStart.toFixed(3)),
-                end: Number(wEnd.toFixed(3)),
-                timingSource: 'estimated_segment' as const,
-              };
-            });
+          const tokens = String(seg.text || '').trim().split(/\s+/).filter(Boolean);
+          if (tokens.length === 0) return [];
+          const sStart = Number(seg.start ?? 0);
+          const sEnd = Math.max(sStart + 0.1, Number(seg.end ?? sStart + 1));
+          const totalSegDur = sEnd - sStart;
+          const weights = tokens.map((tok) => {
+            const coreLen = Math.max(2, tok.replace(/[^a-zA-Z0-9\u0900-\u097F]/g, '').length);
+            const pauseBonus = /[,.;:!?।]$/.test(tok) ? 1.5 : 0;
+            return coreLen + pauseBonus;
           });
+          const totalWeight = Math.max(1, weights.reduce((acc, w) => acc + w, 0));
+          let cursor = sStart;
+          return tokens.map((word, idx) => {
+            const slice = (weights[idx] / totalWeight) * totalSegDur;
+            const wStart = cursor;
+            const wEnd = idx === tokens.length - 1 ? sEnd : Math.min(sEnd, cursor + slice);
+            cursor = wEnd;
+            return {
+              word,
+              start: Number(wStart.toFixed(3)),
+              end: Number(wEnd.toFixed(3)),
+              timingSource: 'estimated_segment' as const,
+            };
+          });
+        });
 
     const speechTokens: SpeechToken[] = syncedWords.map((w, idx) => {
       const wMid = (Number(w.start ?? 0) + Number(w.end ?? 0)) / 2;

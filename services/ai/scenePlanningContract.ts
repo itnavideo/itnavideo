@@ -54,13 +54,19 @@ export function validateAndEnforceSceneContract<T extends Record<string, any>>(
 
   let continuityIssuesFixed = 0;
 
-  // Sort by startSeconds to guarantee chronological order
+  // Sort by startSeconds (preferring narrationSegment.startSeconds) to guarantee chronological order
   const sorted = [...rawScenes]
-    .map((sc) => ({
-      ...sc,
-      startSeconds: Number.isFinite(Number(sc.startSeconds)) ? Math.max(0, Number(sc.startSeconds)) : 0,
-      endSeconds: Number.isFinite(Number(sc.endSeconds)) ? Number(sc.endSeconds) : 0,
-    }))
+    .map((sc) => {
+      const rawStart = sc.narrationSegment?.startSeconds ?? sc.startSeconds;
+      const rawEnd = sc.narrationSegment?.endSeconds ?? sc.endSeconds;
+      const startSeconds = Number.isFinite(Number(rawStart)) ? Math.max(0, Number(rawStart)) : 0;
+      const endSeconds = Number.isFinite(Number(rawEnd)) ? Number(rawEnd) : startSeconds + Math.max(2, Number(sc.duration || 5));
+      return {
+        ...sc,
+        startSeconds,
+        endSeconds,
+      };
+    })
     .sort((a, b) => a.startSeconds - b.startSeconds);
 
   const normalized: T[] = [];

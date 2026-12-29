@@ -49,9 +49,9 @@ const footerGroups = [
     title: 'Use Cases',
     links: [
       { label: 'For Creators & Influencers', href: '/ai-reel-generator' },
-      { label: 'For E-Commerce & Brands', href: '/ecommerce-video-maker' },
-      { label: 'For Educators & Teachers', href: '/educational-video-maker' },
-      { label: 'For Podcasters & Streamers', href: '/podcast-clips-generator' },
+      { label: 'For E-Commerce & Brands', href: '/faceless-video-generator' },
+      { label: 'For Educators & Teachers', href: '/whiteboard-video-maker' },
+      { label: 'For Podcasters & Streamers', href: '/long-video-to-clips' },
       { label: 'Instagram Reels Maker', href: '/instagram-reels-maker' },
       { label: 'YouTube Shorts Generator', href: '/youtube-shorts-generator' },
     ],

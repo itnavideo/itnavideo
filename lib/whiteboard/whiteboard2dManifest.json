@@ -1,0 +1,2336 @@
+{
+  "version": 1,
+  "count": 183,
+  "items": [
+    {
+      "id": "achievement",
+      "file": "achievement.png",
+      "url": "/assets/whiteboard-2d/achievement.png",
+      "title": "Achievement",
+      "category": "emotions-people",
+      "keywords": [
+        "achievement"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Achievement (emotions & people)."
+    },
+    {
+      "id": "ai-robot",
+      "file": "ai-robot.png",
+      "url": "/assets/whiteboard-2d/ai-robot.png",
+      "title": "AI Robot",
+      "category": "technology-ai",
+      "keywords": [
+        "ai",
+        "robot",
+        "artificial intelligence",
+        "machine learning",
+        "bot",
+        "smart"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of AI Robot (technology & ai)."
+    },
+    {
+      "id": "airplane",
+      "file": "airplane.png",
+      "url": "/assets/whiteboard-2d/airplane.png",
+      "title": "Airplane",
+      "category": "travel-places",
+      "keywords": [
+        "airplane"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Airplane (travel & places)."
+    },
+    {
+      "id": "ancient-castle",
+      "file": "ancient-castle.png",
+      "url": "/assets/whiteboard-2d/ancient-castle.png",
+      "title": "Ancient Castle",
+      "category": "science-nature",
+      "keywords": [
+        "ancient",
+        "castle"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Ancient Castle (science & nature)."
+    },
+    {
+      "id": "asking-question",
+      "file": "asking-question.png",
+      "url": "/assets/whiteboard-2d/asking-question.png",
+      "title": "Asking Question",
+      "category": "emotions-people",
+      "keywords": [
+        "asking",
+        "question"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Asking Question (emotions & people)."
+    },
+    {
+      "id": "automation",
+      "file": "automation.png",
+      "url": "/assets/whiteboard-2d/automation.png",
+      "title": "Automation",
+      "category": "technology-ai",
+      "keywords": [
+        "automation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Automation (technology & ai)."
+    },
+    {
+      "id": "balcony-gardening",
+      "file": "balcony-gardening.png",
+      "url": "/assets/whiteboard-2d/balcony-gardening.png",
+      "title": "Balcony Gardening",
+      "category": "science-nature",
+      "keywords": [
+        "balcony",
+        "gardening"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Balcony Gardening (science & nature)."
+    },
+    {
+      "id": "bank-building",
+      "file": "bank-building.png",
+      "url": "/assets/whiteboard-2d/bank-building.png",
+      "title": "Bank Building",
+      "category": "business-finance",
+      "keywords": [
+        "bank",
+        "building"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Bank Building (business & finance)."
+    },
+    {
+      "id": "battle-ropes",
+      "file": "battle-ropes.png",
+      "url": "/assets/whiteboard-2d/battle-ropes.png",
+      "title": "Battle Ropes",
+      "category": "fitness-health",
+      "keywords": [
+        "battle",
+        "ropes"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Battle Ropes (fitness & health)."
+    },
+    {
+      "id": "bench-press-gym",
+      "file": "bench-press-gym.png",
+      "url": "/assets/whiteboard-2d/bench-press-gym.png",
+      "title": "Bench Press Gym",
+      "category": "fitness-health",
+      "keywords": [
+        "bench",
+        "press",
+        "gym",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Bench Press Gym (fitness & health)."
+    },
+    {
+      "id": "bicycle",
+      "file": "bicycle.png",
+      "url": "/assets/whiteboard-2d/bicycle.png",
+      "title": "Bicycle",
+      "category": "travel-places",
+      "keywords": [
+        "bicycle"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Bicycle (travel & places)."
+    },
+    {
+      "id": "boxing-training",
+      "file": "boxing-training.png",
+      "url": "/assets/whiteboard-2d/boxing-training.png",
+      "title": "Boxing Training",
+      "category": "fitness-health",
+      "keywords": [
+        "boxing",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Boxing Training (fitness & health)."
+    },
+    {
+      "id": "breakfast",
+      "file": "breakfast.png",
+      "url": "/assets/whiteboard-2d/breakfast.png",
+      "title": "Breakfast",
+      "category": "fitness-health",
+      "keywords": [
+        "breakfast"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Breakfast (fitness & health)."
+    },
+    {
+      "id": "breaking-bad-habits",
+      "file": "breaking-bad-habits.png",
+      "url": "/assets/whiteboard-2d/breaking-bad-habits.png",
+      "title": "Breaking Bad Habits",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "breaking",
+        "bad",
+        "habits"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Breaking Bad Habits (lifestyle & habits)."
+    },
+    {
+      "id": "brushing-teeth",
+      "file": "brushing-teeth.png",
+      "url": "/assets/whiteboard-2d/brushing-teeth.png",
+      "title": "Brushing Teeth",
+      "category": "fitness-health",
+      "keywords": [
+        "brushing",
+        "teeth"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Brushing Teeth (fitness & health)."
+    },
+    {
+      "id": "building-habits",
+      "file": "building-habits.png",
+      "url": "/assets/whiteboard-2d/building-habits.png",
+      "title": "Building Habits",
+      "category": "travel-places",
+      "keywords": [
+        "building",
+        "habits"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Building Habits (travel & places)."
+    },
+    {
+      "id": "business-growth",
+      "file": "business-growth.png",
+      "url": "/assets/whiteboard-2d/business-growth.png",
+      "title": "Business Growth",
+      "category": "business-finance",
+      "keywords": [
+        "business",
+        "growth",
+        "scale",
+        "increase",
+        "progress",
+        "uptrend",
+        "expand"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Business Growth (business & finance)."
+    },
+    {
+      "id": "business-meeting",
+      "file": "business-meeting.png",
+      "url": "/assets/whiteboard-2d/business-meeting.png",
+      "title": "Business Meeting",
+      "category": "business-finance",
+      "keywords": [
+        "business",
+        "meeting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Business Meeting (business & finance)."
+    },
+    {
+      "id": "business-negotiation",
+      "file": "business-negotiation.png",
+      "url": "/assets/whiteboard-2d/business-negotiation.png",
+      "title": "Business Negotiation",
+      "category": "business-finance",
+      "keywords": [
+        "business",
+        "negotiation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Business Negotiation (business & finance)."
+    },
+    {
+      "id": "business-presentation",
+      "file": "business-presentation.png",
+      "url": "/assets/whiteboard-2d/business-presentation.png",
+      "title": "Business Presentation",
+      "category": "business-finance",
+      "keywords": [
+        "business",
+        "presentation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Business Presentation (business & finance)."
+    },
+    {
+      "id": "cable-machine-gym",
+      "file": "cable-machine-gym.png",
+      "url": "/assets/whiteboard-2d/cable-machine-gym.png",
+      "title": "Cable Machine Gym",
+      "category": "fitness-health",
+      "keywords": [
+        "cable",
+        "machine",
+        "gym",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cable Machine Gym (fitness & health)."
+    },
+    {
+      "id": "camera-operator",
+      "file": "camera-operator.png",
+      "url": "/assets/whiteboard-2d/camera-operator.png",
+      "title": "Camera Operator",
+      "category": "creator-media",
+      "keywords": [
+        "camera",
+        "operator"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Camera Operator (creator & media)."
+    },
+    {
+      "id": "career-job",
+      "file": "career-job.png",
+      "url": "/assets/whiteboard-2d/career-job.png",
+      "title": "Career Job",
+      "category": "business-finance",
+      "keywords": [
+        "career",
+        "job"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Career Job (business & finance)."
+    },
+    {
+      "id": "cleaning",
+      "file": "cleaning.png",
+      "url": "/assets/whiteboard-2d/cleaning.png",
+      "title": "Cleaning",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "cleaning"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cleaning (lifestyle & habits)."
+    },
+    {
+      "id": "climbing-success",
+      "file": "climbing-success.png",
+      "url": "/assets/whiteboard-2d/climbing-success.png",
+      "title": "Climbing Success",
+      "category": "emotions-people",
+      "keywords": [
+        "climbing",
+        "success"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Climbing Success (emotions & people)."
+    },
+    {
+      "id": "cloud-computing",
+      "file": "cloud-computing.png",
+      "url": "/assets/whiteboard-2d/cloud-computing.png",
+      "title": "Cloud Computing",
+      "category": "technology-ai",
+      "keywords": [
+        "cloud",
+        "computing",
+        "server",
+        "saas",
+        "hosting",
+        "network"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cloud Computing (technology & ai)."
+    },
+    {
+      "id": "cloud-network-devices",
+      "file": "cloud-network-devices.png",
+      "url": "/assets/whiteboard-2d/cloud-network-devices.png",
+      "title": "Cloud Network Devices",
+      "category": "technology-ai",
+      "keywords": [
+        "cloud",
+        "network",
+        "devices",
+        "server",
+        "saas",
+        "hosting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cloud Network Devices (technology & ai)."
+    },
+    {
+      "id": "comparison",
+      "file": "comparison.png",
+      "url": "/assets/whiteboard-2d/comparison.png",
+      "title": "Comparison",
+      "category": "emotions-people",
+      "keywords": [
+        "comparison"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Comparison (emotions & people)."
+    },
+    {
+      "id": "compass",
+      "file": "compass.png",
+      "url": "/assets/whiteboard-2d/compass.png",
+      "title": "Compass",
+      "category": "science-nature",
+      "keywords": [
+        "compass"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Compass (science & nature)."
+    },
+    {
+      "id": "competition",
+      "file": "competition.png",
+      "url": "/assets/whiteboard-2d/competition.png",
+      "title": "Competition",
+      "category": "emotions-people",
+      "keywords": [
+        "competition"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Competition (emotions & people)."
+    },
+    {
+      "id": "compound-interest",
+      "file": "compound-interest.png",
+      "url": "/assets/whiteboard-2d/compound-interest.png",
+      "title": "Compound Interest",
+      "category": "business-finance",
+      "keywords": [
+        "compound",
+        "interest",
+        "exponential",
+        "multiply",
+        "long term"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Compound Interest (business & finance)."
+    },
+    {
+      "id": "confidence",
+      "file": "confidence.png",
+      "url": "/assets/whiteboard-2d/confidence.png",
+      "title": "Confidence",
+      "category": "fitness-health",
+      "keywords": [
+        "confidence"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Confidence (fitness & health)."
+    },
+    {
+      "id": "conflict",
+      "file": "conflict.png",
+      "url": "/assets/whiteboard-2d/conflict.png",
+      "title": "Conflict",
+      "category": "emotions-people",
+      "keywords": [
+        "conflict"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Conflict (emotions & people)."
+    },
+    {
+      "id": "confusion",
+      "file": "confusion.png",
+      "url": "/assets/whiteboard-2d/confusion.png",
+      "title": "Confusion",
+      "category": "emotions-people",
+      "keywords": [
+        "confusion"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Confusion (emotions & people)."
+    },
+    {
+      "id": "content-collaboration",
+      "file": "content-collaboration.png",
+      "url": "/assets/whiteboard-2d/content-collaboration.png",
+      "title": "Content Collaboration",
+      "category": "creator-media",
+      "keywords": [
+        "content",
+        "collaboration"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Content Collaboration (creator & media)."
+    },
+    {
+      "id": "content-creator-brainstorming",
+      "file": "content-creator-brainstorming.png",
+      "url": "/assets/whiteboard-2d/content-creator-brainstorming.png",
+      "title": "Content Creator Brainstorming",
+      "category": "creator-media",
+      "keywords": [
+        "content",
+        "creator",
+        "brainstorming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Content Creator Brainstorming (creator & media)."
+    },
+    {
+      "id": "content-creator-burnout",
+      "file": "content-creator-burnout.png",
+      "url": "/assets/whiteboard-2d/content-creator-burnout.png",
+      "title": "Content Creator Burnout",
+      "category": "creator-media",
+      "keywords": [
+        "content",
+        "creator",
+        "burnout"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Content Creator Burnout (creator & media)."
+    },
+    {
+      "id": "cooking",
+      "file": "cooking.png",
+      "url": "/assets/whiteboard-2d/cooking.png",
+      "title": "Cooking",
+      "category": "fitness-health",
+      "keywords": [
+        "cooking"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cooking (fitness & health)."
+    },
+    {
+      "id": "corporate-meeting",
+      "file": "corporate-meeting.png",
+      "url": "/assets/whiteboard-2d/corporate-meeting.png",
+      "title": "Corporate Meeting",
+      "category": "business-finance",
+      "keywords": [
+        "corporate",
+        "meeting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Corporate Meeting (business & finance)."
+    },
+    {
+      "id": "creator-analytics",
+      "file": "creator-analytics.png",
+      "url": "/assets/whiteboard-2d/creator-analytics.png",
+      "title": "Creator Analytics",
+      "category": "creator-media",
+      "keywords": [
+        "creator",
+        "analytics"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Creator Analytics (creator & media)."
+    },
+    {
+      "id": "cybersecurity",
+      "file": "cybersecurity.png",
+      "url": "/assets/whiteboard-2d/cybersecurity.png",
+      "title": "Cybersecurity",
+      "category": "technology-ai",
+      "keywords": [
+        "cybersecurity"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cybersecurity (technology & ai)."
+    },
+    {
+      "id": "cycling",
+      "file": "cycling.png",
+      "url": "/assets/whiteboard-2d/cycling.png",
+      "title": "Cycling",
+      "category": "fitness-health",
+      "keywords": [
+        "cycling"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cycling (fitness & health)."
+    },
+    {
+      "id": "daily-planning",
+      "file": "daily-planning.png",
+      "url": "/assets/whiteboard-2d/daily-planning.png",
+      "title": "Daily Planning",
+      "category": "emotions-people",
+      "keywords": [
+        "daily",
+        "planning"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Daily Planning (emotions & people)."
+    },
+    {
+      "id": "database",
+      "file": "database.png",
+      "url": "/assets/whiteboard-2d/database.png",
+      "title": "Database",
+      "category": "technology-ai",
+      "keywords": [
+        "database"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Database (technology & ai)."
+    },
+    {
+      "id": "deadlift-exercise",
+      "file": "deadlift-exercise.png",
+      "url": "/assets/whiteboard-2d/deadlift-exercise.png",
+      "title": "Deadlift Exercise",
+      "category": "fitness-health",
+      "keywords": [
+        "deadlift",
+        "exercise"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Deadlift Exercise (fitness & health)."
+    },
+    {
+      "id": "debt-trap",
+      "file": "debt-trap.png",
+      "url": "/assets/whiteboard-2d/debt-trap.png",
+      "title": "Debt Trap",
+      "category": "business-finance",
+      "keywords": [
+        "debt",
+        "trap"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Debt Trap (business & finance)."
+    },
+    {
+      "id": "decision-making",
+      "file": "decision-making.png",
+      "url": "/assets/whiteboard-2d/decision-making.png",
+      "title": "Decision Making",
+      "category": "emotions-people",
+      "keywords": [
+        "decision",
+        "making"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Decision Making (emotions & people)."
+    },
+    {
+      "id": "deep-work",
+      "file": "deep-work.png",
+      "url": "/assets/whiteboard-2d/deep-work.png",
+      "title": "Deep Work",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "deep",
+        "work"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Deep Work (lifestyle & habits)."
+    },
+    {
+      "id": "digestive-system",
+      "file": "digestive-system.png",
+      "url": "/assets/whiteboard-2d/digestive-system.png",
+      "title": "Digestive System",
+      "category": "fitness-health",
+      "keywords": [
+        "digestive",
+        "system"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Digestive System (fitness & health)."
+    },
+    {
+      "id": "digital-payment",
+      "file": "digital-payment.png",
+      "url": "/assets/whiteboard-2d/digital-payment.png",
+      "title": "Digital Payment",
+      "category": "technology-ai",
+      "keywords": [
+        "digital",
+        "payment"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Digital Payment (technology & ai)."
+    },
+    {
+      "id": "dna-structure",
+      "file": "dna-structure.png",
+      "url": "/assets/whiteboard-2d/dna-structure.png",
+      "title": "DNA Structure",
+      "category": "science-nature",
+      "keywords": [
+        "dna",
+        "structure"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of DNA Structure (science & nature)."
+    },
+    {
+      "id": "doctor",
+      "file": "doctor.png",
+      "url": "/assets/whiteboard-2d/doctor.png",
+      "title": "Doctor",
+      "category": "fitness-health",
+      "keywords": [
+        "doctor"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Doctor (fitness & health)."
+    },
+    {
+      "id": "drinking-water",
+      "file": "drinking-water.png",
+      "url": "/assets/whiteboard-2d/drinking-water.png",
+      "title": "Drinking Water",
+      "category": "fitness-health",
+      "keywords": [
+        "drinking",
+        "water"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Drinking Water (fitness & health)."
+    },
+    {
+      "id": "driving",
+      "file": "driving.png",
+      "url": "/assets/whiteboard-2d/driving.png",
+      "title": "Driving",
+      "category": "travel-places",
+      "keywords": [
+        "driving"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Driving (travel & places)."
+    },
+    {
+      "id": "earth-geography",
+      "file": "earth-geography.png",
+      "url": "/assets/whiteboard-2d/earth-geography.png",
+      "title": "Earth Geography",
+      "category": "science-nature",
+      "keywords": [
+        "earth",
+        "geography"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Earth Geography (science & nature)."
+    },
+    {
+      "id": "editing-timeline",
+      "file": "editing-timeline.png",
+      "url": "/assets/whiteboard-2d/editing-timeline.png",
+      "title": "Editing Timeline",
+      "category": "creator-media",
+      "keywords": [
+        "editing",
+        "timeline"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Editing Timeline (creator & media)."
+    },
+    {
+      "id": "employee-promotion",
+      "file": "employee-promotion.png",
+      "url": "/assets/whiteboard-2d/employee-promotion.png",
+      "title": "Employee Promotion",
+      "category": "business-finance",
+      "keywords": [
+        "employee",
+        "promotion"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Employee Promotion (business & finance)."
+    },
+    {
+      "id": "employee-working-remotely",
+      "file": "employee-working-remotely.png",
+      "url": "/assets/whiteboard-2d/employee-working-remotely.png",
+      "title": "Employee Working Remotely",
+      "category": "business-finance",
+      "keywords": [
+        "employee",
+        "working",
+        "remotely"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Employee Working Remotely (business & finance)."
+    },
+    {
+      "id": "employee-workload",
+      "file": "employee-workload.png",
+      "url": "/assets/whiteboard-2d/employee-workload.png",
+      "title": "Employee Workload",
+      "category": "business-finance",
+      "keywords": [
+        "employee",
+        "workload"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Employee Workload (business & finance)."
+    },
+    {
+      "id": "exercise-bicycle",
+      "file": "exercise-bicycle.png",
+      "url": "/assets/whiteboard-2d/exercise-bicycle.png",
+      "title": "Exercise Bicycle",
+      "category": "fitness-health",
+      "keywords": [
+        "exercise",
+        "bicycle"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Exercise Bicycle (fitness & health)."
+    },
+    {
+      "id": "explaining-character",
+      "file": "explaining-character.png",
+      "url": "/assets/whiteboard-2d/explaining-character.png",
+      "title": "Explaining Character",
+      "category": "emotions-people",
+      "keywords": [
+        "explaining",
+        "character"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Explaining Character (emotions & people)."
+    },
+    {
+      "id": "family-time",
+      "file": "family-time.png",
+      "url": "/assets/whiteboard-2d/family-time.png",
+      "title": "Family Time",
+      "category": "emotions-people",
+      "keywords": [
+        "family",
+        "time",
+        "clock",
+        "schedule",
+        "deadline",
+        "productivity",
+        "routine"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Family Time (emotions & people)."
+    },
+    {
+      "id": "female-vlogger",
+      "file": "female-vlogger.png",
+      "url": "/assets/whiteboard-2d/female-vlogger.png",
+      "title": "Female Vlogger",
+      "category": "creator-media",
+      "keywords": [
+        "female",
+        "vlogger"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Female Vlogger (creator & media)."
+    },
+    {
+      "id": "food-nutrition",
+      "file": "food-nutrition.png",
+      "url": "/assets/whiteboard-2d/food-nutrition.png",
+      "title": "Food Nutrition",
+      "category": "fitness-health",
+      "keywords": [
+        "food",
+        "nutrition"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Food Nutrition (fitness & health)."
+    },
+    {
+      "id": "friendship",
+      "file": "friendship.png",
+      "url": "/assets/whiteboard-2d/friendship.png",
+      "title": "Friendship",
+      "category": "emotions-people",
+      "keywords": [
+        "friendship"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Friendship (emotions & people)."
+    },
+    {
+      "id": "gardening",
+      "file": "gardening.png",
+      "url": "/assets/whiteboard-2d/gardening.png",
+      "title": "Gardening",
+      "category": "science-nature",
+      "keywords": [
+        "gardening"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gardening (science & nature)."
+    },
+    {
+      "id": "gold-investment",
+      "file": "gold-investment.png",
+      "url": "/assets/whiteboard-2d/gold-investment.png",
+      "title": "Gold Investment",
+      "category": "business-finance",
+      "keywords": [
+        "gold",
+        "investment",
+        "invest",
+        "roi",
+        "wealth",
+        "portfolio",
+        "assets"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gold Investment (business & finance)."
+    },
+    {
+      "id": "green-screen-studio",
+      "file": "green-screen-studio.png",
+      "url": "/assets/whiteboard-2d/green-screen-studio.png",
+      "title": "Green Screen Studio",
+      "category": "creator-media",
+      "keywords": [
+        "green",
+        "screen",
+        "studio"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Green Screen Studio (creator & media)."
+    },
+    {
+      "id": "grocery-shopping",
+      "file": "grocery-shopping.png",
+      "url": "/assets/whiteboard-2d/grocery-shopping.png",
+      "title": "Grocery Shopping",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "grocery",
+        "shopping"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Grocery Shopping (lifestyle & habits)."
+    },
+    {
+      "id": "gym-barbell-with-weight-plates",
+      "file": "gym-barbell-with-weight-plates.png",
+      "url": "/assets/whiteboard-2d/gym-barbell-with-weight-plates.png",
+      "title": "Gym Barbell With Weight Plates",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "barbell",
+        "with",
+        "weight",
+        "plates",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Barbell With Weight Plates (fitness & health)."
+    },
+    {
+      "id": "gym-dumbbell",
+      "file": "gym-dumbbell.png",
+      "url": "/assets/whiteboard-2d/gym-dumbbell.png",
+      "title": "Gym Dumbbell",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "dumbbell",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Dumbbell (fitness & health)."
+    },
+    {
+      "id": "gym-kettlebell",
+      "file": "gym-kettlebell.png",
+      "url": "/assets/whiteboard-2d/gym-kettlebell.png",
+      "title": "Gym Kettlebell",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "kettlebell",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Kettlebell (fitness & health)."
+    },
+    {
+      "id": "gym-locker",
+      "file": "gym-locker.png",
+      "url": "/assets/whiteboard-2d/gym-locker.png",
+      "title": "Gym Locker",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "locker",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Locker (fitness & health)."
+    },
+    {
+      "id": "gym-trainer",
+      "file": "gym-trainer.png",
+      "url": "/assets/whiteboard-2d/gym-trainer.png",
+      "title": "Gym Trainer",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "trainer",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Trainer (fitness & health)."
+    },
+    {
+      "id": "gym-treadmill",
+      "file": "gym-treadmill.png",
+      "url": "/assets/whiteboard-2d/gym-treadmill.png",
+      "title": "Gym Treadmill",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "treadmill",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Treadmill (fitness & health)."
+    },
+    {
+      "id": "gym-water-bottle",
+      "file": "gym-water-bottle.png",
+      "url": "/assets/whiteboard-2d/gym-water-bottle.png",
+      "title": "Gym Water Bottle",
+      "category": "fitness-health",
+      "keywords": [
+        "gym",
+        "water",
+        "bottle",
+        "workout",
+        "fitness",
+        "strength",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Gym Water Bottle (fitness & health)."
+    },
+    {
+      "id": "happiness",
+      "file": "happiness.png",
+      "url": "/assets/whiteboard-2d/happiness.png",
+      "title": "Happiness",
+      "category": "fitness-health",
+      "keywords": [
+        "happiness"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Happiness (fitness & health)."
+    },
+    {
+      "id": "headphones",
+      "file": "headphones.png",
+      "url": "/assets/whiteboard-2d/headphones.png",
+      "title": "Headphones",
+      "category": "creator-media",
+      "keywords": [
+        "headphones"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Headphones (creator & media)."
+    },
+    {
+      "id": "healthy-cooking",
+      "file": "healthy-cooking.png",
+      "url": "/assets/whiteboard-2d/healthy-cooking.png",
+      "title": "Healthy Cooking",
+      "category": "fitness-health",
+      "keywords": [
+        "healthy",
+        "cooking"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Healthy Cooking (fitness & health)."
+    },
+    {
+      "id": "heavy-burden",
+      "file": "heavy-burden.png",
+      "url": "/assets/whiteboard-2d/heavy-burden.png",
+      "title": "Heavy Burden",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "heavy",
+        "burden"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Heavy Burden (lifestyle & habits)."
+    },
+    {
+      "id": "helping-others",
+      "file": "helping-others.png",
+      "url": "/assets/whiteboard-2d/helping-others.png",
+      "title": "Helping Others",
+      "category": "emotions-people",
+      "keywords": [
+        "helping",
+        "others"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Helping Others (emotions & people)."
+    },
+    {
+      "id": "historical-ship",
+      "file": "historical-ship.png",
+      "url": "/assets/whiteboard-2d/historical-ship.png",
+      "title": "Historical Ship",
+      "category": "science-nature",
+      "keywords": [
+        "historical",
+        "ship"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Historical Ship (science & nature)."
+    },
+    {
+      "id": "hourglass",
+      "file": "hourglass.png",
+      "url": "/assets/whiteboard-2d/hourglass.png",
+      "title": "Hourglass",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "hourglass"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Hourglass (lifestyle & habits)."
+    },
+    {
+      "id": "human-activities",
+      "file": "human-activities.png",
+      "url": "/assets/whiteboard-2d/human-activities.png",
+      "title": "Human Activities",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "human",
+        "activities"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Human Activities (lifestyle & habits)."
+    },
+    {
+      "id": "human-brain",
+      "file": "human-brain.png",
+      "url": "/assets/whiteboard-2d/human-brain.png",
+      "title": "Human Brain",
+      "category": "fitness-health",
+      "keywords": [
+        "human",
+        "brain",
+        "mind",
+        "neuroscience",
+        "focus",
+        "memory",
+        "intelligence"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Human Brain (fitness & health)."
+    },
+    {
+      "id": "human-heart",
+      "file": "human-heart.png",
+      "url": "/assets/whiteboard-2d/human-heart.png",
+      "title": "Human Heart",
+      "category": "fitness-health",
+      "keywords": [
+        "human",
+        "heart"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Human Heart (fitness & health)."
+    },
+    {
+      "id": "human-lungs",
+      "file": "human-lungs.png",
+      "url": "/assets/whiteboard-2d/human-lungs.png",
+      "title": "Human Lungs",
+      "category": "fitness-health",
+      "keywords": [
+        "human",
+        "lungs"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Human Lungs (fitness & health)."
+    },
+    {
+      "id": "ideas-innovation",
+      "file": "ideas-innovation.png",
+      "url": "/assets/whiteboard-2d/ideas-innovation.png",
+      "title": "Ideas Innovation",
+      "category": "emotions-people",
+      "keywords": [
+        "ideas",
+        "innovation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Ideas Innovation (emotions & people)."
+    },
+    {
+      "id": "inflation",
+      "file": "inflation.png",
+      "url": "/assets/whiteboard-2d/inflation.png",
+      "title": "Inflation",
+      "category": "business-finance",
+      "keywords": [
+        "inflation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Inflation (business & finance)."
+    },
+    {
+      "id": "insurance",
+      "file": "insurance.png",
+      "url": "/assets/whiteboard-2d/insurance.png",
+      "title": "Insurance",
+      "category": "business-finance",
+      "keywords": [
+        "insurance"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Insurance (business & finance)."
+    },
+    {
+      "id": "internet",
+      "file": "internet.png",
+      "url": "/assets/whiteboard-2d/internet.png",
+      "title": "Internet",
+      "category": "technology-ai",
+      "keywords": [
+        "internet"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Internet (technology & ai)."
+    },
+    {
+      "id": "investigation",
+      "file": "investigation.png",
+      "url": "/assets/whiteboard-2d/investigation.png",
+      "title": "Investigation",
+      "category": "emotions-people",
+      "keywords": [
+        "investigation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Investigation (emotions & people)."
+    },
+    {
+      "id": "ironing-clothes",
+      "file": "ironing-clothes.png",
+      "url": "/assets/whiteboard-2d/ironing-clothes.png",
+      "title": "Ironing Clothes",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "ironing",
+        "clothes"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Ironing Clothes (lifestyle & habits)."
+    },
+    {
+      "id": "job-interview",
+      "file": "job-interview.png",
+      "url": "/assets/whiteboard-2d/job-interview.png",
+      "title": "Job Interview",
+      "category": "business-finance",
+      "keywords": [
+        "job",
+        "interview"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Job Interview (business & finance)."
+    },
+    {
+      "id": "key-lock",
+      "file": "key-lock.png",
+      "url": "/assets/whiteboard-2d/key-lock.png",
+      "title": "Key Lock",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "key",
+        "lock"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Key Lock (lifestyle & habits)."
+    },
+    {
+      "id": "laptop",
+      "file": "laptop.png",
+      "url": "/assets/whiteboard-2d/laptop.png",
+      "title": "Laptop",
+      "category": "technology-ai",
+      "keywords": [
+        "laptop"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Laptop (technology & ai)."
+    },
+    {
+      "id": "laundry",
+      "file": "laundry.png",
+      "url": "/assets/whiteboard-2d/laundry.png",
+      "title": "Laundry",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "laundry"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Laundry (lifestyle & habits)."
+    },
+    {
+      "id": "listening-music",
+      "file": "listening-music.png",
+      "url": "/assets/whiteboard-2d/listening-music.png",
+      "title": "Listening Music",
+      "category": "creator-media",
+      "keywords": [
+        "listening",
+        "music"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Listening Music (creator & media)."
+    },
+    {
+      "id": "live-streaming",
+      "file": "live-streaming.png",
+      "url": "/assets/whiteboard-2d/live-streaming.png",
+      "title": "Live Streaming",
+      "category": "creator-media",
+      "keywords": [
+        "live",
+        "streaming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Live Streaming (creator & media)."
+    },
+    {
+      "id": "making-bed",
+      "file": "making-bed.png",
+      "url": "/assets/whiteboard-2d/making-bed.png",
+      "title": "Making Bed",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "making",
+        "bed"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Making Bed (lifestyle & habits)."
+    },
+    {
+      "id": "mechanical-gears",
+      "file": "mechanical-gears.png",
+      "url": "/assets/whiteboard-2d/mechanical-gears.png",
+      "title": "Mechanical Gears",
+      "category": "technology-ai",
+      "keywords": [
+        "mechanical",
+        "gears"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Mechanical Gears (technology & ai)."
+    },
+    {
+      "id": "meditation",
+      "file": "meditation.png",
+      "url": "/assets/whiteboard-2d/meditation.png",
+      "title": "Meditation",
+      "category": "fitness-health",
+      "keywords": [
+        "meditation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Meditation (fitness & health)."
+    },
+    {
+      "id": "microscope",
+      "file": "microscope.png",
+      "url": "/assets/whiteboard-2d/microscope.png",
+      "title": "Microscope",
+      "category": "science-nature",
+      "keywords": [
+        "microscope"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Microscope (science & nature)."
+    },
+    {
+      "id": "modern-family-house",
+      "file": "modern-family-house.png",
+      "url": "/assets/whiteboard-2d/modern-family-house.png",
+      "title": "Modern Family House",
+      "category": "travel-places",
+      "keywords": [
+        "modern",
+        "family",
+        "house",
+        "home",
+        "property",
+        "housing"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Modern Family House (travel & places)."
+    },
+    {
+      "id": "modern-office-building",
+      "file": "modern-office-building.png",
+      "url": "/assets/whiteboard-2d/modern-office-building.png",
+      "title": "Modern Office Building",
+      "category": "business-finance",
+      "keywords": [
+        "modern",
+        "office",
+        "building"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Modern Office Building (business & finance)."
+    },
+    {
+      "id": "money-cash",
+      "file": "money-cash.png",
+      "url": "/assets/whiteboard-2d/money-cash.png",
+      "title": "Money Cash",
+      "category": "business-finance",
+      "keywords": [
+        "money",
+        "cash",
+        "currency",
+        "dollar",
+        "wealth",
+        "income",
+        "finance"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Money Cash (business & finance)."
+    },
+    {
+      "id": "motorcycling",
+      "file": "motorcycling.png",
+      "url": "/assets/whiteboard-2d/motorcycling.png",
+      "title": "Motorcycling",
+      "category": "travel-places",
+      "keywords": [
+        "motorcycling"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Motorcycling (travel & places)."
+    },
+    {
+      "id": "mountains",
+      "file": "mountains.png",
+      "url": "/assets/whiteboard-2d/mountains.png",
+      "title": "Mountains",
+      "category": "science-nature",
+      "keywords": [
+        "mountains"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Mountains (science & nature)."
+    },
+    {
+      "id": "nature-growth",
+      "file": "nature-growth.png",
+      "url": "/assets/whiteboard-2d/nature-growth.png",
+      "title": "Nature Growth",
+      "category": "science-nature",
+      "keywords": [
+        "nature",
+        "growth",
+        "scale",
+        "increase",
+        "progress",
+        "uptrend",
+        "expand"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Nature Growth (science & nature)."
+    },
+    {
+      "id": "office-coffee-break",
+      "file": "office-coffee-break.png",
+      "url": "/assets/whiteboard-2d/office-coffee-break.png",
+      "title": "Office Coffee Break",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "coffee",
+        "break"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Coffee Break (business & finance)."
+    },
+    {
+      "id": "office-documents",
+      "file": "office-documents.png",
+      "url": "/assets/whiteboard-2d/office-documents.png",
+      "title": "Office Documents",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "documents"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Documents (business & finance)."
+    },
+    {
+      "id": "office-employee-working",
+      "file": "office-employee-working.png",
+      "url": "/assets/whiteboard-2d/office-employee-working.png",
+      "title": "Office Employee Working",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "employee",
+        "working"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Employee Working (business & finance)."
+    },
+    {
+      "id": "office-manager",
+      "file": "office-manager.png",
+      "url": "/assets/whiteboard-2d/office-manager.png",
+      "title": "Office Manager",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "manager"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Manager (business & finance)."
+    },
+    {
+      "id": "office-printer",
+      "file": "office-printer.png",
+      "url": "/assets/whiteboard-2d/office-printer.png",
+      "title": "Office Printer",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "printer"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Printer (business & finance)."
+    },
+    {
+      "id": "office-receptionist",
+      "file": "office-receptionist.png",
+      "url": "/assets/whiteboard-2d/office-receptionist.png",
+      "title": "Office Receptionist",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "receptionist"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Receptionist (business & finance)."
+    },
+    {
+      "id": "office-security",
+      "file": "office-security.png",
+      "url": "/assets/whiteboard-2d/office-security.png",
+      "title": "Office Security",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "security"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Security (business & finance)."
+    },
+    {
+      "id": "office-team-celebration",
+      "file": "office-team-celebration.png",
+      "url": "/assets/whiteboard-2d/office-team-celebration.png",
+      "title": "Office Team Celebration",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "team",
+        "celebration"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Team Celebration (business & finance)."
+    },
+    {
+      "id": "office-teamwork",
+      "file": "office-teamwork.png",
+      "url": "/assets/whiteboard-2d/office-teamwork.png",
+      "title": "Office Teamwork",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "teamwork"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Teamwork (business & finance)."
+    },
+    {
+      "id": "office-training",
+      "file": "office-training.png",
+      "url": "/assets/whiteboard-2d/office-training.png",
+      "title": "Office Training",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Training (business & finance)."
+    },
+    {
+      "id": "office-work-life-balance",
+      "file": "office-work-life-balance.png",
+      "url": "/assets/whiteboard-2d/office-work-life-balance.png",
+      "title": "Office Work Life Balance",
+      "category": "business-finance",
+      "keywords": [
+        "office",
+        "work",
+        "life",
+        "balance"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Office Work Life Balance (business & finance)."
+    },
+    {
+      "id": "open-book",
+      "file": "open-book.png",
+      "url": "/assets/whiteboard-2d/open-book.png",
+      "title": "Open Book",
+      "category": "emotions-people",
+      "keywords": [
+        "open",
+        "book"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Open Book (emotions & people)."
+    },
+    {
+      "id": "organizing-clothes",
+      "file": "organizing-clothes.png",
+      "url": "/assets/whiteboard-2d/organizing-clothes.png",
+      "title": "Organizing Clothes",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "organizing",
+        "clothes"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Organizing Clothes (lifestyle & habits)."
+    },
+    {
+      "id": "partnership",
+      "file": "partnership.png",
+      "url": "/assets/whiteboard-2d/partnership.png",
+      "title": "Partnership",
+      "category": "business-finance",
+      "keywords": [
+        "partnership"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Partnership (business & finance)."
+    },
+    {
+      "id": "passive-income",
+      "file": "passive-income.png",
+      "url": "/assets/whiteboard-2d/passive-income.png",
+      "title": "Passive Income",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "passive",
+        "income"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Passive Income (lifestyle & habits)."
+    },
+    {
+      "id": "personal-growth",
+      "file": "personal-growth.png",
+      "url": "/assets/whiteboard-2d/personal-growth.png",
+      "title": "Personal Growth",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "personal",
+        "growth",
+        "scale",
+        "increase",
+        "progress",
+        "uptrend",
+        "expand"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Personal Growth (lifestyle & habits)."
+    },
+    {
+      "id": "photosynthesis",
+      "file": "photosynthesis.png",
+      "url": "/assets/whiteboard-2d/photosynthesis.png",
+      "title": "Photosynthesis",
+      "category": "science-nature",
+      "keywords": [
+        "photosynthesis"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Photosynthesis (science & nature)."
+    },
+    {
+      "id": "plank-exercise",
+      "file": "plank-exercise.png",
+      "url": "/assets/whiteboard-2d/plank-exercise.png",
+      "title": "Plank Exercise",
+      "category": "fitness-health",
+      "keywords": [
+        "plank",
+        "exercise"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Plank Exercise (fitness & health)."
+    },
+    {
+      "id": "podcast-recording",
+      "file": "podcast-recording.png",
+      "url": "/assets/whiteboard-2d/podcast-recording.png",
+      "title": "Podcast Recording",
+      "category": "creator-media",
+      "keywords": [
+        "podcast",
+        "recording"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Podcast Recording (creator & media)."
+    },
+    {
+      "id": "pointing-character",
+      "file": "pointing-character.png",
+      "url": "/assets/whiteboard-2d/pointing-character.png",
+      "title": "Pointing Character",
+      "category": "emotions-people",
+      "keywords": [
+        "pointing",
+        "character"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Pointing Character (emotions & people)."
+    },
+    {
+      "id": "professional-camera-setup",
+      "file": "professional-camera-setup.png",
+      "url": "/assets/whiteboard-2d/professional-camera-setup.png",
+      "title": "Professional Camera Setup",
+      "category": "creator-media",
+      "keywords": [
+        "professional",
+        "camera",
+        "setup"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Professional Camera Setup (creator & media)."
+    },
+    {
+      "id": "protein-shake",
+      "file": "protein-shake.png",
+      "url": "/assets/whiteboard-2d/protein-shake.png",
+      "title": "Protein Shake",
+      "category": "fitness-health",
+      "keywords": [
+        "protein",
+        "shake"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Protein Shake (fitness & health)."
+    },
+    {
+      "id": "public-transport",
+      "file": "public-transport.png",
+      "url": "/assets/whiteboard-2d/public-transport.png",
+      "title": "Public Transport",
+      "category": "travel-places",
+      "keywords": [
+        "public",
+        "transport"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Public Transport (travel & places)."
+    },
+    {
+      "id": "pull-up-exercise",
+      "file": "pull-up-exercise.png",
+      "url": "/assets/whiteboard-2d/pull-up-exercise.png",
+      "title": "Pull Up Exercise",
+      "category": "fitness-health",
+      "keywords": [
+        "pull",
+        "up",
+        "exercise"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Pull Up Exercise (fitness & health)."
+    },
+    {
+      "id": "push-up-exercise",
+      "file": "push-up-exercise.png",
+      "url": "/assets/whiteboard-2d/push-up-exercise.png",
+      "title": "Push Up Exercise",
+      "category": "fitness-health",
+      "keywords": [
+        "push",
+        "up",
+        "exercise"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Push Up Exercise (fitness & health)."
+    },
+    {
+      "id": "puzzle-solutions",
+      "file": "puzzle-solutions.png",
+      "url": "/assets/whiteboard-2d/puzzle-solutions.png",
+      "title": "Puzzle Solutions",
+      "category": "emotions-people",
+      "keywords": [
+        "puzzle",
+        "solutions"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Puzzle Solutions (emotions & people)."
+    },
+    {
+      "id": "reading",
+      "file": "reading.png",
+      "url": "/assets/whiteboard-2d/reading.png",
+      "title": "Reading",
+      "category": "emotions-people",
+      "keywords": [
+        "reading"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Reading (emotions & people)."
+    },
+    {
+      "id": "real-estate",
+      "file": "real-estate.png",
+      "url": "/assets/whiteboard-2d/real-estate.png",
+      "title": "Real Estate",
+      "category": "business-finance",
+      "keywords": [
+        "real",
+        "estate"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Real Estate (business & finance)."
+    },
+    {
+      "id": "recycling",
+      "file": "recycling.png",
+      "url": "/assets/whiteboard-2d/recycling.png",
+      "title": "Recycling",
+      "category": "science-nature",
+      "keywords": [
+        "recycling"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Recycling (science & nature)."
+    },
+    {
+      "id": "research-discovery",
+      "file": "research-discovery.png",
+      "url": "/assets/whiteboard-2d/research-discovery.png",
+      "title": "Research Discovery",
+      "category": "emotions-people",
+      "keywords": [
+        "research",
+        "discovery"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Research Discovery (emotions & people)."
+    },
+    {
+      "id": "resignation",
+      "file": "resignation.png",
+      "url": "/assets/whiteboard-2d/resignation.png",
+      "title": "Resignation",
+      "category": "business-finance",
+      "keywords": [
+        "resignation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Resignation (business & finance)."
+    },
+    {
+      "id": "ring-light-setup",
+      "file": "ring-light-setup.png",
+      "url": "/assets/whiteboard-2d/ring-light-setup.png",
+      "title": "Ring Light Setup",
+      "category": "creator-media",
+      "keywords": [
+        "ring",
+        "light",
+        "setup"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Ring Light Setup (creator & media)."
+    },
+    {
+      "id": "running",
+      "file": "running.png",
+      "url": "/assets/whiteboard-2d/running.png",
+      "title": "Running",
+      "category": "fitness-health",
+      "keywords": [
+        "running"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Running (fitness & health)."
+    },
+    {
+      "id": "savings",
+      "file": "savings.png",
+      "url": "/assets/whiteboard-2d/savings.png",
+      "title": "Savings",
+      "category": "business-finance",
+      "keywords": [
+        "savings",
+        "save",
+        "piggy bank",
+        "reserve",
+        "budget",
+        "frugal"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Savings (business & finance)."
+    },
+    {
+      "id": "science-atom",
+      "file": "science-atom.png",
+      "url": "/assets/whiteboard-2d/science-atom.png",
+      "title": "Science Atom",
+      "category": "science-nature",
+      "keywords": [
+        "science",
+        "atom"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Science Atom (science & nature)."
+    },
+    {
+      "id": "self-confidence-mirror-looking",
+      "file": "self-confidence-mirror-looking.png",
+      "url": "/assets/whiteboard-2d/self-confidence-mirror-looking.png",
+      "title": "Self Confidence Mirror Looking",
+      "category": "fitness-health",
+      "keywords": [
+        "self",
+        "confidence",
+        "mirror",
+        "looking"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Self Confidence Mirror Looking (fitness & health)."
+    },
+    {
+      "id": "sleeping",
+      "file": "sleeping.png",
+      "url": "/assets/whiteboard-2d/sleeping.png",
+      "title": "Sleeping",
+      "category": "fitness-health",
+      "keywords": [
+        "sleeping"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Sleeping (fitness & health)."
+    },
+    {
+      "id": "smartphone-addiction",
+      "file": "smartphone-addiction.png",
+      "url": "/assets/whiteboard-2d/smartphone-addiction.png",
+      "title": "Smartphone Addiction",
+      "category": "creator-media",
+      "keywords": [
+        "smartphone",
+        "addiction"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Smartphone Addiction (creator & media)."
+    },
+    {
+      "id": "smartphone",
+      "file": "smartphone.png",
+      "url": "/assets/whiteboard-2d/smartphone.png",
+      "title": "Smartphone",
+      "category": "creator-media",
+      "keywords": [
+        "smartphone"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Smartphone (creator & media)."
+    },
+    {
+      "id": "social-media-influencer",
+      "file": "social-media-influencer.png",
+      "url": "/assets/whiteboard-2d/social-media-influencer.png",
+      "title": "Social Media Influencer",
+      "category": "creator-media",
+      "keywords": [
+        "social",
+        "media",
+        "influencer"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Social Media Influencer (creator & media)."
+    },
+    {
+      "id": "social-media-notifications",
+      "file": "social-media-notifications.png",
+      "url": "/assets/whiteboard-2d/social-media-notifications.png",
+      "title": "Social Media Notifications",
+      "category": "creator-media",
+      "keywords": [
+        "social",
+        "media",
+        "notifications"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Social Media Notifications (creator & media)."
+    },
+    {
+      "id": "social-media",
+      "file": "social-media.png",
+      "url": "/assets/whiteboard-2d/social-media.png",
+      "title": "Social Media",
+      "category": "creator-media",
+      "keywords": [
+        "social",
+        "media"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Social Media (creator & media)."
+    },
+    {
+      "id": "solar-energy",
+      "file": "solar-energy.png",
+      "url": "/assets/whiteboard-2d/solar-energy.png",
+      "title": "Solar Energy",
+      "category": "technology-ai",
+      "keywords": [
+        "solar",
+        "energy"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Solar Energy (technology & ai)."
+    },
+    {
+      "id": "solar-system",
+      "file": "solar-system.png",
+      "url": "/assets/whiteboard-2d/solar-system.png",
+      "title": "Solar System",
+      "category": "science-nature",
+      "keywords": [
+        "solar",
+        "system"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Solar System (science & nature)."
+    },
+    {
+      "id": "squat-exercise",
+      "file": "squat-exercise.png",
+      "url": "/assets/whiteboard-2d/squat-exercise.png",
+      "title": "Squat Exercise",
+      "category": "fitness-health",
+      "keywords": [
+        "squat",
+        "exercise"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Squat Exercise (fitness & health)."
+    },
+    {
+      "id": "stock-market",
+      "file": "stock-market.png",
+      "url": "/assets/whiteboard-2d/stock-market.png",
+      "title": "Stock Market",
+      "category": "business-finance",
+      "keywords": [
+        "stock",
+        "market"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Stock Market (business & finance)."
+    },
+    {
+      "id": "stress-anxiety",
+      "file": "stress-anxiety.png",
+      "url": "/assets/whiteboard-2d/stress-anxiety.png",
+      "title": "Stress Anxiety",
+      "category": "fitness-health",
+      "keywords": [
+        "stress",
+        "anxiety",
+        "burnout",
+        "overwhelm",
+        "pressure",
+        "worry"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Stress Anxiety (fitness & health)."
+    },
+    {
+      "id": "student-education",
+      "file": "student-education.png",
+      "url": "/assets/whiteboard-2d/student-education.png",
+      "title": "Student Education",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "education"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Education (emotions & people)."
+    },
+    {
+      "id": "studio-microphone",
+      "file": "studio-microphone.png",
+      "url": "/assets/whiteboard-2d/studio-microphone.png",
+      "title": "Studio Microphone",
+      "category": "creator-media",
+      "keywords": [
+        "studio",
+        "microphone"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Studio Microphone (creator & media)."
+    },
+    {
+      "id": "subscriber-growth",
+      "file": "subscriber-growth.png",
+      "url": "/assets/whiteboard-2d/subscriber-growth.png",
+      "title": "Subscriber Growth",
+      "category": "creator-media",
+      "keywords": [
+        "subscriber",
+        "growth",
+        "scale",
+        "increase",
+        "progress",
+        "uptrend",
+        "expand"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Subscriber Growth (creator & media)."
+    },
+    {
+      "id": "suburban-house-home",
+      "file": "suburban-house-home.png",
+      "url": "/assets/whiteboard-2d/suburban-house-home.png",
+      "title": "Suburban House Home",
+      "category": "travel-places",
+      "keywords": [
+        "suburban",
+        "house",
+        "home",
+        "property",
+        "housing",
+        "family"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Suburban House Home (travel & places)."
+    },
+    {
+      "id": "taking-notes",
+      "file": "taking-notes.png",
+      "url": "/assets/whiteboard-2d/taking-notes.png",
+      "title": "Taking Notes",
+      "category": "emotions-people",
+      "keywords": [
+        "taking",
+        "notes"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Taking Notes (emotions & people)."
+    },
+    {
+      "id": "target-goals",
+      "file": "target-goals.png",
+      "url": "/assets/whiteboard-2d/target-goals.png",
+      "title": "Target Goals",
+      "category": "emotions-people",
+      "keywords": [
+        "target",
+        "goals"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Target Goals (emotions & people)."
+    },
+    {
+      "id": "task-completion",
+      "file": "task-completion.png",
+      "url": "/assets/whiteboard-2d/task-completion.png",
+      "title": "Task Completion",
+      "category": "emotions-people",
+      "keywords": [
+        "task",
+        "completion"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Task Completion (emotions & people)."
+    },
+    {
+      "id": "taxes",
+      "file": "taxes.png",
+      "url": "/assets/whiteboard-2d/taxes.png",
+      "title": "Taxes",
+      "category": "business-finance",
+      "keywords": [
+        "taxes"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Taxes (business & finance)."
+    },
+    {
+      "id": "teamwork",
+      "file": "teamwork.png",
+      "url": "/assets/whiteboard-2d/teamwork.png",
+      "title": "Teamwork",
+      "category": "business-finance",
+      "keywords": [
+        "teamwork"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Teamwork (business & finance)."
+    },
+    {
+      "id": "thinking-person",
+      "file": "thinking-person.png",
+      "url": "/assets/whiteboard-2d/thinking-person.png",
+      "title": "Thinking Person",
+      "category": "emotions-people",
+      "keywords": [
+        "thinking",
+        "person"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Thinking Person (emotions & people)."
+    },
+    {
+      "id": "time-management-clock-checklist",
+      "file": "time-management-clock-checklist.png",
+      "url": "/assets/whiteboard-2d/time-management-clock-checklist.png",
+      "title": "Time Management Clock Checklist",
+      "category": "emotions-people",
+      "keywords": [
+        "time",
+        "management",
+        "clock",
+        "checklist",
+        "schedule",
+        "deadline",
+        "productivity",
+        "routine"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Time Management Clock Checklist (emotions & people)."
+    },
+    {
+      "id": "time-management",
+      "file": "time-management.png",
+      "url": "/assets/whiteboard-2d/time-management.png",
+      "title": "Time Management",
+      "category": "emotions-people",
+      "keywords": [
+        "time",
+        "management",
+        "clock",
+        "schedule",
+        "deadline",
+        "productivity",
+        "routine"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Time Management (emotions & people)."
+    },
+    {
+      "id": "transportation",
+      "file": "transportation.png",
+      "url": "/assets/whiteboard-2d/transportation.png",
+      "title": "Transportation",
+      "category": "travel-places",
+      "keywords": [
+        "transportation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Transportation (travel & places)."
+    },
+    {
+      "id": "travelling",
+      "file": "travelling.png",
+      "url": "/assets/whiteboard-2d/travelling.png",
+      "title": "Travelling",
+      "category": "travel-places",
+      "keywords": [
+        "travelling"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Travelling (travel & places)."
+    },
+    {
+      "id": "video-calling",
+      "file": "video-calling.png",
+      "url": "/assets/whiteboard-2d/video-calling.png",
+      "title": "Video Calling",
+      "category": "creator-media",
+      "keywords": [
+        "video",
+        "calling",
+        "youtube",
+        "reel",
+        "creator",
+        "filming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Video Calling (creator & media)."
+    },
+    {
+      "id": "video-editing-on-computer",
+      "file": "video-editing-on-computer.png",
+      "url": "/assets/whiteboard-2d/video-editing-on-computer.png",
+      "title": "Video Editing On Computer",
+      "category": "creator-media",
+      "keywords": [
+        "video",
+        "editing",
+        "on",
+        "computer",
+        "youtube",
+        "reel",
+        "creator",
+        "filming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Video Editing On Computer (creator & media)."
+    },
+    {
+      "id": "video-thumbnail-design",
+      "file": "video-thumbnail-design.png",
+      "url": "/assets/whiteboard-2d/video-thumbnail-design.png",
+      "title": "Video Thumbnail Design",
+      "category": "creator-media",
+      "keywords": [
+        "video",
+        "thumbnail",
+        "design",
+        "youtube",
+        "reel",
+        "creator",
+        "filming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Video Thumbnail Design (creator & media)."
+    },
+    {
+      "id": "video-uploading",
+      "file": "video-uploading.png",
+      "url": "/assets/whiteboard-2d/video-uploading.png",
+      "title": "Video Uploading",
+      "category": "creator-media",
+      "keywords": [
+        "video",
+        "uploading",
+        "youtube",
+        "reel",
+        "creator",
+        "filming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Video Uploading (creator & media)."
+    },
+    {
+      "id": "waking-up",
+      "file": "waking-up.png",
+      "url": "/assets/whiteboard-2d/waking-up.png",
+      "title": "Waking Up",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "waking",
+        "up"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Waking Up (lifestyle & habits)."
+    },
+    {
+      "id": "wallet-money-coins-overflow",
+      "file": "wallet-money-coins-overflow.png",
+      "url": "/assets/whiteboard-2d/wallet-money-coins-overflow.png",
+      "title": "Wallet Money Coins Overflow",
+      "category": "business-finance",
+      "keywords": [
+        "wallet",
+        "money",
+        "coins",
+        "overflow",
+        "cash",
+        "currency",
+        "dollar",
+        "wealth",
+        "income",
+        "finance"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Wallet Money Coins Overflow (business & finance)."
+    },
+    {
+      "id": "wallet-money",
+      "file": "wallet-money.png",
+      "url": "/assets/whiteboard-2d/wallet-money.png",
+      "title": "Wallet Money",
+      "category": "business-finance",
+      "keywords": [
+        "wallet",
+        "money",
+        "cash",
+        "currency",
+        "dollar",
+        "wealth",
+        "income",
+        "finance"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Wallet Money (business & finance)."
+    },
+    {
+      "id": "water-cycle",
+      "file": "water-cycle.png",
+      "url": "/assets/whiteboard-2d/water-cycle.png",
+      "title": "Water Cycle",
+      "category": "fitness-health",
+      "keywords": [
+        "water",
+        "cycle"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Water Cycle (fitness & health)."
+    },
+    {
+      "id": "water",
+      "file": "water.png",
+      "url": "/assets/whiteboard-2d/water.png",
+      "title": "Water",
+      "category": "fitness-health",
+      "keywords": [
+        "water"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Water (fitness & health)."
+    },
+    {
+      "id": "weight-training",
+      "file": "weight-training.png",
+      "url": "/assets/whiteboard-2d/weight-training.png",
+      "title": "Weight Training",
+      "category": "fitness-health",
+      "keywords": [
+        "weight",
+        "training"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Weight Training (fitness & health)."
+    },
+    {
+      "id": "wind-energy",
+      "file": "wind-energy.png",
+      "url": "/assets/whiteboard-2d/wind-energy.png",
+      "title": "Wind Energy",
+      "category": "technology-ai",
+      "keywords": [
+        "wind",
+        "energy"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Wind Energy (technology & ai)."
+    },
+    {
+      "id": "working-professional",
+      "file": "working-professional.png",
+      "url": "/assets/whiteboard-2d/working-professional.png",
+      "title": "Working Professional",
+      "category": "emotions-people",
+      "keywords": [
+        "working",
+        "professional"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Working Professional (emotions & people)."
+    },
+    {
+      "id": "youtube-creator-recording-video",
+      "file": "youtube-creator-recording-video.png",
+      "url": "/assets/whiteboard-2d/youtube-creator-recording-video.png",
+      "title": "Youtube Creator Recording Video",
+      "category": "creator-media",
+      "keywords": [
+        "youtube",
+        "creator",
+        "recording",
+        "video",
+        "reel",
+        "filming"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Youtube Creator Recording Video (creator & media)."
+    }
+  ]
+}

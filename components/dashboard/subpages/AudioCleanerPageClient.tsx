@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -216,8 +217,8 @@ export default function AudioCleanerPageClient() {
         });
 
         const analyzeResponse = await fetch("/api/audio-clean/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
           body: JSON.stringify({
             mediaKey,
             userId: user.id,
@@ -290,7 +291,7 @@ export default function AudioCleanerPageClient() {
 
       const analyzeResponse = await fetch("/api/audio-clean/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           userId: user.id,
@@ -355,7 +356,7 @@ export default function AudioCleanerPageClient() {
     try {
       const cleanResponse = await fetch("/api/audio-clean", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey: audioCleanAnalysis.mediaKey,
           userId: user.id,
@@ -410,7 +411,7 @@ export default function AudioCleanerPageClient() {
       // Save render to history database
       fetch("/api/videos/history", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           userId: user.id,
           renderId,

@@ -48,7 +48,6 @@ import {
   Download,
 } from 'lucide-react';
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
@@ -487,12 +486,6 @@ export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-900 select-text font-sans">
-      <StudioHeader
-        studioName="Book Summary"
-        badgeLabel="Google Cloud Run"
-        aspectRatioLabel="16:9"
-        isWorking={isUploadingAudio}
-      />
       {/* Hidden Audio Players */}
       {audioPreviewUrl && (
         <audio

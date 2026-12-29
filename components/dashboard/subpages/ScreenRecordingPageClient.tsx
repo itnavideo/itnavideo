@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -122,7 +123,7 @@ export default function ScreenRecordingPageClient() {
 
       const res = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mode: "screenRecording",
           userId: user?.id,

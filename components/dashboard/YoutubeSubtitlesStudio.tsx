@@ -36,7 +36,6 @@ import {
   Zap,
 } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
@@ -405,13 +404,6 @@ export const YoutubeSubtitlesStudio: React.FC<YoutubeSubtitlesStudioProps> = ({
         ref={bgmPreviewAudioRef}
         preload="auto"
         onEnded={() => setPlayingBgmPreview(null)}
-      />
-
-      <StudioHeader
-        studioName="YouTube Subtitles"
-        badgeLabel="Google Cloud Run"
-        aspectRatioLabel="16:9"
-        isWorking={Boolean(isGenerating)}
       />
 
       {/* Unified Shared Studio Stepper */}

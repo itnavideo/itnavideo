@@ -359,9 +359,9 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
 
   // ── Dynamic Background Music Auto-Ducking Engine ──
   const musicTrackUrl = props.musicUrl || props.musicSrc || props.bgmUrl || '';
-  const resolvedMusicSrc = musicTrackUrl === 'none'
+  const resolvedMusicSrc = !musicTrackUrl || musicTrackUrl === 'none'
     ? ''
-    : safeResolveMediaSrc(musicTrackUrl || 'assets/reusable/music/parasail-silent-partner.mp3');
+    : safeResolveMediaSrc(musicTrackUrl);
 
   const dynamicMusicVolume = React.useMemo(() => {
     // Default BGM volume strictly locked at 12% (user configurable)
@@ -1271,49 +1271,42 @@ export function FacelessShortsTemplate(props: FacelessShortsProps) {
     if (sfxEvents && sfxEvents.length > 0) return sfxEvents;
 
     const HOOK_SFX = [
-      '/assets/reusable/sound-effects/cinematic-boom.wav',
-      '/assets/reusable/sound-effects/bass-drop-light.wav',
-      '/assets/reusable/sound-effects/transition-sweep.wav',
-      '/assets/reusable/sound-effects/hit-strong.wav',
+      '/assets/sound-effects/bell-tubular-bell-hit-01.mp3',
+      '/assets/sound-effects/riser-sharp-riser-05.wav',
+      '/assets/sound-effects/whoosh-buildup-swoosh-08.mp3',
+      '/assets/sound-effects/riser-01.wav',
     ];
 
     const TRANSITION_SWEEPS = [
-      '/assets/reusable/sound-effects/whoosh-fast.wav',
-      '/assets/reusable/sound-effects/transition-sweep.wav',
-      '/assets/reusable/sound-effects/whoosh-short.wav',
-      '/assets/reusable/sound-effects/air-rush.wav',
-      '/assets/reusable/sound-effects/swipe-left.wav',
-      '/assets/reusable/sound-effects/swipe-right.wav',
+      '/assets/sound-effects/whoosh-camera-whoosh-10.mp3',
+      '/assets/sound-effects/whoosh-camera-whoosh-14.mp3',
+      '/assets/sound-effects/whoosh-buildup-swoosh-08.mp3',
+      '/assets/sound-effects/whoosh-cable-swoosh-wire-11.mp3',
+      '/assets/sound-effects/whoosh-cable-whip-whoosh-13.mp3',
     ];
 
     const POPS_AND_CLICKS = [
-      '/assets/reusable/sound-effects/pop-medium.wav',
-      '/assets/reusable/sound-effects/bubble-pop.wav',
-      '/assets/reusable/sound-effects/pop-soft.wav',
-      '/assets/reusable/sound-effects/ui-click-pop.wav',
-      '/assets/reusable/sound-effects/pop-strong.wav',
+      '/assets/sound-effects/chime-single-04.mp3',
+      '/assets/sound-effects/chime-single-05.mp3',
+      '/assets/sound-effects/alert-mmfx-clicks-electro-07.mp3',
+      '/assets/sound-effects/notification-chime-musical-07.mp3',
     ];
 
     const SUCCESS_ACHIEVEMENT = [
-      '/assets/reusable/sound-effects/success-bell.wav',
-      '/assets/reusable/sound-effects/trophy-sound.wav',
-      '/assets/reusable/sound-effects/achievement-unlock.wav',
-      '/assets/reusable/sound-effects/success-chime.wav',
-      '/assets/reusable/sound-effects/score-reveal.wav',
+      '/assets/sound-effects/success-chime-musical-p2-09.mp3',
+      '/assets/sound-effects/success-mmfx-chime-connect-08.mp3',
+      '/assets/sound-effects/chime-mmfx-chime-logo-07.mp3',
+      '/assets/sound-effects/chime-musical-p7-09.mp3',
     ];
 
     const WEALTH_MONEY = [
-      '/assets/reusable/sound-effects/cash-register.wav',
-      '/assets/reusable/sound-effects/coin-drop.wav',
-      '/assets/reusable/sound-effects/coin-stack.wav',
-      '/assets/reusable/sound-effects/cash-count.wav',
-      '/assets/reusable/sound-effects/payment-success.wav',
+      '/assets/sound-effects/money-coin-cup-insert-02.mp3',
+      '/assets/sound-effects/success-chime-musical-p2-09.mp3',
     ];
 
     const WARNING_DANGER = [
-      '/assets/reusable/sound-effects/warning-beep.wav',
-      '/assets/reusable/sound-effects/negative-buzz.wav',
-      '/assets/reusable/sound-effects/error-sound.wav',
+      '/assets/sound-effects/alert-error-tone-chime-03.mp3',
+      '/assets/sound-effects/success-mmfx-chime-disconnect-07.mp3',
     ];
 
     const EVENTS: Array<{ id: string; startFrame: number; sfxUrl: string; volume: number }> = [];

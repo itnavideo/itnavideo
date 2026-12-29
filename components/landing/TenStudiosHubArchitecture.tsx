@@ -407,7 +407,15 @@ export default function TenStudiosHubArchitecture() {
     return (
       <div
         key={studio.id}
+        role={isComingSoon ? undefined : 'button'}
+        tabIndex={isComingSoon ? undefined : 0}
         onClick={() => handleCardClick(studio)}
+        onKeyDown={(e) => {
+          if (!isComingSoon && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            handleCardClick(studio);
+          }
+        }}
         className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-300 text-left ${
           isComingSoon
             ? 'border-dashed border-zinc-300 bg-zinc-50/90 cursor-default'
@@ -415,10 +423,10 @@ export default function TenStudiosHubArchitecture() {
         }`}
       >
         <div>
-          {/* Curated Preview Canvas (True 16:9 vs 9:16 Aspect Ratio) */}
+          {/* Curated Preview Canvas (Mobile-compact 4:5, full 9:16 on sm+ vs 16:9) */}
           <div
             className={`relative w-full overflow-hidden bg-zinc-100 border-b border-zinc-100 ${
-              isVertical ? 'aspect-[9/16]' : 'aspect-[16/9]'
+              isVertical ? 'aspect-[4/5] sm:aspect-[9/16]' : 'aspect-[16/9]'
             }`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

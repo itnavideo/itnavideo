@@ -32,6 +32,25 @@ export interface RenderJobRecord {
   settled_at?: string | null;
 }
 
+export async function getRenderJobByRenderId(
+  renderId: string
+): Promise<RenderJobRecord | null> {
+  if (!renderId || !isSupabaseServerConfigured()) return null;
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from('render_jobs')
+      .select('*')
+      .eq('render_id', renderId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as RenderJobRecord;
+  } catch (err) {
+    console.warn('[RENDER_JOBS_LEDGER] getRenderJobByRenderId error:', err);
+    return null;
+  }
+}
+
 /**
  * Inserts a new durable render job reservation in Supabase `render_jobs`.
  * Fails silently with a warning if the migration has not been applied yet.

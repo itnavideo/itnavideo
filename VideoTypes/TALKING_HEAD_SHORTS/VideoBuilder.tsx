@@ -631,7 +631,7 @@ export function TalkingHeadShorts({
         />
       ) : null}
 
-      {brandWatermark && <BrandWatermark />}
+      <BrandWatermark watermark={brandWatermark} isLandscape={false} />
     </AbsoluteFill>
   );
 }

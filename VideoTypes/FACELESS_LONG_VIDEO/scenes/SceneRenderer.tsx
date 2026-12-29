@@ -319,39 +319,57 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     const resolvedAssetUrl = sceneBrollUrl ? safeResolveMediaSrc(sceneBrollUrl, '16:9') : undefined;
     const sceneKey = `scene-${scene.sceneNumber || 0}`;
 
-    // ── Narration-Synchronized Custom Video Components (only when no timeline asset is matched) ──
+    // ── Narration-Synchronized Custom Video Components ──
     const customCompId = (scene as Record<string, unknown>).customComponent as CustomComponentId | undefined;
-    if (customCompId && !resolvedAssetUrl) {
+    if (customCompId) {
       return (
-        <CustomComponentRenderer
-          key={sceneKey}
-          componentId={customCompId}
-          componentProps={(scene as Record<string, unknown>).customComponentProps as Record<string, unknown> | undefined}
-          sceneFrame={framesSinceSceneStart}
-          fps={fps}
-          width={width}
-          height={height}
-          durationInFrames={sceneTotalFrames}
-        />
+        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+          {resolvedAssetUrl && (
+            <img
+              src={resolvedAssetUrl}
+              alt=""
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.22 }}
+            />
+          )}
+          <CustomComponentRenderer
+            key={sceneKey}
+            componentId={customCompId}
+            componentProps={(scene as Record<string, unknown>).customComponentProps as Record<string, unknown> | undefined}
+            sceneFrame={framesSinceSceneStart}
+            fps={fps}
+            width={width}
+            height={height}
+            durationInFrames={sceneTotalFrames}
+          />
+        </div>
       );
     }
 
-    // ── Motion Graphic Library Component Overlay (only when explicitly planned and no timeline asset is matched) ──
-    if ((scene.overlayComponent?.componentId || layout === 'library_overlay') && !resolvedAssetUrl) {
+    // ── Motion Graphic Library Component Overlay ──
+    if (scene.overlayComponent?.componentId || layout === 'library_overlay') {
       const compId = scene.overlayComponent?.componentId;
       if (compId) {
         return (
-          <DynamicLibraryHost
-            key={sceneKey}
-            componentId={compId}
-            props={scene.overlayComponent?.props || {}}
-            cinematic={scene.overlayComponent?.cinematic ?? true}
-            sceneFrame={framesSinceSceneStart}
-            sceneDurationFrames={Math.round((scene.duration || 5) * fps)}
-            palette={palette}
-            scale={scene.overlayComponent?.scale || 1.0}
-            placement={scene.overlayComponent?.placement || 'center'}
-          />
+          <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+            {resolvedAssetUrl && (
+              <img
+                src={resolvedAssetUrl}
+                alt=""
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.22 }}
+              />
+            )}
+            <DynamicLibraryHost
+              key={sceneKey}
+              componentId={compId}
+              props={scene.overlayComponent?.props || {}}
+              cinematic={scene.overlayComponent?.cinematic ?? true}
+              sceneFrame={framesSinceSceneStart}
+              sceneDurationFrames={Math.round((scene.duration || 5) * fps)}
+              palette={palette}
+              scale={scene.overlayComponent?.scale || 1.0}
+              placement={scene.overlayComponent?.placement || 'center'}
+            />
+          </div>
         );
       }
     }
@@ -1238,6 +1256,31 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       );
     }
     if (layout === 'kinetic_kit') {
+      if ((layout as string) === 'image_text' && resolvedAssetUrl) {
+      return (
+        <SplitScreenLayout
+          scene={scene}
+          mediaUrl={resolvedAssetUrl}
+          headingFont={headingFont}
+          bodyFont={typographyFont}
+          sceneFrame={framesSinceSceneStart}
+          palette={palette}
+        />
+      );
+    }
+
+    if (resolvedAssetUrl) {
+        return (
+          <CardConceptScene
+            scene={scene}
+            mediaUrl={resolvedAssetUrl}
+            headingFont={headingFont}
+            bodyFont={typographyFont}
+            sceneFrame={framesSinceSceneStart}
+            palette={palette}
+          />
+        );
+      }
       return (
         <KineticKitScene
           heading={scene.heading || (scene as any).title || ''}
@@ -1469,9 +1512,47 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     }
 
     if (layout === 'big_typography' || layout === 'bold_headline' || layout === 'headline' || layout === 'fullscreen_statement') {
+      if ((layout as string) === 'image_text' && resolvedAssetUrl) {
+      return (
+        <SplitScreenLayout
+          scene={scene}
+          mediaUrl={resolvedAssetUrl}
+          headingFont={headingFont}
+          bodyFont={typographyFont}
+          sceneFrame={framesSinceSceneStart}
+          palette={palette}
+        />
+      );
+    }
+
+    if (resolvedAssetUrl) {
+        return (
+          <CardConceptScene
+            scene={scene}
+            mediaUrl={resolvedAssetUrl}
+            headingFont={headingFont}
+            bodyFont={typographyFont}
+            sceneFrame={framesSinceSceneStart}
+            palette={palette}
+          />
+        );
+      }
       return (
         <TypographyScene
           scene={scene}
+          headingFont={headingFont}
+          bodyFont={typographyFont}
+          sceneFrame={framesSinceSceneStart}
+          palette={palette}
+        />
+      );
+    }
+
+    if ((layout as string) === 'image_text' && resolvedAssetUrl) {
+      return (
+        <SplitScreenLayout
+          scene={scene}
+          mediaUrl={resolvedAssetUrl}
           headingFont={headingFont}
           bodyFont={typographyFont}
           sceneFrame={framesSinceSceneStart}

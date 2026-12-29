@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -138,9 +139,13 @@ export default function FacelessShortsPageClient() {
     if (jobStatus.state === "rendering" && jobStatus.renderId) {
       pollIntervalRef.current = setInterval(async () => {
         try {
-          const res = await fetch(`/api/videos/jobs/status?renderId=${jobStatus.renderId}`);
+          const res = await fetch(`/api/videos/jobs/status?renderId=${encodeURIComponent(String(jobStatus.renderId))}${jobStatus.bucketName ? `&bucketName=${encodeURIComponent(jobStatus.bucketName)}` : ""}`, { headers: await getAuthHeaders() });
           if (!res.ok) return;
           const data = await res.json();
+          if (data.state === "cancelled") {
+            setJobStatus({ state: "idle", message: data.message || "Render cancelled." });
+            return;
+          }
           if (data.status === "completed" || data.status === "ready") {
             setJobStatus((prev) => ({
               ...prev,
@@ -266,7 +271,7 @@ export default function FacelessShortsPageClient() {
       // 4. Submit Render Job
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: selectedFile.name,

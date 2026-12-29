@@ -401,7 +401,7 @@ function LongVideoClips({
       {/* ── AUDIO TRACK A2: Hook Transition Whoosh SFX ── */}
       {frame <= 18 && (
         <Sequence from={0} durationInFrames={18} layout="none">
-          <Audio src={resolveAsset('assets/reusable/sound-effects/swipe-right.wav')} volume={0.22} />
+          <Audio src={resolveAsset('/assets/sound-effects/whoosh-camera-whoosh-10.mp3')} volume={0.22} />
         </Sequence>
       )}
 

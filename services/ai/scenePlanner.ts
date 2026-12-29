@@ -1881,6 +1881,7 @@ Read each narration segment carefully and pick the SINGLE BEST layout from the 1
 11. "card_concept" / "drawing_story" — Illustrated concept card (no extra data needed)
 
 Rules:
+- PRIORITIZE rich visual layouts (image_text, full_bleed_visual, stat_card, data_visualization, comparison, horizontal_process, card_concept). Use big_typography ONLY for short 2-3s hooks (max 1 per chunk).
 - NEVER repeat the same "layoutType" back-to-back across scenes. Mix at least 3 modalities per chunk.
 - Keep "heading" punchy (3–5 words UPPERCASE) and "supportingText" to 1 concise insight sentence.
 - Populate "data" ONLY with the fields for your chosen layoutType using real facts from the narration.
@@ -2209,7 +2210,9 @@ Return strict JSON:
         chosenLayout === 'card_concept' ||
         chosenLayout === 'image_text' ||
         chosenLayout === 'full_bleed_visual' ||
-        chosenLayout === 'split_screen';
+        chosenLayout === 'split_screen' ||
+        chosenLayout === 'kinetic_kit' ||
+        chosenLayout === 'big_typography';
 
       // Multilingual semantic match first: search catalog using scene's English meaning/query
       if (!matchedAsset && supportsVisualPhoto) {

@@ -131,7 +131,7 @@ export const HOMEPAGE_WORKFLOWS: readonly HomepageWorkflow[] = [
     inputs: 'Voiceover or AI voice + images',
     output: '16:9 1080p Full HD cinematic MP4',
     limit: 'Up to 5 minutes (300s)',
-    dashboardHref: '/dashboard/image-to-video-ai',
+    dashboardHref: '/dashboard/image-to-video',
     publicHref: '/image-to-video-ai',
     mediaKind: 'image',
     mediaSrc: 'https://res.cloudinary.com/dhouh9idx/image/upload/v1790376831/itnavideo-assets/homepage/imagetovideo.1.png',

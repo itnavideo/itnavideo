@@ -64,17 +64,15 @@ export function safeResolveMediaSrc(
   }
   let clean = trimmed.replace(/^\/+/, '');
 
-  // Bulletproof fallback normalization for legacy/hallucinated SFX & BGM paths
+  // Bulletproof fallback normalization for legacy/hallucinated SFX paths -> verified local public/assets/sound-effects/
   if (clean.includes('whoosh-swoosh') || clean.includes('whoosh_swoosh')) {
-    clean = 'assets/reusable/sfx/whoosh.wav';
+    clean = 'assets/sound-effects/whoosh-camera-whoosh-10.mp3';
   } else if (clean.includes('pop-clean') || clean.includes('bubble-pop-clean')) {
-    clean = 'assets/reusable/sfx/pop.mp3';
+    clean = 'assets/sound-effects/chime-single-04.mp3';
   } else if (clean.includes('cash-register-ding') || clean.includes('cash_ding')) {
-    clean = 'assets/reusable/sfx/ding.mp3';
-  } else if (clean.includes('documentary-ambient') || clean.includes('cinematic-hype') || clean.includes('upbeat-corporate')) {
-    clean = 'assets/reusable/music/parasail-silent-partner.mp3';
-  } else if (clean.includes('lofi-chill-beat')) {
-    clean = 'assets/reusable/music/crimson-fly-huma-huma.mp3';
+    clean = 'assets/sound-effects/money-coin-cup-insert-02.mp3';
+  } else if (clean.includes('documentary-ambient') || clean.includes('cinematic-hype') || clean.includes('upbeat-corporate') || clean.includes('lofi-chill-beat')) {
+    return '';
   }
 
   if (clean.startsWith('assets/') || clean.startsWith('reusable-assets/') || clean.startsWith('images/')) {

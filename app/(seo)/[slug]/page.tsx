@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       images: [
         {
-          url: `${siteUrl}${seoPreviewImage}`,
+          url: seoPreviewImage.startsWith("http") ? seoPreviewImage : `${siteUrl}${seoPreviewImage}`,
           width: 1080,
           height: 1920,
           alt: page.h1,
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: "summary_large_image",
       title: page.title,
       description: page.description,
-      images: [`${siteUrl}${seoPreviewImage}`],
+      images: [seoPreviewImage.startsWith("http") ? seoPreviewImage : `${siteUrl}${seoPreviewImage}`],
     },
   };
 }

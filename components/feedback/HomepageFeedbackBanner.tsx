@@ -136,7 +136,7 @@ export default function HomepageFeedbackBanner() {
                         <span>{ratingMeta.emoji}</span>
                         <span>{ratingMeta.label}</span>
                       </span>
-                      <span className="text-slate-400 font-semibold truncate">{tagLabel}</span>
+                      <span className="text-slate-600 font-semibold truncate">{tagLabel}</span>
                     </div>
                   </div>
                 );
@@ -157,15 +157,15 @@ export default function HomepageFeedbackBanner() {
           </button>
         </div>
 
-        <div className="pt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-slate-500">
+        <div className="pt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-slate-600">
           <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
             <CheckCircle2 size={14} className="text-emerald-600" />
-            2 Free Downloads Daily
+            2 Free Videos (One-Time)
           </span>
           <span className="text-slate-300">•</span>
           <span>Unlimited Cloud Previews</span>
           <span className="text-slate-300">•</span>
-          <span>Resets Daily at 12:00 AM IST</span>
+          <span>No Watermark on Paid Plans</span>
         </div>
       </div>
 

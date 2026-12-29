@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth/serverAuth";
 import { getBillingEntitlementFromServer, getEntitlementCreditWindow, isEntitlementActive } from "@/services/supabase/billingStore";
 import { getBillingUsageForUser, getFounderTestAccessForUser } from "@/services/billing/renderAccess";
 import {
@@ -13,12 +14,13 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const userId = sanitizeString(request.nextUrl.searchParams.get("userId"));
-    const email = sanitizeString(request.nextUrl.searchParams.get("email")).toLowerCase();
-    if (!userId && !email) {
-      return NextResponse.json({ ok: false, active: false, error: "userId or email is required" }, { status: 400 });
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, active: false, error: "Authentication required" }, { status: 401 });
     }
-    const effectiveUserId = userId || email;
+    const userId = authenticatedUser.id;
+    const email = (authenticatedUser.email || "").toLowerCase();
+    const effectiveUserId = userId;
 
     const [founderAccess, entitlement, creatorGrant] = await Promise.all([
       getFounderTestAccessForUser(effectiveUserId, 1, email),

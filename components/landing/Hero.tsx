@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ArrowRight, PlayCircle } from 'lucide-react';
+import { getOptimizedAvatarUrl } from '@/lib/utils';
 import { useAuth } from '@/components/auth/AuthContext';
 
 const CREATOR_AVATARS = [
@@ -17,7 +18,7 @@ const CREATOR_AVATARS = [
 export default function Hero() {
   const { user } = useAuth();
   const heroRef = useRef<HTMLElement | null>(null);
-  const generateHref = user ? '/dashboard/faceless-video' : '/login?redirect=/dashboard/faceless-video';
+  const generateHref = user ? '/dashboard/faceless-video' : '/login?next=/dashboard/faceless-video';
 
   useEffect(() => {
     const root = heroRef.current;
@@ -102,8 +103,8 @@ export default function Hero() {
             {CREATOR_AVATARS.map((avatar, idx) => (
               <img
                 key={idx}
-                src={avatar}
-                alt="Creator avatar"
+                src={getOptimizedAvatarUrl(avatar, 64)}
+                alt=""
                 width={32}
                 height={32}
                 loading="eager"
@@ -114,11 +115,11 @@ export default function Hero() {
           </div>
 
           <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-zinc-700">
-            <div className="flex items-center text-amber-500 text-xs tracking-wider">
+            <div className="flex items-center text-amber-600 text-xs tracking-wider">
               ★★★★★
             </div>
             <span className="font-semibold text-zinc-800">
-              Used by 4,200+ creators &amp; founders
+              Used by 5,000+ creators &amp; founders
             </span>
           </div>
         </div>

@@ -36,6 +36,7 @@ export interface WhiteboardStoryInfographicProps {
   bottomSubhead?: string;
   bottomCards?: InfographicBottomCard[];
   showHand?: boolean;
+  handStyle?: string;
 }
 
 /**
@@ -62,6 +63,7 @@ export const WhiteboardStoryInfographic: React.FC<WhiteboardStoryInfographicProp
   heroType = 'savings_jar',
   sideNote = 'It gives you freedom and peace of mind.',
   bottomSubhead = 'Small steps today... Big benefits tomorrow.',
+  handStyle = 'classic',
   bottomCards = [
     { label: 'Handle emergencies', icon: 'emergency_siren' },
     { label: 'Grow your wealth', icon: 'wealth_plant' },
@@ -75,14 +77,15 @@ export const WhiteboardStoryInfographic: React.FC<WhiteboardStoryInfographicProp
 
   // ── Scene Timeline Frame Anchors ──────────────────────────────────────────
   // Calibrated across the scene lifecycle so each beat draws progressively
-  const titleFrame = Math.round(0.15 * fps);
-  const thoughtFrame = Math.round(1.8 * fps);
-  const bracketFrame = Math.round(3.6 * fps);
-  const centerFrame = Math.round(5.8 * fps);
-  const heroFrame = Math.round(7.2 * fps);
-  const sideNoteFrame = Math.round(9.0 * fps);
-  const bottomSubheadFrame = Math.round(10.8 * fps);
-  const bottomCardsFrame = Math.round(12.5 * fps);
+  const span = Math.max(14 * fps, Math.round(durationInFrames * 0.88));
+  const titleFrame = Math.max(2, Math.round(span * 0.02));
+  const thoughtFrame = Math.round(span * 0.12);
+  const bracketFrame = Math.round(span * 0.25);
+  const centerFrame = Math.round(span * 0.40);
+  const heroFrame = Math.round(span * 0.52);
+  const sideNoteFrame = Math.round(span * 0.65);
+  const bottomSubheadFrame = Math.round(span * 0.78);
+  const bottomCardsFrame = Math.round(span * 0.88);
 
   // ── Dynamic Hand Tracking Coordinates ─────────────────────────────────────
   // Tracks where the pen tip should be during each drawing phase
@@ -607,6 +610,7 @@ export const WhiteboardStoryInfographic: React.FC<WhiteboardStoryInfographicProp
       {/* ── 5. AUTHENTIC DRAWING HAND WITH MARKER PEN ───────────────────────── */}
       {showHand && (
         <WhiteboardHand
+          handStyle={handStyle}
           targetX={handState.x}
           targetY={handState.y}
           isDrawing={handState.isDrawing}

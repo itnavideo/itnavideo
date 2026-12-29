@@ -16,6 +16,8 @@ import {
   type SfxRole,
   type CloudinarySfxAsset,
 } from './cloudinarySfxCatalog';
+import { LOCAL_SFX_CATALOG, type LocalSfxAsset } from './localSfxCatalog';
+import { fetchGroqWithFailover } from './groqKeyPool';
 
 export interface IntentionalSilenceWindow {
   startSec: number;
@@ -159,13 +161,58 @@ export function resolveSceneSfxRole(scene: SceneSfxContext, sceneIndex: number):
 }
 
 /**
- * Picks an asset from the specified role with anti-repetition rotation.
+ * Picks a local SFX asset from LOCAL_SFX_CATALOG (in public/assets/sound-effects/)
+ * with context-aware keyword matching and anti-repetition rotation.
  */
 function pickAssetWithRotation(
   role: SfxRole,
   recentAssetNames: Set<string>,
-  lastVariationByGroup?: Map<string, string>
+  lastVariationByGroup?: Map<string, string>,
+  sceneText = ''
 ): CloudinarySfxAsset {
+  const localPool: LocalSfxAsset[] = LOCAL_SFX_CATALOG.filter((item) => item.role === role);
+  if (localPool.length > 0) {
+    const lowerText = sceneText.toLowerCase();
+    // Prefer contextually relevant category when narration mentions money/camera/typing/mistake
+    const contextual = localPool.filter((item) => {
+      if (/\b(money|cash|dollar|rupee|rich|wealth|profit|income|save|saving|bank|price|cost)\b/.test(lowerText)) {
+        return item.category === 'Money' || item.category === 'Bell' || item.category === 'Positive';
+      }
+      if (/\b(mistake|wrong|error|warning|fail|loss|trap|avoid|danger)\b/.test(lowerText)) {
+        return item.category === 'Negative';
+      }
+      if (/\b(photo|picture|camera|screenshot|snapshot|lens)\b/.test(lowerText)) {
+        return item.category === 'Camera';
+      }
+      if (/\b(type|typing|code|prompt|write|keyboard|search|click)\b/.test(lowerText)) {
+        return item.category === 'Keyboard & Mouse' || item.category === 'Button';
+      }
+      return false;
+    });
+
+    const activePool = contextual.length > 0 ? contextual : localPool;
+    const fresh = activePool.filter(
+      (item) =>
+        !recentAssetNames.has(item.filename) &&
+        lastVariationByGroup?.get(item.category) !== item.filename
+    );
+    const pool = fresh.length > 0 ? fresh : activePool;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (lastVariationByGroup) {
+      lastVariationByGroup.set(chosen.category, chosen.filename);
+    }
+    return {
+      id: chosen.id,
+      name: chosen.filename,
+      url: chosen.url,
+      durationSec: chosen.durationSec,
+      role: chosen.role,
+      folder: chosen.folder,
+      variationGroup: chosen.category,
+      defaultVolume: chosen.defaultVolume,
+    };
+  }
+
   const rolePool = SFX_BY_ROLE[role] || [];
   const favoritePool = FAVORITE_SFX_CATALOG.filter((item) => item.role === role);
   const pool = favoritePool.length > 0 ? favoritePool : rolePool;
@@ -182,7 +229,6 @@ function pickAssetWithRotation(
     };
   }
 
-  // Prefer sounds not recently played AND not the exact same variation just used in this variationGroup
   const freshVariationCandidates = pool.filter(
     (item) =>
       !recentAssetNames.has(item.name) &&
@@ -199,6 +245,11 @@ function pickAssetWithRotation(
     lastVariationByGroup.set(chosen.variationGroup, chosen.name);
   }
   return chosen;
+}
+
+function resolveEventSfxUrl(rawUrl: string, aspectRatio: '16:9' | '9:16'): string {
+  if (rawUrl.startsWith('/assets/sound-effects/')) return rawUrl;
+  return toAbsoluteCloudAssetUrl(rawUrl, aspectRatio);
 }
 
 /**
@@ -302,7 +353,8 @@ export function generateSFXEvents(
       rawRole === 'UI_POP' && isNearLibrosaPeak ? 'ACCENT_STAT' : rawRole;
     if (role === 'NONE') continue;
 
-    const asset = pickAssetWithRotation(role, recentNames, lastVariationByGroup);
+    const sceneContextText = `${scene.heading || ''} ${scene.narrationSegment?.text || ''}`;
+    const asset = pickAssetWithRotation(role, recentNames, lastVariationByGroup, sceneContextText);
 
     // Keep track of recent names (sliding window of 6)
     recentNames.add(asset.name);
@@ -312,6 +364,9 @@ export function generateSFXEvents(
     }
 
     const baseAssetVol = asset.defaultVolume ?? 0.32;
+    const localRisers = LOCAL_SFX_CATALOG.filter((item) => item.folder === 'risers');
+    const localAmbience = LOCAL_SFX_CATALOG.filter((item) => item.folder === 'ambience');
+    const localClicks = LOCAL_SFX_CATALOG.filter((item) => item.folder === 'clicks');
 
     // Layer 1 (Pre-Hit Anticipation Riser): subtle riser 0.6s before major hits/stats
     const riserLeadFrames = Math.round(0.6 * fps);
@@ -320,15 +375,15 @@ export function generateSFXEvents(
       sceneStartFrame >= riserLeadFrames &&
       events.length + 1 < maxBudget
     ) {
-      const riserPool = SFX_BY_FOLDER.risers || [];
+      const riserPool = localRisers.length > 0 ? localRisers : (SFX_BY_FOLDER.risers || []);
       const riser = riserPool[idx % Math.max(1, riserPool.length)];
       if (riser) {
         events.push({
           id: `sfx-riser-${scene.sceneNumber || idx}-${idx}`,
-          sfxType: riser.name,
+          sfxType: 'filename' in riser ? riser.filename : riser.name,
           startFrame: Math.max(0, sceneStartFrame - riserLeadFrames),
           volume: 0.28,
-          sfxUrl: toAbsoluteCloudAssetUrl(riser.url, aspectRatio),
+          sfxUrl: resolveEventSfxUrl(riser.url, aspectRatio),
         });
       }
     }
@@ -338,35 +393,37 @@ export function generateSFXEvents(
       sfxType: asset.name,
       startFrame: sceneStartFrame,
       volume: Math.min(0.65, Math.max(0.32, Number((baseAssetVol * 1.35).toFixed(2)))),
-      sfxUrl: toAbsoluteCloudAssetUrl(asset.url, aspectRatio),
+      sfxUrl: resolveEventSfxUrl(asset.url, aspectRatio),
     });
 
     // Layer 2 (Subtle Foley / Ambience / Clicks): grounded texture on quote/tech/list beats
     if ((role === 'TEXT_QUOTE' || role === 'TECH_ACCENT') && events.length + 1 < maxBudget) {
-      const ambiencePool = SFX_BY_FOLDER.ambience || [];
+      const ambiencePool = localAmbience.length > 0 ? localAmbience : (SFX_BY_FOLDER.ambience || []);
       const foley = ambiencePool[idx % Math.max(1, ambiencePool.length)];
-      if (foley && foley.name !== asset.name) {
+      const foleyName = foley ? ('filename' in foley ? foley.filename : foley.name) : '';
+      if (foley && foleyName !== asset.name) {
         events.push({
           id: `sfx-foley-${scene.sceneNumber || idx}-${idx}`,
-          sfxType: foley.name,
+          sfxType: foleyName,
           startFrame: sceneStartFrame + Math.round(0.25 * fps),
           volume: 0.24,
-          sfxUrl: toAbsoluteCloudAssetUrl(foley.url, aspectRatio),
+          sfxUrl: resolveEventSfxUrl(foley.url, aspectRatio),
         });
       }
     } else if (
       (scene.layoutType === 'checklist' || scene.layoutType === 'workflow' || scene.layoutType === 'horizontal_process') &&
       events.length + 1 < maxBudget
     ) {
-      const clickPool = SFX_BY_FOLDER.clicks || [];
+      const clickPool = localClicks.length > 0 ? localClicks : (SFX_BY_FOLDER.clicks || []);
       const clickCue = clickPool[idx % Math.max(1, clickPool.length)];
-      if (clickCue && clickCue.name !== asset.name) {
+      const clickName = clickCue ? ('filename' in clickCue ? clickCue.filename : clickCue.name) : '';
+      if (clickCue && clickName !== asset.name) {
         events.push({
           id: `sfx-click-${scene.sceneNumber || idx}-${idx}`,
-          sfxType: clickCue.name,
+          sfxType: clickName,
           startFrame: sceneStartFrame + Math.round(0.45 * fps),
           volume: 0.24,
-          sfxUrl: toAbsoluteCloudAssetUrl(clickCue.url, aspectRatio),
+          sfxUrl: resolveEventSfxUrl(clickCue.url, aspectRatio),
         });
       }
     }
@@ -375,4 +432,265 @@ export function generateSFXEvents(
   }
 
   return events;
+}
+
+const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
+
+/**
+ * Discovers all real sound-effect files currently inside public/assets/sound-effects/
+ * and enriches them with catalog metadata when available.
+ */
+export function listPublicSoundEffects(): Array<{
+  filename: string;
+  url: string;
+  category: string;
+  durationSec: number;
+  description: string;
+}> {
+  const catalogByFilename = new Map(LOCAL_SFX_CATALOG.map((item) => [item.filename, item]));
+  if (typeof window !== 'undefined') {
+    return LOCAL_SFX_CATALOG.map((meta) => ({
+      filename: meta.filename,
+      url: meta.url,
+      category: meta.category,
+      durationSec: meta.durationSec,
+      description: meta.description,
+    }));
+  }
+
+  let files: string[] = [];
+  try {
+    // Dynamic require so browser esbuild bundles do not try to resolve node:fs / node:path
+    const nodeRequire = eval('require') as NodeRequire;
+    const fs = nodeRequire('node:fs') as typeof import('node:fs');
+    const path = nodeRequire('node:path') as typeof import('node:path');
+    const sfxDir = path.join(process.cwd(), 'public', 'assets', 'sound-effects');
+    if (fs.existsSync(sfxDir)) {
+      files = fs
+        .readdirSync(sfxDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && AUDIO_EXT_RE.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+    }
+  } catch {
+    files = [];
+  }
+
+  if (files.length === 0) {
+    return LOCAL_SFX_CATALOG.map((meta) => ({
+      filename: meta.filename,
+      url: meta.url,
+      category: meta.category,
+      durationSec: meta.durationSec,
+      description: meta.description,
+    }));
+  }
+
+  return files.map((filename) => {
+    const meta = catalogByFilename.get(filename);
+    if (meta) {
+      return {
+        filename,
+        url: meta.url,
+        category: meta.category,
+        durationSec: meta.durationSec,
+        description: meta.description,
+      };
+    }
+    const readable = filename.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+    return {
+      filename,
+      url: `/assets/sound-effects/${filename}`,
+      category: 'Custom',
+      durationSec: 1.0,
+      description: `Sound effect: ${readable}`,
+    };
+  });
+}
+
+/**
+ * AI Director SFX Planner for Faceless Video 16:9.
+ * Analyzes narration, visual layout, and scene context to decide IF a sound effect
+ * is needed, WHICH file from public/assets/sound-effects/ fits best, WHEN it plays,
+ * and at what balanced volume (never overpowering voiceover).
+ */
+export async function planAiDirectorSfxEvents(
+  scenes: Array<
+    SceneSfxContext & {
+      supportingText?: string;
+      assetUrl?: string;
+      brollQuery?: string;
+      visualDirection?: string;
+    }
+  >,
+  fps: number = DEFAULT_FPS,
+  totalVideoDurationSec?: number,
+  librosaInsights?: LibrosaSfxInsights | null
+): Promise<TimedSfxEvent[]> {
+  if (!scenes || scenes.length === 0) return [];
+
+  const available = listPublicSoundEffects();
+  if (available.length === 0) {
+    return generateSFXEvents(scenes, fps, totalVideoDurationSec, '16:9', librosaInsights);
+  }
+
+  const availableSet = new Set(available.map((a) => a.filename));
+  const lastScene = scenes[scenes.length - 1];
+  const calculatedDuration =
+    totalVideoDurationSec ||
+    (lastScene?.narrationSegment?.endSeconds ||
+      (lastScene?.narrationSegment?.startSeconds || 0) + (lastScene?.duration || 5));
+  const maxBudget = getMaxSfxBudget(calculatedDuration);
+
+  const silenceWindows = [
+    ...detectIntentionalSilenceWindows(scenes),
+    ...(librosaInsights?.silenceIntervalsSec || []).map((s) => ({
+      startSec: s.startSec,
+      endSec: s.endSec,
+      duckDb: -28,
+    })),
+  ];
+
+  // Compact inventory list grouped cleanly for LLM selection
+  const inventoryLines = available
+    .map((item) => `${item.filename} (${item.category}, ${item.durationSec}s) — ${item.description}`)
+    .join('\n');
+
+  let cumulative = 0;
+  const sceneSummaries = scenes.map((sc, idx) => {
+    const startSec = Number.isFinite(Number(sc.narrationSegment?.startSeconds))
+      ? Number(sc.narrationSegment.startSeconds)
+      : cumulative;
+    const dur = Math.max(1, Number(sc.duration) || 4);
+    cumulative = startSec + dur;
+    return {
+      sceneNumber: sc.sceneNumber || idx + 1,
+      startSec: Number(startSec.toFixed(2)),
+      durationSec: Number(dur.toFixed(2)),
+      layout: sc.layoutType || 'unknown',
+      heading: sc.heading || '',
+      visualHint: sc.assetUrl ? String(sc.assetUrl).split('/').pop() || '' : (sc.brollQuery || sc.visualDirection || ''),
+      narration: String(sc.narrationSegment?.text || sc.supportingText || '').slice(0, 180),
+      mutedByUser: sc.SFX === 'muted',
+    };
+  });
+
+  const prompt = `You are a professional video sound designer and AI Director for a 16:9 Faceless Video.
+Review the scenes below and decide WHERE sound effects genuinely improve storytelling.
+
+Rules:
+1. Do NOT add a sound effect to every scene. Leave calm/plain explanatory scenes WITHOUT an SFX (useSfx: false).
+2. Maximum SFX count for this ${Math.round(calculatedDuration)}s video: ${maxBudget}.
+3. Keep at least 2.6 seconds between SFX placements so audio never feels cluttered.
+4. Choose ONLY exact filenames from the Available Sound Effects list below.
+5. Never repeat the same filename consecutively or overuse one sound.
+6. Set offsetSeconds (0.0 to 1.2) relative to scene start (e.g., 0.0 for transition/hook, 0.35 for stat/visual reveal).
+7. Set volume between 0.22 and 0.42 so SFX complement narration without overpowering the voiceover.
+8. Respect mutedByUser: true -> always useSfx: false.
+
+Scenes:
+${JSON.stringify(sceneSummaries, null, 2)}
+
+Available Sound Effects (in public/assets/sound-effects/):
+${inventoryLines}
+
+Return strict JSON:
+{
+  "decisions": [
+    {
+      "sceneNumber": 1,
+      "useSfx": true,
+      "filename": "exact-filename.mp3",
+      "offsetSeconds": 0.0,
+      "volume": 0.34,
+      "reason": "Opening hook impact"
+    }
+  ]
+}`;
+
+  try {
+    const res = await fetchGroqWithFailover(
+      'https://api.groq.com/openai/v1/chat/completions',
+      (apiKey: string) => ({
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-120b',
+          temperature: 0.3,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      }),
+      '[AI_DIRECTOR_SFX]'
+    );
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`Groq SFX Director HTTP ${res.status}: ${text.slice(0, 180)}`);
+    }
+    const data = await res.json();
+
+    const content = data?.choices?.[0]?.message?.content;
+    const parsed = typeof content === 'string' ? JSON.parse(content) : null;
+    const decisions = Array.isArray(parsed?.decisions) ? parsed.decisions : [];
+
+    const events: TimedSfxEvent[] = [];
+    const minGapFrames = Math.round(2.6 * fps);
+    let lastFrame = -minGapFrames;
+    let lastFilename = '';
+    const usageCount = new Map<string, number>();
+
+    for (const d of decisions) {
+      if (events.length >= maxBudget) break;
+      if (!d || d.useSfx !== true) continue;
+      const filename = String(d.filename || '').trim();
+      if (!filename || !availableSet.has(filename)) continue;
+      if (filename === lastFilename) continue;
+      if ((usageCount.get(filename) || 0) >= 2) continue;
+
+      const sNum = Number(d.sceneNumber);
+      const scene = sceneSummaries.find((s) => s.sceneNumber === sNum);
+      if (!scene || scene.mutedByUser) continue;
+
+      const offsetSec = Math.max(0, Math.min(Math.max(0, scene.durationSec - 0.4), Number(d.offsetSeconds) || 0));
+      const startSec = scene.startSec + offsetSec;
+      const startFrame = Math.max(0, Math.round(startSec * fps));
+
+      if (startFrame - lastFrame < minGapFrames) continue;
+
+      const inSilence = silenceWindows.some((w) => startSec >= w.startSec + 0.1 && startSec <= w.endSec);
+      if (inSilence) continue;
+
+      const rawVol = Number(d.volume);
+      const volume = Number.isFinite(rawVol) ? Math.max(0.18, Math.min(0.45, Number(rawVol.toFixed(2)))) : 0.32;
+
+      events.push({
+        id: `sfx-ai-${scene.sceneNumber}-${events.length}`,
+        sfxType: filename,
+        startFrame,
+        volume,
+        sfxUrl: `/assets/sound-effects/${filename}`,
+      });
+
+      lastFrame = startFrame;
+      lastFilename = filename;
+      usageCount.set(filename, (usageCount.get(filename) || 0) + 1);
+    }
+
+    if (events.length > 0) {
+      console.log('[AI_DIRECTOR_SFX]', {
+        scenesCount: scenes.length,
+        selectedSfxCount: events.length,
+        files: events.map((e) => `${e.sfxType}@${(e.startFrame / fps).toFixed(1)}s`),
+      });
+      return events;
+    }
+  } catch (err) {
+    console.warn('[AI_DIRECTOR_SFX_FALLBACK]', err instanceof Error ? err.message : String(err));
+  }
+
+  return generateSFXEvents(scenes, fps, totalVideoDurationSec, '16:9', librosaInsights);
 }

@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import PhoneQrDownloadModal from "@/components/dashboard/PhoneQRScanVideo";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthContext";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { PLATFORM_MODE_CONFIG } from "@/lib/config/platformMode";
 import {
   Video,
@@ -127,9 +128,10 @@ export default function GeneratedVideosTab({
 
     try {
       setDownloadingId(render.id);
+      const authHeaders = await getAuthHeaders();
       const res = await fetch("/api/downloads/claim", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
           userId: user.id || user.uid,
           videoId: render.id || url,
@@ -152,7 +154,7 @@ export default function GeneratedVideosTab({
       await downloadDirectly(url, filename);
     } catch (e: unknown) {
       console.error("Download claim error:", e);
-      await downloadDirectly(url, filename);
+      alert(e instanceof Error ? e.message : "Could not verify download quota. Please try again.");
     } finally {
       setDownloadingId(null);
     }

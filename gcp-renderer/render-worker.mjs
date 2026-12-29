@@ -305,6 +305,13 @@ async function main() {
       Number(inputProps?.durationSeconds ?? inputProps?.durationInSeconds ?? (derivedDuration || 60))
     );
     const isPortrait = String(inputProps?.aspectRatio || '') === '9:16';
+    const rawVoiceUrl = typeof inputProps?.audioUrl === 'string' ? inputProps.audioUrl.trim() : '';
+    const safeVoiceUrl =
+      rawVoiceUrl && !['none', 'null', 'undefined'].includes(rawVoiceUrl.toLowerCase()) ? rawVoiceUrl : undefined;
+    const rawBgmUrl = typeof inputProps?.bgmUrl === 'string' ? inputProps.bgmUrl.trim() : '';
+    const safeBgmUrl =
+      rawBgmUrl && !['none', 'null', 'undefined'].includes(rawBgmUrl.toLowerCase()) ? rawBgmUrl : undefined;
+    const isDraftQuality = String(inputProps?.renderQualityMode || '') === 'draft';
     await renderNativeVideo({
       compositionId,
       inputProps,
@@ -314,9 +321,11 @@ async function main() {
       width: isPortrait ? 1080 : 1920,
       height: isPortrait ? 1920 : 1080,
       gl: glRenderer === 'angle' ? 'angle' : 'swangle',
+      jpegQuality: isDraftQuality ? 65 : 82,
+      x264Preset: isDraftQuality ? 'ultrafast' : 'superfast',
       audio: {
-        voiceUrl: typeof inputProps?.audioUrl === 'string' ? inputProps.audioUrl : undefined,
-        bgmUrl: typeof inputProps?.bgmUrl === 'string' ? inputProps.bgmUrl : undefined,
+        voiceUrl: safeVoiceUrl,
+        bgmUrl: safeBgmUrl,
         bgmVolume: typeof inputProps?.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
         sfxEvents: Array.isArray(inputProps?.sfxEvents) ? inputProps.sfxEvents : undefined,
       },

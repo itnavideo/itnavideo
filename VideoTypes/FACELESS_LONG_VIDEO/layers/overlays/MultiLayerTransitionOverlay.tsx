@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig, Sequence } from '@/services/engine/runtime';
+import { interpolate, useCurrentFrame, useVideoConfig, Sequence, Video } from '@/services/engine/runtime';
+import { TRANSITION_OVERLAY_CATALOG } from '@/services/ai/transitionOverlayCatalog';
 
 // =========================================================================
 // 1. TRANSITION LAYER SCHEMA
@@ -12,7 +13,10 @@ export type TransitionType =
   | 'zoom-snap'
   | 'glitch-cut'
   | 'white-flash'
-  | 'fade-black';
+  | 'fade-black'
+  | 'film-burn'
+  | 'slow-shutter'
+  | 'vibrant-film';
 
 export interface DynamicTransitionEvent {
   id: string;
@@ -21,6 +25,7 @@ export interface DynamicTransitionEvent {
   durationSeconds?: number;   // Total duration (typically 0.2s to 0.4s)
   color?: string;
   zIndex?: number;
+  overlayUrl?: string;
 }
 
 // =========================================================================
@@ -155,6 +160,43 @@ const ZoomSnapTransition = memo(({ progress }: { progress: number }) => {
 // 3. SINGLE TIME-WINDOWED TRANSITION VIEW
 // =========================================================================
 
+const FilmOverlayTransition = memo(({ event, progress }: { event: DynamicTransitionEvent; progress: number }) => {
+  const pool =
+    event.type === 'slow-shutter'
+      ? TRANSITION_OVERLAY_CATALOG.filter((o) => o.pack === 'slow-shutter')
+      : event.type === 'vibrant-film'
+        ? TRANSITION_OVERLAY_CATALOG.filter((o) => o.pack === 'vibrant-film')
+        : TRANSITION_OVERLAY_CATALOG;
+
+  let hash = 0;
+  for (let i = 0; i < event.id.length; i++) {
+    hash = (hash * 31 + event.id.charCodeAt(i)) >>> 0;
+  }
+  const picked = pool[hash % Math.max(1, pool.length)];
+  const src = event.overlayUrl || picked?.url || '';
+  if (!src) return null;
+
+  const opacity = Math.min(0.95, Math.sin(progress * Math.PI) * 1.15);
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        mixBlendMode: 'screen',
+        opacity,
+      }}
+    >
+      <Video
+        src={src}
+        muted
+        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+      />
+    </div>
+  );
+});
+
 const SingleTransitionView = memo(({ event }: { event: DynamicTransitionEvent }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -181,6 +223,10 @@ const SingleTransitionView = memo(({ event }: { event: DynamicTransitionEvent })
       return <FadeBlackTransition progress={progress} />;
     case 'zoom-snap':
       return <ZoomSnapTransition progress={progress} />;
+    case 'film-burn':
+    case 'slow-shutter':
+    case 'vibrant-film':
+      return <FilmOverlayTransition event={event} progress={progress} />;
     default:
       return null;
   }

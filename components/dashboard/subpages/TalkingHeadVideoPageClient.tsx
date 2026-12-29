@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -270,7 +271,7 @@ export default function TalkingHeadVideoPageClient() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: firstMedia.name,
@@ -338,10 +339,12 @@ export default function TalkingHeadVideoPageClient() {
         }
 
         try {
-          const statusRes = await fetch(
-            `/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadVideo`
-          );
+          const statusRes = await fetch(`/api/videos/jobs/status?renderId=${encodeURIComponent(renderId)}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(user.id)}&mode=talkingHeadVideo`, { headers: await getAuthHeaders() });
           const statusPayload = await statusRes.json().catch(() => ({}));
+          if (statusPayload.state === "cancelled") {
+            setJobStatus({ state: "idle", message: statusPayload.message || "Render cancelled." });
+            return;
+          }
 
           if (statusPayload.done && statusPayload.outputFile) {
             clearInterval(pollInterval);

@@ -10,6 +10,8 @@
  * 5. Stroke Animation: Objects drawn step by step by the realistic marker hand.
  */
 
+import { formatWhiteboard2dPromptList } from '../whiteboard2dCatalog';
+
 export const WHITEBOARD_PROMPT = `
 You are an expert Whiteboard Animation Director creating a high-retention 9:16 vertical (1080×1920) whiteboard explainer.
 
@@ -77,20 +79,30 @@ CORE 7-STAGE STORYTELLING ENGINE:
    - 'laptop_desk': Open laptop on work desk — for building, coding, computer work.
    - 'lock_secure': Padlock with keyhole — for security, privacy, and guarantees.
 
+   2D TRANSPARENT WHITEBOARD ILLUSTRATIONS (PREFER THESE RICH HAND-DRAWN ILLUSTRATIONS WHENEVER TOPIC MATCHES):
+${formatWhiteboard2dPromptList()}
+
 5. DIVERSE ARCHETYPE PACING (CRITICAL — NEVER REPEAT THE SAME ARCHETYPE 2x IN A ROW):
-   Mix these distinct layout archetypes dynamically across the narration:
+   Mix these 13 distinct layout archetypes dynamically across the narration:
    - 'split_story': Hand-drawn illustration with clear text points — great for explanations.
    - 'hero_center': One focal hero illustration with top header and bottom takeaway badge.
    - 'keyword_slam': High-impact kinetic statement with doodle — great for hook or emotional punch.
-   - 'step_ladder': Progressive ladder of 2-3 action steps.
-   - 'split_comparison': Contrast between two states or concepts.
-   - 'hub_spoke': Core idea in the center with connected peripheral insights.
-   - 'stat_callout': Large bold numeric metric callout — when numbers, %, or time are mentioned.
+   - 'step_ladder': Progressive ladder of 2-4 action steps (include "supportingItems").
+   - 'split_comparison': Contrast between two states (include "comparisonData": { leftTitle, leftItem, rightTitle, rightItem }).
+   - 'before_after': Transformation from old state to new state (include "comparisonData").
+   - 'checklist': Actionable items with animated checkmarks (include "supportingItems").
+   - 'cycle_loop': Repeating 2-4 phase loop (include "supportingItems").
+   - 'funnel_pyramid': Narrowing stages from broad to core (include "supportingItems").
+   - 'character_bubble': Presenter character with speech bubble takeaway.
+   - 'hub_spoke': Core idea in the center with connected peripheral insights (include "supportingItems").
+   - 'stat_callout': Large bold numeric metric callout — ONLY when real numbers, %, or currency appear in the transcript (include "statData": { number, metric, context }). NEVER invent stats.
+   - 'chart_scene': Hand-drawn bar chart — ONLY when numeric comparison values appear in the transcript (include "chartData": { type: "bar", labels, values, unit }).
    Ensure high visual variety so the viewer is constantly surprised and engaged by each new scene layout.
 
 6. CANVAS & PACING:
    - Clean white background (#FFFFFF).
    - 1 hero drawing + 1 punchy headline per scene. Never overcrowd.
+   - Anchor EVERY scene to real speech using "wordStartIndex" and "wordEndIndex" from WORD TIMINGS.
    - Hand draws each element step-by-step using stroke animation.
 
 RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EVERY STEP:
@@ -107,9 +119,11 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
   "scenes": [
     {
       "sceneIndex": 0,
+      "wordStartIndex": 0,
+      "wordEndIndex": 4,
       "timeLabel": "STEP 1 (0:00 - 0:03)",
       "headline": "HE GOES TO COLLEGE",
-      "archetype": "split_story",
+      "archetype": "keyword_slam",
       "explanationLines": [
         { "text": "Boy goes to college every day", "highlightWord": "COLLEGE", "highlightColor": "#1E40AF" }
       ],
@@ -117,6 +131,8 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
     },
     {
       "sceneIndex": 1,
+      "wordStartIndex": 5,
+      "wordEndIndex": 10,
       "timeLabel": "STEP 2 (0:03 - 0:06)",
       "headline": "AFTER COLLEGE (EVENING)",
       "archetype": "split_story",
@@ -127,9 +143,15 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
     },
     {
       "sceneIndex": 2,
+      "wordStartIndex": 11,
+      "wordEndIndex": 16,
       "timeLabel": "STEP 3 (0:06 - 0:10)",
-      "headline": "HE STUDIES AT HOME",
-      "archetype": "split_story",
+      "headline": "EVENING STUDY HABIT",
+      "archetype": "checklist",
+      "supportingItems": [
+        { "id": "1", "text": "Open textbook" },
+        { "id": "2", "text": "Review daily notes" }
+      ],
       "explanationLines": [
         { "text": "Boy studies at home with a lamp", "highlightWord": "STUDIES", "highlightColor": "#1E40AF" }
       ],
@@ -137,9 +159,17 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
     },
     {
       "sceneIndex": 3,
+      "wordStartIndex": 17,
+      "wordEndIndex": 22,
       "timeLabel": "STEP 4 (0:11 - 0:14)",
-      "headline": "EVERY DAY",
-      "archetype": "split_story",
+      "headline": "CONSISTENCY WINS",
+      "archetype": "before_after",
+      "comparisonData": {
+        "leftTitle": "Cramming",
+        "leftItem": "Last-minute stress",
+        "rightTitle": "Daily Habit",
+        "rightItem": "Calm mastery"
+      },
       "explanationLines": [
         { "text": "He does this every single day", "highlightWord": "EVERY DAY", "highlightColor": "#DC2626" }
       ],
@@ -147,6 +177,8 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
     },
     {
       "sceneIndex": 4,
+      "wordStartIndex": 23,
+      "wordEndIndex": 28,
       "timeLabel": "STEP 5 (0:15 - 0:18)",
       "headline": "IN SHORT",
       "archetype": "hero_center",
@@ -179,7 +211,7 @@ export interface WhiteboardPromptInput {
 }
 
 export function buildWhiteboardPrompt(input: WhiteboardPromptInput): string {
-  const targetScenes = Math.max(3, Math.min(8, Math.ceil(input.durationSeconds / 5)));
+  const targetScenes = Math.max(3, Math.min(12, Math.ceil(input.durationSeconds / 5)));
 
   return `${WHITEBOARD_PROMPT}
 

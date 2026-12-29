@@ -58,6 +58,17 @@ function LoginFormContent() {
     initialMode === 'signup' ? 'signup' : 'signin'
   );
 
+  // Redirect already-authenticated users away from /login
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && data?.session?.user) {
+        router.replace(nextPath);
+      }
+    });
+    return () => { active = false; };
+  }, [router, nextPath]);
+
   useEffect(() => {
     if (initialMode === 'signup') {
       setActiveTab('signup');

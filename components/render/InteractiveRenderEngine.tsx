@@ -26,6 +26,7 @@ import {
   MessageSquareHeart,
 } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthContext';
+import { getAuthHeaders } from '@/lib/auth/getAuthHeaders';
 import { trackEvent } from '@/components/analytics/PostHogProvider';
 import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 import { PostDownloadFeedbackModal } from '@/components/feedback/PostDownloadFeedbackModal';
@@ -275,9 +276,10 @@ export default function InteractiveRenderEngine({
       const videoKey = status.jobId || status.outputFile || filename;
 
       // 1. Claim download against daily free limit
+      const authHeaders = await getAuthHeaders();
       const claimRes = await fetch('/api/downloads/claim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({
           userId: user.id || user.uid,
           videoId: videoKey,

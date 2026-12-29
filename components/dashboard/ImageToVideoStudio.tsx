@@ -2,7 +2,6 @@
 import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import { WAVE_BARS } from "@/UILibrary/waveformBars";
@@ -972,7 +971,7 @@ export function ImageToVideoStudio({
   const bgmCategories = ['All', 'Lo-Fi', 'Piano', 'Upbeat', 'Narrative', 'Cinematic', 'Chill', 'Beats', 'Guitar', 'Zen', 'Epic'];
 
   const filteredBgmTracks = useMemo(() => {
-    return AWS_BGM_TRACKS.filter((t) => {
+    return AWS_BGM_TRACKS.filter((t) => t.id === 'none').filter((t) => {
       const matchesCategory =
         bgmCategory === 'All' ||
         t.category.toLowerCase().includes(bgmCategory.toLowerCase()) ||
@@ -1103,12 +1102,6 @@ export function ImageToVideoStudio({
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden bg-slate-50/70 text-slate-800 select-text">
-      <StudioHeader
-        studioName="Image to Video AI"
-        badgeLabel="Google Cloud Run"
-        aspectRatioLabel="16:9"
-        isWorking={Boolean(isRendering)}
-      />
 
       {/* Unified Shared Studio Stepper */}
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">

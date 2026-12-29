@@ -107,8 +107,12 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     prevSceneCountRef.current = nextCount;
   }, [initialProps]);
 
-  // Restore saved editor draft on mount if available and matching scenes
+  const hasAttemptedRestoreRef = useRef(false);
+
+  // Restore saved editor draft once on mount if available and matching scenes
   useEffect(() => {
+    if (hasAttemptedRestoreRef.current) return;
+    hasAttemptedRestoreRef.current = true;
     let cancelled = false;
     (async () => {
       try {

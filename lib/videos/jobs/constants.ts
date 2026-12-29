@@ -74,6 +74,7 @@ const MAX_AI_SHORTS_POLISHER_SECONDS = 90;
 const MAX_YOUTUBE_SUBTITLE_SECONDS = 5 * 60;  // 300 seconds (5 minutes)
 const MAX_IMAGE_TO_VIDEO_SECONDS = 5 * 60;    // 300 seconds (5 minutes)
 const MAX_FACELESS_VIDEO_SECONDS = 5 * 60;    // 300 seconds (5 minutes)
+const MAX_WHITEBOARD_SECONDS = 5 * 60;        // 300 seconds (5 minutes)
 const MAX_BOOK_SUMMARY_SECONDS = 5 * 60;      // 300 seconds (5 minutes)
 const MAX_AI_VIDEO_POLISHER_SECONDS = 5 * 60; // 300 seconds (5 minutes)
 
@@ -81,6 +82,7 @@ export function getMaxRenderWindowSecondsForTemplate(templateName?: ReelTemplate
   if (templateName === 'AUTO_CAPTION_GENERATOR') return MAX_AUTO_CAPTION_SECONDS;
   if (templateName === 'YOUTUBE_SUBTITLE_GENERATOR') return MAX_YOUTUBE_SUBTITLE_SECONDS;
   if (templateName === 'IMAGE_TO_VIDEO_AI') return MAX_IMAGE_TO_VIDEO_SECONDS;
+  if (templateName === 'WHITEBOARD_VIDEO') return MAX_WHITEBOARD_SECONDS;
   if (templateName === 'BOOK_SUMMARY') return MAX_BOOK_SUMMARY_SECONDS;
   if (templateName === 'TALKING_HEAD_VIDEO' || templateName === 'AI_VIDEO_POLISHER') return MAX_AI_VIDEO_POLISHER_SECONDS;
   if (templateName === 'TALKING_HEAD_SHORTS' || templateName === 'AI_SHORTS_POLISHER') return MAX_AI_SHORTS_POLISHER_SECONDS;

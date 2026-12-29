@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readUsageLedger } from "@/services/billing/renderAccess";
 import { CREDIT_UNITS_PER_CREDIT } from "@/lib/billing/creditPricing";
+import { getAuthenticatedUser } from "@/lib/auth/serverAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const userId = request.nextUrl.searchParams.get("userId")?.trim();
-    if (!userId) {
-      return NextResponse.json({ ok: false, error: "userId is required" }, { status: 400 });
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, error: "Authentication required" }, { status: 401 });
     }
+    const userId = authenticatedUser.id;
 
     const ledger = await readUsageLedger(userId);
     const transactions = (ledger.renders || []).map((entry) => {

@@ -1,3 +1,4 @@
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import { NextResponse } from 'next/server';
 import { createReadUrl } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
@@ -67,19 +68,21 @@ function makeStreamingResponse(
 
 export async function POST(request: Request) {
   try {
+    const authenticatedUser = await getAuthenticatedUser(request);
+    if (!authenticatedUser) {
+      return NextResponse.json({ ok: false, error: 'Please log in first.' }, { status: 401 });
+    }
+
     const body = asRecord(await request.json());
     const mediaKey = String(body.mediaKey || '');
-    const userId = String(body.userId || '');
+    const userId = authenticatedUser.id;
     const options = asRecord(body.audioCleanOptions);
 
     if (!mediaKey) {
       return NextResponse.json({ ok: false, error: 'Please upload an audio file.' }, { status: 400 });
     }
-    if (!userId) {
-      return NextResponse.json({ ok: false, error: 'Please log in first.' }, { status: 401 });
-    }
 
-    const userEmail = String(body.userEmail || body.email || '').trim();
+    const userEmail = (authenticatedUser.email || '').trim();
     const isFounder = userId === 'founder-e2e-test' || userEmail.toLowerCase() === 'founder@itnavideo.com';
     // Check access (BE2 Fix: pass mode so error message is specific to audioClean)
     const access = await getRenderAccessForUser(userId, { mode: 'audioClean', userEmail: userEmail || undefined });

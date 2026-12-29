@@ -3,30 +3,96 @@ type AwsRegion = string;
 import {getAwsNative9x16RenderProgress} from '@/lib/aws-renderer/client';
 import {getGcp16x9RenderProgress} from '@/lib/gcp-renderer/client';
 import {recordRenderUsageFromServer, releaseReservedRenderUsageFromServer} from '@/services/billing/renderAccess';
-import {settleRenderJobAtomically} from '@/services/supabase/renderJobsLedger';
+import {getRenderJobByRenderId, settleRenderJobAtomically} from '@/services/supabase/renderJobsLedger';
+import {createSupabaseServerClient, isSupabaseServerConfigured} from '@/lib/supabase/server';
 import {createReadUrl, isR2StorageConfigured, mirrorS3RenderToR2} from '@/lib/aws/mediaStorage';
 import {isJobCancelled} from '@/lib/jobs/cancellationRegistry';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+async function authenticateStatusRequest(request: Request): Promise<{ id: string } | null> {
+  if (!isSupabaseServerConfigured()) return null;
+  const authHeader = request.headers.get('authorization') || '';
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+  let token = bearerToken;
+
+  if (!token) {
+    const cookieHeader = request.headers.get('cookie') || '';
+    const match = cookieHeader.match(/sb-[^=]+-auth-token=([^;]+)/);
+    if (match?.[1]) {
+      try {
+        const decoded = decodeURIComponent(match[1]);
+        const parsed = JSON.parse(decoded);
+        token = typeof parsed === 'string' ? parsed : parsed?.access_token || parsed?.[0] || '';
+      } catch {
+        token = decodeURIComponent(match[1]);
+      }
+    }
+  }
+
+  if (!token) return null;
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data?.user?.id) return null;
+    return { id: data.user.id };
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const renderId = url.searchParams.get('renderId') || '';
-  const bucketName = url.searchParams.get('bucketName') || process.env.REMOTION_LAMBDA_BUCKET_NAME || '';
-  const userId = clean(url.searchParams.get('userId') || '');
-  const mode = clean(url.searchParams.get('mode') || '');
-  const title = clean(url.searchParams.get('title') || '');
+  const renderId = clean(url.searchParams.get('renderId') || '');
+  const requestedBucketName = clean(url.searchParams.get('bucketName') || '');
+  const bucketNameFallback = requestedBucketName || clean(process.env.REMOTION_LAMBDA_BUCKET_NAME) || '';
+  const requestedMode = clean(url.searchParams.get('mode') || '');
+  const requestedTitle = clean(url.searchParams.get('title') || '');
   const attempt = Math.max(0, parseInt(url.searchParams.get('attempt') || '0', 10));
   const functionName = clean(process.env.REMOTION_LAMBDA_FUNCTION_NAME);
   const region = readAwsRegion(process.env.REMOTION_AWS_REGION || process.env.AWS_REGION);
 
-  if (!renderId || !bucketName) {
+  const authenticatedUser = await authenticateStatusRequest(request);
+  if (!authenticatedUser) {
+    return NextResponse.json({ok: false, error: 'Authentication required.'}, {status: 401});
+  }
+
+  if (!renderId) {
+    return NextResponse.json({ok: false, error: 'renderId is required.'}, {status: 400});
+  }
+
+  const jobRecord = await getRenderJobByRenderId(renderId);
+  if (jobRecord) {
+    if (jobRecord.user_id !== authenticatedUser.id) {
+      return NextResponse.json({ok: false, error: 'Forbidden: you do not own this render job.'}, {status: 403});
+    }
+    if (
+      requestedBucketName &&
+      jobRecord.bucket_name &&
+      requestedBucketName !== clean(jobRecord.bucket_name)
+    ) {
+      return NextResponse.json({ok: false, error: 'Invalid bucket for this render job.'}, {status: 403});
+    }
+  }
+
+  const bucketName = clean(jobRecord?.bucket_name || '') || bucketNameFallback;
+  if (!bucketName) {
     return NextResponse.json({ok: false, error: 'renderId and bucketName are required.'}, {status: 400});
   }
 
-  // Check persistent cancellation registry first
-  if (isJobCancelled(renderId)) {
+  // Never trust client-supplied userId for billing/settlement
+  const trustedUserId = jobRecord?.user_id || authenticatedUser.id;
+  const mode = clean(jobRecord?.mode || '') || requestedMode;
+  const title = clean(jobRecord?.title || '') || requestedTitle;
+
+  // Check both durable DB cancellation state and in-memory registry BEFORE progress/settlement
+  // to prevent cancellation racing with completion from charging credits.
+  if (
+    jobRecord?.state === 'cancelled' ||
+    jobRecord?.state === 'cancelling' ||
+    isJobCancelled(renderId)
+  ) {
     return NextResponse.json({
       ok: true,
       state: 'cancelled',
@@ -86,7 +152,7 @@ export async function GET(request: Request) {
       progress.done ||
       renderErrors.some((e: { isFatal?: boolean; willRetry?: boolean }) => e.isFatal && e.willRetry === false)
     );
-    const isTerminalFailure = Boolean(userId && hasFatalError);
+    const isTerminalFailure = Boolean(trustedUserId && hasFatalError);
 
     const diagnostics = [
       `Mode: ${mode || 'unknown'}`,
@@ -100,7 +166,7 @@ export async function GET(request: Request) {
       missingOutput ? 'Raw error: render completed without an output file' : '',
     ].filter(Boolean);
     let usageWarning = '';
-    if (progress.done && userId && !hasFatalError && hasOutput) {
+    if (progress.done && trustedUserId && !hasFatalError && hasOutput) {
       try {
         const settlement = await settleRenderJobAtomically({
           renderId,
@@ -110,7 +176,7 @@ export async function GET(request: Request) {
         });
         if (settlement.shouldApplyLegacySettlement) {
           await recordRenderUsageFromServer({
-            userId,
+            userId: trustedUserId,
             renderId,
             createdAt: new Date(),
             mode,
@@ -130,7 +196,7 @@ export async function GET(request: Request) {
           errorMessage: renderErrors[0]?.message || (missingOutput ? 'MISSING_OUTPUT_FILE' : 'Render failed'),
         });
         if (settlement.shouldApplyLegacySettlement) {
-          await releaseReservedRenderUsageFromServer({userId, renderId});
+          await releaseReservedRenderUsageFromServer({userId: trustedUserId, renderId});
         }
       } catch (error) {
         usageWarning = error instanceof Error ? error.message : 'Could not release reserved usage.';

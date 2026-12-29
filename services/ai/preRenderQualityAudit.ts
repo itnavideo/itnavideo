@@ -1,6 +1,7 @@
 import type { SceneBlueprintItem, VisualLayoutType, MotionAnimationPreset } from './sceneBlueprintTypes';
 import { generateCleanConceptHeading, generateCleanTakeaway } from './assetPlanner';
 import { searchS3AssetCatalog, getCatalogAssetById } from './assetCatalogMatcher';
+import { matchHandGestureForScene } from './handGestureCatalog';
 import {
   normalizeVisualLayout,
   extractKeywordEmphasis,
@@ -265,11 +266,21 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
           allowFallback: false,
         })
         : [];
-      const match = sceneSpecificMatches.find((a) => !usedAssetIds.has(a.id));
+      const candidatePool = [...sceneSpecificMatches, ...fallbackAssets];
+      const match = candidatePool.find((a) => !usedAssetIds.has(a.id));
+      const handMatch = allowPlatformAssets && !match
+        ? matchHandGestureForScene(sceneQuery, videoType as any, usedAssetIds)
+        : null;
       if (match) {
         assetUrl = toAbsoluteCloudAssetUrl(match.url || match.absoluteUrl, aspectRatio);
         assignedAssetId = match.id;
         usedAssetIds.add(match.id);
+        healedBrollUrls[sceneNum] = assetUrl;
+        auditReport.fixedMissingAssets++;
+      } else if (handMatch) {
+        assetUrl = handMatch.url;
+        assignedAssetId = handMatch.id;
+        usedAssetIds.add(handMatch.id);
         healedBrollUrls[sceneNum] = assetUrl;
         auditReport.fixedMissingAssets++;
       } else if (
@@ -278,7 +289,7 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
         currentLayout === 'split_screen' ||
         currentLayout === 'card_concept'
       ) {
-        // No matching asset found -> fall back to clean text-driven typography layout
+        // Only fall back to text-driven typography when no platform or fallback assets exist at all
         currentLayout = 'big_typography';
       }
     }
@@ -696,13 +707,10 @@ export function auditAndSelfHealVideoBlueprint(options: PreRenderAuditOptions): 
 
   const bgPalette = getBackgroundPalette(effectiveBgTheme);
   // For 16:9 facelessVideo, do NOT force-inject customComponents over narration/timeline-matched assets
-  const syncedScenes =
-    videoType === 'facelessVideo'
-      ? healedScenes
-      : (planCustomComponentsForScenes(healedScenes as any[], {
-        backgroundTheme: effectiveBgTheme,
-        isLightCanvas: !bgPalette.isDark,
-      }) as unknown as SceneBlueprintItem[]);
+  const syncedScenes = planCustomComponentsForScenes(healedScenes as any[], {
+    backgroundTheme: effectiveBgTheme,
+    isLightCanvas: !bgPalette.isDark,
+  }) as unknown as SceneBlueprintItem[];
 
   console.log('[PRE_RENDER_QUALITY_AUDIT] Autonomous inspection completed:', {
     scenesCount: syncedScenes.length,

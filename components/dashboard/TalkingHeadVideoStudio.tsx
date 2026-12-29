@@ -1278,17 +1278,16 @@ export function TalkingHeadVideoStudio({
                       <span>SFX</span>
                     </label>
                   </div>
-                  <select
-                    value={bgmTrackId || "parasail"}
-                    onChange={(e) => onBgmTrackIdChange(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                  >
-                    {AWS_BGM_TRACKS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                    <span>Music:</span>
+                    <button
+                      type="button"
+                      onClick={() => onBgmTrackIdChange(bgmTrackId === "none" ? "custom" : "none")}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-800 cursor-pointer"
+                    >
+                      {bgmTrackId === "none" ? "No Background Music" : "Custom Music Enabled"}
+                    </button>
+                  </div>
                 </div>
               </div>
 

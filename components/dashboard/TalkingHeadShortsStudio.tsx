@@ -7,7 +7,6 @@ import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scen
 import {
   Sparkles, Upload, Video, Smartphone, Check, Loader2, Play, Pause, Layers, Music, Volume2, VolumeX, FileText, Eye, X, Wand2, Scissors, ZoomIn, Plus, ArrowUp, ArrowDown, Sliders, Activity, CornerDownLeft, Calculator, Columns, Clock, Search, ShieldCheck, Maximize2, Minimize2, Zap, ArrowRight, Tv, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -314,12 +313,6 @@ export function TalkingHeadShortsStudio({
 
   return (
     <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
-      <StudioHeader
-        studioName="AI Shorts Polisher"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        isWorking={isGenerating}
-      />
 
       {/* Unified Shared Studio Stepper */}
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">

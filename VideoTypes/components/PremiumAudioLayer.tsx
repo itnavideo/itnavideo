@@ -57,46 +57,45 @@ type PremiumAudioLayerProps = {
   enabled?: boolean;
 };
 
-import { ASSET_BASE_URL } from '../../lib/assets/assetBaseUrl';
-
-const S3_SFX_BASE = `${ASSET_BASE_URL}/assets/reusable/sound-effects`;
+const LOCAL_SFX_BASE = `/assets/sound-effects`;
 
 const SFX_PATHS: Record<PremiumSoundCueType, string> = {
-  'soft-click': `${S3_SFX_BASE}/soft-click.wav`,
-  'soft-pop': `${S3_SFX_BASE}/pop-soft.wav`,
-  'pop-medium': `${S3_SFX_BASE}/pop-medium.wav`,
-  'pop-strong': `${S3_SFX_BASE}/pop-strong.wav`,
-  whoosh: `${S3_SFX_BASE}/whoosh-short.wav`,
-  'air-rush': `${S3_SFX_BASE}/air-rush.wav`,
-  swipe: `${S3_SFX_BASE}/swipe-right.wav`,
-  ding: `${S3_SFX_BASE}/success-chime.wav`,
-  cash: `${S3_SFX_BASE}/cash-register.wav`,
-  'coin-drop': `${S3_SFX_BASE}/coin-drop.wav`,
-  typing: `${S3_SFX_BASE}/typing-fast.wav`,
-  paper: `${S3_SFX_BASE}/page-flip.wav`,
-  'page-flip': `${S3_SFX_BASE}/page-flip.wav`,
-  warning: `${S3_SFX_BASE}/warning-beep.wav`,
-  rise: `${S3_SFX_BASE}/transition-sweep.wav`,
-  'hit-soft': `${S3_SFX_BASE}/hit-soft.wav`,
-  'hit-medium': `${S3_SFX_BASE}/hit-medium.wav`,
-  'hit-strong': `${S3_SFX_BASE}/hit-strong.wav`,
-  'bass-drop': `${S3_SFX_BASE}/bass-drop.wav`,
-  'cinematic-boom': `${S3_SFX_BASE}/cinematic-boom.wav`,
-  'data-pulse': `${S3_SFX_BASE}/pop-soft.wav`,
-  'data-scan': `${S3_SFX_BASE}/soft-click.wav`,
-  'digital-beep': `${S3_SFX_BASE}/warning-beep.wav`,
-  chime: `${S3_SFX_BASE}/success-chime.wav`,
+  'soft-click': `${LOCAL_SFX_BASE}/alert-mmfx-clicks-electro-07.mp3`,
+  'soft-pop': `${LOCAL_SFX_BASE}/chime-single-04.mp3`,
+  'pop-medium': `${LOCAL_SFX_BASE}/chime-single-05.mp3`,
+  'pop-strong': `${LOCAL_SFX_BASE}/notification-chime-musical-07.mp3`,
+  whoosh: `${LOCAL_SFX_BASE}/whoosh-camera-whoosh-10.mp3`,
+  'air-rush': `${LOCAL_SFX_BASE}/whoosh-buildup-swoosh-08.mp3`,
+  swipe: `${LOCAL_SFX_BASE}/whoosh-camera-whoosh-14.mp3`,
+  ding: `${LOCAL_SFX_BASE}/success-chime-musical-p2-09.mp3`,
+  cash: `${LOCAL_SFX_BASE}/money-coin-cup-insert-02.mp3`,
+  'coin-drop': `${LOCAL_SFX_BASE}/money-coin-cup-insert-02.mp3`,
+  typing: `${LOCAL_SFX_BASE}/typing-mechanical-keyboard-click-05.wav`,
+  paper: `${LOCAL_SFX_BASE}/typing-electric-typewriter-01.mp3`,
+  'page-flip': `${LOCAL_SFX_BASE}/typing-electric-typewriter-10.mp3`,
+  warning: `${LOCAL_SFX_BASE}/alert-error-tone-chime-03.mp3`,
+  rise: `${LOCAL_SFX_BASE}/riser-01.wav`,
+  'hit-soft': `${LOCAL_SFX_BASE}/bell-tubular-bell-hit-01.mp3`,
+  'hit-medium': `${LOCAL_SFX_BASE}/bell-tubular-bell-hit-01.mp3`,
+  'hit-strong': `${LOCAL_SFX_BASE}/bell-tubular-bell-hit-01.mp3`,
+  'bass-drop': `${LOCAL_SFX_BASE}/riser-sharp-riser-05.wav`,
+  'cinematic-boom': `${LOCAL_SFX_BASE}/bell-tubular-bell-hit-01.mp3`,
+  'data-pulse': `${LOCAL_SFX_BASE}/chime-single-04.mp3`,
+  'data-scan': `${LOCAL_SFX_BASE}/alert-mmfx-clicks-electro-07.mp3`,
+  'digital-beep': `${LOCAL_SFX_BASE}/alert-error-tone-chime-03.mp3`,
+  chime: `${LOCAL_SFX_BASE}/success-chime-musical-p2-09.mp3`,
 };
 
 const resolveAudioSrc = (src?: string) => {
   if (!src) return '';
+  if (src.startsWith('/assets/sound-effects/')) {
+    return staticFile(src.replace(/^\/+/, ''));
+  }
   if (src.includes('storage.googleapis.com/itnavideo-media-assets')) {
-    const filename = src.split('/').pop()?.split('?')[0] || '';
-    const cleanName = filename.replace(/_[a-z0-9]+\.(wav|mp3)$/i, '.$1');
-    return `${S3_SFX_BASE}/${cleanName}`;
+    return staticFile(SFX_PATHS['soft-click'].replace(/^\/+/, ''));
   }
   if (/^(https?:|data:|blob:)/i.test(src)) return src;
-  return '';
+  return staticFile(src.replace(/^\/+/, ''));
 };
 
 const cueSrc = (type?: PremiumSoundCueType) => SFX_PATHS[type || 'soft-click'] || SFX_PATHS['soft-click'];

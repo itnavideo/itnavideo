@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { getOptimizedCloudinaryUrl } from '@/lib/utils';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -74,7 +75,7 @@ export function HomepageStorySection() {
 
         <div className="mt-5 space-y-4 text-[15px] sm:text-base leading-relaxed text-slate-600">
           <p>
-            In 2027, videos have become one of the most powerful ways to grow online. Some people create YouTube videos to earn through AdSense, others build their Instagram presence as influencers, grow followers, and earn through sponsorships. Businesses create videos to reach more customers, promote their products, and grow their brands.
+            Today, videos have become one of the most powerful ways to grow online. Some people create YouTube videos to earn through AdSense, others build their Instagram presence as influencers, grow followers, and earn through sponsorships. Businesses create videos to reach more customers, promote their products, and grow their brands.
           </p>
 
           <p>
@@ -120,7 +121,7 @@ export function HomepageStorySection() {
 export function HomepageTrustStrip() {
   const stripRef = useRef<HTMLElement | null>(null);
   const facts = [
-    { label: '15+ AI Video Studios', Icon: ListChecks },
+    { label: '15 AI Video Studios', Icon: ListChecks },
     { label: 'Ultra-Fast Cloud Rendering', Icon: Cloud },
     { label: 'English, Russian & 50+ Languages', Icon: Languages },
     { label: '1080p Full HD Export', Icon: CheckCircle2 },
@@ -266,6 +267,7 @@ export function PlatformJourney() {
                 <button
                   key={number}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveStep(idx)}
                   onMouseEnter={() => setActiveStep(idx)}
                   className={`w-full text-left group relative flex items-center gap-4 rounded-2xl border p-3.5 sm:p-4 transition-all duration-200 cursor-pointer ${
@@ -277,8 +279,12 @@ export function PlatformJourney() {
                   {/* Small Transparent Step Visual (no extra border or background box) */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={imageUrl}
+                    src={getOptimizedCloudinaryUrl(imageUrl, 160, 'good')}
                     alt={imageAlt}
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    decoding="async"
                     className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 object-contain select-none transition-transform duration-200 group-hover:scale-105"
                   />
 

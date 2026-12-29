@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -107,8 +108,9 @@ export default function FacelessVideoPageClient() {
     initialRemoveAiWatermark: true,
     recentRendersStorageKey: "itnavideo_faceless_projects",
     initialAudio: {
-      bgmTrackId: AWS_BGM_TRACKS[0]?.id || "not-for-nothing-otis-mcdonald",
-      bgmUrl: AWS_BGM_TRACKS[0]?.path || "https://storage.googleapis.com/itnavideo-assets/assets/reusable/music/not-for-nothing-otis-mcdonald.mp3",
+      bgmEnabled: false,
+      bgmTrackId: "none",
+      bgmUrl: "",
     },
     draft: {
       step: studioDraftSnapshot?.step ?? 1,
@@ -513,11 +515,15 @@ export default function FacelessVideoPageClient() {
           userEmail: user.email || undefined,
           facelessBgmMood: activeStoryboard?.facelessBgmMood || facelessBgmMood,
           bgmKey: customBgmKey,
-          bgmEnabled: activeStoryboard?.bgmEnabled !== false,
+          bgmEnabled: Boolean(customBgmKey || (activeStoryboard?.bgmEnabled === true && activeStoryboard?.bgmUrl && activeStoryboard.bgmUrl !== "none")),
           bgmVolume: typeof activeStoryboard?.bgmVolume === "number" ? activeStoryboard.bgmVolume : (typeof activeStoryboard?.facelessBgmVolume === "number" ? activeStoryboard.facelessBgmVolume : facelessBgmVolume),
           facelessBgmVolume: typeof activeStoryboard?.bgmVolume === "number" ? activeStoryboard.bgmVolume : (typeof activeStoryboard?.facelessBgmVolume === "number" ? activeStoryboard.facelessBgmVolume : facelessBgmVolume),
-          bgmUrl: customBgmKey ? undefined : (activeStoryboard?.bgmUrl || (facelessBgmMood === "none" ? "" : selectedBgmUrl)),
-          bgmTrackId: customBgmKey ? "custom" : (activeStoryboard?.bgmTrackId || selectedBgmTrackId),
+          bgmUrl: customBgmKey
+            ? undefined
+            : activeStoryboard?.bgmEnabled === true && activeStoryboard?.bgmUrl && activeStoryboard.bgmUrl !== "none"
+              ? activeStoryboard.bgmUrl
+              : "",
+          bgmTrackId: customBgmKey ? "custom" : "none",
           facelessPacingStyle: activeStoryboard?.facelessPacingStyle || facelessPacingStyle,
           pacingStyle: activeStoryboard?.facelessPacingStyle || facelessPacingStyle || "clean",
           autoDucking: activeStoryboard?.autoDucking !== false,
@@ -553,8 +559,8 @@ export default function FacelessVideoPageClient() {
       let jobPayload: any = {};
       try {
         const jobResponse = await fetch("/api/videos/jobs", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
           body: fetchOptionsBody,
         });
         jobPayload = await jobResponse.json().catch(() => ({}));
@@ -574,7 +580,7 @@ export default function FacelessVideoPageClient() {
           for (let attempt = 0; attempt < 4 && !recovered; attempt++) {
             await new Promise((r) => setTimeout(r, 2500));
             try {
-              const histRes = await fetch(`/api/videos/history?userId=${encodeURIComponent(user.id)}`);
+              const histRes = await fetch(`/api/videos/history?userId=${encodeURIComponent(user.id)}`, { headers: await getAuthHeaders() });
               const histData = await histRes.json().catch(() => ({}));
               const list = Array.isArray(histData?.renders) ? histData.renders : [];
               recovered = list.find((item: any) => {
@@ -606,7 +612,7 @@ export default function FacelessVideoPageClient() {
           "itnavideo_faceless_active_job",
           JSON.stringify({
             renderId,
-            bucketName,
+            ...(bucketName ? { bucketName } : {}),
             title: plannedTitle,
             startedAt,
             durationSeconds: audioDuration,
@@ -667,14 +673,14 @@ export default function FacelessVideoPageClient() {
       try {
         const params = new URLSearchParams({
           renderId,
-          bucketName,
+          ...(bucketName ? { bucketName } : {}),
           userId: user?.id || "",
           mode: "facelessVideo",
           title,
           attempt: String(attempts),
         });
 
-        const statusRes = await fetch(`/api/videos/jobs/status?${params.toString()}`);
+        const statusRes = await fetch(`/api/videos/jobs/status?${params.toString()}`, { headers: await getAuthHeaders() });
         const statusPayload = await statusRes.json().catch(() => ({}));
 
         if (!statusRes.ok || !statusPayload.ok) {
@@ -780,6 +786,15 @@ export default function FacelessVideoPageClient() {
           isReconnecting: true,
         }));
         console.warn("[FacelessVideo] Polling loop transient error:", pollErr);
+        if (consecutivePollErrors >= MAX_TRANSIENT_POLL_ERRORS) {
+          if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+          renderRequestInFlightRef.current = false;
+          localStorage.removeItem("itnavideo_faceless_active_job");
+          setJobStatus({
+            state: "error",
+            message: "Lost connection while checking render status. Please check Render History or retry.",
+          });
+        }
       } finally {
         isPollInFlight = false;
       }

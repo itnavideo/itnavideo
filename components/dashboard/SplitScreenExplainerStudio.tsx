@@ -8,7 +8,6 @@ import Image from "next/image";
 import {
   Sparkles, Upload, UploadCloud, Volume2, Check, CheckCircle2, Trash2, Play, Pause, AlertCircle, RefreshCw, Tv, X, FileText, RotateCcw, Tag, Music, Sliders, Layers, Zap, Film, Eye, Video, Image as ImageIcon, CheckCheck, Edit3, Lock, ChevronLeft, ChevronRight, Plus, Split, User, ArrowRight, Search, } from "lucide-react";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
@@ -201,12 +200,6 @@ export function SplitScreenExplainerStudio({
 
   return (
     <div className="h-full flex flex-col bg-slate-50/70 overflow-hidden text-slate-800">
-      <StudioHeader
-        studioName="Split-Screen Explainer"
-        badgeLabel="AWS Lambda"
-        aspectRatioLabel="9:16"
-        isWorking={isGenerating}
-      />
 
       {/* Unified Shared Studio Stepper */}
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 shrink-0">

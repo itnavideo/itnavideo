@@ -415,7 +415,9 @@ export function buildResolvedTransitionEvents(
           ? 'glitch-cut'
           : transitionType === 'flash-cut'
             ? 'white-flash'
-            : null;
+            : transitionType === 'film-burn' || transitionType === 'slow-shutter' || transitionType === 'vibrant-film'
+              ? transitionType
+              : null;
   if (!overlayKind) return [];
 
   const safeTransitionFrames = Math.max(4, Math.min(Math.round(safeFps * 2), Math.round(transitionFrames)));

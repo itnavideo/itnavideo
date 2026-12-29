@@ -444,7 +444,7 @@ export function TalkingHeadVideo({
 
   // 9. BGM DUCKING WHEN SPEAKING + WATERMARK RESPECTING removeAiWatermark
   const effectiveBgmVolume = activeCaption ? bgmVolume * 0.45 : bgmVolume;
-  const showWatermark = brandWatermark && !removeAiWatermark;
+  const showWatermark = Boolean(brandWatermark);
 
   // Caption vertical placement
   const captionBoxPosition: React.CSSProperties =
@@ -848,7 +848,7 @@ export function TalkingHeadVideo({
       ) : null}
 
       {/* WATERMARK (respects removeAiWatermark) */}
-      {showWatermark && <BrandWatermark />}
+      <BrandWatermark watermark={showWatermark} isLandscape={true} />
     </AbsoluteFill>
   );
 }

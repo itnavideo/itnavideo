@@ -1,4 +1,5 @@
 "use client";
+import { getAuthHeaders } from "@/lib/auth/getAuthHeaders";
 import { toast } from "sonner";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -210,7 +211,7 @@ export default function YoutubeSubtitlesPageClient() {
 
       const jobResponse = await fetch("/api/videos/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
         body: JSON.stringify({
           mediaKey,
           fileName: selectedFile?.name || `${plannedTitle}.mp3`,
@@ -269,14 +270,16 @@ export default function YoutubeSubtitlesPageClient() {
         }
 
         try {
-          const statusRes = await fetch(
-            `/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(
+          const statusRes = await fetch(`/api/videos/jobs/status?jobId=${encodeURIComponent(jobId)}&renderId=${encodeURIComponent(
               renderId
             )}&bucketName=${encodeURIComponent(bucketName || "")}&userId=${encodeURIComponent(
               user.id
-            )}&title=${encodeURIComponent(plannedTitle)}&mode=youtubeSubtitleGenerator`
-          );
+            )}&title=${encodeURIComponent(plannedTitle)}&mode=youtubeSubtitleGenerator`, { headers: await getAuthHeaders() });
           const statusPayload = await statusRes.json().catch(() => ({}));
+          if (statusPayload.state === "cancelled") {
+            setJobStatus({ state: "idle", message: statusPayload.message || "Render cancelled." });
+            return;
+          }
 
           if (statusPayload.ok) {
             const serverState = statusPayload.state;
@@ -302,8 +305,8 @@ export default function YoutubeSubtitlesPageClient() {
               });
 
               fetch("/api/videos/history", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
                 body: JSON.stringify({
                   userId: user.id,
                   renderId,

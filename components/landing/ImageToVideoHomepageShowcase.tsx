@@ -164,7 +164,7 @@ export default function ImageToVideoHomepageShowcase() {
           </div>
 
           <Link
-            href="/dashboard/image-to-video-ai"
+            href="/dashboard/image-to-video"
             className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 hover:border-orange-500/50 hover:bg-orange-50/50 hover:text-orange-900 transition active:scale-95 cursor-pointer shadow-2xs"
           >
             <span>Create Image to Video AI</span>

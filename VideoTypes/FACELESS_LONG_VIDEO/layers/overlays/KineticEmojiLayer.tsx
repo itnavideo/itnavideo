@@ -1,12 +1,13 @@
 "use client";
 
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
+import { interpolate, spring, useCurrentFrame, useVideoConfig, Img } from '@/services/engine/runtime';
 import {
   type KineticEmojiEvent,
   CONTEXTUAL_EMOJI_RULES,
   buildContextualEmojiEvents,
 } from '@/services/ai/contextualEmojiEngine';
+import { findAnimatedEmojiForContext } from '@/services/ai/animatedEmojiCatalog';
 
 export type { KineticEmojiEvent };
 export { CONTEXTUAL_EMOJI_RULES, buildContextualEmojiEvents };
@@ -83,6 +84,7 @@ export const KineticEmojiLayer: React.FC<KineticEmojiLayerProps> = ({
   const wiggleRotate = Math.sin((framesSinceStart - 8) / 4) * 5;
 
   const glowColor = currentEvent.glowColor || 'rgba(255, 215, 0, 0.5)';
+  const animatedAsset = findAnimatedEmojiForContext(currentEvent.emoji || currentEvent.keyword || '');
 
   // Positioning
   const effectivePosition = currentEvent.position || position;
@@ -132,17 +134,31 @@ export const KineticEmojiLayer: React.FC<KineticEmojiLayerProps> = ({
         justifyContent: 'center',
       }}
     >
-      <div
-        style={{
-          fontSize: '92px',
-          lineHeight: 1,
-          fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif",
-          filter: `drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 28px ${glowColor})`,
-          userSelect: 'none',
-        }}
-      >
-        {currentEvent.emoji}
-      </div>
+      {animatedAsset ? (
+        <Img
+          src={animatedAsset.url}
+          alt={animatedAsset.label}
+          style={{
+            width: 116,
+            height: 116,
+            objectFit: 'contain',
+            filter: `drop-shadow(0 14px 28px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 24px ${glowColor})`,
+            userSelect: 'none',
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            fontSize: '92px',
+            lineHeight: 1,
+            fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif",
+            filter: `drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 28px ${glowColor})`,
+            userSelect: 'none',
+          }}
+        >
+          {currentEvent.emoji}
+        </div>
+      )}
     </div>
   );
 };

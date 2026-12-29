@@ -12,6 +12,8 @@ export interface WhiteboardHandProps {
   scale?: number;
   /** Opacity */
   opacity?: number;
+  /** Hand orientation ('right' | 'left' | 'none') */
+  handStyle?: string;
   /** Optional custom styling */
   style?: React.CSSProperties;
 }
@@ -33,21 +35,25 @@ export const WhiteboardHand: React.FC<WhiteboardHandProps> = ({
   isDrawing = true,
   scale = 1.25,
   opacity = 1.0,
+  handStyle = 'right',
   style = {},
 }) => {
   const frame = useCurrentFrame();
+
+  if (handStyle === 'none') return null;
+  const isLeftHand = handStyle === 'left';
 
   // Base rendered dimensions for natural hand size on 1080x1920 canvas
   const handWidth = 560 * scale;
   const handHeight = 840 * scale; // 1:1.5 aspect ratio matching 1024x1536
 
-  // Exact tip offsets so pen nib touches (targetX, targetY) with zero shivering
-  const tipOffsetX = handWidth * 0.2832;
+  // Exact tip offsets so pen nib touches (targetX, targetY) for both right and mirrored left hand
+  const tipOffsetX = handWidth * (isLeftHand ? (1 - 0.2832) : 0.2832);
   const tipOffsetY = handHeight * 0.0970;
 
   const posX = targetX - tipOffsetX;
   const posY = targetY - tipOffsetY;
-  const tiltDeg = -2; // Steady, natural fixed writing angle (no shivering)
+  const tiltDeg = isLeftHand ? 2 : -2; // Steady natural writing angle
 
   return (
     <div
@@ -57,7 +63,7 @@ export const WhiteboardHand: React.FC<WhiteboardHandProps> = ({
         left: 0,
         width: handWidth,
         height: handHeight,
-        transform: `translate(${posX}px, ${posY}px) rotate(${tiltDeg}deg)`,
+        transform: `translate(${posX}px, ${posY}px) rotate(${tiltDeg}deg)${isLeftHand ? ' scaleX(-1)' : ''}`,
         transformOrigin: `${tipOffsetX}px ${tipOffsetY}px`,
         pointerEvents: 'none',
         zIndex: 999,

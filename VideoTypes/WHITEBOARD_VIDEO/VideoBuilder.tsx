@@ -2,6 +2,8 @@ import { createGoogleFontLoader } from '@/services/engine/google-fonts';
 const loadKalam = createGoogleFontLoader('Kalam');
 const loadJakarta = createGoogleFontLoader('PlusJakartaSans');
 const loadInter = createGoogleFontLoader('Inter');
+const loadNotoNastaliqUrdu = createGoogleFontLoader('NotoNastaliqUrdu');
+const loadNotoSansDevanagari = createGoogleFontLoader('NotoSansDevanagari');
 
 import React, { useMemo } from 'react';
 import {
@@ -113,6 +115,9 @@ type WhiteboardVideoProps = {
   boardStyle?: string;
   aspectRatio?: '9:16';
   enableSfx?: boolean;
+  sfxEvents?: Array<{ id?: string; sfxType?: string; startFrame: number; durationFrames?: number; audioUrl?: string; volume?: number }>;
+  irManifest?: Record<string, unknown>;
+  renderManifest?: Record<string, unknown>;
   scenes?: WhiteboardScene[];
   fontPersonality?: string;
   bgmUrl?: string;
@@ -203,11 +208,10 @@ function wrapWhiteboardText(
 // ── Light CSS Whiteboard Canvas Component ────────────────────────
 
 function ProceduralWhiteboardCanvas() {
-  const theme = useVideoVisualTheme();
-  const isDark = theme?.colors?.mode === 'dark';
-  const canvasBg = isDark ? '#0F172A' : '#FFFFFF';
-  const borderColor = isDark ? '#334155' : '#E2E8F0';
-  const outerBg = isDark ? '#020617' : '#FFFFFF';
+  // Whiteboard Video always renders on a high-contrast light paper canvas
+  const canvasBg = '#FFFFFF';
+  const borderColor = '#E2E8F0';
+  const outerBg = '#F8FAFC';
 
   return (
     <div style={{
@@ -223,9 +227,7 @@ function ProceduralWhiteboardCanvas() {
         borderRadius: 28,
         border: `6px solid ${borderColor}`,
         background: canvasBg,
-        boxShadow: isDark
-          ? '0 10px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px #1E293B'
-          : '0 10px 32px rgba(15, 23, 42, 0.08), inset 0 0 0 1px #F1F5F9',
+        boxShadow: '0 10px 32px rgba(15, 23, 42, 0.08), inset 0 0 0 1px #F1F5F9',
       }} />
     </div>
   );
@@ -328,6 +330,22 @@ function WhiteboardDynamicSketch({
   };
 
   const safeStrokes = Array.isArray(drawingDef?.strokes) ? drawingDef.strokes : [];
+  const orderedStrokes = [...safeStrokes].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const strokeLengths = orderedStrokes.map((st) => Math.max(10, Number(st.len) || 100));
+  const totalStrokeLength = Math.max(1, strokeLengths.reduce((sum, l) => sum + l, 0));
+
+  let cumulativeLength = 0;
+  const strokeWindows = orderedStrokes.map((stroke, idx) => {
+    const len = strokeLengths[idx];
+    const startRatio = cumulativeLength / totalStrokeLength;
+    cumulativeLength += len;
+    const endRatio = cumulativeLength / totalStrokeLength;
+    return {
+      stroke,
+      strokeStart: startFrame + Math.floor(startRatio * totalFrames),
+      strokeDuration: Math.max(4, Math.ceil((endRatio - startRatio) * totalFrames)),
+    };
+  });
 
   return (
     <svg
@@ -340,11 +358,7 @@ function WhiteboardDynamicSketch({
         overflow: 'visible',
       }}
     >
-      {safeStrokes.map((stroke, index) => {
-        const order = stroke.order ?? index;
-        const totalStrokes = Math.max(1, safeStrokes.length);
-        const strokeStart = startFrame + Math.floor((order / totalStrokes) * (totalFrames * 0.7));
-        const strokeDuration = Math.max(6, Math.floor(totalFrames * 0.45));
+      {strokeWindows.map(({ stroke, strokeStart, strokeDuration }, index) => {
         const rawProgress = interpolate(
           frame,
           [strokeStart, strokeStart + strokeDuration],
@@ -356,19 +370,19 @@ function WhiteboardDynamicSketch({
         if (progress <= 0) return null;
 
         const strokeColor = stroke.colorKey ? colorMap[stroke.colorKey] || color : color;
-        const strokeDashLen = Math.ceil((stroke.len || 100) * 1.18);
 
         return (
           <path
             key={index}
             d={stroke.d}
+            pathLength={100}
             fill={stroke.fill || 'none'}
             stroke={strokeColor}
             strokeWidth={stroke.strokeWidth || 3.4}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeDasharray={strokeDashLen}
-            strokeDashoffset={strokeDashLen * (1 - progress)}
+            strokeDasharray={100}
+            strokeDashoffset={100 * (1 - progress)}
           />
         );
       })}
@@ -575,7 +589,17 @@ function WritingLine({
                        currentTime >= focusStartTime && currentTime <= focusEndTime;
 
   const isUrdu = language === 'ur' || direction === 'rtl';
-  const activeFont = isUrdu ? "'Noto Nastaliq Urdu', 'Gulzar', serif" : getWhiteboardFont(fontPersonality || 'balsamiq');
+  const isHindi = language === 'hi';
+  if (isUrdu) {
+    loadNotoNastaliqUrdu();
+  } else if (isHindi) {
+    loadNotoSansDevanagari();
+  }
+  const activeFont = isUrdu
+    ? "'Noto Nastaliq Urdu', 'Gulzar', serif"
+    : isHindi
+      ? "'Noto Sans Devanagari', 'Kalam', sans-serif"
+      : getWhiteboardFont(fontPersonality || 'balsamiq');
   const activeLineHeight = isUrdu ? 2.2 : isTitle ? 1.2 : 1.35;
 
   return (
@@ -804,7 +828,13 @@ function WhiteboardQuizView({
   const frame = useCurrentFrame();
   const currentTime = frame / fps;
   const isUrdu = language === 'ur' || direction === 'rtl';
-  const font = isUrdu ? "'Noto Nastaliq Urdu', 'Gulzar', serif" : FONT_WHITEBOARD;
+  if (isUrdu) loadNotoNastaliqUrdu();
+  else if (language === 'hi') loadNotoSansDevanagari();
+  const font = isUrdu
+    ? "'Noto Nastaliq Urdu', 'Gulzar', serif"
+    : language === 'hi'
+      ? "'Noto Sans Devanagari', 'Kalam', sans-serif"
+      : FONT_WHITEBOARD;
 
   const isRevealed = currentTime >= quiz.revealStart;
   const timerDuration = Math.max(1, quiz.revealStart - quiz.timerStart);
@@ -949,6 +979,9 @@ function WhiteboardVideoContent({
   conclusion = '',
   conclusionTime,
   enableSfx = true,
+  sfxEvents = [],
+  irManifest,
+  renderManifest,
   scenes = [],
   visualTheme,
   watermark = false,
@@ -1055,9 +1088,9 @@ function WhiteboardVideoContent({
 
   // 0. Dynamic Archetype Scene Director (Multi-scene speech-synced storytelling)
   if (scenes && scenes.length > 0) {
-    const whiteboardSwipeSfxUrl = safeResolveMediaSrc('assets/reusable/sound-effects/swipe-right.wav', '9:16');
+    const whiteboardSwipeSfxUrl = safeResolveMediaSrc('/assets/sound-effects/whoosh-camera-whoosh-10.mp3', '9:16');
     const sceneTransitionFrames = scenes
-      .map((s, idx) => (idx === 0 ? null : Math.max(0, Math.round((s.startTime ?? 0) * fps) - 4)))
+      .map((s, idx) => (idx > 0 && s.transition === 'erase_wipe' ? Math.max(0, Math.round((s.startTime ?? 0) * fps) - 4) : null))
       .filter((startFrame): startFrame is number => startFrame !== null && startFrame < durationInFrames);
 
     return (
@@ -1071,6 +1104,10 @@ function WhiteboardVideoContent({
           markerColor={markerColor}
           fontPersonality={fontPersonality}
           visualTheme={visualTheme}
+          language={language}
+          direction={direction}
+          irManifest={irManifest}
+          renderManifest={renderManifest}
         />
 
         {/* ── AUDIO TRACK A1: Primary User Speech & Voiceover (100% Normalized) ── */}
@@ -1090,28 +1127,45 @@ function WhiteboardVideoContent({
           />
         )}
 
-        {/* ── AUDIO TRACK A2: Tactile Board Eraser & Marker Foley Sound Effects (Sequence-locked) ── */}
-        {enableSfx && sceneTransitionFrames.map((startFrame, idx) => (
-          <Sequence
-            key={`wb-scene-sfx-${idx}-${startFrame}`}
-            from={startFrame}
-            durationInFrames={Math.min(Math.round(fps * 1.5), Math.max(1, durationInFrames - startFrame))}
-          >
-            <Audio
-              src={whiteboardSwipeSfxUrl}
-              volume={0.38}
-            />
-          </Sequence>
-        ))}
+        {/* ── AUDIO TRACK A2: AI Director Sound Effects (public/assets/sound-effects/) + Erase Wipe Fallback ── */}
+        {enableSfx && Array.isArray(sfxEvents) && sfxEvents.length > 0
+          ? sfxEvents.map((ev, idx) => {
+              const resolvedSfx = ev?.audioUrl ? safeResolveMediaSrc(ev.audioUrl, '9:16') : '';
+              if (!resolvedSfx) return null;
+              const startF = Math.max(0, Math.round(Number(ev.startFrame) || 0));
+              if (startF >= durationInFrames) return null;
+              const durF = Math.min(Math.max(12, Math.round(Number(ev.durationFrames) || Math.round(fps * 1.5))), Math.max(1, durationInFrames - startF));
+              return (
+                <Sequence key={`wb-ai-sfx-${ev.id || idx}-${startF}`} from={startF} durationInFrames={durF}>
+                  <Audio src={resolvedSfx} volume={typeof ev.volume === 'number' ? ev.volume : 0.32} />
+                </Sequence>
+              );
+            })
+          : enableSfx && Boolean(whiteboardSwipeSfxUrl) && sceneTransitionFrames.map((startFrame, idx) => (
+              <Sequence
+                key={`wb-scene-sfx-${idx}-${startFrame}`}
+                from={startFrame}
+                durationInFrames={Math.min(Math.round(fps * 1.5), Math.max(1, durationInFrames - startFrame))}
+              >
+                <Audio
+                  src={whiteboardSwipeSfxUrl}
+                  volume={0.38}
+                />
+              </Sequence>
+            ))}
 
         {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%, smooth 1s in / 2s out fade) ── */}
-        {bgmUrl && bgmUrl !== 'none' && (
-          <Audio
-            src={resolveAsset(bgmUrl)}
-            volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
-            loop
-          />
-        )}
+        {(() => {
+          const resolvedBgm = bgmUrl && bgmUrl !== 'none' ? safeResolveMediaSrc(bgmUrl, '9:16') : '';
+          return resolvedBgm ? (
+            <Audio
+              src={resolvedBgm}
+              volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
+              loop
+            />
+          ) : null;
+        })()}
+        <BrandWatermark watermark={watermark} isLandscape={false} />
       </AbsoluteFill>
     );
   }
@@ -1142,13 +1196,17 @@ function WhiteboardVideoContent({
         )}
 
         {/* ── AUDIO TRACK A3: Ambient Presentation Background Music Score (Ducked at 12%, smooth 1s in / 2s out fade) ── */}
-        {bgmUrl && bgmUrl !== 'none' && (
-          <Audio
-            src={resolveAsset(bgmUrl)}
-            volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
-            loop
-          />
-        )}
+        {(() => {
+          const resolvedBgm = bgmUrl && bgmUrl !== 'none' ? safeResolveMediaSrc(bgmUrl, '9:16') : '';
+          return resolvedBgm ? (
+            <Audio
+              src={resolvedBgm}
+              volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
+              loop
+            />
+          ) : null;
+        })()}
+        <BrandWatermark watermark={watermark} isLandscape={false} />
       </AbsoluteFill>
     );
   }
@@ -1262,7 +1320,7 @@ function WhiteboardVideoContent({
           durationInFrames={Math.min(Math.round(fps * 1.5), Math.max(1, durationInFrames - startFrame))}
         >
           <Audio
-            src={safeResolveMediaSrc('assets/reusable/sound-effects/swipe-right.wav', '9:16')}
+            src={safeResolveMediaSrc('/assets/sound-effects/whoosh-camera-whoosh-10.mp3', '9:16')}
             volume={0.38}
           />
         </Sequence>
@@ -1277,13 +1335,16 @@ function WhiteboardVideoContent({
         />
       )}
       {/* Background Music Score (Default 12% Volume, smooth 1s in / 2s out fade) */}
-      {bgmUrl && bgmUrl !== 'none' && (
-        <Audio
-          src={resolveAsset(bgmUrl)}
-          volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
-          loop
-        />
-      )}
+      {(() => {
+        const resolvedBgm = bgmUrl && bgmUrl !== 'none' ? safeResolveMediaSrc(bgmUrl, '9:16') : '';
+        return resolvedBgm ? (
+          <Audio
+            src={resolvedBgm}
+            volume={createBgmFadeVolume(bgmVolume ?? 0.12, fps, durationInFrames)}
+            loop
+          />
+        ) : null;
+      })()}
       {resolvedSrc && mediaType === 'video' && (
         <OffthreadVideo
           src={resolvedSrc}
@@ -1363,7 +1424,7 @@ export const WhiteboardVideoComposition = () => (
     defaultProps={defaultProps}
     calculateMetadata={({ props }) => {
       const p = props as WhiteboardVideoProps;
-      const dur = Math.max(8, Math.min(90,
+      const dur = Math.max(8, Math.min(300,
         Number(p.durationSeconds) || Number(p.sourceDurationSeconds) || Number(p.renderWindowSeconds) || 30
       ));
       return { durationInFrames: secondsToFrames(dur, DEFAULT_FPS), fps: DEFAULT_FPS, width: 1080, height: 1920 };
