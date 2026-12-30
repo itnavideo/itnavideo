@@ -192,7 +192,7 @@ export function VideoBackgroundColorPicker({
               </span>
             </div>
 
-            <div className="grid grid-cols-7 gap-2.5 justify-items-start">
+            <div className="grid grid-cols-5 sm:grid-cols-7 gap-2.5 justify-items-start">
               {CANVA_PALETTE_SWATCHES.map((swatch) => {
                 const selected = isSolidSelected(swatch.id, swatch.hex);
                 return (
@@ -236,7 +236,7 @@ export function VideoBackgroundColorPicker({
               </span>
             </div>
 
-            <div className="grid grid-cols-7 gap-2.5 justify-items-start">
+            <div className="grid grid-cols-5 sm:grid-cols-7 gap-2.5 justify-items-start">
               {CURATED_GRADIENT_PRESETS.map((grad) => {
                 const selected = isGradientSelected(grad.id);
                 return (

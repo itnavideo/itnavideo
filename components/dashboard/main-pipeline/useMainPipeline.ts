@@ -431,11 +431,57 @@ export function useMainPipeline<T extends Record<string, unknown> = Record<strin
     videoType.studioPath,
   ]);
 
+  const mergedDraftState = useMemo(
+    () =>
+      ({
+        bgmTrackId: audio.bgmTrackId,
+        selectedBgmTrackId: audio.bgmTrackId,
+        bgmUrl: audio.bgmUrl,
+        selectedBgmUrl: audio.bgmUrl,
+        bgmEnabled: audio.bgmEnabled,
+        bgmVolume: audio.bgmVolume,
+        facelessBgmVolume: audio.bgmVolume,
+        enableSfx: audio.enableSfx,
+        facelessEnableSfx: audio.enableSfx,
+        visualTheme: visualStyle.visualTheme,
+        backgroundTheme: visualStyle.backgroundTheme,
+        customBgUrl: visualStyle.customBgUrl,
+        assetSourceMode: visualStyle.assetSourceMode,
+        fontFamily: visualStyle.fontFamily,
+        accentFont: visualStyle.accentFont,
+        subtitleStyle: captions.captionStyle,
+        showCaptions: captions.captionsEnabled,
+        captionAnimationStyle: captions.captionAnimationStyle,
+        captionPosition: captions.captionPosition,
+        removeAiWatermark,
+        ...(draftOptions?.state ?? {}),
+      }) as unknown as T,
+    [
+      audio.bgmEnabled,
+      audio.bgmTrackId,
+      audio.bgmUrl,
+      audio.bgmVolume,
+      audio.enableSfx,
+      captions.captionAnimationStyle,
+      captions.captionPosition,
+      captions.captionStyle,
+      captions.captionsEnabled,
+      visualStyle.accentFont,
+      visualStyle.assetSourceMode,
+      visualStyle.backgroundTheme,
+      visualStyle.customBgUrl,
+      visualStyle.fontFamily,
+      visualStyle.visualTheme,
+      removeAiWatermark,
+      draftOptions?.state,
+    ]
+  );
+
   const draftHook = useProjectDraft<T>({
     studioKey: videoType.studioKey,
     step: draftOptions?.step ?? 1,
     title: draftOptions?.title,
-    state: (draftOptions?.state ?? ({} as T)),
+    state: mergedDraftState,
     enabled: Boolean(draftOptions && (draftOptions.enabled ?? videoType.supportsDraftResume) && user),
   });
 

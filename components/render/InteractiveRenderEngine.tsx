@@ -39,7 +39,7 @@ import {
 export type Mode = string;
 
 export interface JobStatus {
-  state: 'idle' | 'uploading' | 'starting' | 'rendering' | 'ready' | 'error';
+  state: 'idle' | 'uploading' | 'starting' | 'rendering' | 'ready' | 'error' | 'cancelled';
   message?: string;
   progress?: number;
   outputFile?: string;
@@ -91,7 +91,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Media Sync', label: 'Preparing your video & overlay layers', detail: 'Aligning widescreen canvas', doneAt: 20, icon: Film },
         { shortLabel: 'Speech Sync', label: 'Analyzing speech & detecting pauses', detail: 'Word-level timing alignment', doneAt: 45, icon: Mic },
         { shortLabel: 'Jump-Cuts & Zoom', label: 'Cutting silences & adding dynamic zoom', detail: 'Smart pacing & motion', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering your polished video', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
+        { shortLabel: 'Final Export', label: 'Exporting your polished video', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
       ];
     case 'talkingHeadShorts':
     case 'aiShortsPolisher':
@@ -100,7 +100,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Media Sync', label: 'Preparing vertical video & layers', detail: 'Aligning vertical frame', doneAt: 20, icon: Film },
         { shortLabel: 'Speech Sync', label: 'Analyzing speech & detecting gaps', detail: 'Word-level timing alignment', doneAt: 45, icon: Mic },
         { shortLabel: 'Jump-Cuts & Zoom', label: 'Cutting silences & adding dynamic zoom', detail: 'Smart pacing & motion', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering your polished short', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
+        { shortLabel: 'Final Export', label: 'Exporting your polished short', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
       ];
 
     case 'audioClean':
@@ -127,7 +127,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Audio Sync', label: 'Aligning voiceover & comparison', detail: 'Precision speech alignment', doneAt: 25, icon: Mic },
         { shortLabel: 'Dual Split', label: 'Arranging comparison cards', detail: 'Side-by-side visual balance', doneAt: 50, icon: Layers },
         { shortLabel: 'Subtitles', label: 'Styling motion captions', detail: 'Kinetic typography highlights', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering comparison video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting comparison video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'longVideoClips':
     case 'LONG_VIDEO_CLIPS':
@@ -135,7 +135,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Ingest', label: 'Analyzing long video stream', detail: 'Fast speech processing', doneAt: 20, icon: Mic },
         { shortLabel: 'Hook Finder', label: 'Detecting viral hooks & highlights', detail: 'Retention-first moment scoring', doneAt: 45, icon: Sparkles },
         { shortLabel: 'Reframe', label: 'Cropping to vertical + captions', detail: 'Center-stage subject framing', doneAt: 75, icon: Layers },
-        { shortLabel: 'Final Export', label: 'Rendering your short clips', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting your short clips', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'imageToVideoAi':
     case 'IMAGE_TO_VIDEO_AI':
@@ -143,7 +143,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Audio Beat', label: 'Syncing voiceover with scenes', detail: 'Pacing & duration alignment', doneAt: 20, icon: Mic },
         { shortLabel: 'Motion', label: 'Generating smooth camera depth', detail: 'Cinematic pans & zooms', doneAt: 50, icon: Sparkles },
         { shortLabel: 'Transitions', label: 'Applying visual FX & overlays', detail: 'Seamless scene transitions', doneAt: 75, icon: Layers },
-        { shortLabel: 'Final Export', label: 'Rendering your final video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting your final video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'bookSummary':
     case 'BOOK_SUMMARY':
@@ -151,7 +151,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Speech Sync', label: 'Aligning spoken book summary', detail: 'Precision speech timing', doneAt: 20, icon: Mic },
         { shortLabel: 'Chapters', label: 'Structuring key ideas & lesson cards', detail: 'Scene pacing & quote layout', doneAt: 45, icon: Sparkles },
         { shortLabel: 'Typography', label: 'Styling lesson titles & typography', detail: 'Editorial layout composition', doneAt: 70, icon: Layers },
-        { shortLabel: 'Final Export', label: 'Rendering Book Summary video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting Book Summary video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'youtubeSubtitles':
     case 'YOUTUBE_SUBTITLES':
@@ -159,7 +159,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Canvas', label: 'Preparing widescreen canvas', detail: 'Safe-zone auto alignment', doneAt: 20, icon: Film },
         { shortLabel: 'Speech Sync', label: 'Mapping speech timestamps', detail: 'Millisecond word alignment', doneAt: 45, icon: Mic },
         { shortLabel: 'Subtitles', label: 'Applying typography presets', detail: 'High-contrast lower-third text', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering your subtitled video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting your subtitled video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'longVideoPromo':
     case 'LONG_VIDEO_PROMO':
@@ -167,7 +167,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Media Prep', label: 'Preparing teaser clip & thumbnail', detail: 'High-res asset staging', doneAt: 25, icon: Layers },
         { shortLabel: 'Layout', label: 'Building teaser split composition', detail: 'Thumbnail topper & video frame', doneAt: 50, icon: Sparkles },
         { shortLabel: 'Callouts', label: 'Adding social hook callouts', detail: 'Dynamic watch prompts & arrows', doneAt: 75, icon: Zap },
-        { shortLabel: 'Final Export', label: 'Rendering your promo reel', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting your promo reel', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'facelessShorts':
     case 'FACELESS_SHORTS':
@@ -175,7 +175,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Story AI', label: 'Analyzing audio & script', detail: 'Scene direction & timing', doneAt: 20, icon: Mic },
         { shortLabel: 'Visuals', label: 'Matching visuals & media assets', detail: 'Curating vertical scenes', doneAt: 45, icon: Layers },
         { shortLabel: 'Captions', label: 'Applying kinetic typography', detail: 'Bold animated subtitles', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering your short video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting your short video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'facelessVideo':
     case 'FACELESS_VIDEO':
@@ -183,7 +183,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Story AI', label: 'Analyzing narrative & scene beats', detail: 'Visual scene planning', doneAt: 20, icon: Sparkles },
         { shortLabel: 'Visual Fit', label: 'Matching visuals & sound design', detail: 'Contextual scene curation', doneAt: 45, icon: Layers },
         { shortLabel: 'Captions', label: 'Applying kinetic typography overlays', detail: 'Bold animated subtitles', doneAt: 75, icon: Mic },
-        { shortLabel: 'Final Export', label: 'Rendering your faceless video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting your faceless video', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'splitScreenExplainer':
     case 'SPLIT_SCREEN_EXPLAINER':
@@ -191,7 +191,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Media Sync', label: 'Aligning creator video & slides', detail: 'Dual canvas safe zones', doneAt: 20, icon: Film },
         { shortLabel: 'Speech Sync', label: 'Mapping speech & script timing', detail: 'Word-level precision', doneAt: 45, icon: Mic },
         { shortLabel: 'Captions & SFX', label: 'Styling captions & audio balance', detail: 'Balanced music & transitions', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering split-screen explainer', detail: 'Assembling final frames', doneAt: 100, icon: Film },
+        { shortLabel: 'Final Export', label: 'Exporting split-screen explainer', detail: 'Assembling final frames', doneAt: 100, icon: Film },
       ];
     case 'autoCaption':
     case 'AUTO_CAPTION_GENERATOR':
@@ -200,7 +200,7 @@ function getModeSteps(mode: string): StepDef[] {
         { shortLabel: 'Project Prep', label: 'Preparing audio stream & layout', detail: 'Framing & safe-zone setup', doneAt: 15, icon: Film },
         { shortLabel: 'Speech Sync', label: 'Mapping speech timestamps', detail: 'Millisecond word alignment', doneAt: 40, icon: Mic },
         { shortLabel: 'Style Captions', label: 'Applying kinetic bounce & highlights', detail: 'Active word emphasis', doneAt: 75, icon: Sparkles },
-        { shortLabel: 'Final Export', label: 'Rendering your final video', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
+        { shortLabel: 'Final Export', label: 'Exporting your final video', detail: 'Assembling final frames', doneAt: 100, icon: Zap },
       ];
   }
 }
@@ -213,7 +213,7 @@ const ENGINE_CREATOR_TIPS = [
   { kicker: "AUDIO DUCKING FORMULA", tip: "Lowering background music while speech is active gives your voiceover crisp documentary authority." },
   { kicker: "CINEMATIC MOTION", tip: "Subtle zoom drift (1.0× to 1.15×) keeps eyes glued to the frame without causing visual fatigue." },
   { kicker: "HIGH-CONTRAST SUBTITLES", tip: "Warm orange and amber kinetic word highlights improve mobile comprehension by 38% in silent feeds." },
-  { kicker: "PARALLEL RENDERING", tip: "Every scene is composed in parallel across high-speed cloud workers for fast, consistent delivery." },
+  { kicker: "PARALLEL EXPORTING", tip: "Every scene is composed in parallel across high-speed cloud workers for fast, consistent delivery." },
   { kicker: "BROADCAST AUDIO BALANCE", tip: "Balanced voiceover loudness ensures crisp vocal presence across phone speakers and headphones." },
 ];
 
@@ -240,13 +240,12 @@ export default function InteractiveRenderEngine({
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [limitExceededModal, setLimitExceededModal] = useState<{ resetsIn: string } | null>(null);
 
-  const downloadDirectly = async (url: string, filename: string) => {
+  const triggerSignedDownload = (downloadPath: string, filename: string) => {
     setIsDownloading(true);
     try {
       const safeName = filename || 'itnavideo-export.mp4';
-      const proxyUrl = `/api/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(safeName)}`;
       const a = document.createElement('a');
-      a.href = proxyUrl;
+      a.href = downloadPath;
       a.download = safeName;
       a.style.display = 'none';
       document.body.appendChild(a);
@@ -257,15 +256,49 @@ export default function InteractiveRenderEngine({
     }
   };
 
-  const handleClaimDownload = async (url: string, filename: string) => {
-    // If not temporary free access, trigger direct download
-    if (!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS) {
-      // 1. Direct download (paid / non-free-access mode)
-      await downloadDirectly(url, filename);
-      trackEvent('video_downloaded', { mode: mode || 'generic', jobId: status.jobId });
-      return;
+  const requestSignedDownloadLink = async (
+    videoId: string,
+    filename: string,
+  ): Promise<{ downloadPath: string; downloadUrl: string } | null> => {
+    if (!user) {
+      toast.error('Please log in with Google or Email to download your video.');
+      return null;
     }
 
+    if (!videoId) {
+      toast.error('Video ID is missing. Please refresh and try again.');
+      return null;
+    }
+
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch('/api/downloads/link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({
+        videoId,
+        videoType: mode || 'generic',
+        fileName: filename,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429 || data?.error === 'DAILY_LIMIT_EXCEEDED') {
+      setLimitExceededModal({ resetsIn: data?.resetsInFormatted || '12:00 AM IST' });
+      return null;
+    }
+
+    if (!res.ok || !data?.downloadPath || !data?.downloadUrl) {
+      throw new Error(data?.message || data?.error || 'Could not verify download permission. Please try again.');
+    }
+
+    return {
+      downloadPath: data.downloadPath,
+      downloadUrl: data.downloadUrl,
+    };
+  };
+
+  const handleClaimDownload = async (videoIdOrUrl: string, filename: string) => {
+    const resolvedVideoId = status.jobId || videoIdOrUrl;
     if (!user) {
       toast.error('Please log in with Google or Email to download your video.');
       return;
@@ -273,56 +306,61 @@ export default function InteractiveRenderEngine({
 
     try {
       setIsDownloading(true);
-      const videoKey = status.jobId || status.outputFile || filename;
+      const link = await requestSignedDownloadLink(resolvedVideoId, filename);
+      if (!link) return;
 
-      // 1. Claim download against daily free limit
-      const authHeaders = await getAuthHeaders();
-      const claimRes = await fetch('/api/downloads/claim', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({
-          userId: user.id || user.uid,
-          videoId: videoKey,
-          videoType: mode || 'generic',
-          outputUrl: url,
-          fileName: filename,
-        }),
-      });
-
-      const claimData = await claimRes.json();
-
-      if (!claimRes.ok || !claimData.ok) {
-        if (claimData.reason === 'DAILY_LIMIT_EXCEEDED') {
-          setLimitExceededModal({ resetsIn: claimData.resetsInFormatted || '12:00 AM IST' });
-          return;
-        }
-        throw new Error(claimData.error || 'Failed to claim download.');
-      }
-
-      // 2. Dispatch event to update DailyDownloadBadge across the app in real time
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('download-claimed', { detail: claimData }));
-      }
-
-      // 3. Trigger actual binary file download
-      await downloadDirectly(url, filename);
+      triggerSignedDownload(link.downloadPath, filename);
       trackEvent('video_downloaded', { mode: mode || 'generic', jobId: status.jobId });
 
-      // 4. Trigger contextual post-download feedback modal
+      // Refresh DailyDownloadBadge after the server stream begins
+      window.setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('download-claimed', { detail: { videoId: resolvedVideoId } }));
+        }
+      }, 800);
+
       if (PLATFORM_MODE_CONFIG.ENABLE_POST_DOWNLOAD_FEEDBACK) {
         setShowFeedbackModal(true);
       }
     } catch (err: any) {
       console.error('Download error:', err);
-      // Fallback: trigger download directly so user is never stranded
-      await downloadDirectly(url, filename);
+      toast.error(err?.message || 'Could not verify download permission. Please try again.');
     } finally {
       setIsDownloading(false);
     }
   };
 
+  const handleCopyShareLink = async () => {
+    const defaultFilename =
+      mode === 'audioClean' ? 'itnavideo-clean-studio-audio.mp3' : `itnavideo-${mode || 'video'}.mp4`;
+    try {
+      const link = await requestSignedDownloadLink(status.jobId || '', defaultFilename);
+      if (!link) return;
+      await navigator.clipboard.writeText(link.downloadUrl);
+      setCopiedLink(true);
+      toast.success('Signed download link copied (expires in 15 min).');
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not create download link. Please try again.');
+    }
+  };
+
+  const handleOpenQrModal = async () => {
+    const defaultFilename =
+      mode === 'audioClean' ? 'itnavideo-clean-studio-audio.mp3' : `itnavideo-${mode || 'video'}.mp4`;
+    try {
+      const link = await requestSignedDownloadLink(status.jobId || '', defaultFilename);
+      if (!link) return;
+      setSelectedClipQrUrl(link.downloadUrl);
+      setShowQrModal(true);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not create QR download link. Please try again.');
+    }
+  };
+
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const isCancelled = status.state === 'cancelled';
   const isFailed = status.state === 'error';
   const isReady = status.state === 'ready' || Boolean(status.outputFile);
   const isVerticalMode = [
@@ -346,25 +384,28 @@ export default function InteractiveRenderEngine({
 
   const steps = getModeSteps(mode);
 
-  // Current active step
-  const activeStepIndex = isReady
+  const isPreparingFile = !isReady && percentage >= 100;
+
+  // Current active step (stay on last step at 100% while preparing output file)
+  const nextIncompleteIdx = steps.findIndex((st) => percentage < st.doneAt);
+  const activeStepIndex = isReady || isPreparingFile || nextIncompleteIdx === -1
     ? steps.length - 1
-    : Math.min(
-        steps.length - 1,
-        steps.findIndex((s) => percentage < s.doneAt) !== -1
-          ? steps.findIndex((s) => percentage < s.doneAt)
-          : 0
-      );
+    : Math.min(steps.length - 1, nextIncompleteIdx);
+
+  const isFacelessLong = mode === 'facelessVideo' || mode === 'FACELESS_VIDEO';
 
   // Dynamic project display title
   const displayTitle = title && title.length > 3 && title.toLowerCase() !== 'ai'
     ? title
     : fileName && fileName.length > 3
     ? fileName
-    : 'Viral Reel Project';
+    : (isFacelessLong || !isVerticalMode ? 'Video Project' : 'Viral Reel Project');
 
   // Auto-generated viral description & hashtags for social posting
-  const autoGeneratedDesc = `${displayTitle} 🚀 ${mode === 'audioClean' ? 'Mastered with ItnaVideo Studio.' : 'Created with ItnaVideo Studio.'}\n\n#video #creator #reels #shorts #itnavideo`;
+  const defaultHashtags = isFacelessLong || !isVerticalMode
+    ? '#video #creator #youtube #itnavideo'
+    : '#video #creator #reels #shorts #itnavideo';
+  const autoGeneratedDesc = `${displayTitle} 🚀 ${mode === 'audioClean' ? 'Mastered with ItnaVideo Studio.' : 'Created with ItnaVideo Studio.'}\n\n${defaultHashtags}`;
 
   // Active ticking timer for live elapsed seconds
   const [liveElapsed, setLiveElapsed] = useState(0);
@@ -401,8 +442,10 @@ export default function InteractiveRenderEngine({
   const totalEstimated = status.estimatedSeconds || defaultEstimate;
   const calculatedRemaining = Math.max(5, Math.round(totalEstimated - liveElapsed));
   const fallbackRemaining = Math.max(5, Math.round(((100 - percentage) / 100) * defaultEstimate));
+  const isOverEstimate = !isReady && !isFailed && !isCancelled && liveElapsed > totalEstimated;
   const secondsRemaining = isReady ? 0 : (status.startedAt ? calculatedRemaining : fallbackRemaining);
   const formatTimeRemaining = (secs: number) => {
+    if (isOverEstimate) return 'Taking a bit longer than usual';
     if (secs <= 5) return 'Finalizing video...';
     const mins = Math.floor(secs / 60);
     const s = secs % 60;
@@ -530,7 +573,7 @@ export default function InteractiveRenderEngine({
 
       sendRenderCompleteNotification({
         title: 'Your Video is Ready!',
-        body: `Your video (${displayTitle}) has finished rendering. Click to view & download.`,
+        body: `Your video (${displayTitle}) has finished exporting. Click to view & download.`,
         outputUrl: status.outputFile,
         onNotificationClick: () => {
           if (status.outputFile) {
@@ -550,7 +593,9 @@ export default function InteractiveRenderEngine({
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference - (percentage / 100) * ringCircumference;
   const handwrittenPhase =
-    percentage >= 85
+    isPreparingFile
+      ? 'Preparing your file...'
+      : percentage >= 85
       ? 'Putting on the final polish...'
       : percentage >= 45
       ? 'Bringing your scenes to life...'
@@ -604,7 +649,7 @@ export default function InteractiveRenderEngine({
                 {!isReady && !isFailed && (
                   <span className="h-2 w-2 rounded-full bg-orange-400 animate-pulse" />
                 )}
-                {isReady ? 'Ready' : isFailed ? 'Interrupted' : 'Rendering'}
+                {isReady ? 'Ready' : isCancelled ? 'Cancelled' : isFailed ? 'Interrupted' : 'Exporting'}
               </span>
             </div>
           </div>
@@ -621,7 +666,13 @@ export default function InteractiveRenderEngine({
           </button>
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => {
+              const inProgress = !isReady && !isFailed && !isCancelled;
+              if (inProgress && !window.confirm('An export is currently in progress. Are you sure you want to close?')) {
+                return;
+              }
+              onReset();
+            }}
             className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
             title="Close"
           >
@@ -668,15 +719,31 @@ export default function InteractiveRenderEngine({
             )}
           </div>
         </div>
-      ) : isFailed ? (
-        <div className="relative z-10 p-8 sm:p-12 text-center space-y-5 bg-red-950/15 border border-red-500/25 rounded-2xl">
-          <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 mx-auto flex items-center justify-center">
-            <AlertCircle size={26} />
+      ) : isCancelled || isFailed ? (
+        <div
+          className={`relative z-10 p-6 sm:p-10 text-center space-y-5 rounded-2xl border ${
+            isCancelled
+              ? 'bg-zinc-900/80 border-zinc-700/70'
+              : 'bg-red-950/15 border-red-500/25'
+          }`}
+        >
+          <div
+            className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center border ${
+              isCancelled
+                ? 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                : 'bg-red-500/10 border-red-500/30 text-red-400'
+            }`}
+          >
+            {isCancelled ? <X size={26} /> : <AlertCircle size={26} />}
           </div>
           <div className="space-y-2 max-w-md mx-auto">
-            <h3 className="text-xl font-bold text-white tracking-tight">Rendering Interrupted</h3>
+            <h3 className="text-xl font-bold text-white tracking-tight">
+              {isCancelled ? 'Export Cancelled' : 'Export Interrupted'}
+            </h3>
             <p className="text-sm text-zinc-300 leading-relaxed">
-              {status.error || status.message || 'An error occurred during generation. Your upload is safe.'}
+              {isCancelled
+                ? 'Your export was stopped. Your audio, storyboard, and edits are preserved — you can return to the editor or start again.'
+                : status.error || status.message || 'An error occurred during generation. Your upload is safe.'}
             </p>
           </div>
 
@@ -705,7 +772,7 @@ export default function InteractiveRenderEngine({
               className="w-full sm:w-auto min-h-[44px] px-7 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-orange-600/25"
             >
               <RotateCcw size={15} />
-              <span>Retry Render</span>
+              <span>Retry Export</span>
             </button>
 
             <button
@@ -730,95 +797,17 @@ export default function InteractiveRenderEngine({
         </div>
       ) : (
         /* ── MODERN LARGE-SCREEN VISUAL PIPELINE & HERO STUDIO ── */
-        <div className="relative z-10 space-y-6">
-          {/* 1. Horizontal Visual Flow Bar with Directional Arrows */}
-          <div
-            style={{ backgroundColor: '#11131A' }}
-            className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5"
-          >
-            <div className="flex items-center justify-between mb-3.5 px-1">
-              <span
-                style={{ fontFamily: 'var(--font-handwritten), Caveat, cursive' }}
-                className="text-xl sm:text-2xl text-amber-300 tracking-wide leading-none"
-              >
-                Your creation workflow &rarr;
-              </span>
-              <span className="text-xs font-medium text-zinc-400">
-                Step {activeStepIndex + 1} of {steps.length}
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-1.5">
-              {steps.map((step, idx) => {
-                const isCompleted = percentage >= step.doneAt || isReady;
-                const isCurrent = !isCompleted && idx === activeStepIndex;
-                const StepIcon = step.icon || Sparkles;
-
-                return (
-                  <React.Fragment key={idx}>
-                    <div
-                      className={`flex-1 flex items-center gap-3 rounded-xl px-3.5 py-3 border transition-all duration-300 ${
-                        isCompleted
-                          ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
-                          : isCurrent
-                          ? 'bg-gradient-to-r from-orange-500/20 via-amber-500/10 to-transparent border-orange-500/70 text-white shadow-md shadow-orange-500/10'
-                          : 'bg-zinc-950/70 border-zinc-800/80 text-zinc-500'
-                      }`}
-                    >
-                      <div
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-                          isCompleted
-                            ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                            : isCurrent
-                            ? 'bg-orange-500 text-white border-orange-400 shadow-sm shadow-orange-500/40'
-                            : 'bg-zinc-900 border-zinc-800 text-zinc-500'
-                        }`}
-                      >
-                        {isCompleted ? <Check size={15} strokeWidth={2.5} /> : <StepIcon size={15} />}
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className={`text-xs sm:text-sm font-semibold truncate ${isCurrent ? 'text-white' : ''}`}>
-                          {step.shortLabel}
-                        </p>
-                        <p className="text-[11px] opacity-75 truncate">
-                          {isCompleted ? 'Completed' : isCurrent ? 'Active' : 'Queued'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Directional Arrow Connector Between Stages */}
-                    {idx < steps.length - 1 && (
-                      <div className="hidden sm:flex items-center justify-center px-1 shrink-0">
-                        <div
-                          className={`flex items-center justify-center w-7 h-7 rounded-full border transition-colors ${
-                            isCompleted
-                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                              : isCurrent
-                              ? 'bg-orange-500/15 border-orange-500/50 text-orange-400 animate-pulse'
-                              : 'bg-zinc-950 border-zinc-800 text-zinc-600'
-                          }`}
-                        >
-                          <ArrowRight size={14} strokeWidth={2.25} />
-                        </div>
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2. Spacious 2-Column Main Stage */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 items-stretch">
+        <div className="relative z-10 flex flex-col gap-4 sm:gap-6">
+          {/* Main 2-Column Stage: Progress Circle + Step Breakdown */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-4 sm:gap-6 items-stretch">
             {/* Left Column: Hero Progress Gauge */}
             <div
               style={{ backgroundColor: '#11131A' }}
-              className="rounded-2xl border border-zinc-800 bg-zinc-900 p-7 sm:p-9 flex flex-col justify-between gap-8"
+              className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:p-8 flex flex-col justify-between gap-6 sm:gap-8"
             >
-              <div className="flex flex-col items-center justify-center text-center my-auto space-y-5">
+              <div className="flex flex-col items-center justify-center text-center my-auto space-y-4 sm:space-y-5">
                 {/* Large SVG Radial Progress Gauge */}
-                <div className="relative flex items-center justify-center w-52 h-52 sm:w-56 sm:h-56">
+                <div className="relative flex items-center justify-center w-44 h-44 sm:w-56 sm:h-56">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
                     <defs>
                       <linearGradient id="renderProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -871,23 +860,23 @@ export default function InteractiveRenderEngine({
                     {handwrittenPhase}
                   </p>
                   <p className="text-lg sm:text-xl font-semibold text-white">
-                    {status.message || steps[activeStepIndex]?.label || 'Creating your video...'}
+                    {isPreparingFile
+                      ? 'Preparing your file'
+                      : status.message || steps[activeStepIndex]?.label || 'Creating your video...'}
                   </p>
                   <p className="text-xs sm:text-sm text-zinc-400">
                     {steps[activeStepIndex]?.detail || 'Preparing your scenes'}
+                  </p>
+                  <p className="text-xs font-medium text-emerald-400/90 pt-1">
+                    {status.state === 'rendering'
+                      ? 'You can close this tab — your export continues in the cloud.'
+                      : 'Starting cloud export — please wait a moment.'}
                   </p>
                 </div>
               </div>
 
               {/* Linear Progress Track + Timing & Cancel */}
               <div className="space-y-4">
-                <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                  <div
-                    className="h-full bg-gradient-to-r from-orange-500 via-amber-500 to-rose-500 rounded-full transition-[width] duration-500 ease-out"
-                    style={{ width: `${Math.max(4, percentage)}%` }}
-                  />
-                </div>
-
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-400">
                   <div className="flex items-center gap-2.5">
                     <Clock size={14} className="text-orange-400" />
@@ -903,7 +892,11 @@ export default function InteractiveRenderEngine({
                   {onCancel && !isReady && (
                     <button
                       type="button"
-                      onClick={onCancel}
+                      onClick={() => {
+                        if (window.confirm('Are you sure you want to cancel this export?')) {
+                          onCancel();
+                        }
+                      }}
                       className="px-3 py-1 rounded-lg border border-zinc-800 hover:border-red-500/40 text-xs font-medium text-zinc-400 hover:text-red-400 transition-colors cursor-pointer"
                     >
                       Cancel
@@ -934,7 +927,7 @@ export default function InteractiveRenderEngine({
 
                 <div className="space-y-2">
                   {steps.map((step, idx) => {
-                    const isCompleted = percentage >= step.doneAt || isReady;
+                    const isCompleted = isReady || (percentage >= step.doneAt && idx < steps.length - 1);
                     const isCurrent = !isCompleted && idx === activeStepIndex;
                     const StepIcon = step.icon || Sparkles;
 
@@ -1074,7 +1067,7 @@ export default function InteractiveRenderEngine({
                   </button>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                    {clip.status || 'rendering'}
+                    {clip.status === 'rendering' || !clip.status ? 'exporting' : clip.status}
                   </span>
                 )}
               </div>
@@ -1113,13 +1106,7 @@ export default function InteractiveRenderEngine({
 
             <button
               type="button"
-              onClick={() => {
-                if (status.outputFile) {
-                  navigator.clipboard.writeText(status.outputFile);
-                  setCopiedLink(true);
-                  setTimeout(() => setCopiedLink(false), 2500);
-                }
-              }}
+              onClick={handleCopyShareLink}
               className="sm:w-auto px-5 py-3.5 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
               {copiedLink ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
@@ -1128,7 +1115,7 @@ export default function InteractiveRenderEngine({
 
             <button
               type="button"
-              onClick={() => setShowQrModal(true)}
+              onClick={handleOpenQrModal}
               className="sm:w-auto px-5 py-3.5 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               title="Scan QR code to download on mobile"
             >
@@ -1276,8 +1263,8 @@ export default function InteractiveRenderEngine({
           setShowQrModal(false);
           setSelectedClipQrUrl(null);
         }}
-        videoUrl={selectedClipQrUrl || status.outputFile || ''}
-        title={status.title || 'Itnavideo Render'}
+        videoUrl={selectedClipQrUrl || ''}
+        title={status.title || 'Itnavideo Export'}
         aspectRatio={isVerticalMode ? '9:16' : '16:9'}
       />
 
@@ -1311,7 +1298,7 @@ export default function InteractiveRenderEngine({
               </p>
               <div className="flex items-center justify-between pt-1 border-t border-white/5 font-mono text-[11px]">
                 <span className="text-zinc-400">Next Reset:</span>
-                <span className="text-emerald-400 font-bold">{limitExceededModal.resetsIn} (12:00 AM IST)</span>
+                <span className="text-emerald-400 font-bold">{limitExceededModal.resetsIn.includes('12:00') ? limitExceededModal.resetsIn : `${limitExceededModal.resetsIn} (12:00 AM IST)`}</span>
               </div>
             </div>
 

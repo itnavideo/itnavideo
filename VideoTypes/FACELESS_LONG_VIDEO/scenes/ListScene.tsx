@@ -1,4 +1,5 @@
 import React from 'react';
+import { spring } from '@/services/engine/runtime';
 import type { SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import { resolveFont } from '../../utils/fonts';
 import type { BackgroundColorPalette } from '../backgrounds/BackgroundCatalog';
@@ -81,7 +82,16 @@ export function ListScene({
         }}
       >
         {items.map((item, idx) => {
-          const itemSpring = ds.motion.stagger(idx, 8, 5);
+          const appearSec = (scene as { elementTimings?: { listItemAppearSecs?: number[] } })?.elementTimings?.listItemAppearSecs?.[idx];
+          const sceneStartSec = scene.narrationSegment?.startSeconds ?? 0;
+          const itemSpring =
+            typeof appearSec === 'number' && Number.isFinite(appearSec)
+              ? spring({
+                  frame: Math.max(0, (sceneFrame ?? 0) - Math.max(0, Math.round((appearSec - sceneStartSec - 0.1) * ds.fps))),
+                  fps: ds.fps,
+                  config: { damping: 16, stiffness: 140 },
+                })
+              : ds.motion.stagger(idx, 8, 5);
           const tone = ITEM_TONES[idx % ITEM_TONES.length];
 
           return (

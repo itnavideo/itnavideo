@@ -569,7 +569,6 @@ export function StoryCharacterDeskScene({
                     : '0 12px 28px rgba(0, 0, 0, 0.05)',
                   opacity: cardSpring,
                   transform: `translateX(${interpolate(cardSpring, [0, 1], [40, 0])}px) translateY(${floatOffset}px)`,
-                  transition: 'all 0.2s ease',
                 }}
               >
                 {/* Vector Icon Badge */}

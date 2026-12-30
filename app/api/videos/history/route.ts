@@ -6,12 +6,45 @@ import {
 } from '@/services/supabase/siteStore';
 import { recordRenderUsageFromServer } from '@/services/billing/renderAccess';
 import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
+import { listRecentRenderJobsForUser, settleRenderJobAtomically } from '@/services/supabase/renderJobsLedger';
+import { getGcp16x9RenderProgress } from '@/lib/gcp-renderer/client';
+import { getAwsNative9x16RenderProgress } from '@/lib/aws-renderer/client';
+import { createReadUrl } from '@/lib/aws/mediaStorage';
+import { isJobCancelled } from '@/lib/jobs/cancellationRegistry';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const RENDER_RETENTION_HOURS = 48;
 const RENDER_RETENTION_MS = RENDER_RETENTION_HOURS * 60 * 60 * 1000;
+
+function isLandscapeMode(mode: string): boolean {
+  const m = mode.toLowerCase();
+  return (
+    m === 'facelessvideo' ||
+    m === 'imagetovideoai' ||
+    m === 'booksummary' ||
+    m === 'youtubesubtitles' ||
+    m === 'aivideogenerator' ||
+    m === 'talkingheadvideo' ||
+    m === 'aivideopolisher'
+  );
+}
+
+async function resolveDownloadUrlForOutput(outputKeyOrUrl: string): Promise<string> {
+  const clean = String(outputKeyOrUrl || '').trim();
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  try {
+    return await createReadUrl(clean, 48 * 60 * 60);
+  } catch {
+    try {
+      return await createReadUrl(clean, 48 * 60 * 60, { preferS3: true });
+    } catch {
+      return clean;
+    }
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,15 +53,209 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ ok: false, renders: [], error: 'Authentication required' }, { status: 401 });
     }
     const userId = authenticatedUser.id;
-
-    const renders = await listRecentRenderHistoryFromServer(userId, 24);
     const now = Date.now();
+
+    const [historyRows, ledgerJobs] = await Promise.all([
+      listRecentRenderHistoryFromServer(userId, 24).catch((err) => {
+        if (isMissingRenderHistoryTable(err)) return [];
+        throw err;
+      }),
+      listRecentRenderJobsForUser(userId, 24),
+    ]);
+
+    const clientRenders = historyRows
+      .map(toClientRender)
+      .filter((item) => Date.parse(item.expiresAt || '') > now)
+      .map((item) => ({
+        ...item,
+        status: item.outputFile ? 'ready' : 'rendering',
+        aspectRatio: isLandscapeMode(item.mode) ? '16:9' : '9:16',
+      }));
+
+    const seenIds = new Set(clientRenders.map((r) => r.renderId));
+    const defaultBucket =
+      (process.env.REMOTION_AWS_BUCKET_NAME || process.env.AWS_S3_BUCKET_NAME || '').trim();
+
+    // Reconcile any render_jobs not yet persisted in render_history (e.g. user closed browser tab during export)
+    const missingJobs = ledgerJobs.filter((j) => j.render_id && !seenIds.has(j.render_id));
+    const reconciled = await Promise.all(
+      missingJobs.map(async (job) => {
+        const mode = normalizeMode(job.mode);
+        const aspectRatio = isLandscapeMode(mode) ? '16:9' : '9:16';
+        const createdAt = job.created_at || new Date().toISOString();
+        const expiresAt = new Date(Date.parse(createdAt) + RENDER_RETENTION_MS).toISOString();
+        const bucketName = (job.bucket_name || defaultBucket).trim();
+        const title = job.title || 'Itnavideo Export';
+
+        if (job.state === 'cancelled' || job.state === 'cancelling' || isJobCancelled(job.render_id)) {
+          return null;
+        }
+
+        if (job.state === 'failed') {
+          return {
+            id: job.render_id,
+            renderId: job.render_id,
+            bucketName: bucketName || null,
+            mode,
+            design: 'Auto from script',
+            title,
+            outputFile: '',
+            outputSizeInBytes: null,
+            costs: null,
+            createdAt,
+            expiresAt,
+            status: 'failed',
+            aspectRatio,
+          };
+        }
+
+        if (job.state === 'completed' && job.output_key) {
+          const resolvedUrl = await resolveDownloadUrlForOutput(job.output_key);
+          if (resolvedUrl) {
+            await upsertRenderHistoryFromServer({
+              userId,
+              renderId: job.render_id,
+              bucketName: bucketName || undefined,
+              mode,
+              design: 'Auto from script',
+              title,
+              outputFile: resolvedUrl,
+              createdAt,
+              expiresAt,
+            }).catch(() => {});
+          }
+          return {
+            id: job.render_id,
+            renderId: job.render_id,
+            bucketName: bucketName || null,
+            mode,
+            design: 'Auto from script',
+            title,
+            outputFile: resolvedUrl,
+            outputSizeInBytes: null,
+            costs: null,
+            createdAt,
+            expiresAt,
+            status: resolvedUrl ? 'ready' : 'failed',
+            aspectRatio,
+          };
+        }
+
+        // Still in an active state ('reserved' | 'dispatching' | 'rendering' | 'uploading') -> poll cloud provider
+        if (bucketName) {
+          try {
+            const isGcp = job.render_id.startsWith('gcp-') || job.provider === 'gcp_cloud_run';
+            const progress = isGcp
+              ? await getGcp16x9RenderProgress(job.render_id, bucketName)
+              : await getAwsNative9x16RenderProgress(job.render_id, bucketName);
+
+            if ((progress as { cancelled?: boolean }).cancelled) {
+              return null;
+            }
+
+            if (progress.done && progress.outputFile) {
+              const finalUrl = progress.outKey
+                ? await resolveDownloadUrlForOutput(progress.outKey)
+                : progress.outputFile;
+              await settleRenderJobAtomically({
+                renderId: job.render_id,
+                nextState: 'completed',
+                nextCreditState: 'committed',
+                outputKey: progress.outKey || progress.outputFile,
+              }).catch(() => {});
+              await recordRenderUsageFromServer({
+                userId,
+                renderId: job.render_id,
+                createdAt,
+                mode,
+                title,
+              }).catch(() => {});
+              await upsertRenderHistoryFromServer({
+                userId,
+                renderId: job.render_id,
+                bucketName: bucketName || undefined,
+                mode,
+                design: 'Auto from script',
+                title,
+                outputFile: finalUrl,
+                outputSizeInBytes: progress.outputSizeInBytes,
+                costs: progress.costs,
+                createdAt,
+                expiresAt,
+              }).catch(() => {});
+              return {
+                id: job.render_id,
+                renderId: job.render_id,
+                bucketName: bucketName || null,
+                mode,
+                design: 'Auto from script',
+                title,
+                outputFile: finalUrl,
+                outputSizeInBytes: progress.outputSizeInBytes ?? null,
+                costs: progress.costs ?? null,
+                createdAt,
+                expiresAt,
+                status: 'ready',
+                aspectRatio,
+              };
+            }
+
+            const renderErrors = progress.errors || [];
+            if (progress.done && !progress.outputFile) {
+              await settleRenderJobAtomically({
+                renderId: job.render_id,
+                nextState: 'failed',
+                nextCreditState: 'released',
+                errorMessage: renderErrors[0]?.message || 'Export completed without an output file',
+              }).catch(() => {});
+              return {
+                id: job.render_id,
+                renderId: job.render_id,
+                bucketName: bucketName || null,
+                mode,
+                design: 'Auto from script',
+                title,
+                outputFile: '',
+                outputSizeInBytes: null,
+                costs: null,
+                createdAt,
+                expiresAt,
+                status: 'failed',
+                aspectRatio,
+              };
+            }
+          } catch (pollErr) {
+            console.warn('[HISTORY_RECONCILE_WARN]', job.render_id, pollErr);
+          }
+        }
+
+        // Still exporting in the cloud
+        return {
+          id: job.render_id,
+          renderId: job.render_id,
+          bucketName: bucketName || null,
+          mode,
+          design: 'Auto from script',
+          title,
+          outputFile: '',
+          outputSizeInBytes: null,
+          costs: null,
+          createdAt,
+          expiresAt,
+          status: 'rendering',
+          aspectRatio,
+        };
+      })
+    );
+
+    const merged = [
+      ...reconciled.filter((x): x is NonNullable<typeof x> => Boolean(x)),
+      ...clientRenders,
+    ].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
 
     return NextResponse.json({
       ok: true,
-      renders: renders
-        .map(toClientRender)
-        .filter((item) => Date.parse(item.expiresAt || '') > now),
+      renders: merged.slice(0, 24),
     });
   } catch (error) {
     console.error('Render history read failed:', error);
@@ -218,6 +445,11 @@ function normalizeMode(value: unknown) {
   if (mode === 'dynamiccreator' || mode === 'dynamiccreatorreel' || mode === 'dynamicedit') return 'dynamicCreator';
   if (mode === 'customaireel' || mode === 'customai' || mode === 'customreel') return 'customAiReel';
   if (mode === 'notes' || mode === 'handwriting') return 'notes';
+  if (mode === 'facelessvideo' || mode === 'facelesslongvideo') return 'facelessVideo';
+  if (mode === 'facelessshorts') return 'facelessShorts';
+  if (mode === 'booksummary') return 'bookSummary';
+  if (mode === 'youtubesubtitles' || mode === 'youtubesubtitlegenerator') return 'youtubeSubtitles';
+  if (mode === 'whiteboardvideo') return 'whiteboardVideo';
   if (mode === 'imagetovideoai' || mode === 'imagetovideo' || mode === 'imagetovideogenerator' || mode === 'imageto' || mode === 'cinema') return 'imageToVideoAi';
   if (mode === 'imagestory' || mode === 'imagestorycollage' || mode === 'image' || mode === 'photo') return 'imageStory';
   return 'videoExplainer';

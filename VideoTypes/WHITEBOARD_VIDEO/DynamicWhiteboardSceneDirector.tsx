@@ -136,16 +136,25 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
   visualTheme,
   language = 'en',
   direction = 'ltr',
-  irManifest: _irManifest,
-  renderManifest: _renderManifest,
+  irManifest,
+  renderManifest,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentTime = frame / fps;
   const theme = useVideoVisualTheme();
 
-  // 1. Identify active scene
-  const safeScenes = Array.isArray(scenes) ? scenes : [];
+  // 1. Identify active scene (prefer explicit scenes, fallback to compiled renderManifest.scenes or irManifest.scenes)
+  const manifestScenes = useMemo(() => {
+    if (Array.isArray(renderManifest?.scenes) && renderManifest.scenes.length > 0) {
+      return renderManifest.scenes as unknown as WhiteboardScene[];
+    }
+    if (Array.isArray(irManifest?.scenes) && irManifest.scenes.length > 0) {
+      return irManifest.scenes as unknown as WhiteboardScene[];
+    }
+    return [];
+  }, [renderManifest, irManifest]);
+  const safeScenes = Array.isArray(scenes) && scenes.length > 0 ? scenes : manifestScenes;
   const activeSceneIndex = useMemo(() => {
     if (!safeScenes.length) return 0;
     const idx = safeScenes.findIndex(s => currentTime >= s.startTime && currentTime < s.endTime);
@@ -183,7 +192,7 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
     : 0;
 
   const transitionState = useMemo(() => {
-    const mode = scene.transition || 'camera_pan';
+    const mode = scene.animationPlan?.transitionOut || scene.transition || 'camera_pan';
     if (mode === 'erase_wipe') {
       return {
         stageOpacity: 1 - exitProgress * 0.25,
@@ -215,7 +224,7 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
       stageTransform: `translateX(${-exitProgress * 120}px) scale(${interpolate(entranceSpring, [0, 1], [0.96, 1])})`,
       showEraseWipe: false,
     };
-  }, [scene.transition, entranceSpring, exitProgress]);
+  }, [scene.transition, scene.animationPlan?.transitionOut, entranceSpring, exitProgress]);
 
 
   const resolvedMarkerColor = markerColor === 'charcoal' ? '#0F172A'
@@ -225,7 +234,9 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
           : markerColor === 'amber' ? '#D97706'
             : (markerColor && markerColor !== 'auto' ? markerColor : undefined);
 
-  const accentColor = resolvedMarkerColor || scene.accentColor || theme?.colors?.primary || theme?.colors?.accent || '#2563EB';
+  const manifestPalette = (renderManifest?.bible as { palette?: { primary?: string } } | undefined)?.palette;
+  const manifestAccent = manifestPalette?.primary;
+  const accentColor = resolvedMarkerColor || scene.accentColor || manifestAccent || theme?.colors?.primary || theme?.colors?.accent || '#2563EB';
 
   // ── Infinite Canvas Camera Panning & Zooming (SeeKen Canvas Glide) ─────────
   const prevWaypoint = CANVAS_WAYPOINTS[Math.max(0, activeSceneIndex - 1) % CANVAS_WAYPOINTS.length];
@@ -246,12 +257,12 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
   // Archetype- & drawing-aware pen-tip coordinate system synchronized with stroke reveal
   const handCoords = useMemo(() => {
     const arch = scene.archetype;
-    const hasExpl = Boolean(scene.explanationLines?.length);
+    const hasExpl = Boolean(scene.explanationLines?.length || scene.supportingItems?.length);
     const titleY = arch === 'keyword_slam' ? 480 : arch === 'split_story' ? 320 : 220;
 
     const heroBox =
       arch === 'split_story'
-        ? { cx: 310, cy: 860, r: 170 }
+        ? { cx: 540, cy: 880, r: 170 }
         : arch === 'keyword_slam'
           ? { cx: 540, cy: 880, r: 160 }
           : arch === 'split_comparison' || arch === 'before_after'
@@ -357,10 +368,18 @@ export const DynamicWhiteboardSceneDirector: React.FC<DynamicWhiteboardSceneDire
           opacity: 1 - exitP * 0.5,
         };
       }
+    } else if (arch === 'split_story' && scene.bottomCards?.length && sceneProgress < 0.92) {
+      const p = Math.min(1, Math.max(0, (sceneProgress - 0.78) / 0.14));
+      return {
+        x: interpolate(p, [0, 1], [240, 840]),
+        y: 1320,
+        isDrawing: true,
+        opacity: 1,
+      };
     } else {
       return { x: 720, y: 2200, isDrawing: false, opacity: 0 };
     }
-  }, [sceneProgress, scene.archetype, scene.explanationLines, scene.heroVisual.drawingId]);
+  }, [sceneProgress, scene.archetype, scene.explanationLines, scene.supportingItems, scene.bottomCards, scene.heroVisual.drawingId]);
 
   return (
     <div
@@ -547,7 +566,9 @@ function renderSceneTopHeader(
         dir={isRtl ? 'rtl' : 'ltr'}
         style={{
           fontFamily: activeHandwritingFont,
-          fontSize: isRtl ? 52 : 58,
+          fontSize: isRtl
+            ? (scene.headline.length > 28 ? 42 : 50)
+            : (scene.headline.length > 26 ? 44 : 54),
           fontWeight: 800,
           color: '#0F172A',
           lineHeight: isRtl ? 1.65 : language === 'hi' ? 1.35 : 1.15,
@@ -555,6 +576,7 @@ function renderSceneTopHeader(
           unicodeBidi: 'plaintext',
           clipPath: revealClip,
           display: 'inline-block',
+          maxWidth: '94%',
         }}
       >
         {isRtl ? renderBidiSegment(scene.headline) : scene.headline}
@@ -663,207 +685,420 @@ function renderArchetypeContent(
     ? `inset(0 0 0 ${(1 - Math.min(1, Math.max(0, sceneProgress / 0.24))) * 100}%)`
     : `inset(0 ${(1 - Math.min(1, Math.max(0, sceneProgress / 0.24))) * 100}% 0 0)`;
 
-  // Progressive Writing & Drawing Timing
-  const titleWriteProgress = Math.min(1, Math.max(0, sceneProgress / 0.24));
-  const underlineProgress = Math.min(1, Math.max(0, (sceneProgress - 0.26) / 0.08));
-  const textRevealProgress = Math.min(1, Math.max(0, (sceneProgress - 0.22) / 0.22));
-  const heroDrawProgress = Math.min(1, Math.max(0, (sceneProgress - 0.34) / 0.38));
+  // Progressive Writing & Drawing Timing (anchored to exact spoken timestamps when available)
+  const currentTimeSec = scene.startTime + localFrame / fps;
+  const syncProgress = (appearAtSec: number | undefined, fallbackProgress: number, animDurSec: number = 0.55): number => {
+    if (typeof appearAtSec === 'number' && Number.isFinite(appearAtSec)) {
+      const leadStart = appearAtSec - 0.12;
+      return Math.min(1, Math.max(0, (currentTimeSec - leadStart) / animDurSec));
+    }
+    return fallbackProgress;
+  };
+
+  const anim = scene.animationPlan;
+  const titleWriteProgress = syncProgress(
+    anim?.headlineAppearSec,
+    Math.min(1, Math.max(0, sceneProgress / 0.24)),
+    0.55
+  );
+  const underlineProgress = syncProgress(
+    anim?.highlightAppearSec,
+    Math.min(1, Math.max(0, (sceneProgress - 0.26) / 0.08)),
+    0.35
+  );
+  const textRevealProgress = syncProgress(
+    anim?.highlightAppearSec,
+    Math.min(1, Math.max(0, (sceneProgress - 0.22) / 0.22)),
+    0.50
+  );
+  const heroDrawProgress = syncProgress(
+    anim?.heroDrawSec ?? scene.heroVisual?.appearAtSec,
+    Math.min(1, Math.max(0, (sceneProgress - 0.34) / 0.38)),
+    0.75
+  );
   const bottomRevealProgress = Math.min(1, Math.max(0, (sceneProgress - 0.72) / 0.15));
 
-  // 0. SPLIT STORY (The Exact Master Blueprint from Section 6 of Teacher Reference)
+  // 0. SPLIT STORY (Rich 4-Zone Visual Storyboard — authored dynamically by AI Director)
   if (archetype === 'split_story') {
+    const thoughtProg = syncProgress(anim?.characterAppearSec ?? scene.thoughtAppearAtSec, Math.min(1, Math.max(0, (sceneProgress - 0.14) / 0.18)), 0.55);
+    const bracketProg = syncProgress(anim?.arrowDrawSec, Math.min(1, Math.max(0, (sceneProgress - 0.26) / 0.20)), 0.50);
+    const centerProg = syncProgress(anim?.arrowDrawSec, Math.min(1, Math.max(0, (sceneProgress - 0.40) / 0.22)), 0.55);
+    const sideNoteProg = syncProgress(scene.sideNoteAppearAtSec, Math.min(1, Math.max(0, (sceneProgress - 0.56) / 0.18)), 0.55);
+    const bottomGridProg = Math.min(1, Math.max(0, (sceneProgress - 0.70) / 0.20));
+
+    const upperItems = (supportingItems && supportingItems.length > 0
+      ? supportingItems
+      : (scene.explanationLines || []).map((el, i) => ({
+          id: `expl-${i}`,
+          text: el.text,
+          drawingId: heroVisual.drawingId,
+        }))
+    ).slice(0, 3);
+
+    const payoffCards = (scene.bottomCards && scene.bottomCards.length > 0
+      ? scene.bottomCards
+      : upperItems.map((u) => ({ label: u.text, drawingId: u.drawingId || heroVisual.drawingId }))
+    ).slice(0, 3);
+
+    const headlineWords = headline.split(' ').filter(Boolean);
+    const splitAt = Math.max(1, Math.ceil(headlineWords.length * 0.45));
+    const titlePart1 = headlineWords.slice(0, splitAt).join(' ');
+    const titlePart2 = headlineWords.slice(splitAt).join(' ');
+
     return (
-      <div className="w-full h-full flex flex-col justify-between py-5 px-3">
-        {/* Step Timing & Stage Header: e.g. STEP 1 (0:00 - 0:02) */}
-        <div className="w-full flex items-center justify-between px-2 pb-2 border-b-2 border-slate-200">
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '8px 8px' }}>
+        {/* ZONE 1: Hand-Drawn Title with Sparkle Dashes & Underline */}
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingTop: 4 }}>
           <div
+            dir={isRtl ? 'rtl' : 'ltr'}
             style={{
               fontFamily: activeHandwritingFont,
-              fontSize: 28,
-              fontWeight: 800,
+              fontSize: isRtl ? 44 : 46,
+              fontWeight: 900,
               color: '#0F172A',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
+              lineHeight: isRtl ? 1.5 : 1.12,
+              textTransform: 'none',
+              unicodeBidi: 'plaintext',
+              clipPath: titleClipPath,
             }}
           >
-            <span style={{ color: accentColor }}>✦</span>
-            <span>{scene.timeLabel || `STEP ${scene.sceneIndex + 1}`}</span>
+            {isRtl ? (
+              renderBidiSegment(headline)
+            ) : (
+              <>
+                <div>{titlePart1}</div>
+                {titlePart2 && (
+                  <div style={{ color: accentColor || '#2563EB', position: 'relative', display: 'inline-block', padding: '0 26px' }}>
+                    <span style={{ position: 'absolute', left: 0, top: 2, fontSize: 24, color: accentColor || '#2563EB' }}>╲</span>
+                    {titlePart2}
+                    <span style={{ position: 'absolute', right: 0, top: 2, fontSize: 24, color: accentColor || '#2563EB' }}>╱</span>
+                  </div>
+                )}
+              </>
+            )}
           </div>
-          <span
-            style={{
-              fontFamily: activeHandwritingFont,
-              fontSize: 22,
-              fontWeight: 700,
-              color: '#64748B',
-            }}
-          >
-            {scene.visualIntent?.role ? scene.visualIntent.role.toUpperCase() : 'STORY FLOW'}
-          </span>
+          <svg width="340" height="14" viewBox="0 0 340 14" style={{ marginTop: 2, opacity: underlineProgress }}>
+            <path
+              d="M 10 8 Q 170 2 330 9"
+              fill="none"
+              stroke={accentColor || '#38BDF8'}
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray="340"
+              strokeDashoffset={340 * (1 - underlineProgress)}
+            />
+          </svg>
         </div>
 
-        {/* Master Whiteboard Frame (Matching the clean bordered box in Section 6) */}
+        {/* ZONE 2: Upper Story — Left Character + Thought Bubble + Curved Arrow -> Curly Bracket List */}
         <div
           style={{
-            flex: 1,
-            margin: '20px 0',
-            backgroundColor: '#FFFFFF',
-            borderRadius: 28,
-            border: '2.5px solid #E2E8F0',
-            padding: '28px 24px',
+            width: '100%',
             display: 'flex',
-            flexDirection: 'column',
+            flexDirection: 'row',
+            alignItems: 'center',
             justifyContent: 'space-between',
-            boxShadow: '0 8px 30px -8px rgba(15,23,42,0.06)',
-            position: 'relative',
+            gap: 8,
+            padding: '0 4px',
+            minHeight: 270,
+            opacity: thoughtProg > 0.02 ? 1 : 0,
           }}
         >
-          {/* Top/Left Header Text: Big, Short, Punchy with Underlines (Direction-Aware) */}
-          <div className={`w-full flex flex-col ${isRtl ? 'items-end text-right' : 'items-start text-left'}`}>
+          {/* Left: Character + Thought Bubble */}
+          <div style={{ width: '48%', display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+            <div style={{ flexShrink: 0, transform: `scale(${0.88 + thoughtProg * 0.12})` }}>
+              <Whiteboard2DIcon
+                type={scene.characterDrawingId || 'thinking-person'}
+                size={185}
+                drawProgress={thoughtProg}
+                animated={false}
+              />
+            </div>
             <div
               dir={isRtl ? 'rtl' : 'ltr'}
               style={{
+                backgroundColor: '#FFFFFF',
+                border: '3px solid #1E293B',
+                borderRadius: '26px',
+                padding: '12px 14px',
                 fontFamily: activeHandwritingFont,
-                fontSize: isRtl ? 50 : 56,
-                fontWeight: 900,
+                fontSize: isRtl ? 20 : 21,
+                fontWeight: 700,
                 color: '#0F172A',
-                lineHeight: isRtl ? 1.65 : language === 'hi' ? 1.35 : 1.15,
-                clipPath: titleClipPath,
-                textTransform: isRtl || language === 'hi' ? 'none' : 'uppercase',
-                letterSpacing: isRtl ? '0' : '-0.02em',
-                unicodeBidi: 'plaintext',
+                lineHeight: isRtl ? 1.65 : 1.22,
+                textAlign: 'center',
+                boxShadow: '3px 4px 0px #CBD5E1',
+                transform: `scale(${thoughtProg})`,
+                marginTop: 6,
+                maxWidth: 210,
               }}
             >
-              {isRtl ? (
-                renderBidiSegment(headline)
-              ) : (
-                headline.split(' ').map((word, wIdx) => {
-                  const isHighlight = wIdx === headline.split(' ').length - 1 || word.length > 5;
-                  return (
-                    <span
-                      key={wIdx}
-                      style={{
-                        color: isHighlight ? (wIdx % 2 === 0 ? '#1E40AF' : '#DC2626') : '#0F172A',
-                      }}
-                    >
-                      {word}{' '}
-                    </span>
-                  );
-                })
-              )}
+              {isRtl ? renderBidiSegment(scene.thoughtText || headline) : (scene.thoughtText || headline)}
             </div>
+          </div>
+
+          {/* Center Curved Arrow -> Curly Bracket */}
+          <div style={{ opacity: bracketProg, marginLeft: -6, marginRight: -6, flexShrink: 0 }}>
+            <WhiteboardFlowArrow direction="right" drawProgress={bracketProg} color="#0F172A" width={46} height={40} />
+          </div>
+
+          {/* Right: Bracket Header + Curly Brace + 3 Mini 2D Icons & Labels */}
+          <div style={{ width: '46%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', opacity: bracketProg }}>
             <div
               style={{
-                height: 5,
-                width: 220 * underlineProgress,
-                backgroundColor: accentColor || '#1E40AF',
-                margin: '10px 0 0 0',
-                borderRadius: 3,
-                opacity: underlineProgress > 0 ? 1 : 0,
+                fontFamily: activeHandwritingFont,
+                fontSize: 22,
+                fontWeight: 800,
+                color: '#0F172A',
+                marginBottom: 4,
+                paddingLeft: 18,
               }}
-            />
-          </div>
-
-          {/* Central Section: The Dedicated Hand-Drawn Vector Illustration */}
-          <div className="relative flex items-center justify-center my-auto">
-            <Whiteboard2DIcon
-              type={heroVisual.drawingId}
-              size={420}
-              drawProgress={heroDrawProgress}
-              animated={false}
-            />
-          </div>
-
-          {/* Bottom Explanatory Strip: Short & Clear */}
-          {scene.explanationLines && scene.explanationLines.length > 0 && (
-            <div className="w-full pt-3 border-t border-slate-100 flex items-center justify-between">
-              <span
-                style={{
-                  fontFamily: activeHandwritingFont,
-                  fontSize: 26,
-                  fontWeight: 700,
-                  color: '#334155',
-                }}
-              >
-                {scene.explanationLines[0]?.text}
-              </span>
-              {scene.explanationLines[0]?.highlightWord && (
-                <span
-                  style={{
-                    fontFamily: activeHandwritingFont,
-                    fontSize: 24,
-                    fontWeight: 900,
-                    color: scene.explanationLines[0].highlightColor || '#DC2626',
-                    textDecoration: 'underline',
-                    textDecorationThickness: '3px',
-                    textUnderlineOffset: '5px',
-                  }}
-                >
-                  {scene.explanationLines[0].highlightWord}
-                </span>
-              )}
+            >
+              {scene.bracketHeader || 'Key Points...'}
             </div>
-          )}
+            <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%' }}>
+              {/* Hand-drawn Curly Brace SVG */}
+              <svg width="24" height="190" viewBox="0 0 24 190" style={{ flexShrink: 0 }}>
+                <path
+                  d="M 20 8 Q 10 8 10 30 L 10 78 Q 10 95 2 95 Q 10 95 10 112 L 10 160 Q 10 182 20 182"
+                  fill="none"
+                  stroke="#0F172A"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray="240"
+                  strokeDashoffset={240 * (1 - bracketProg)}
+                />
+              </svg>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
+                {upperItems.map((item, idx) => {
+                  const itemProg = syncProgress((item as any).appearAtSec, bracketProg, 0.45);
+                  return (
+                  <div key={item.id || idx} style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: itemProg }}>
+                    <Whiteboard2DIcon
+                      type={item.drawingId || heroVisual.drawingId}
+                      size={58}
+                      drawProgress={itemProg}
+                      animated={false}
+                    />
+                    <span
+                      dir={isRtl ? 'rtl' : 'ltr'}
+                      style={{
+                        fontFamily: activeHandwritingFont,
+                        fontSize: isRtl ? 20 : 21,
+                        fontWeight: 700,
+                        color: '#1E293B',
+                        lineHeight: isRtl ? 1.6 : 1.18,
+                      }}
+                    >
+                      {isRtl ? renderBidiSegment(item.text) : item.text}
+                    </span>
+                  </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Step Indicator Footer */}
-        <div className="text-center">
-          <span
+        {/* ZONE 3: Middle Focal Zone — Statement + Hero 2D Illustration + Tilted Side Note */}
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', opacity: centerProg > 0.02 ? 1 : 0 }}>
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
             style={{
               fontFamily: activeHandwritingFont,
-              fontSize: 22,
-              fontWeight: 700,
-              color: '#94A3B8',
+              fontSize: isRtl ? 28 : 30,
+              fontWeight: 800,
+              color: '#0F172A',
+              textAlign: 'center',
+              lineHeight: isRtl ? 1.6 : 1.2,
+              marginBottom: 4,
+              maxWidth: '88%',
             }}
           >
-            Step {scene.sceneIndex + 1} • Hand-Drawn Whiteboard Story Flow
-          </span>
+            {isRtl
+              ? renderBidiSegment(scene.explanationLines?.[0]?.text || headline)
+              : (scene.explanationLines?.[0]?.text || headline)}
+          </div>
+
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', minHeight: 290 }}>
+            {/* Curved Arrow from Upper Left pointing into Hero */}
+            <div style={{ position: 'absolute', left: 105, top: 8, opacity: centerProg }}>
+              <WhiteboardFlowArrow direction="curved_down" drawProgress={centerProg} color="#0F172A" width={72} height={72} />
+            </div>
+
+            {/* Hero 2D Illustration with Accent Sparkle Rays */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Whiteboard2DIcon
+                type={heroVisual.drawingId}
+                size={290}
+                drawProgress={heroDrawProgress}
+                animated={false}
+              />
+            </div>
+
+            {/* Right Tilted Handwritten Side Note + Curved Pointer Arrow */}
+            {scene.sideNote && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 12,
+                  top: 36,
+                  width: 220,
+                  opacity: sideNoteProg,
+                  transform: `rotate(-4deg) translateY(${(1 - sideNoteProg) * 14}px)`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <div
+                  dir={isRtl ? 'rtl' : 'ltr'}
+                  style={{
+                    fontFamily: activeHandwritingFont,
+                    fontSize: isRtl ? 20 : 22,
+                    fontWeight: 700,
+                    color: '#1E293B',
+                    textAlign: 'center',
+                    lineHeight: isRtl ? 1.6 : 1.22,
+                  }}
+                >
+                  {isRtl ? renderBidiSegment(scene.sideNote) : scene.sideNote}
+                </div>
+                <div style={{ marginTop: 4, transform: 'scaleX(-1) rotate(-20deg)' }}>
+                  <WhiteboardFlowArrow direction="right" drawProgress={sideNoteProg} color="#0F172A" width={54} height={42} />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ZONE 4: Bottom Payoff — Subhead + Underline + Downward Arrows + 3 Mini 2D Cards */}
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: 4, opacity: bottomGridProg }}>
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            style={{
+              fontFamily: activeHandwritingFont,
+              fontSize: isRtl ? 26 : 28,
+              fontWeight: 800,
+              color: '#0F172A',
+              textAlign: 'center',
+              lineHeight: isRtl ? 1.6 : 1.2,
+            }}
+          >
+            {isRtl
+              ? renderBidiSegment(scene.bottomSubhead || scene.visualIntent?.takeaway || headline)
+              : (scene.bottomSubhead || scene.visualIntent?.takeaway || headline)}
+          </div>
+          <svg width="320" height="12" viewBox="0 0 320 12" style={{ marginTop: 2, marginBottom: 4 }}>
+            <path
+              d="M 8 6 Q 160 2 312 7"
+              fill="none"
+              stroke="#F59E0B"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeDasharray="320"
+              strokeDashoffset={320 * (1 - bottomGridProg)}
+            />
+          </svg>
+
+          <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, padding: '0 8px' }}>
+            {payoffCards.map((card, cIdx) => {
+              const cardProg = syncProgress((card as any).appearAtSec, bottomGridProg, 0.45);
+              return (
+              <div key={cIdx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4, opacity: cardProg }}>
+                <WhiteboardFlowArrow direction="down" drawProgress={cardProg} color="#0F172A" width={36} height={32} />
+                <Whiteboard2DIcon
+                  type={card.drawingId || heroVisual.drawingId}
+                  size={84}
+                  drawProgress={cardProg}
+                  animated={false}
+                />
+                <div
+                  dir={isRtl ? 'rtl' : 'ltr'}
+                  style={{
+                    fontFamily: activeHandwritingFont,
+                    fontSize: isRtl ? 19 : 20,
+                    fontWeight: 700,
+                    color: '#0F172A',
+                    lineHeight: isRtl ? 1.55 : 1.18,
+                  }}
+                >
+                  {isRtl ? renderBidiSegment(card.label) : card.label}
+                </div>
+              </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     );
   }
 
-  // 1. HERO CENTER (The Master Text + Draw Explainer Layout)
+  // 1. HERO CENTER (Distinct Clean Focal Explainer — Title + Explanation + Hero 2D + Tilted Side Note + Badge)
   if (archetype === 'hero_center') {
+    const sideNoteProg = Math.min(1, Math.max(0, (sceneProgress - 0.55) / 0.2));
     return (
-      <div className="w-full h-full flex flex-col items-center justify-between py-4">
-        {/* Top Headline Slot with Live Writing Reveal & Scene Timing */}
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '16px 8px' }}>
         {renderSceneTopHeader(scene, activeHandwritingFont, accentColor, titleWriteProgress, underlineProgress, isRtl, language)}
 
-        {/* Explanatory Points (Text Section with Highlights & Underlines) */}
         {scene.explanationLines && scene.explanationLines.length > 0 ? (
-          <div className="w-full px-2 my-2">
+          <div style={{ width: '100%', padding: '0 8px', margin: '8px 0' }}>
             {renderExplanationBlock(scene.explanationLines, activeHandwritingFont, accentColor, textRevealProgress, isRtl)}
           </div>
         ) : null}
 
-        {/* Center Hero Illustration with Live Stroke-by-Stroke Reveal & Delayed Color Fill */}
-        <div className="relative flex items-center justify-center my-auto">
+        <div style={{ width: '100%', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 'auto 0' }}>
           <Whiteboard2DIcon
             type={heroVisual.drawingId}
             size={scene.explanationLines?.length ? 360 : 420}
             drawProgress={heroDrawProgress}
             animated={false}
           />
+          {scene.sideNote && (
+            <div
+              dir={isRtl ? 'rtl' : 'ltr'}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: 16,
+                width: 210,
+                opacity: sideNoteProg,
+                transform: `rotate(-4deg) translateY(${(1 - sideNoteProg) * 12}px)`,
+                fontFamily: activeHandwritingFont,
+                fontSize: isRtl ? 20 : 22,
+                fontWeight: 700,
+                color: '#1E293B',
+                textAlign: 'center',
+                lineHeight: isRtl ? 1.6 : 1.22,
+                backgroundColor: '#FFFBEB',
+                border: '2px dashed #F59E0B',
+                borderRadius: 16,
+                padding: '10px 12px',
+              }}
+            >
+              {isRtl ? renderBidiSegment(scene.sideNote) : scene.sideNote}
+            </div>
+          )}
         </div>
 
-        {/* Bottom Key Takeaway Badge */}
         <div
+          dir={isRtl ? 'rtl' : 'ltr'}
           style={{
             fontFamily: activeHandwritingFont,
-            fontSize: 32,
+            fontSize: isRtl ? 28 : 30,
             fontWeight: 800,
             color: '#1E293B',
             backgroundColor: '#FFFFFF',
             border: `3px solid ${accentColor}`,
             borderRadius: 24,
-            padding: '16px 36px',
+            padding: '14px 32px',
             boxShadow: '0 8px 24px -6px rgba(0,0,0,0.08)',
             opacity: bottomRevealProgress,
             transform: `scale(${0.9 + bottomRevealProgress * 0.1})`,
+            textAlign: 'center',
           }}
         >
-          {heroVisual.label || 'Master Principle'}
+          {isRtl ? renderBidiSegment(heroVisual.label || headline) : (heroVisual.label || headline)}
         </div>
       </div>
     );
@@ -871,8 +1106,11 @@ function renderArchetypeContent(
 
   // 2. KEYWORD SLAM
   if (archetype === 'keyword_slam') {
+    const slamFontSize = isRtl
+      ? (headline.length > 22 ? 54 : 68)
+      : (headline.length > 22 ? 64 : 84);
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-8">
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, padding: '24px 20px' }}>
         <div
           style={{
             display: 'inline-flex',
@@ -896,7 +1134,7 @@ function renderArchetypeContent(
           dir={isRtl ? 'rtl' : 'ltr'}
           style={{
             fontFamily: activeHandwritingFont,
-            fontSize: isRtl ? 72 : 92,
+            fontSize: slamFontSize,
             fontWeight: 900,
             color: '#0F172A',
             letterSpacing: isRtl ? '0' : '-0.04em',
@@ -904,6 +1142,7 @@ function renderArchetypeContent(
             lineHeight: isRtl ? 1.55 : language === 'hi' ? 1.25 : 1.05,
             unicodeBidi: 'plaintext',
             clipPath: titleClipPath,
+            maxWidth: '94%',
           }}
         >
           {isRtl ? (
@@ -1365,14 +1604,14 @@ function renderArchetypeContent(
     );
   }
 
-  // 7. CHECKLIST (Animated Tick Marks)
+  // 7. CHECKLIST (Animated Tick Marks + Per-Item 2D Icons)
   if (archetype === 'checklist') {
     const checkItems = (
       supportingItems && supportingItems.length > 0
-        ? supportingItems.map((i) => i.text)
-        : (scene.explanationLines || []).map((el) => el.text)
+        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId }))
+        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined }))
     ).slice(0, 4);
-    const itemsToRender = checkItems.length > 0 ? checkItems : [headline];
+    const itemsToRender = checkItems.length > 0 ? checkItems : [{ text: headline, drawingId: heroVisual.drawingId }];
 
     return (
       <div className="w-full h-full flex flex-col justify-between py-6 px-6">
@@ -1382,7 +1621,7 @@ function renderArchetypeContent(
           </div>
         </div>
         <div className="flex-1 flex flex-col justify-center gap-5 my-auto">
-          {itemsToRender.map((txt, idx) => {
+          {itemsToRender.map((item, idx) => {
             const itemSpring = spring({ frame: Math.max(0, localFrame - idx * 10), fps, config: { damping: 14, stiffness: 120 } });
             const tickProg = Math.min(1, Math.max(0, (localFrame - idx * 10 - 6) / 10));
             return (
@@ -1391,11 +1630,11 @@ function renderArchetypeContent(
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 20,
+                  gap: 18,
                   backgroundColor: '#FFFFFF',
                   border: '2px solid #CBD5E1',
                   borderRadius: 20,
-                  padding: '20px 24px',
+                  padding: '18px 22px',
                   opacity: itemSpring,
                   transform: `translateY(${(1 - itemSpring) * 24}px)`,
                 }}
@@ -1413,8 +1652,11 @@ function renderArchetypeContent(
                     strokeDashoffset={32 * (1 - tickProg)}
                   />
                 </svg>
-                <div style={{ fontFamily: activeHandwritingFont, fontSize: 30, fontWeight: 800, color: '#0F172A' }}>
-                  {txt}
+                {item.drawingId && (
+                  <Whiteboard2DIcon type={item.drawingId} size={64} drawProgress={itemSpring} animated={false} />
+                )}
+                <div style={{ fontFamily: activeHandwritingFont, fontSize: 28, fontWeight: 800, color: '#0F172A', flex: 1 }}>
+                  {item.text}
                 </div>
               </div>
             );
@@ -1424,14 +1666,14 @@ function renderArchetypeContent(
     );
   }
 
-  // 8. CYCLE LOOP (Circular Process Nodes)
+  // 8. CYCLE LOOP (Circular Process Nodes + Per-Node 2D Icons)
   if (archetype === 'cycle_loop') {
     const loopItems = (
       supportingItems && supportingItems.length > 0
-        ? supportingItems.map((i) => i.text)
-        : (scene.explanationLines || []).map((el) => el.text)
+        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId }))
+        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined }))
     ).slice(0, 4);
-    const nodes = loopItems.length > 0 ? loopItems : [headline];
+    const nodes = loopItems.length > 0 ? loopItems : [{ text: headline, drawingId: heroVisual.drawingId }];
 
     return (
       <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
@@ -1439,26 +1681,33 @@ function renderArchetypeContent(
           {headline}
         </div>
         <div className="relative flex items-center justify-center my-4">
-          <Whiteboard2DIcon type={heroVisual.drawingId} size={260} drawProgress={heroDrawProgress} animated={false} />
+          <Whiteboard2DIcon type={heroVisual.drawingId} size={240} drawProgress={heroDrawProgress} animated={false} />
         </div>
         <div className="w-full grid grid-cols-2 gap-4 my-auto">
-          {nodes.map((txt, idx) => (
+          {nodes.map((node, idx) => (
             <div
               key={idx}
               style={{
                 backgroundColor: '#FFFFFF',
                 border: `2.5px solid ${idx % 2 === 0 ? accentColor : '#0F172A'}`,
                 borderRadius: 20,
-                padding: '18px 20px',
+                padding: '14px 16px',
                 fontFamily: activeHandwritingFont,
-                fontSize: 25,
+                fontSize: 24,
                 fontWeight: 800,
                 color: '#0F172A',
                 textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 6,
               }}
             >
-              <div style={{ fontSize: 18, color: accentColor, marginBottom: 4 }}>PHASE {idx + 1}</div>
-              {txt}
+              <div style={{ fontSize: 17, color: accentColor }}>PHASE {idx + 1}</div>
+              {node.drawingId && (
+                <Whiteboard2DIcon type={node.drawingId} size={56} drawProgress={heroDrawProgress} animated={false} />
+              )}
+              <div>{node.text}</div>
             </div>
           ))}
         </div>
@@ -1466,15 +1715,15 @@ function renderArchetypeContent(
     );
   }
 
-  // 9. FUNNEL / PYRAMID (Narrowing Stages)
+  // 9. FUNNEL / PYRAMID (Narrowing Stages + Per-Stage 2D Icons)
   if (archetype === 'funnel_pyramid') {
-    const stageTexts = (
+    const stageItems = (
       supportingItems && supportingItems.length > 0
-        ? supportingItems.map((i) => i.text)
-        : (scene.explanationLines || []).map((el) => el.text)
+        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId }))
+        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined }))
     ).slice(0, 4);
-    const stages = stageTexts.length > 0 ? stageTexts : [headline];
-    const widths = ['100%', '84%', '68%', '54%'];
+    const stages = stageItems.length > 0 ? stageItems : [{ text: headline, drawingId: heroVisual.drawingId }];
+    const widths = ['100%', '86%', '72%', '58%'];
 
     return (
       <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
@@ -1482,27 +1731,34 @@ function renderArchetypeContent(
           {headline}
         </div>
         <div className="w-full flex-1 flex flex-col items-center justify-center gap-4 my-auto">
-          {stages.map((txt, idx) => {
+          {stages.map((st, idx) => {
             const stageSpring = spring({ frame: Math.max(0, localFrame - idx * 8), fps, config: { damping: 14, stiffness: 120 } });
             return (
               <div
                 key={idx}
                 style={{
-                  width: widths[idx] || '54%',
+                  width: widths[idx] || '58%',
                   backgroundColor: idx === stages.length - 1 ? accentColor : '#FFFFFF',
                   color: idx === stages.length - 1 ? '#FFFFFF' : '#0F172A',
                   border: `2.5px solid ${idx === stages.length - 1 ? accentColor : '#0F172A'}`,
                   borderRadius: 18,
-                  padding: '18px 22px',
+                  padding: '14px 18px',
                   fontFamily: activeHandwritingFont,
-                  fontSize: 26,
+                  fontSize: 25,
                   fontWeight: 800,
                   textAlign: 'center',
                   transform: `scale(${stageSpring})`,
                   opacity: stageSpring,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 12,
                 }}
               >
-                {txt}
+                {st.drawingId && (
+                  <Whiteboard2DIcon type={st.drawingId} size={52} drawProgress={stageSpring} animated={false} />
+                )}
+                <span>{st.text}</span>
               </div>
             );
           })}
@@ -1669,8 +1925,8 @@ function renderArchetypeContent(
         {((supportingItems && supportingItems.length > 0
           ? supportingItems
           : (scene.explanationLines && scene.explanationLines.length > 0
-              ? scene.explanationLines.map((el, i) => ({ id: `expl-${i}`, text: el.text }))
-              : [{ id: 'headline-0', text: headline }]))
+              ? scene.explanationLines.map((el, i) => ({ id: `expl-${i}`, text: el.text, drawingId: undefined as string | undefined }))
+              : [{ id: 'headline-0', text: headline, drawingId: heroVisual.drawingId as string | undefined }]))
         ).slice(0, 2).map((item, idx) => (
           <div
             key={item.id}
@@ -1678,16 +1934,23 @@ function renderArchetypeContent(
               backgroundColor: '#FFFFFF',
               border: `2px solid ${idx === 0 ? accentColor : '#CBD5E1'}`,
               borderRadius: 16,
-              padding: '16px 20px',
+              padding: '14px 16px',
               fontFamily: activeHandwritingFont,
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: 800,
               color: '#0F172A',
               textAlign: 'center',
               boxShadow: '0 4px 12px -2px rgba(0,0,0,0.06)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 8,
             }}
           >
-            {item.text}
+            {item.drawingId && (
+              <Whiteboard2DIcon type={item.drawingId} size={64} drawProgress={heroDrawProgress} animated={false} />
+            )}
+            <span>{item.text}</span>
           </div>
         ))}
       </div>

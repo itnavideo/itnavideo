@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Sliders,
   Type,
@@ -57,6 +57,125 @@ const TRANSITION_OPTIONS = [
   'flash-cut',
 ];
 
+
+interface BufferedNumberInputProps {
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  className?: string;
+  onCommit: (val: number) => void;
+}
+
+const BufferedNumberInput: React.FC<BufferedNumberInputProps> = ({
+  value,
+  min,
+  max,
+  step,
+  disabled,
+  className,
+  onCommit,
+}) => {
+  const [draft, setDraft] = useState<string>(String(value));
+  const [focused, setFocused] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(String(value));
+    }
+  }, [value, focused]);
+
+  const commitDraft = () => {
+    const parsed = Number(draft.trim());
+    let next = Number.isFinite(parsed) && draft.trim() !== '' && draft.trim() !== '-' ? parsed : value;
+    if (typeof min === 'number') next = Math.max(min, next);
+    if (typeof max === 'number') next = Math.min(max, next);
+    setDraft(String(next));
+    if (next !== value) {
+      onCommit(next);
+    }
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      step={step}
+      disabled={disabled}
+      value={draft}
+      onFocus={() => setFocused(true)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (/^-?d*.?d*$/.test(raw)) {
+          setDraft(raw);
+        }
+      }}
+      onBlur={() => {
+        setFocused(false);
+        commitDraft();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur();
+        }
+      }}
+      className={className}
+    />
+  );
+};
+
+interface BufferedLinesTextareaProps {
+  lines: string[];
+  rows?: number;
+  maxLines?: number;
+  className?: string;
+  onCommit: (lines: string[]) => void;
+}
+
+const BufferedLinesTextarea: React.FC<BufferedLinesTextareaProps> = ({
+  lines,
+  rows = 2,
+  maxLines,
+  className,
+  onCommit,
+}) => {
+  const [draft, setDraft] = useState<string>(lines.join('\n'));
+  const [focused, setFocused] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(lines.join('\n'));
+    }
+  }, [lines, focused]);
+
+  const commitLines = () => {
+    let cleaned = draft
+      .split('\n')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (typeof maxLines === 'number') {
+      cleaned = cleaned.slice(0, maxLines);
+    }
+    setDraft(cleaned.join('\n'));
+    onCommit(cleaned);
+  };
+
+  return (
+    <textarea
+      rows={rows}
+      value={draft}
+      onFocus={() => setFocused(true)}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        setFocused(false);
+        commitLines();
+      }}
+      className={className}
+    />
+  );
+};
+
 export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
   project,
   selectedLayer,
@@ -66,13 +185,15 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
   onUpdateBackground,
 }) => {
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
+  const lastFailedFileRef = useRef<File | null>(null);
   const [replacing, setReplacing] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleReplaceImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file || !selectedLayer) return;
+  const performReplaceUpload = async (file: File) => {
+    if (!selectedLayer) return;
     setReplacing(true);
+    setUploadError(null);
+    lastFailedFileRef.current = file;
     try {
       const uploaded = await uploadFileViaPresign(file, 'facelessVideo', userId || 'guest_user');
       const key = uploaded.key || String(uploaded);
@@ -88,14 +209,25 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
         ...prev,
         media: {
           src: url,
+          storageKey: key,
           mediaType,
           objectFit: prev.media?.objectFit || 'cover',
           crop: prev.media?.crop || { zoom: 1, panX: 0, panY: 0 },
         },
       }));
+      lastFailedFileRef.current = null;
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
     } finally {
       setReplacing(false);
     }
+  };
+
+  const handleReplaceImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await performReplaceUpload(file);
   };
 
   if (!selectedLayer) {
@@ -211,18 +343,16 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[10px] text-zinc-500 mb-0.5">Start (s)</label>
-              <input
-                type="number"
+              <BufferedNumberInput
                 step={0.1}
                 min={0}
                 disabled={!selectedLayer.capabilities.canMove}
                 value={selectedLayer.startSec}
-                onChange={(e) => {
-                  const s = Math.max(0, Number(e.target.value) || 0);
+                onCommit={(nextStart) => {
                   onUpdateLayer(selectedLayer.id, (prev) => ({
                     ...prev,
-                    startSec: s,
-                    endSec: Math.max(s + 0.5, prev.endSec),
+                    startSec: nextStart,
+                    endSec: Math.max(nextStart + 0.5, prev.endSec),
                   }));
                 }}
                 className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-zinc-200 disabled:opacity-45"
@@ -230,14 +360,12 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
             </div>
             <div>
               <label className="block text-[10px] text-zinc-500 mb-0.5">End (s)</label>
-              <input
-                type="number"
+              <BufferedNumberInput
                 step={0.1}
-                min={0.5}
+                min={selectedLayer.startSec + 0.5}
                 disabled={!selectedLayer.capabilities.canTrim}
                 value={selectedLayer.endSec}
-                onChange={(e) => {
-                  const end = Math.max(selectedLayer.startSec + 0.5, Number(e.target.value) || 0.5);
+                onCommit={(end) => {
                   onUpdateLayer(selectedLayer.id, (prev) => ({ ...prev, endSec: end }));
                 }}
                 className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-zinc-200 disabled:opacity-45"
@@ -269,6 +397,24 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               {replacing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               {replacing ? 'Uploading...' : 'Replace Media (Upload)'}
             </button>
+            {uploadError ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-800/60 bg-rose-950/40 px-2.5 py-2 text-[11px] text-rose-300">
+                <span className="truncate">{uploadError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (lastFailedFileRef.current) {
+                      void performReplaceUpload(lastFailedFileRef.current);
+                    } else {
+                      replaceInputRef.current?.click();
+                    }
+                  }}
+                  className="shrink-0 px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : null}
             <div>
               <label className="block text-[11px] text-zinc-400 mb-1">Fit Mode</label>
               <select
@@ -298,13 +444,14 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] text-zinc-500">X Offset (%)</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
+                  min={-50}
+                  max={50}
                   value={selectedLayer.transform.x}
-                  onChange={(e) =>
+                  onCommit={(x) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      transform: { ...prev.transform, x: Number(e.target.value) || 0 },
+                      transform: { ...prev.transform, x },
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -312,13 +459,14 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-500">Y Offset (%)</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
+                  min={-50}
+                  max={50}
                   value={selectedLayer.transform.y}
-                  onChange={(e) =>
+                  onCommit={(y) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      transform: { ...prev.transform, y: Number(e.target.value) || 0 },
+                      transform: { ...prev.transform, y },
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -326,16 +474,15 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-500">Scale</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
                   step={0.05}
                   min={0.2}
                   max={3}
                   value={selectedLayer.transform.scale}
-                  onChange={(e) =>
+                  onCommit={(scale) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      transform: { ...prev.transform, scale: Math.max(0.2, Number(e.target.value) || 1) },
+                      transform: { ...prev.transform, scale },
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -343,13 +490,14 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-500">Rotation (°)</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
+                  min={-360}
+                  max={360}
                   value={selectedLayer.transform.rotation}
-                  onChange={(e) =>
+                  onCommit={(rotation) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      transform: { ...prev.transform, rotation: Number(e.target.value) || 0 },
+                      transform: { ...prev.transform, rotation },
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -433,15 +581,14 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] text-zinc-500">Size (px)</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
                   min={14}
                   max={140}
                   value={selectedLayer.text.fontSize}
-                  onChange={(e) =>
+                  onCommit={(fontSize) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      text: prev.text ? { ...prev.text, fontSize: Number(e.target.value) || 48 } : prev.text,
+                      text: prev.text ? { ...prev.text, fontSize } : prev.text,
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -499,16 +646,15 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-500">Line Height</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
                   step={0.05}
                   min={0.9}
                   max={2.4}
                   value={selectedLayer.text.lineHeight}
-                  onChange={(e) =>
+                  onCommit={(lineHeight) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      text: prev.text ? { ...prev.text, lineHeight: Number(e.target.value) || 1.2 } : prev.text,
+                      text: prev.text ? { ...prev.text, lineHeight } : prev.text,
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -516,16 +662,15 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-500">Letter Spacing</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
                   step={0.5}
                   min={-4}
                   max={16}
                   value={selectedLayer.text.letterSpacing}
-                  onChange={(e) =>
+                  onCommit={(letterSpacing) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
-                      text: prev.text ? { ...prev.text, letterSpacing: Number(e.target.value) || 0 } : prev.text,
+                      text: prev.text ? { ...prev.text, letterSpacing } : prev.text,
                     }))
                   }
                   className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1"
@@ -646,10 +791,10 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] text-zinc-500">Left Points (1 per line)</label>
-                  <textarea
+                  <BufferedLinesTextarea
                     rows={2}
-                    value={(selectedLayer.sceneData.comparisonItems?.leftPoints || []).join('\n')}
-                    onChange={(e) =>
+                    lines={selectedLayer.sceneData.comparisonItems?.leftPoints || []}
+                    onCommit={(leftPoints) =>
                       onUpdateLayer(selectedLayer.id, (prev) => ({
                         ...prev,
                         sceneData: prev.sceneData
@@ -658,7 +803,7 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
                               comparisonItems: {
                                 left: prev.sceneData.comparisonItems?.left || 'Option A',
                                 right: prev.sceneData.comparisonItems?.right || 'Option B',
-                                leftPoints: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                leftPoints,
                                 rightPoints: prev.sceneData.comparisonItems?.rightPoints || [],
                               },
                             }
@@ -670,10 +815,10 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] text-zinc-500">Right Points (1 per line)</label>
-                  <textarea
+                  <BufferedLinesTextarea
                     rows={2}
-                    value={(selectedLayer.sceneData.comparisonItems?.rightPoints || []).join('\n')}
-                    onChange={(e) =>
+                    lines={selectedLayer.sceneData.comparisonItems?.rightPoints || []}
+                    onCommit={(rightPoints) =>
                       onUpdateLayer(selectedLayer.id, (prev) => ({
                         ...prev,
                         sceneData: prev.sceneData
@@ -683,7 +828,7 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
                                 left: prev.sceneData.comparisonItems?.left || 'Option A',
                                 right: prev.sceneData.comparisonItems?.right || 'Option B',
                                 leftPoints: prev.sceneData.comparisonItems?.leftPoints || [],
-                                rightPoints: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                rightPoints,
                               },
                             }
                           : prev.sceneData,
@@ -702,16 +847,17 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
               selectedLayer.sceneLayoutType === 'checklist') ? (
               <div>
                 <label className="block text-[10px] text-zinc-500">Steps (1 per line, max 5)</label>
-                <textarea
+                <BufferedLinesTextarea
                   rows={3}
-                  value={(selectedLayer.sceneData.listItems || []).join('\n')}
-                  onChange={(e) =>
+                  maxLines={5}
+                  lines={selectedLayer.sceneData.listItems || []}
+                  onCommit={(listItems) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
                       sceneData: prev.sceneData
                         ? {
                             ...prev.sceneData,
-                            listItems: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5),
+                            listItems,
                           }
                         : prev.sceneData,
                     }))
@@ -742,16 +888,15 @@ export const VideoInspectorPanel: React.FC<FacelessInspectorPanelProps> = ({
             {selectedLayer.sceneLayoutType === 'chapter_title' ? (
               <div>
                 <label className="block text-[10px] text-zinc-500">Chapter Number</label>
-                <input
-                  type="number"
+                <BufferedNumberInput
                   min={1}
                   max={99}
-                  value={selectedLayer.sceneData.numberBadge ?? selectedLayer.sceneNumber ?? 1}
-                  onChange={(e) =>
+                  value={Number(selectedLayer.sceneData.numberBadge ?? selectedLayer.sceneNumber ?? 1) || 1}
+                  onCommit={(numberBadge) =>
                     onUpdateLayer(selectedLayer.id, (prev) => ({
                       ...prev,
                       sceneData: prev.sceneData
-                        ? { ...prev.sceneData, numberBadge: Math.max(1, Number(e.target.value) || 1) }
+                        ? { ...prev.sceneData, numberBadge }
                         : prev.sceneData,
                     }))
                   }

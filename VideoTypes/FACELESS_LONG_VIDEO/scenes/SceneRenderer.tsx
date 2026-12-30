@@ -559,17 +559,29 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
               )}
             </div>
           )}
-          <VsBattleCard
-            leftTitle={leftTitle}
-            leftSubtitle={scene.comparisonItems?.left ? scene.supportingText : undefined}
-            leftStatus="loser"
-            rightTitle={rightTitle}
-            rightSubtitle={scene.comparisonItems?.right ? scene.narrationSegment?.text : undefined}
-            rightStatus="winner"
-            theme={palette?.isDark ? 'dark' : 'light'}
-            orientation="horizontal"
-            width={1120}
-          />
+          <div
+            style={{
+              opacity: (() => {
+                const compSec = (scene as { elementTimings?: { comparisonRightAppearSec?: number } }).elementTimings?.comparisonRightAppearSec;
+                const startSec = scene.narrationSegment?.startSeconds ?? 0;
+                if (typeof compSec !== 'number') return 1;
+                const delayF = Math.max(0, Math.round((compSec - startSec - 0.1) * fps));
+                return Math.min(1, Math.max(0.15, (framesSinceSceneStart - delayF + 10) / 12));
+              })(),
+            }}
+          >
+            <VsBattleCard
+              leftTitle={leftTitle}
+              leftSubtitle={scene.comparisonItems?.left ? scene.supportingText : undefined}
+              leftStatus="loser"
+              rightTitle={rightTitle}
+              rightSubtitle={scene.comparisonItems?.right ? scene.narrationSegment?.text : undefined}
+              rightStatus="winner"
+              theme={palette?.isDark ? 'dark' : 'light'}
+              orientation="horizontal"
+              width={1120}
+            />
+          </div>
         </div>
       );
     }
@@ -578,8 +590,16 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       const val = scene.statValue || (scene.chartValuePercent != null ? `+${scene.chartValuePercent}%` : '');
       const lbl = scene.statLabel || scene.heading || '';
       if (val) {
+        const statSec = (scene as { elementTimings?: { statAppearSec?: number } }).elementTimings?.statAppearSec;
+        const startSec = scene.narrationSegment?.startSeconds ?? 0;
+        const statLeadFrames =
+          typeof statSec === 'number' ? Math.max(0, Math.round((statSec - startSec - 0.1) * fps)) : 0;
+        const statOpacity =
+          typeof statSec === 'number'
+            ? Math.min(1, Math.max(0, (framesSinceSceneStart - statLeadFrames) / 10))
+            : 1;
         return (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12 }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 100px', zIndex: 12, opacity: statOpacity }}>
             <MetricGrowthPill
               value={val}
               label={lbl}
@@ -1256,20 +1276,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       );
     }
     if (layout === 'kinetic_kit') {
-      if ((layout as string) === 'image_text' && resolvedAssetUrl) {
-      return (
-        <SplitScreenLayout
-          scene={scene}
-          mediaUrl={resolvedAssetUrl}
-          headingFont={headingFont}
-          bodyFont={typographyFont}
-          sceneFrame={framesSinceSceneStart}
-          palette={palette}
-        />
-      );
-    }
-
-    if (resolvedAssetUrl) {
+      if (resolvedAssetUrl) {
         return (
           <CardConceptScene
             scene={scene}
@@ -1307,7 +1314,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         />
       );
     }
-    if ((layout === 'image_text' || layout === 'full_bleed_visual') && Boolean(resolvedAssetUrl)) {
+    if (layout === 'full_bleed_visual' && Boolean(resolvedAssetUrl)) {
       return (
         <FullBleedVisualScene
           scene={scene}
@@ -1320,13 +1327,19 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       );
     }
     if (layout === 'stat_card' || (layout as string) === 'stat' || stype === 'example_stat') {
+      const statSec = (scene as { elementTimings?: { statAppearSec?: number } }).elementTimings?.statAppearSec;
+      const startSec = scene.narrationSegment?.startSeconds ?? 0;
+      const statSyncFrame =
+        typeof statSec === 'number'
+          ? Math.max(0, framesSinceSceneStart - Math.max(0, Math.round((statSec - startSec - 0.1) * fps)))
+          : framesSinceSceneStart;
       return (
         <StatScene
           scene={scene}
           mediaUrl={resolvedAssetUrl}
           headingFont={headingFont}
           bodyFont={typographyFont}
-          sceneFrame={framesSinceSceneStart}
+          sceneFrame={statSyncFrame}
           palette={palette}
         />
       );
@@ -1360,7 +1373,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         </div>
       );
     }
-    if (layout === 'ecosystem' || layout === 'framework' || (layout === 'checklist' && scene.sceneNumber % 3 === 0 && (scene.listItems?.length || 0) >= 3)) {
+    if (layout === 'ecosystem' || layout === 'framework') {
       return <EcosystemScene scene={scene} headingFont={headingFont} bodyFont={typographyFont} sceneFrame={framesSinceSceneStart} palette={palette} />;
     }
     const isRoadmapContext =
@@ -1512,20 +1525,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     }
 
     if (layout === 'big_typography' || layout === 'bold_headline' || layout === 'headline' || layout === 'fullscreen_statement') {
-      if ((layout as string) === 'image_text' && resolvedAssetUrl) {
-      return (
-        <SplitScreenLayout
-          scene={scene}
-          mediaUrl={resolvedAssetUrl}
-          headingFont={headingFont}
-          bodyFont={typographyFont}
-          sceneFrame={framesSinceSceneStart}
-          palette={palette}
-        />
-      );
-    }
-
-    if (resolvedAssetUrl) {
+      if (resolvedAssetUrl) {
         return (
           <CardConceptScene
             scene={scene}

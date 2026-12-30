@@ -46,6 +46,7 @@ export interface EditorTransform {
 
 export interface EditorMediaConfig {
   src: string;
+  storageKey?: string;
   mediaType: 'image' | 'video';
   objectFit: 'cover' | 'contain' | 'fill';
   crop: {
@@ -156,6 +157,12 @@ export interface FacelessEditorProject {
   };
   tracks: EditorTrack[];
   layers: EditorLayer[];
+  uploadedMedia?: Array<{
+    name: string;
+    url: string;
+    key?: string;
+    mediaType: 'image' | 'video';
+  }>;
   updatedAt: string;
 }
 

@@ -544,6 +544,33 @@ export async function POST(request: Request) {
     : Array.isArray(body.stockUrls)
       ? body.stockUrls.map((value: unknown) => readString(value)).filter(Boolean)
       : [];
+  const cleanBgmUrl = (raw?: string | null) => {
+    const v = String(raw || '').trim();
+    if (!v || ['none', 'null', 'undefined'].includes(v.toLowerCase())) return '';
+    return v;
+  };
+  const resolveLegacyBgmUrl = (customUrl: string, bodyUrl: string, trackId: string) => {
+    const explicit = cleanBgmUrl(customUrl) || cleanBgmUrl(bodyUrl);
+    if (explicit) return /^https?:\/\//i.test(explicit) ? explicit : toAssetUrl(explicit);
+    const tid = cleanBgmUrl(trackId).toLowerCase();
+    if (!tid) return undefined;
+    const fileMap: Record<string, string> = {
+      parasail: 'parasail-silent-partner.mp3',
+      '19th-floor': '19th-floor-bobby-richards.mp3',
+      'dutty-vibe': 'dutty-vibe-tracks.mp3',
+      'book-rental': 'book-the-rental-wit-it-rage.mp3',
+      'crimson-fly': 'crimson-fly-huma-huma.mp3',
+      'crock-pot': 'crock-pot-diamond-ortiz.mp3',
+      illusions: 'illusions-anno-domini-beats.mp3',
+      'not-for-nothing': 'not-for-nothing-otis-mcdonald.mp3',
+      'something-going': 'something-is-going-on-godmode.mp3',
+      'bar-scene': 'that-one-bar-scene-rkvc.mp3',
+      'true-messiah': 'true-messiah-dj-freedem.mp3',
+      vishnu: 'vishnu-patrick-patrikios.mp3',
+      'what-it-is': 'what-it-is-silent-partner.mp3',
+    };
+    return toAssetUrl(`assets/reusable/music/${fileMap[tid] || 'parasail-silent-partner.mp3'}`);
+  };
   const rawCustomBgmUrl = readString(body.customBgmUrl);
   const bgmKey = readString(body.bgmKey) || (rawCustomBgmUrl && !/^(https?:|blob:)/i.test(rawCustomBgmUrl) ? rawCustomBgmUrl : '');
   const bgmVolume = typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.15;
@@ -2013,7 +2040,7 @@ export async function POST(request: Request) {
           fontSize: readString(body.captionFontSize) || clipCaptionPreset?.fontSize || 'large',
           fontFamily: readString(body.captionFontFamily) || clipCaptionPreset?.fontFamily || undefined,
           showBackground: true,
-          bgmUrl: customBgmUrl || readString(body.bgmUrl) || (body.bgmTrackId && body.bgmTrackId !== 'none' ? ('assets/reusable/music/' + (body.bgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : body.bgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : body.bgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : body.bgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : body.bgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : 'parasail-silent-partner.mp3')) : undefined),
+          bgmUrl: resolveLegacyBgmUrl(customBgmUrl, readString(body.bgmUrl), readString(body.bgmTrackId)),
           bgmVolume: typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.12,
           templateName,
           template: templateName,
@@ -2802,28 +2829,34 @@ export async function POST(request: Request) {
             }
           }
 
+          const rawFacelessAssetMode = readString(body.assetMode).toLowerCase();
+          const isUploadOnlyAssetMode =
+            rawFacelessAssetMode === 'upload' || rawFacelessAssetMode === 'custom_only';
+
           // Per-scene fallback: fill any missing scenes from scene.assetUrl without overwriting user/vision assignments
           let mappedImageDuration = Object.keys(mappedBrollUrls).reduce((sum, sNumStr) => {
             const sc = blueprint.scenes.find((s: any) => s.sceneNumber === Number(sNumStr));
             return sum + (sc?.duration || 5);
           }, 0);
-          for (const s of blueprint.scenes) {
-            if (mappedBrollUrls[s.sceneNumber]) continue;
-            const rawSceneUrl = String(s.assetUrl || '').trim();
-            if (
-              rawSceneUrl &&
-              !/^\s*blob:/i.test(rawSceneUrl) &&
-              mappedImageDuration + (s.duration || 5) <= maxImageDurationAllowed &&
-              Object.keys(mappedBrollUrls).length < maxImageScenesAllowed
-            ) {
-              mappedBrollUrls[s.sceneNumber] = rawSceneUrl;
-              mappedImageDuration += (s.duration || 5);
+          if (!isUploadOnlyAssetMode) {
+            for (const s of blueprint.scenes) {
+              if (mappedBrollUrls[s.sceneNumber]) continue;
+              const rawSceneUrl = String(s.assetUrl || '').trim();
+              if (
+                rawSceneUrl &&
+                !/^\s*blob:/i.test(rawSceneUrl) &&
+                mappedImageDuration + (s.duration || 5) <= maxImageDurationAllowed &&
+                Object.keys(mappedBrollUrls).length < maxImageScenesAllowed
+              ) {
+                mappedBrollUrls[s.sceneNumber] = rawSceneUrl;
+                mappedImageDuration += (s.duration || 5);
+              }
             }
           }
 
-          // Per-scene library fallback: only for scenes that still have no image
+          // Per-scene library fallback: only for scenes that still have no image (never in upload-only mode)
           const missingScenesForLibrary = blueprint.scenes.filter((s: any) => !mappedBrollUrls[s.sceneNumber]);
-          if (missingScenesForLibrary.length > 0 && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
+          if (!isUploadOnlyAssetMode && missingScenesForLibrary.length > 0 && Object.keys(mappedBrollUrls).length < maxImageScenesAllowed) {
             try {
               const libraryMatches = await planImagesFromLibraryForScenes(missingScenesForLibrary, {
                 aspectRatio: targetAspectRatio,
@@ -3179,9 +3212,7 @@ export async function POST(request: Request) {
           const shortsDur = Math.min(90, requestedDurationSeconds || renderWindow.durationSeconds || 60);
           const shortsTitle = readString(body.topicTitle) || topicTitle || 'Talking Head Video (9:16)';
           const promoBgmTrackId = readString(body.bgmTrackId);
-          const shortsBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
-            ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))
-            : undefined);
+          const shortsBgmUrl = resolveLegacyBgmUrl(customBgmUrl, readString(body.bgmUrl), promoBgmTrackId);
 
           // Align word timestamps if creator provided edited transcript
           let polisherWords = renderWindow.words || [];
@@ -3241,9 +3272,7 @@ export async function POST(request: Request) {
           const polisherDur = Math.min(300, requestedDurationSeconds || renderWindow.durationSeconds || 60);
           const polisherTitle = readString(body.topicTitle) || topicTitle || 'Talking Head Video (16:9)';
           const promoBgmTrackId = readString(body.bgmTrackId);
-          const polisherBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
-            ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))
-            : undefined);
+          const polisherBgmUrl = resolveLegacyBgmUrl(customBgmUrl, readString(body.bgmUrl), promoBgmTrackId);
 
           // Align word timestamps if creator provided edited transcript
           let polisherWords = renderWindow.words || [];
@@ -3346,9 +3375,7 @@ export async function POST(request: Request) {
           const splitDur = Math.min(90, requestedDurationSeconds || renderWindow.durationSeconds || 60);
           const splitTitle = readString(body.topicTitle) || topicTitle || 'Split Screen Explainer';
           const promoBgmTrackId = readString(body.bgmTrackId);
-          const splitBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
-            ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))
-            : undefined);
+          const splitBgmUrl = resolveLegacyBgmUrl(customBgmUrl, readString(body.bgmUrl), promoBgmTrackId);
 
           const expVisuals = Array.isArray(body.explanationVisualUrls) && body.explanationVisualUrls.length > 0
             ? body.explanationVisualUrls
@@ -3400,9 +3427,7 @@ export async function POST(request: Request) {
           }
 
           const promoBgmTrackId = readString(body.bgmTrackId);
-          const promoBgmUrl = customBgmUrl || readString(body.bgmUrl) || (promoBgmTrackId && promoBgmTrackId !== 'none'
-            ? ('assets/reusable/music/' + (promoBgmTrackId === 'parasail' ? 'parasail-silent-partner.mp3' : promoBgmTrackId === '19th-floor' ? '19th-floor-bobby-richards.mp3' : promoBgmTrackId === 'dutty-vibe' ? 'dutty-vibe-tracks.mp3' : promoBgmTrackId === 'book-rental' ? 'book-the-rental-wit-it-rage.mp3' : promoBgmTrackId === 'crimson-fly' ? 'crimson-fly-huma-huma.mp3' : promoBgmTrackId === 'crock-pot' ? 'crock-pot-diamond-ortiz.mp3' : promoBgmTrackId === 'illusions' ? 'illusions-anno-domini-beats.mp3' : promoBgmTrackId === 'not-for-nothing' ? 'not-for-nothing-otis-mcdonald.mp3' : promoBgmTrackId === 'something-going' ? 'something-is-going-on-godmode.mp3' : promoBgmTrackId === 'bar-scene' ? 'that-one-bar-scene-rkvc.mp3' : promoBgmTrackId === 'true-messiah' ? 'true-messiah-dj-freedem.mp3' : promoBgmTrackId === 'vishnu' ? 'vishnu-patrick-patrikios.mp3' : promoBgmTrackId === 'what-it-is' ? 'what-it-is-silent-partner.mp3' : 'parasail-silent-partner.mp3'))
-            : undefined);
+          const promoBgmUrl = resolveLegacyBgmUrl(customBgmUrl, readString(body.bgmUrl), promoBgmTrackId);
           return {
             thumbnailSrc: promoThumbnailUrl || readString(body.promoThumbnailUrl) || readString(body.thumbnailUrl) || autoYtThumbnail || '',
             thumbnailKey: promoThumbnailImageKey || undefined,

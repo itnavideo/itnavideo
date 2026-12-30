@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 183,
+  "count": 255,
   "items": [
     {
       "id": "achievement",
@@ -51,6 +51,44 @@
         "castle"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Ancient Castle (science & nature)."
+    },
+    {
+      "id": "architect-designing-a-building",
+      "file": "architect-designing-a-building.png",
+      "url": "/assets/whiteboard-2d/architect-designing-a-building.png",
+      "title": "Architect Designing A Building",
+      "category": "travel-places",
+      "keywords": [
+        "architect",
+        "designing",
+        "building"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Architect Designing A Building (travel & places)."
+    },
+    {
+      "id": "architectural-blueprint",
+      "file": "architectural-blueprint.png",
+      "url": "/assets/whiteboard-2d/architectural-blueprint.png",
+      "title": "Architectural Blueprint",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "architectural",
+        "blueprint"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Architectural Blueprint (lifestyle & habits)."
+    },
+    {
+      "id": "arranged-marriage-meeting",
+      "file": "arranged-marriage-meeting.png",
+      "url": "/assets/whiteboard-2d/arranged-marriage-meeting.png",
+      "title": "Arranged Marriage Meeting",
+      "category": "business-finance",
+      "keywords": [
+        "arranged",
+        "marriage",
+        "meeting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Arranged Marriage Meeting (business & finance)."
     },
     {
       "id": "asking-question",
@@ -140,6 +178,20 @@
       "description": "Hand-drawn 2D whiteboard illustration of Bicycle (travel & places)."
     },
     {
+      "id": "blocked-on-social-media",
+      "file": "blocked-on-social-media.png",
+      "url": "/assets/whiteboard-2d/blocked-on-social-media.png",
+      "title": "Blocked On Social Media",
+      "category": "creator-media",
+      "keywords": [
+        "blocked",
+        "on",
+        "social",
+        "media"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Blocked On Social Media (creator & media)."
+    },
+    {
       "id": "boxing-training",
       "file": "boxing-training.png",
       "url": "/assets/whiteboard-2d/boxing-training.png",
@@ -150,6 +202,21 @@
         "training"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Boxing Training (fitness & health)."
+    },
+    {
+      "id": "boyfriend-and-girlfriend-walking-together",
+      "file": "boyfriend-and-girlfriend-walking-together.png",
+      "url": "/assets/whiteboard-2d/boyfriend-and-girlfriend-walking-together.png",
+      "title": "Boyfriend And Girlfriend Walking Together",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "boyfriend",
+        "and",
+        "girlfriend",
+        "walking",
+        "together"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Boyfriend And Girlfriend Walking Together (lifestyle & habits)."
     },
     {
       "id": "breakfast",
@@ -176,6 +243,17 @@
       "description": "Hand-drawn 2D whiteboard illustration of Breaking Bad Habits (lifestyle & habits)."
     },
     {
+      "id": "breakup",
+      "file": "breakup.png",
+      "url": "/assets/whiteboard-2d/breakup.png",
+      "title": "Breakup",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "breakup"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Breakup (lifestyle & habits)."
+    },
+    {
       "id": "brushing-teeth",
       "file": "brushing-teeth.png",
       "url": "/assets/whiteboard-2d/brushing-teeth.png",
@@ -198,6 +276,17 @@
         "habits"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Building Habits (travel & places)."
+    },
+    {
+      "id": "bulldozer",
+      "file": "bulldozer.png",
+      "url": "/assets/whiteboard-2d/bulldozer.png",
+      "title": "Bulldozer",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "bulldozer"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Bulldozer (lifestyle & habits)."
     },
     {
       "id": "business-growth",
@@ -292,6 +381,32 @@
         "job"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Career Job (business & finance)."
+    },
+    {
+      "id": "cement-mixer-truck",
+      "file": "cement-mixer-truck.png",
+      "url": "/assets/whiteboard-2d/cement-mixer-truck.png",
+      "title": "Cement Mixer Truck",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "cement",
+        "mixer",
+        "truck"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Cement Mixer Truck (lifestyle & habits)."
+    },
+    {
+      "id": "classroom-teacher-teaching",
+      "file": "classroom-teacher-teaching.png",
+      "url": "/assets/whiteboard-2d/classroom-teacher-teaching.png",
+      "title": "Classroom Teacher Teaching",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "classroom",
+        "teacher",
+        "teaching"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Classroom Teacher Teaching (lifestyle & habits)."
     },
     {
       "id": "cleaning",
@@ -430,6 +545,18 @@
       "description": "Hand-drawn 2D whiteboard illustration of Confusion (emotions & people)."
     },
     {
+      "id": "construction-worker",
+      "file": "construction-worker.png",
+      "url": "/assets/whiteboard-2d/construction-worker.png",
+      "title": "Construction Worker",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "construction",
+        "worker"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Construction Worker (lifestyle & habits)."
+    },
+    {
       "id": "content-collaboration",
       "file": "content-collaboration.png",
       "url": "/assets/whiteboard-2d/content-collaboration.png",
@@ -491,6 +618,46 @@
       "description": "Hand-drawn 2D whiteboard illustration of Corporate Meeting (business & finance)."
     },
     {
+      "id": "couple-celebrating-anniversary",
+      "file": "couple-celebrating-anniversary.png",
+      "url": "/assets/whiteboard-2d/couple-celebrating-anniversary.png",
+      "title": "Couple Celebrating Anniversary",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "couple",
+        "celebrating",
+        "anniversary"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Couple Celebrating Anniversary (lifestyle & habits)."
+    },
+    {
+      "id": "couple-exchange-rings",
+      "file": "couple-exchange-rings.png",
+      "url": "/assets/whiteboard-2d/couple-exchange-rings.png",
+      "title": "Couple Exchange Rings",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "couple",
+        "exchange",
+        "rings"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Couple Exchange Rings (lifestyle & habits)."
+    },
+    {
+      "id": "couple-having-an-argument",
+      "file": "couple-having-an-argument.png",
+      "url": "/assets/whiteboard-2d/couple-having-an-argument.png",
+      "title": "Couple Having An Argument",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "couple",
+        "having",
+        "an",
+        "argument"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Couple Having An Argument (lifestyle & habits)."
+    },
+    {
       "id": "creator-analytics",
       "file": "creator-analytics.png",
       "url": "/assets/whiteboard-2d/creator-analytics.png",
@@ -501,6 +668,19 @@
         "analytics"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Creator Analytics (creator & media)."
+    },
+    {
+      "id": "crying-after-breakup",
+      "file": "crying-after-breakup.png",
+      "url": "/assets/whiteboard-2d/crying-after-breakup.png",
+      "title": "Crying After Breakup",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "crying",
+        "after",
+        "breakup"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Crying After Breakup (lifestyle & habits)."
     },
     {
       "id": "cybersecurity",
@@ -535,6 +715,18 @@
         "planning"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Daily Planning (emotions & people)."
+    },
+    {
+      "id": "daily-schedule",
+      "file": "daily-schedule.png",
+      "url": "/assets/whiteboard-2d/daily-schedule.png",
+      "title": "Daily Schedule",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "daily",
+        "schedule"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Daily Schedule (lifestyle & habits)."
     },
     {
       "id": "database",
@@ -690,6 +882,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Editing Timeline (creator & media)."
     },
     {
+      "id": "electric-power-transformer",
+      "file": "electric-power-transformer.png",
+      "url": "/assets/whiteboard-2d/electric-power-transformer.png",
+      "title": "Electric Power Transformer",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "electric",
+        "power",
+        "transformer"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Electric Power Transformer (lifestyle & habits)."
+    },
+    {
       "id": "employee-promotion",
       "file": "employee-promotion.png",
       "url": "/assets/whiteboard-2d/employee-promotion.png",
@@ -727,6 +932,17 @@
       "description": "Hand-drawn 2D whiteboard illustration of Employee Workload (business & finance)."
     },
     {
+      "id": "excavator",
+      "file": "excavator.png",
+      "url": "/assets/whiteboard-2d/excavator.png",
+      "title": "Excavator",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "excavator"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Excavator (lifestyle & habits)."
+    },
+    {
       "id": "exercise-bicycle",
       "file": "exercise-bicycle.png",
       "url": "/assets/whiteboard-2d/exercise-bicycle.png",
@@ -749,6 +965,56 @@
         "character"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Explaining Character (emotions & people)."
+    },
+    {
+      "id": "factory-conveyor-belt",
+      "file": "factory-conveyor-belt.png",
+      "url": "/assets/whiteboard-2d/factory-conveyor-belt.png",
+      "title": "Factory Conveyor Belt",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "factory",
+        "conveyor",
+        "belt"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Factory Conveyor Belt (lifestyle & habits)."
+    },
+    {
+      "id": "factory-worker",
+      "file": "factory-worker.png",
+      "url": "/assets/whiteboard-2d/factory-worker.png",
+      "title": "Factory Worker",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "factory",
+        "worker"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Factory Worker (lifestyle & habits)."
+    },
+    {
+      "id": "factory-worker1",
+      "file": "factory-worker1.png",
+      "url": "/assets/whiteboard-2d/factory-worker1.png",
+      "title": "Factory Worker1",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "factory",
+        "worker1"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Factory Worker1 (lifestyle & habits)."
+    },
+    {
+      "id": "family-discussing-marriage",
+      "file": "family-discussing-marriage.png",
+      "url": "/assets/whiteboard-2d/family-discussing-marriage.png",
+      "title": "Family Discussing Marriage",
+      "category": "emotions-people",
+      "keywords": [
+        "family",
+        "discussing",
+        "marriage"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Family Discussing Marriage (emotions & people)."
     },
     {
       "id": "family-time",
@@ -778,6 +1044,18 @@
         "vlogger"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Female Vlogger (creator & media)."
+    },
+    {
+      "id": "first-love",
+      "file": "first-love.png",
+      "url": "/assets/whiteboard-2d/first-love.png",
+      "title": "First Love",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "first",
+        "love"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of First Love (lifestyle & habits)."
     },
     {
       "id": "food-nutrition",
@@ -854,6 +1132,18 @@
         "shopping"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Grocery Shopping (lifestyle & habits)."
+    },
+    {
+      "id": "group-study",
+      "file": "group-study.png",
+      "url": "/assets/whiteboard-2d/group-study.png",
+      "title": "Group Study",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "group",
+        "study"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Group Study (lifestyle & habits)."
     },
     {
       "id": "gym-barbell-with-weight-plates",
@@ -983,6 +1273,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Happiness (fitness & health)."
     },
     {
+      "id": "happy-couple-selfie",
+      "file": "happy-couple-selfie.png",
+      "url": "/assets/whiteboard-2d/happy-couple-selfie.png",
+      "title": "Happy Couple Selfie",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "happy",
+        "couple",
+        "selfie"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Happy Couple Selfie (lifestyle & habits)."
+    },
+    {
       "id": "headphones",
       "file": "headphones.png",
       "url": "/assets/whiteboard-2d/headphones.png",
@@ -1106,6 +1409,18 @@
       "description": "Hand-drawn 2D whiteboard illustration of Human Lungs (fitness & health)."
     },
     {
+      "id": "hydraulic-jack",
+      "file": "hydraulic-jack.png",
+      "url": "/assets/whiteboard-2d/hydraulic-jack.png",
+      "title": "Hydraulic Jack",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "hydraulic",
+        "jack"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Hydraulic Jack (lifestyle & habits)."
+    },
+    {
       "id": "ideas-innovation",
       "file": "ideas-innovation.png",
       "url": "/assets/whiteboard-2d/ideas-innovation.png",
@@ -1116,6 +1431,32 @@
         "innovation"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Ideas Innovation (emotions & people)."
+    },
+    {
+      "id": "indian-wedding-couple",
+      "file": "indian-wedding-couple.png",
+      "url": "/assets/whiteboard-2d/indian-wedding-couple.png",
+      "title": "Indian Wedding Couple",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "indian",
+        "wedding",
+        "couple"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Indian Wedding Couple (lifestyle & habits)."
+    },
+    {
+      "id": "industrial-robot-arm",
+      "file": "industrial-robot-arm.png",
+      "url": "/assets/whiteboard-2d/industrial-robot-arm.png",
+      "title": "Industrial Robot Arm",
+      "category": "technology-ai",
+      "keywords": [
+        "industrial",
+        "robot",
+        "arm"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Industrial Robot Arm (technology & ai)."
     },
     {
       "id": "inflation",
@@ -1174,6 +1515,18 @@
       "description": "Hand-drawn 2D whiteboard illustration of Ironing Clothes (lifestyle & habits)."
     },
     {
+      "id": "jealous-boyfriend",
+      "file": "jealous-boyfriend.png",
+      "url": "/assets/whiteboard-2d/jealous-boyfriend.png",
+      "title": "Jealous Boyfriend",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "jealous",
+        "boyfriend"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Jealous Boyfriend (lifestyle & habits)."
+    },
+    {
       "id": "job-interview",
       "file": "job-interview.png",
       "url": "/assets/whiteboard-2d/job-interview.png",
@@ -1209,6 +1562,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Laptop (technology & ai)."
     },
     {
+      "id": "late-night-chatting",
+      "file": "late-night-chatting.png",
+      "url": "/assets/whiteboard-2d/late-night-chatting.png",
+      "title": "Late Night Chatting",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "late",
+        "night",
+        "chatting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Late Night Chatting (lifestyle & habits)."
+    },
+    {
       "id": "laundry",
       "file": "laundry.png",
       "url": "/assets/whiteboard-2d/laundry.png",
@@ -1242,6 +1608,19 @@
         "streaming"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Live Streaming (creator & media)."
+    },
+    {
+      "id": "long-distance-relationship",
+      "file": "long-distance-relationship.png",
+      "url": "/assets/whiteboard-2d/long-distance-relationship.png",
+      "title": "Long Distance Relationship",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "long",
+        "distance",
+        "relationship"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Long Distance Relationship (lifestyle & habits)."
     },
     {
       "id": "making-bed",
@@ -1288,6 +1667,18 @@
         "microscope"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Microscope (science & nature)."
+    },
+    {
+      "id": "missing-someone",
+      "file": "missing-someone.png",
+      "url": "/assets/whiteboard-2d/missing-someone.png",
+      "title": "Missing Someone",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "missing",
+        "someone"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Missing Someone (lifestyle & habits)."
     },
     {
       "id": "modern-family-house",
@@ -1356,6 +1747,20 @@
         "mountains"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Mountains (science & nature)."
+    },
+    {
+      "id": "moving-on-after-breakup",
+      "file": "moving-on-after-breakup.png",
+      "url": "/assets/whiteboard-2d/moving-on-after-breakup.png",
+      "title": "Moving On After Breakup",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "moving",
+        "on",
+        "after",
+        "breakup"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Moving On After Breakup (lifestyle & habits)."
     },
     {
       "id": "nature-growth",
@@ -1512,6 +1917,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Office Work Life Balance (business & finance)."
     },
     {
+      "id": "one-sided-love",
+      "file": "one-sided-love.png",
+      "url": "/assets/whiteboard-2d/one-sided-love.png",
+      "title": "One Sided Love",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "one",
+        "sided",
+        "love"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of One Sided Love (lifestyle & habits)."
+    },
+    {
       "id": "open-book",
       "file": "open-book.png",
       "url": "/assets/whiteboard-2d/open-book.png",
@@ -1623,6 +2041,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Pointing Character (emotions & people)."
     },
     {
+      "id": "power-transmission-tower",
+      "file": "power-transmission-tower.png",
+      "url": "/assets/whiteboard-2d/power-transmission-tower.png",
+      "title": "Power Transmission Tower",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "power",
+        "transmission",
+        "tower"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Power Transmission Tower (lifestyle & habits)."
+    },
+    {
       "id": "professional-camera-setup",
       "file": "professional-camera-setup.png",
       "url": "/assets/whiteboard-2d/professional-camera-setup.png",
@@ -1721,6 +2152,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Real Estate (business & finance)."
     },
     {
+      "id": "reconciliation-after-fight",
+      "file": "reconciliation-after-fight.png",
+      "url": "/assets/whiteboard-2d/reconciliation-after-fight.png",
+      "title": "Reconciliation After Fight",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "reconciliation",
+        "after",
+        "fight"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Reconciliation After Fight (lifestyle & habits)."
+    },
+    {
       "id": "recycling",
       "file": "recycling.png",
       "url": "/assets/whiteboard-2d/recycling.png",
@@ -1768,6 +2212,30 @@
       "description": "Hand-drawn 2D whiteboard illustration of Ring Light Setup (creator & media)."
     },
     {
+      "id": "romantic-chatting",
+      "file": "romantic-chatting.png",
+      "url": "/assets/whiteboard-2d/romantic-chatting.png",
+      "title": "Romantic Chatting",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "romantic",
+        "chatting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Romantic Chatting (lifestyle & habits)."
+    },
+    {
+      "id": "romantic-proposal",
+      "file": "romantic-proposal.png",
+      "url": "/assets/whiteboard-2d/romantic-proposal.png",
+      "title": "Romantic Proposal",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "romantic",
+        "proposal"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Romantic Proposal (lifestyle & habits)."
+    },
+    {
       "id": "running",
       "file": "running.png",
       "url": "/assets/whiteboard-2d/running.png",
@@ -1795,6 +2263,160 @@
       "description": "Hand-drawn 2D whiteboard illustration of Savings (business & finance)."
     },
     {
+      "id": "school-annual-function",
+      "file": "school-annual-function.png",
+      "url": "/assets/whiteboard-2d/school-annual-function.png",
+      "title": "School Annual Function",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "annual",
+        "function"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Annual Function (lifestyle & habits)."
+    },
+    {
+      "id": "school-art-and-painting",
+      "file": "school-art-and-painting.png",
+      "url": "/assets/whiteboard-2d/school-art-and-painting.png",
+      "title": "School Art And Painting",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "art",
+        "and",
+        "painting"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Art And Painting (lifestyle & habits)."
+    },
+    {
+      "id": "school-basketball",
+      "file": "school-basketball.png",
+      "url": "/assets/whiteboard-2d/school-basketball.png",
+      "title": "School Basketball",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "basketball"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Basketball (lifestyle & habits)."
+    },
+    {
+      "id": "school-bus",
+      "file": "school-bus.png",
+      "url": "/assets/whiteboard-2d/school-bus.png",
+      "title": "School Bus",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "bus"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Bus (lifestyle & habits)."
+    },
+    {
+      "id": "school-dance-performance",
+      "file": "school-dance-performance.png",
+      "url": "/assets/whiteboard-2d/school-dance-performance.png",
+      "title": "School Dance Performance",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "dance",
+        "performance"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Dance Performance (lifestyle & habits)."
+    },
+    {
+      "id": "school-debate-competition",
+      "file": "school-debate-competition.png",
+      "url": "/assets/whiteboard-2d/school-debate-competition.png",
+      "title": "School Debate Competition",
+      "category": "emotions-people",
+      "keywords": [
+        "school",
+        "debate",
+        "competition"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Debate Competition (emotions & people)."
+    },
+    {
+      "id": "school-gardening-activity",
+      "file": "school-gardening-activity.png",
+      "url": "/assets/whiteboard-2d/school-gardening-activity.png",
+      "title": "School Gardening Activity",
+      "category": "science-nature",
+      "keywords": [
+        "school",
+        "gardening",
+        "activity"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Gardening Activity (science & nature)."
+    },
+    {
+      "id": "school-graduation",
+      "file": "school-graduation.png",
+      "url": "/assets/whiteboard-2d/school-graduation.png",
+      "title": "School Graduation",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "graduation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Graduation (lifestyle & habits)."
+    },
+    {
+      "id": "school-library",
+      "file": "school-library.png",
+      "url": "/assets/whiteboard-2d/school-library.png",
+      "title": "School Library",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "library"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Library (lifestyle & habits)."
+    },
+    {
+      "id": "school-music-class",
+      "file": "school-music-class.png",
+      "url": "/assets/whiteboard-2d/school-music-class.png",
+      "title": "School Music Class",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "music",
+        "class"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Music Class (lifestyle & habits)."
+    },
+    {
+      "id": "school-sports-day",
+      "file": "school-sports-day.png",
+      "url": "/assets/whiteboard-2d/school-sports-day.png",
+      "title": "School Sports Day",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "school",
+        "sports",
+        "day"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Sports Day (lifestyle & habits)."
+    },
+    {
+      "id": "school-student-with-backpack",
+      "file": "school-student-with-backpack.png",
+      "url": "/assets/whiteboard-2d/school-student-with-backpack.png",
+      "title": "School Student With Backpack",
+      "category": "emotions-people",
+      "keywords": [
+        "school",
+        "student",
+        "with",
+        "backpack"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of School Student With Backpack (emotions & people)."
+    },
+    {
       "id": "science-atom",
       "file": "science-atom.png",
       "url": "/assets/whiteboard-2d/science-atom.png",
@@ -1805,6 +2427,31 @@
         "atom"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Science Atom (science & nature)."
+    },
+    {
+      "id": "science-laboratory-experiment",
+      "file": "science-laboratory-experiment.png",
+      "url": "/assets/whiteboard-2d/science-laboratory-experiment.png",
+      "title": "Science Laboratory Experiment",
+      "category": "science-nature",
+      "keywords": [
+        "science",
+        "laboratory",
+        "experiment"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Science Laboratory Experiment (science & nature)."
+    },
+    {
+      "id": "secret-crush",
+      "file": "secret-crush.png",
+      "url": "/assets/whiteboard-2d/secret-crush.png",
+      "title": "Secret Crush",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "secret",
+        "crush"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Secret Crush (lifestyle & habits)."
     },
     {
       "id": "self-confidence-mirror-looking",
@@ -1819,6 +2466,18 @@
         "looking"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Self Confidence Mirror Looking (fitness & health)."
+    },
+    {
+      "id": "skyscraper-construction",
+      "file": "skyscraper-construction.png",
+      "url": "/assets/whiteboard-2d/skyscraper-construction.png",
+      "title": "Skyscraper Construction",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "skyscraper",
+        "construction"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Skyscraper Construction (lifestyle & habits)."
     },
     {
       "id": "sleeping",
@@ -1905,6 +2564,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Solar Energy (technology & ai)."
     },
     {
+      "id": "solar-panel-installation",
+      "file": "solar-panel-installation.png",
+      "url": "/assets/whiteboard-2d/solar-panel-installation.png",
+      "title": "Solar Panel Installation",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "solar",
+        "panel",
+        "installation"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Solar Panel Installation (lifestyle & habits)."
+    },
+    {
       "id": "solar-system",
       "file": "solar-system.png",
       "url": "/assets/whiteboard-2d/solar-system.png",
@@ -1927,6 +2599,18 @@
         "exercise"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Squat Exercise (fitness & health)."
+    },
+    {
+      "id": "steel-bridge",
+      "file": "steel-bridge.png",
+      "url": "/assets/whiteboard-2d/steel-bridge.png",
+      "title": "Steel Bridge",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "steel",
+        "bridge"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Steel Bridge (lifestyle & habits)."
     },
     {
       "id": "stock-market",
@@ -1957,6 +2641,34 @@
       "description": "Hand-drawn 2D whiteboard illustration of Stress Anxiety (fitness & health)."
     },
     {
+      "id": "student-building-a-science-model",
+      "file": "student-building-a-science-model.png",
+      "url": "/assets/whiteboard-2d/student-building-a-science-model.png",
+      "title": "Student Building A Science Model",
+      "category": "science-nature",
+      "keywords": [
+        "student",
+        "building",
+        "science",
+        "model"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Building A Science Model (science & nature)."
+    },
+    {
+      "id": "student-celebrating-good-results",
+      "file": "student-celebrating-good-results.png",
+      "url": "/assets/whiteboard-2d/student-celebrating-good-results.png",
+      "title": "Student Celebrating Good Results",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "celebrating",
+        "good",
+        "results"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Celebrating Good Results (emotions & people)."
+    },
+    {
       "id": "student-education",
       "file": "student-education.png",
       "url": "/assets/whiteboard-2d/student-education.png",
@@ -1967,6 +2679,114 @@
         "education"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Student Education (emotions & people)."
+    },
+    {
+      "id": "student-feeling-nervous-before-exam",
+      "file": "student-feeling-nervous-before-exam.png",
+      "url": "/assets/whiteboard-2d/student-feeling-nervous-before-exam.png",
+      "title": "Student Feeling Nervous Before Exam",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "feeling",
+        "nervous",
+        "before",
+        "exam"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Feeling Nervous Before Exam (emotions & people)."
+    },
+    {
+      "id": "student-lunch-break",
+      "file": "student-lunch-break.png",
+      "url": "/assets/whiteboard-2d/student-lunch-break.png",
+      "title": "Student Lunch Break",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "lunch",
+        "break"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Lunch Break (emotions & people)."
+    },
+    {
+      "id": "student-playing-football",
+      "file": "student-playing-football.png",
+      "url": "/assets/whiteboard-2d/student-playing-football.png",
+      "title": "Student Playing Football",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "playing",
+        "football"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Playing Football (emotions & people)."
+    },
+    {
+      "id": "student-raising-hand",
+      "file": "student-raising-hand.png",
+      "url": "/assets/whiteboard-2d/student-raising-hand.png",
+      "title": "Student Raising Hand",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "raising",
+        "hand"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Raising Hand (emotions & people)."
+    },
+    {
+      "id": "student-solving-mathematics",
+      "file": "student-solving-mathematics.png",
+      "url": "/assets/whiteboard-2d/student-solving-mathematics.png",
+      "title": "Student Solving Mathematics",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "solving",
+        "mathematics"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Solving Mathematics (emotions & people)."
+    },
+    {
+      "id": "student-taking-an-exam",
+      "file": "student-taking-an-exam.png",
+      "url": "/assets/whiteboard-2d/student-taking-an-exam.png",
+      "title": "Student Taking An Exam",
+      "category": "emotions-people",
+      "keywords": [
+        "student",
+        "taking",
+        "an",
+        "exam"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Taking An Exam (emotions & people)."
+    },
+    {
+      "id": "student-using-microscope",
+      "file": "student-using-microscope.png",
+      "url": "/assets/whiteboard-2d/student-using-microscope.png",
+      "title": "Student Using Microscope",
+      "category": "science-nature",
+      "keywords": [
+        "student",
+        "using",
+        "microscope"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Student Using Microscope (science & nature)."
+    },
+    {
+      "id": "students-walking-to-school",
+      "file": "students-walking-to-school.png",
+      "url": "/assets/whiteboard-2d/students-walking-to-school.png",
+      "title": "Students Walking To School",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "students",
+        "walking",
+        "to",
+        "school"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Students Walking To School (lifestyle & habits)."
     },
     {
       "id": "studio-microphone",
@@ -2012,6 +2832,18 @@
         "family"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Suburban House Home (travel & places)."
+    },
+    {
+      "id": "surveying-equipment",
+      "file": "surveying-equipment.png",
+      "url": "/assets/whiteboard-2d/surveying-equipment.png",
+      "title": "Surveying Equipment",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "surveying",
+        "equipment"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Surveying Equipment (lifestyle & habits)."
     },
     {
       "id": "taking-notes",
@@ -2119,6 +2951,18 @@
       "description": "Hand-drawn 2D whiteboard illustration of Time Management (emotions & people)."
     },
     {
+      "id": "tower-crane",
+      "file": "tower-crane.png",
+      "url": "/assets/whiteboard-2d/tower-crane.png",
+      "title": "Tower Crane",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "tower",
+        "crane"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Tower Crane (lifestyle & habits)."
+    },
+    {
       "id": "transportation",
       "file": "transportation.png",
       "url": "/assets/whiteboard-2d/transportation.png",
@@ -2139,6 +2983,19 @@
         "travelling"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Travelling (travel & places)."
+    },
+    {
+      "id": "trust-and-loyalty",
+      "file": "trust-and-loyalty.png",
+      "url": "/assets/whiteboard-2d/trust-and-loyalty.png",
+      "title": "Trust And Loyalty",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "trust",
+        "and",
+        "loyalty"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Trust And Loyalty (lifestyle & habits)."
     },
     {
       "id": "video-calling",
@@ -2208,6 +3065,33 @@
       "description": "Hand-drawn 2D whiteboard illustration of Video Uploading (creator & media)."
     },
     {
+      "id": "waiting-at-railway-station",
+      "file": "waiting-at-railway-station.png",
+      "url": "/assets/whiteboard-2d/waiting-at-railway-station.png",
+      "title": "Waiting At Railway Station",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "waiting",
+        "at",
+        "railway",
+        "station"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Waiting At Railway Station (lifestyle & habits)."
+    },
+    {
+      "id": "waiting-for-a-message",
+      "file": "waiting-for-a-message.png",
+      "url": "/assets/whiteboard-2d/waiting-for-a-message.png",
+      "title": "Waiting For A Message",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "waiting",
+        "for",
+        "message"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Waiting For A Message (lifestyle & habits)."
+    },
+    {
       "id": "waking-up",
       "file": "waking-up.png",
       "url": "/assets/whiteboard-2d/waking-up.png",
@@ -2270,6 +3154,19 @@
       "description": "Hand-drawn 2D whiteboard illustration of Water Cycle (fitness & health)."
     },
     {
+      "id": "water-treatment-plant",
+      "file": "water-treatment-plant.png",
+      "url": "/assets/whiteboard-2d/water-treatment-plant.png",
+      "title": "Water Treatment Plant",
+      "category": "fitness-health",
+      "keywords": [
+        "water",
+        "treatment",
+        "plant"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Water Treatment Plant (fitness & health)."
+    },
+    {
       "id": "water",
       "file": "water.png",
       "url": "/assets/whiteboard-2d/water.png",
@@ -2293,6 +3190,18 @@
       "description": "Hand-drawn 2D whiteboard illustration of Weight Training (fitness & health)."
     },
     {
+      "id": "welding-worker",
+      "file": "welding-worker.png",
+      "url": "/assets/whiteboard-2d/welding-worker.png",
+      "title": "Welding Worker",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "welding",
+        "worker"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Welding Worker (lifestyle & habits)."
+    },
+    {
       "id": "wind-energy",
       "file": "wind-energy.png",
       "url": "/assets/whiteboard-2d/wind-energy.png",
@@ -2303,6 +3212,19 @@
         "energy"
       ],
       "description": "Hand-drawn 2D whiteboard illustration of Wind Energy (technology & ai)."
+    },
+    {
+      "id": "wind-turbine-engineer",
+      "file": "wind-turbine-engineer.png",
+      "url": "/assets/whiteboard-2d/wind-turbine-engineer.png",
+      "title": "Wind Turbine Engineer",
+      "category": "lifestyle-habits",
+      "keywords": [
+        "wind",
+        "turbine",
+        "engineer"
+      ],
+      "description": "Hand-drawn 2D whiteboard illustration of Wind Turbine Engineer (lifestyle & habits)."
     },
     {
       "id": "working-professional",

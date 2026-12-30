@@ -5,6 +5,7 @@ export * from './video-planner/videoTypesPlanner';
 export * from './video-planner/visualPlanner';
 
 import { z } from 'zod';
+import { extractTranscriptSignals } from './transcriptIntelligence';
 import {
   searchS3AssetCatalog,
   formatAssetCatalogForPrompt,
@@ -59,6 +60,7 @@ export type ScenePlannerOptions = {
   videoType?: 'facelessVideo' | 'facelessShorts';
   creatorStyle?: string;
   englishSemanticTranscript?: string;
+  assetMode?: 'library' | 'upload' | 'mix';
 };
 
 const OPENER_LAYOUT_POOL: VisualLayoutType[] = [
@@ -925,18 +927,12 @@ export function enforceEditorialPacingRules(
     scene.duration = Math.round(duration * 100) / 100;
     scene.layoutType = resolveCanonicalLayoutId(scene.layoutType || 'card_concept') as VisualLayoutType;
 
-    // 1. Varied Openers & Closers from strong smoke-tested pools (no forced single layout)
+    // 1. Meaning-driven scene role & keyword emphasis (never force opener/closer templates over real narration)
     if (i === 0) {
-      if (!OPENER_LAYOUT_POOL.includes(scene.layoutType) || !hasRequiredFieldsForLayout(scene, scene.layoutType)) {
-        const openerSeed = (text.length + (scene.heading || '').length) % OPENER_LAYOUT_POOL.length;
-        const validOpener =
-          OPENER_LAYOUT_POOL.find((_, idx) => {
-            const cand = OPENER_LAYOUT_POOL[(openerSeed + idx) % OPENER_LAYOUT_POOL.length];
-            return hasRequiredFieldsForLayout(scene, cand);
-          }) || 'hook';
-        scene.layoutType = validOpener;
-      }
       scene.sceneType = 'hook';
+      if (!hasRequiredFieldsForLayout(scene, scene.layoutType)) {
+        scene.layoutType = 'hook';
+      }
       if (!scene.highlightedWords || scene.highlightedWords.length === 0) {
         scene.highlightedWords = extractKeywordEmphasis(text || scene.heading, 2);
       }
@@ -944,48 +940,21 @@ export function enforceEditorialPacingRules(
       const isOutroSubscribe = /\b(subscribe|channel|follow|like this video|bell icon)\b/i.test(text);
       if (isOutroSubscribe) {
         scene.layoutType = 'creator_celebration';
-      } else if (!CLOSER_LAYOUT_POOL.includes(scene.layoutType) || !hasRequiredFieldsForLayout(scene, scene.layoutType)) {
-        const closerSeed = (text.length + i) % CLOSER_LAYOUT_POOL.length;
-        scene.layoutType =
-          CLOSER_LAYOUT_POOL.find((_, idx) => {
-            const cand = CLOSER_LAYOUT_POOL[(closerSeed + idx) % CLOSER_LAYOUT_POOL.length];
-            return hasRequiredFieldsForLayout(scene, cand);
-          }) || 'big_typography';
+      } else if (!hasRequiredFieldsForLayout(scene, scene.layoutType)) {
+        scene.layoutType = 'card_concept';
       }
       scene.sceneType = 'next_point';
     } else if (!scene.highlightedWords || scene.highlightedWords.length === 0) {
       scene.highlightedWords = extractKeywordEmphasis(text || scene.heading, 2);
     }
 
-    // 2. Anti-Repetition: No repeated layout within 3 scenes AND max 2x per 10 scenes
+    // 2. Gentle Anti-Fatigue: only avoid repeating heavy kinetic-only text/stat layouts back-to-back;
+    // visual storytelling layouts (image_text, full_bleed_visual, card_concept) may repeat whenever narration fits.
     if (i >= 1) {
       const prev = processedScenes[i - 1];
-      const prevPrev = processedScenes[i - 2];
-      const recentLayoutSet = new Set([
-        prev?.layoutType,
-        prevPrev?.layoutType,
-      ].filter(Boolean));
-
-      const window10 = processedScenes.slice(Math.max(0, i - 9));
-      const window10Counts = new Map<string, number>();
-      for (const ws of window10) {
-        window10Counts.set(ws.layoutType, (window10Counts.get(ws.layoutType) || 0) + 1);
-      }
-      const hits10Cap = (window10Counts.get(scene.layoutType) || 0) >= 2;
-
-      if (recentLayoutSet.has(scene.layoutType) || hits10Cap) {
-        const pool = CANONICAL_ENABLED_LAYOUTS.filter(
-          (entry) =>
-            entry.id !== 'hook' &&
-            entry.id !== 'creator_celebration' &&
-            entry.id !== 'outro' &&
-            !recentLayoutSet.has(entry.id as VisualLayoutType) &&
-            (window10Counts.get(entry.id) || 0) < 2 &&
-            hasRequiredFieldsForLayout(scene, entry.id)
-        );
-        if (pool.length > 0) {
-          scene.layoutType = pool[(i * 5 + text.length) % pool.length].id as VisualLayoutType;
-        }
+      const heavyRepeatableAvoid = new Set(['big_typography', 'hook', 'stat_card', 'comparison']);
+      if (prev?.layoutType === scene.layoutType && heavyRepeatableAvoid.has(scene.layoutType)) {
+        scene.layoutType = hasRequiredFieldsForLayout(scene, 'image_text') ? 'image_text' : 'card_concept';
       }
     }
 
@@ -1334,7 +1303,8 @@ export function buildDeterministicSceneBlueprint(
     let sceneType: NarrativeSceneType = 'main_point';
     let sfx: 'pop' | 'woosh' | 'whoosh' | 'chime' | 'rise' | 'hit' | 'ding' | 'none' = 'none';
 
-    const hasRealMetric = /(\$|€|£|₹)\s*\d+|\b\d+(?:\.\d+)?\s*(%|percent|x|times|crore|lakh|million|billion)\b|thousands?\s+of\s+dollars|save\s+money/i.test(text);
+    const signals = extractTranscriptSignals(text);
+      const hasRealMetric = signals.realMetrics.length > 0;
 
     if (i === 0) {
       layoutType = 'hook';
@@ -1553,7 +1523,7 @@ const VIDEO_GENERATION_QUALITY_RULES = `
 VIDEO GENERATION QUALITY RULES (apply to every video):
 1. DATA INTEGRITY: Every text field must be a plain string (never "[object Object]", "undefined", "null", or placeholder text). Never include generator brand names or internal labels like "Scene X/Y". Match title numbers to visual item counts. Use inline SVGs only (never emoji glyphs). Fit script to target duration (~140 wpm) with a complete closing CTA.
 2. CONTENT MATCH: Derive each scene heading from the spoken narration line. Pick one concrete visual noun per scene (never abstract "money" or "growth"). Prefer hands, screens, and product mockups over human faces.
-3. PACING & DESIGN: Change visuals every 3-5s; hold final animation state cleanly. No fake countdowns. Keep one consistent theme. Vary scene types cleanly (never use a sparkle placeholder as a fallback). Minimum readable fonts (headings 64px+, body 32px+, chips 24px+), max ~8 words on screen, reserve bottom safe zone for 4-7 word natural captions.
+3. PACING & DESIGN: Sync visual transitions and reveals to the user's real spoken transcript beats; hold final animation state cleanly. No fake countdowns. Keep one consistent theme with semantic emphasis (positive, warning, keyword). Minimum readable fonts (headings 64px+, body 32px+, chips 24px+), max ~8 words on screen, reserve bottom safe zone for 4-7 word natural captions.
 4. COMPLIANCE: Include "Results not typical" on any scene with income/earnings claims.
 `.trim();
 
@@ -1767,7 +1737,7 @@ export async function generateStructuredSceneBlueprint(
   const geminiApiKey = process.env.GEMINI_API_KEY;
   const groqApiKey = getGroqApiKeys()[0];
   if (!geminiApiKey && !groqApiKey) {
-    throw new Error('AI_PLANNING_FAILED: No AI scene planning provider keys configured.');
+    console.warn('[VideoPlanner] No LLM API keys configured — running Transcript-Intelligence deterministic planner.');
   }
 
   const lockedCreator = options.creatorStyle ? CREATOR_STYLE_FOLDERS.find((cr) => cr.id === options.creatorStyle) : undefined;
@@ -1778,6 +1748,7 @@ export async function generateStructuredSceneBlueprint(
 
   // 1.5. Pre-search Cloud Asset Catalog using internal English semantic transcript when available (GCS for 16:9, AWS S3 for 9:16)
   const targetAspectRatio: '16:9' | '9:16' = options.aspectRatio || (isShorts ? '9:16' : '16:9');
+  const allTranscriptWords = transcript.flatMap((t) => (Array.isArray(t.words) ? t.words : []));
   const fullTranscriptText = transcript.map((t) => t.text).join(' ');
   let semanticSearchQuery = (options.englishSemanticTranscript || '').trim();
   const needsEnglishKeywords = !semanticSearchQuery && (hasHindiUrduScript(fullTranscriptText) || hasRomanHinglish(fullTranscriptText) || /[^\x00-\x7F]/.test(fullTranscriptText));
@@ -1795,12 +1766,15 @@ export async function generateStructuredSceneBlueprint(
     } catch { /* non-fatal fallback */ }
   }
   if (!semanticSearchQuery) semanticSearchQuery = fullTranscriptText;
-  const availableS3Assets = searchS3AssetCatalog(semanticSearchQuery, {
-    maxResults: isShorts ? 20 : 36,
-    aspectRatio: targetAspectRatio,
-    preferRaster: !isShorts,
-    allowFallback: !isShorts,
-  });
+  const allowLibraryAssets = options.assetMode !== 'upload';
+  const availableS3Assets = allowLibraryAssets
+    ? searchS3AssetCatalog(semanticSearchQuery, {
+        maxResults: isShorts ? 20 : 36,
+        aspectRatio: targetAspectRatio,
+        preferRaster: !isShorts,
+        allowFallback: !isShorts,
+      })
+    : [];
   const usedAssetIds = new Set<string>();
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1862,7 +1836,7 @@ export async function generateStructuredSceneBlueprint(
 
     const waveResults = await Promise.all(
       waveChunks.map(async ({ chunkIndex, segments: chunkSegments }, wavePos) => {
-        const chunkAssets = unusedAssets.slice(wavePos * 12, wavePos * 12 + 16);
+        const chunkAssets = unusedAssets.slice(wavePos * 16, wavePos * 16 + 16);
         const chunkAssetPromptText = formatAssetCatalogForPrompt(chunkAssets.length > 0 ? chunkAssets : unusedAssets.slice(0, 12));
 
         const chunkPrompt = `You are planning Scenes #${chunkSegments[0].id}–#${chunkSegments[chunkSegments.length - 1].id} for ${formatLabel}.${creatorDirective}
@@ -1881,9 +1855,9 @@ Read each narration segment carefully and pick the SINGLE BEST layout from the 1
 11. "card_concept" / "drawing_story" — Illustrated concept card (no extra data needed)
 
 Rules:
-- PRIORITIZE rich visual layouts (image_text, full_bleed_visual, stat_card, data_visualization, comparison, horizontal_process, card_concept). Use big_typography ONLY for short 2-3s hooks (max 1 per chunk).
-- NEVER repeat the same "layoutType" back-to-back across scenes. Mix at least 3 modalities per chunk.
-- Keep "heading" punchy (3–5 words UPPERCASE) and "supportingText" to 1 concise insight sentence.
+- Let the user's spoken transcript meaning drive your choice — pick whichever layout genuinely fits that segment (photo-rich "image_text" / "full_bleed_visual" for real-world scenes, "stat_card" / "data_visualization" only when real numbers exist, "comparison" for contrasts, "horizontal_process" / "checklist" for steps/lists). Use "big_typography" only for brief punchy statements.
+- Do NOT force artificial layout rotation; repeating "image_text" or "full_bleed_visual" is natural when the story continues, while keeping visual assets fresh (never repeat the same asset).
+- Keep "heading" punchy (3–5 words) and "supportingText" to 1 concise insight sentence.
 - Populate "data" ONLY with the fields for your chosen layoutType using real facts from the narration.
 - Keep text in the narration's language, and ALWAYS provide 3–5 English keywords in "brollSearchQuery".
 - Canvas Background: "${backgroundTheme}".
@@ -1924,13 +1898,15 @@ Return strict JSON:
         const preferGemini = chunkIndex % 2 === 1;
         let parsed: any = null;
         try {
-          parsed = await callPlannerLLMJson(
+          if (geminiApiKey || groqApiKey) {
+            parsed = await callPlannerLLMJson(
             chunkPrompt,
             'You are an expert motion graphics scene designer. Respond with valid JSON containing a "scenes" array.',
             groqApiKey,
             geminiApiKey,
             { preferGemini }
           );
+          }
           if (parsed && Array.isArray(parsed.scenes)) {
             succeededChunksCount += 1;
           }
@@ -2036,56 +2012,27 @@ Return strict JSON:
       }
 
       if (!decision && !outline) {
-        if (seg.id === 1) chosenLayout = OPENER_LAYOUT_POOL[text.length % OPENER_LAYOUT_POOL.length];
-        else if (seg.isChapterStart && seg.id > 1) chosenLayout = 'chapter_title';
+        if (seg.isChapterStart && seg.id > 1) chosenLayout = 'chapter_title';
         else if (hasRealMetric && typographyAnalysis.statData?.value) chosenLayout = 'stat_card';
         else if (/\b(?:versus|vs\.?|compared to|instead of|rather than)\b/i.test(text)) chosenLayout = 'comparison';
         else if (typographyAnalysis.layoutMode === 'list' && typographyAnalysis.listItems && typographyAnalysis.listItems.length >= 2) chosenLayout = 'horizontal_shelves';
-        else {
-          const fallbackPool = CANONICAL_ENABLED_LAYOUTS.filter(
-            (l) => l.id !== 'hook' && l.id !== 'creator_celebration' && l.id !== 'library_overlay'
-          );
-          chosenLayout = (fallbackPool[(bStart + sIdx) % fallbackPool.length]?.id || 'card_concept') as VisualLayoutType;
-        }
+        else if (/\b(imagine|picture|world|city|office|person|people|market|home|road|team|phone|computer|money|build|create)\b/i.test(text)) chosenLayout = 'image_text';
+        else chosenLayout = 'card_concept';
       }
 
-      // Prevent repeated layouts within 3 scenes AND max 2x per 10 scenes
-      const recentLayouts = prevLayouts.slice(-3);
-      const last10Layouts = prevLayouts.slice(-9);
-      const countIn10 = last10Layouts.filter((l) => l === chosenLayout).length;
-      if (recentLayouts.includes(chosenLayout) || countIn10 >= 2) {
-        const freshPool = CANONICAL_ENABLED_LAYOUTS.filter(
-          (l) =>
-            l.id !== 'hook' &&
-            l.id !== 'creator_celebration' &&
-            l.id !== 'library_overlay' &&
-            !recentLayouts.includes(l.id as VisualLayoutType) &&
-            last10Layouts.filter((x) => x === l.id).length < 2
-        );
-        if (freshPool.length > 0) {
-          chosenLayout = freshPool[(bStart + sIdx) % freshPool.length].id as VisualLayoutType;
-        }
+      // Only avoid repeating heavy text-only/stat layouts back-to-back; story-driven image_text/card_concept can flow naturally
+      const lastLayout = prevLayouts[prevLayouts.length - 1];
+      if (lastLayout === chosenLayout && (chosenLayout === 'big_typography' || chosenLayout === 'stat_card' || chosenLayout === 'comparison')) {
+        chosenLayout = 'image_text';
       }
 
       const resolvedRhetoricalPurpose = aiRhetoricalPurpose || deriveRhetoricalPurpose(text, chosenLayout, seg.id);
-
       const sceneType: NarrativeSceneType =
-        seg.id === 1
-          ? 'hook'
-          : seg.isChapterStart && seg.id > 1
-            ? 'transition'
-            : (decision?.sceneType as NarrativeSceneType) || 'main_point';
-
-      const safeStatVal =
-        hasRealMetric && (decision?.statValue || typographyAnalysis.statData?.value)
-          ? String(decision?.statValue || typographyAnalysis.statData?.value)
-          : decision?.statValue
-          ? String(decision.statValue)
-          : undefined;
-      const safeStatLbl = safeStatVal
-        ? String(decision?.statLabel || typographyAnalysis.statData?.label || '')
-        : undefined;
-
+        seg.id === 1 ? 'hook' : seg.isChapterStart && seg.id > 1 ? 'transition' : (decision?.sceneType as NarrativeSceneType) || 'main_point';
+      const safeStatVal = hasRealMetric && (decision?.statValue || typographyAnalysis.statData?.value)
+        ? String(decision?.statValue || typographyAnalysis.statData?.value)
+        : decision?.statValue ? String(decision.statValue) : undefined;
+      const safeStatLbl = safeStatVal ? String(decision?.statLabel || typographyAnalysis.statData?.label || '') : undefined;
       // Layout-Data Integrity Guard: never leave a stat_card with no stat value
       if (chosenLayout === 'stat_card' && !safeStatVal) {
         chosenLayout = 'card_concept';
@@ -2270,6 +2217,27 @@ Return strict JSON:
           ? (decision.imageEffect as (typeof validEffects)[number])
           : validEffects[(bStart + sIdx) % validEffects.length];
 
+      const segWords = allTranscriptWords.filter(
+        (w) => Number(w.end) >= seg.start - 0.1 && Number(w.start) <= seg.end + 0.1
+      );
+      const resolvePhraseTime = (phrase: string, fallbackSec: number): number => {
+        if (!segWords.length || !phrase) return +fallbackSec.toFixed(2);
+        const toks = phrase.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((t) => t.length >= 3);
+        for (const tok of toks) {
+          const hit = segWords.find((w) => w.word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(tok));
+          if (hit) return +(Number(hit.start) || fallbackSec).toFixed(2);
+        }
+        return +fallbackSec.toFixed(2);
+      };
+      const elementTimings = {
+        ...(Array.isArray(aiListItems) && aiListItems.length > 0 ? {
+          listItemAppearSecs: aiListItems.map((it, li) =>
+            resolvePhraseTime(typeof it === 'string' ? it : String((it as { title?: string })?.title || ''), seg.start + ((li + 0.5) / (aiListItems.length + 1)) * seg.duration)
+          ),
+        } : {}),
+        ...(safeStatVal ? { statAppearSec: resolvePhraseTime(safeStatVal + ' ' + (safeStatLbl || ''), seg.start + seg.duration * 0.28) } : {}),
+        ...(aiComparisonItems?.right ? { comparisonRightAppearSec: resolvePhraseTime(aiComparisonItems.right, seg.start + seg.duration * 0.48) } : {}),
+      };
       plannedScenes.push({
         sceneNumber: seg.id,
         sceneType,
@@ -2323,6 +2291,7 @@ Return strict JSON:
         composition: derivedComposition,
         chartValuePercent: decision?.chartValuePercent || Math.min(95, 60 + ((seg.id * 7) % 35)),
         numberBadge: seg.chapterNumber,
+        elementTimings,
       });
 
       prevLayouts.push(chosenLayout);
@@ -2331,9 +2300,10 @@ Return strict JSON:
   }
 
   if (succeededChunksCount === 0) {
-    throw new Error(
-      'AI_PROVIDER_EXHAUSTED: All AI providers (Groq Key #1, Groq Key #2, Vertex AI Gemini) failed across all scene chunks. Please click Retry — no credits were used.'
-    );
+    console.warn(`[VideoPlanner] LLM chunks unavailable — returning Transcript-Intelligence deterministic blueprint (${plannedScenes.length} scenes).`);
+    if (plannedScenes.length === 0) {
+      throw new Error('AI_PLANNING_FAILED: Could not generate scenes from transcript.');
+    }
   }
 
   const rawBlueprint: FullVideoSceneBlueprint = {

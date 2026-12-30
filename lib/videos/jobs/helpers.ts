@@ -538,23 +538,42 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
     durationSec: effectiveDurationSec,
   });
 
-  // Non-blocking pre-render quality check (logs warnings/issues without stopping valid renders)
+  // Automated Pre-Render Quality Gate (logs issues & balances BGM/SFX volumes to protect voiceover clarity)
   try {
+    const voiceUrl =
+      typeof inputProps.audioUrl === 'string'
+        ? inputProps.audioUrl
+        : typeof inputProps.audioSrc === 'string'
+          ? inputProps.audioSrc
+          : typeof inputProps.mediaSrc === 'string'
+            ? inputProps.mediaSrc
+            : undefined;
+    if (voiceUrl && typeof inputProps.bgmVolume === 'number' && inputProps.bgmVolume > 0.30) {
+      inputProps.bgmVolume = 0.25;
+    }
+    if (Array.isArray(inputProps.sfxEvents)) {
+      inputProps.sfxEvents = (inputProps.sfxEvents as Array<Record<string, unknown>>).map((ev) => ({
+        ...ev,
+        volume: typeof ev?.volume === 'number' ? Math.min(0.55, Math.max(0.05, ev.volume)) : 0.32,
+      }));
+    }
+
     const qc = runPreRenderQualityCheck({
       videoType: typeof inputProps.videoType === 'string' ? inputProps.videoType : cleanRequest.composition,
       aspectRatio: isLandscape ? '16:9' : '9:16',
       durationSeconds: effectiveDurationSec,
       title: typeof inputProps.title === 'string' ? inputProps.title : undefined,
-      audioUrl:
-        typeof inputProps.audioUrl === 'string'
-          ? inputProps.audioUrl
-          : typeof inputProps.audioSrc === 'string'
-            ? inputProps.audioSrc
-            : undefined,
+      audioUrl: voiceUrl,
       bgmUrl: typeof inputProps.bgmUrl === 'string' ? inputProps.bgmUrl : undefined,
       bgmVolume: typeof inputProps.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
+      sfxEvents: Array.isArray(inputProps.sfxEvents) ? (inputProps.sfxEvents as Array<{ audioUrl?: string; sfxUrl?: string; volume?: number }>) : undefined,
+      backgroundTheme: typeof inputProps.backgroundTheme === 'string' ? inputProps.backgroundTheme : undefined,
       bookCoverUrl: typeof inputProps.bookCoverUrl === 'string' ? inputProps.bookCoverUrl : undefined,
-      scenes: Array.isArray(inputProps.scenes) ? inputProps.scenes : undefined,
+      scenes: Array.isArray(inputProps.scenes)
+        ? inputProps.scenes
+        : Array.isArray(inputProps.sceneBlueprint)
+          ? (inputProps.sceneBlueprint as unknown[])
+          : undefined,
       captions: Array.isArray(inputProps.captions) ? inputProps.captions : undefined,
     });
     if (qc.issues.length > 0) {
@@ -563,7 +582,14 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
         qc.issues.map((i) => i.code)
       );
     }
+    if (qc.errorCount > 0) {
+      const fatalMsgs = qc.issues.filter((i) => i.severity === 'error').map((i) => `${i.code}: ${i.message}`).join('; ');
+      throw new Error(`PRE_RENDER_QC_BLOCKED: ${fatalMsgs}`);
+    }
   } catch (qcErr) {
+    if (qcErr instanceof Error && qcErr.message.startsWith('PRE_RENDER_QC_BLOCKED:')) {
+      throw qcErr;
+    }
     console.warn('[PRE_RENDER_QC] skipped due to error:', qcErr);
   }
 

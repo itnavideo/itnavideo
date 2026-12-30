@@ -74,46 +74,48 @@ export function VideoCaptionStylePicker({
   const hasMoreStyles = isDefaultView && filteredCaptionStyles.length > topCuratedCount;
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 lg:p-10 shadow-sm space-y-7">
-      {/* Header + ON/OFF Toggle */}
-      <div className="text-center max-w-xl mx-auto space-y-3 pt-1 pb-1">
-        <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white shadow-md shadow-orange-500/25 mb-1">
-          <Type size={26} />
-        </div>
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          Choose Your Video Captions
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Pick how your spoken words animate on screen, or turn captions off if you prefer native CC.
-        </p>
-
-        <div className="pt-2 flex justify-center">
-          <div className="inline-grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => onCaptionsEnabledChange(true)}
-              className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                captionsEnabled
-                  ? "bg-white text-orange-600 shadow-xs ring-1 ring-orange-500/30"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Check size={13} strokeWidth={3} className={captionsEnabled ? "opacity-100" : "opacity-0 w-0"} />
-              <span>Captions ON</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onCaptionsEnabledChange(false)}
-              className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                !captionsEnabled
-                  ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-300"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <X size={13} strokeWidth={3} className={!captionsEnabled ? "opacity-100" : "opacity-0 w-0"} />
-              <span>No Captions (OFF)</span>
-            </button>
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-5">
+      {/* Compact Header + ON/OFF Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="inline-flex items-center justify-center h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white shadow-sm shadow-orange-500/20 shrink-0">
+            <Type size={18} />
           </div>
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              Video Captions
+            </h2>
+            <p className="text-xs text-slate-500 leading-snug">
+              Pick how your spoken words animate on screen, or turn captions off.
+            </p>
+          </div>
+        </div>
+
+        <div className="inline-grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => onCaptionsEnabledChange(true)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
+              captionsEnabled
+                ? "bg-white text-orange-600 shadow-xs ring-1 ring-orange-500/30"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Check size={13} strokeWidth={3} className={captionsEnabled ? "opacity-100" : "opacity-0 w-0"} />
+            <span>Captions ON</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onCaptionsEnabledChange(false)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
+              !captionsEnabled
+                ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-300"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <X size={13} strokeWidth={3} className={!captionsEnabled ? "opacity-100" : "opacity-0 w-0"} />
+            <span>Captions OFF</span>
+          </button>
         </div>
       </div>
 
@@ -212,13 +214,38 @@ export function VideoCaptionStylePicker({
                 value={captionSearchQuery}
                 onChange={(e) => setCaptionSearchQuery(e.target.value)}
                 placeholder="Search caption styles..."
-                className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none transition"
+                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none transition"
               />
+              {captionSearchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setCaptionSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
           </div>
 
           {/* Caption Styles Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleCaptionStyles.length === 0 ? (
+            <div className="py-10 px-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-2.5">
+              <p className="text-sm font-bold text-slate-800">No caption styles match your search</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCaptionFilter("all");
+                  setCaptionSearchQuery("");
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {visibleCaptionStyles.map((theme) => {
               const isSelected = subtitleStyle === theme.id;
               return (
@@ -276,6 +303,7 @@ export function VideoCaptionStylePicker({
               );
             })}
           </div>
+          )}
 
           {hasMoreStyles && (
             <div className="flex justify-center pt-1">

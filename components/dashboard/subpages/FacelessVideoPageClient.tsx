@@ -225,11 +225,31 @@ export default function FacelessVideoPageClient() {
     }
   }
 
+  // Upload newly added custom images (cached by file signature so nothing is double-uploaded)
+  const uploadCustomImageFiles = async (files: File[]): Promise<string[]> => {
+    const urls: string[] = [];
+    for (const img of files) {
+      const sig = `${img.name}:${img.size}:${img.lastModified}`;
+      const cached = cachedUploadedImagesRef.current.get(sig);
+      if (cached) {
+        urls.push(cached.url);
+      } else {
+        const imgKey = (await uploadMedia(img)).key;
+        const imgUrl = await getReadUrlFromKey(imgKey);
+        cachedUploadedImagesRef.current.set(sig, { key: imgKey, url: imgUrl });
+        urls.push(imgUrl);
+      }
+    }
+    return urls;
+  };
+
   // STEP 1 -> 2: Plan & Transcribe Handler (supports >5 min auto-trim)
   const handleTranscribeAndPlan = async (
     audioFile: File,
     brandNamesHint?: string,
-    durationSecondsHint?: number
+    durationSecondsHint?: number,
+    _creatorStyleOverride?: string,
+    signal?: AbortSignal
   ) => {
     if (!user) {
       router.push("/login?returnUrl=/dashboard/faceless-video");
@@ -277,6 +297,7 @@ export default function FacelessVideoPageClient() {
       const accessToken = sessionData?.session?.access_token;
       const planRes = await fetch("/api/videos/plan-faceless-video", {
         method: "POST",
+        signal,
         headers: {
           "Content-Type": "application/json",
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -326,6 +347,10 @@ export default function FacelessVideoPageClient() {
         originalDurationSeconds: durationSecondsHint || planPayload.durationSeconds,
       };
     } catch (err: any) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setPlanningMessage("");
+        return null;
+      }
       console.error("[PLAN_ERROR]", err);
       const errMsg = err?.message || "Failed to transcribe audio. Please ensure the file contains clear speech.";
       setPlanningError(errMsg);
@@ -909,7 +934,7 @@ export default function FacelessVideoPageClient() {
           />
         ) : jobStatus.state !== "idle" ? (
           <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full space-y-3">
-            {jobStatus.state === "rendering" && (
+            {jobStatus.state === "rendering" && pollRecovery.isReconnecting && (
               <div
                 className={`rounded-xl border px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2 ${
                   pollRecovery.isReconnecting
@@ -941,7 +966,7 @@ export default function FacelessVideoPageClient() {
             <InteractiveRenderEngine
               mode="facelessVideo"
               status={{
-                state: jobStatus.state === "cancelled" ? "error" : (jobStatus.state as any),
+                state: jobStatus.state as any,
                 message: jobStatus.state === "cancelled" ? "Generation cancelled" : (jobStatus.message || "Generating 16:9 widescreen faceless video..."),
                 progress: jobStatus.progress,
                 outputFile: jobStatus.outputFile,
@@ -951,12 +976,14 @@ export default function FacelessVideoPageClient() {
               fileName={selectedFile?.name}
               onRetry={() => handleStartRender(lastStoryboardPayloadRef.current || undefined)}
               onReset={() => {
-                setSelectedFile(null);
-                setFacelessImageFiles([]);
-                cachedAudioKeyRef.current = "";
-                cachedUploadedImagesRef.current.clear();
-                lastStoryboardPayloadRef.current = null;
-                try { sessionStorage.removeItem("itnavideo_faceless_last_render_snapshot"); } catch {}
+                if (jobStatus.state === "ready") {
+                  setSelectedFile(null);
+                  setFacelessImageFiles([]);
+                  cachedAudioKeyRef.current = "";
+                  cachedUploadedImagesRef.current.clear();
+                  lastStoryboardPayloadRef.current = null;
+                  try { sessionStorage.removeItem("itnavideo_faceless_last_render_snapshot"); } catch {}
+                }
                 setPlanningError(null);
                 setPlanningMessage("");
                 setJobStatus({ state: "idle" });
@@ -1067,6 +1094,7 @@ export default function FacelessVideoPageClient() {
               setFacelessImageFiles(files);
               if (files.length === 0) cachedUploadedImagesRef.current.clear();
             }}
+            onUploadCustomImages={uploadCustomImageFiles}
             onTranscribeAndPlan={handleTranscribeAndPlan}
             isPlanning={isPlanningAudio}
             planningMessage={planningMessage}

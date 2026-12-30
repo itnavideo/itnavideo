@@ -53,6 +53,8 @@ export function HookScene({
 
   const visualKeyword =
     scene.vectorDrawingId || `${headline} ${supportingText} ${scene.narrationSegment?.text || ''}`;
+
+  const [imgFailed, setImgFailed] = React.useState(false);
   const resolvedMediaUrl = safeResolveMediaSrc(mediaUrl, ds.layout.isVertical ? '9:16' : '16:9');
 
   return (
@@ -158,9 +160,10 @@ export function HookScene({
             overflow: 'hidden',
           }}
         >
-          {resolvedMediaUrl ? (
+          {resolvedMediaUrl && !imgFailed ? (
               <Img
               src={resolvedMediaUrl}
+              onError={() => setImgFailed(true)}
               style={{
                 width: '100%',
                 height: ds.layout.isVertical ? '340px' : '392px',

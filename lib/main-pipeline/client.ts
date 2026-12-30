@@ -139,6 +139,7 @@ export async function transcribeViaMainPipeline(
         userId?: string;
         userEmail?: string;
         audioFingerprint?: string;
+        signal?: AbortSignal;
       }
     | {
         file: File;
@@ -149,6 +150,7 @@ export async function transcribeViaMainPipeline(
         userId?: string;
         userEmail?: string;
         audioFingerprint?: string;
+        signal?: AbortSignal;
       }
 ): Promise<MainPipelineTranscriptResult> {
   const headers: Record<string, string> = {};
@@ -183,6 +185,7 @@ export async function transcribeViaMainPipeline(
       method: "POST",
       headers,
       body: formData,
+      signal: params.signal,
     });
   } else {
     res = await fetch("/api/videos/transcribe", {
@@ -191,6 +194,7 @@ export async function transcribeViaMainPipeline(
         "Content-Type": "application/json",
         ...headers,
       },
+      signal: params.signal,
       body: JSON.stringify({
         mediaKey: params.mediaKey,
         fileName: params.fileName,

@@ -61,6 +61,11 @@ export interface AssetUsageSelectorProps {
   onChange: (mode: AssetUsageMode) => void;
   title?: string;
   subtitle?: string;
+  optionLabels?: {
+    platform?: string;
+    custom?: string;
+    hybrid?: string;
+  };
 }
 
 export function AssetUsageSelector({
@@ -68,6 +73,7 @@ export function AssetUsageSelector({
   onChange,
   title = "Asset Usage Options",
   subtitle = "Choose whether to use Itnavideo's built-in assets, your own uploads, or both.",
+  optionLabels,
 }: AssetUsageSelectorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -107,16 +113,24 @@ export function AssetUsageSelector({
   };
 
   return (
-    <div ref={containerRef} className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+    <div ref={containerRef} className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs space-y-3">
       <div>
         <h3 className="text-sm sm:text-base font-black text-slate-900">{title}</h3>
-        <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
+        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">{subtitle}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label={title}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup" aria-label={title}>
         {ASSET_USAGE_OPTIONS.map((opt) => {
           const Icon = opt.icon;
           const isSelected = activeValue === opt.id;
+          const displayTitle =
+            opt.id === "platform" && optionLabels?.platform
+              ? optionLabels.platform
+              : opt.id === "custom" && optionLabels?.custom
+                ? optionLabels.custom
+                : opt.id === "hybrid" && optionLabels?.hybrid
+                  ? optionLabels.hybrid
+                  : opt.title;
           return (
             <button
               key={opt.id}
@@ -124,7 +138,7 @@ export function AssetUsageSelector({
               role="radio"
               aria-checked={isSelected}
               onClick={(e) => handleSelect(opt.id, e.currentTarget)}
-              className={`asset-usage-card group relative text-left rounded-xl border p-4 min-h-[104px] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 touch-manipulation active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+              className={`asset-usage-card group relative text-left rounded-xl border p-3 sm:p-4 sm:min-h-[104px] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2 sm:gap-3 touch-manipulation active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                 isSelected
                   ? "border-orange-500 bg-orange-50/75 ring-2 ring-orange-500/20 shadow-sm"
                   : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-md shadow-2xs"
@@ -172,7 +186,7 @@ export function AssetUsageSelector({
                     isSelected ? "text-slate-950" : "text-slate-900"
                   }`}
                 >
-                  {opt.title}
+                  {displayTitle}
                 </span>
                 <p className="text-xs text-slate-600 leading-snug mt-1">
                   {opt.description}

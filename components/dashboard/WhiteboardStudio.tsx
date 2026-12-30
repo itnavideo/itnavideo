@@ -3,6 +3,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { transcribeViaMainPipeline } from "@/lib/main-pipeline";
+import { trackEvent } from "@/components/analytics/PostHogProvider";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import {
   Sparkles,
@@ -37,6 +38,9 @@ import {
   X,
   Plus,
   ArrowLeft,
+  ArrowRight,
+  Mic,
+  Square,
   Settings2,
   Download,
 } from "lucide-react";
@@ -144,6 +148,15 @@ export function WhiteboardStudio({
   // ── Flexible Step State (supports any number of steps) ──
   const [currentStep, setCurrentStep] = useState<number>(0);
 
+  useEffect(() => {
+    const stepDef = WHITEBOARD_STEPS.find((s) => s.step === currentStep);
+    trackEvent("studio_step_viewed", {
+      mode: "whiteboardVideo",
+      step: currentStep,
+      title: stepDef?.title || `Step ${currentStep}`,
+    });
+  }, [currentStep]);
+
   const [activeVisualTheme, setActiveVisualTheme] = useState<string>(visualTheme || "educational");
 
   useEffect(() => {
@@ -218,6 +231,15 @@ export function WhiteboardStudio({
   const transcribeReqVersionRef = useRef<number>(0);
   const transcribeAbortRef = useRef<AbortController | null>(null);
 
+  // Step 1 Voice Recording State (Chrome WebM safe + 5-min auto-stop)
+  const [uploadSubMode, setUploadSubMode] = useState<"upload" | "record">("upload");
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<number | null>(null);
+  const recordStartMsRef = useRef<number>(0);
+
   // Create voiceover audio object URL & guard against stale transcription races
   useEffect(() => {
     // Reset playback state & currentTime whenever file changes
@@ -235,7 +257,7 @@ export function WhiteboardStudio({
       const audio = new Audio();
       audio.src = url;
       audio.onloadedmetadata = () => {
-        if (audio.duration && !isNaN(audio.duration)) {
+        if (audio.duration && Number.isFinite(audio.duration) && !isNaN(audio.duration)) {
           setVoiceoverDuration(Math.min(300, Math.round(audio.duration)));
         }
       };
@@ -273,6 +295,7 @@ export function WhiteboardStudio({
         fileName: file.name,
         maxSeconds: 300,
         mode: "whiteboardVideo",
+        signal: controller.signal,
       });
       if (controller.signal.aborted || reqVersion !== transcribeReqVersionRef.current) {
         return;
@@ -283,16 +306,20 @@ export function WhiteboardStudio({
           onEditorialTranscriptChange(data.transcript, false);
         }
         setTranscribeState("ready");
+        trackEvent("transcription_completed", { mode: "whiteboardVideo" });
       } else {
         setTranscribeState("error");
         setTranscribeError("Could not transcribe audio. You can type or paste script manually.");
+        trackEvent("transcription_failed", { mode: "whiteboardVideo", error: "empty_transcript" });
       }
     } catch (err: any) {
       if (controller.signal.aborted || reqVersion !== transcribeReqVersionRef.current) {
         return;
       }
       setTranscribeState("error");
-      setTranscribeError(err?.message || "Transcription failed. Please check network connection.");
+      const msg = err?.message || "Transcription failed. Please check network connection.";
+      setTranscribeError(msg);
+      trackEvent("transcription_failed", { mode: "whiteboardVideo", error: msg });
     }
   };
 
@@ -303,6 +330,85 @@ export function WhiteboardStudio({
         bgmAudioRef.current.pause();
         bgmAudioRef.current.src = "";
         bgmAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  // Cancel active transcription
+  const handleCancelTranscription = () => {
+    transcribeAbortRef.current?.abort();
+    transcribeReqVersionRef.current += 1;
+    setTranscribeState("idle");
+    setTranscribeError(null);
+  };
+
+  // Confirm before replacing/removing existing transcript
+  const confirmReplaceIfNeeded = () => {
+    if (editorialTranscript.trim().length > 0) {
+      return window.confirm("Replacing or removing this audio will clear your current transcript. Continue?");
+    }
+    return true;
+  };
+
+  // Browser Voice Recording (auto-stops at 5 minutes / 300s)
+  const stopVoiceRecording = () => {
+    if (recordTimerRef.current) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
+  };
+
+  const startVoiceRecording = async () => {
+    if (!confirmReplaceIfNeeded()) return;
+    setTranscribeError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : "audio/webm";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      recordChunksRef.current = [];
+      recordStartMsRef.current = Date.now();
+      setRecordingSeconds(0);
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordChunksRef.current.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const elapsedSec = Math.max(1, Math.min(300, Math.round((Date.now() - recordStartMsRef.current) / 1000)));
+        const blob = new Blob(recordChunksRef.current, { type: mimeType });
+        const recordedFile = new File([blob], `voice-recording-${Date.now()}.webm`, { type: mimeType });
+        setVoiceoverDuration(elapsedSec);
+        handleValidatedFileSelect(recordedFile);
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start(250);
+      setIsRecording(true);
+
+      recordTimerRef.current = window.setInterval(() => {
+        const secs = Math.floor((Date.now() - recordStartMsRef.current) / 1000);
+        setRecordingSeconds(secs);
+        if (secs >= 300) {
+          stopVoiceRecording();
+        }
+      }, 500);
+    } catch {
+      setTranscribeState("error");
+      setTranscribeError("Microphone access denied. Please allow microphone permission or upload an audio file.");
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current) window.clearInterval(recordTimerRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
       }
     };
   }, []);
@@ -472,6 +578,36 @@ export function WhiteboardStudio({
     accentColor: "#2563EB",
   };
 
+  // Step 4 per-scene headline & marker color overrides
+  const [sceneOverrides, setSceneOverrides] = useState<
+    Record<string, { headline?: string; accentColor?: string }>
+  >({});
+
+  const resolvedScenes = useMemo(
+    () =>
+      generatedScenes.map((sc) => {
+        const ov = sceneOverrides[sc.id];
+        if (!ov) return sc;
+        return {
+          ...sc,
+          headline: ov.headline !== undefined ? ov.headline : sc.headline,
+          accentColor: ov.accentColor !== undefined ? ov.accentColor : sc.accentColor,
+        };
+      }),
+    [generatedScenes, sceneOverrides]
+  );
+
+  const activeScene = resolvedScenes[activeSceneIndex] || resolvedScenes[0] || currentScene;
+  const selectedThemeObj =
+    (MASTER_THEMES as Record<string, VideoVisualTheme>)[activeVisualTheme] ||
+    Object.values(MASTER_THEMES)[0];
+  const firstTranscriptLine =
+    editorialTranscript
+      .trim()
+      .split(/[.!?\n]+/)
+      .map((s) => s.trim())
+      .find((s) => s.length > 3) || "Small daily steps create big results over time";
+
   const selectedFontObj =
     WHITEBOARD_FONTS_CATALOG.find((f) => f.id === fontPersonality) || WHITEBOARD_FONTS_CATALOG[0];
 
@@ -533,53 +669,82 @@ export function WhiteboardStudio({
       <main className="flex-1 overflow-y-auto overscroll-contain scroll-smooth px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 sm:pb-32 w-full">
         {/* STEP 0: OVERVIEW */}
         {currentStep === 0 && (
-          <div className="max-w-6xl mx-auto w-full">
-            <StudioOverviewStep
-              badgeTop="⚡ 4h Drawing Edit → 45s with AI"
-              planBadge="Paid Plan • 1 Credit"
-              pipelineBadge="9:16 Hand-Drawn Whiteboard"
-              titlePrefix="Whiteboard Animation – "
-              titleHighlight="9:16 Explainer"
-              description="Upload your explainer voiceover, add background music and SFX, customize the drawing hand, marker, and board theme, and generate a synced 9:16 whiteboard reel."
-              aspectRatio="9:16"
-              timelineMarkers={["0:00", "1:00", "2:30", "4:00", "5:00 Max"]}
-              timelineHandNote="Up to 5 Minutes"
-              totalTimeLabel="~45s"
-              onStartCreating={() => setCurrentStep(1)}
-              onSelectStep={(s) => setCurrentStep(s)}
-              pipelineCards={[
-                {
-                  stepNumber: 1,
-                  phase: "Upload",
-                  title: "Audio & Script",
-                  time: "~15s",
-                  icon: PenTool,
-                  tone: "orange",
-                  sticker: "✍️ Required",
-                  bullets: ["Voiceover Narration", "AI Lesson Director"],
-                },
-                {
-                  stepNumber: 2,
-                  phase: "Music",
-                  title: "Soundtrack & SFX",
-                  time: "~10s",
-                  icon: Music,
-                  tone: "sky",
-                  sticker: "🎵 14 Tracks",
-                  bullets: ["Background Track", "Drawing Sound FX"],
-                },
-                {
-                  stepNumber: 3,
-                  phase: "Style",
-                  title: "Hand, Marker & Fonts",
-                  time: "~15s",
-                  icon: Palette,
-                  tone: "emerald",
-                  sticker: "🎨 Board Themes",
-                  bullets: ["Drawing Hand Style", "Marker & Export"],
-                },
-              ]}
-            />
+          <div className="max-w-5xl mx-auto w-full py-2 sm:py-4">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-xs space-y-6 sm:space-y-8">
+              {/* Main Hero: Copy + 9:16 Sample Video Preview */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                <div className="lg:col-span-7 space-y-4">
+                  <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                    Whiteboard 9:16 Videos
+                  </h1>
+
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Turn your voiceover into a hand-drawn 9:16 whiteboard video.
+                  </p>
+
+                  <p
+                    style={{ fontFamily: 'var(--font-handwritten), "Caveat", cursive' }}
+                    className="text-lg sm:text-xl font-bold text-orange-700 bg-orange-50/80 border border-orange-200/80 rounded-xl px-4 py-2.5 leading-snug tracking-wide"
+                  >
+                    You need your own voiceover. Videos up to 5 minutes. 1 video = 1 credit.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep(1)}
+                      className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-black shadow-sm shadow-orange-600/20 active:scale-[0.985] transition cursor-pointer"
+                    >
+                      <span>Start Creating</span>
+                      <ArrowRight size={16} />
+                    </button>
+
+                    <a
+                      href="https://www.youtube.com/@Itnavideo"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900 underline underline-offset-4 px-2 py-2 transition"
+                    >
+                      <span>Watch Demo Videos</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* 9:16 Sample Video Preview Slot */}
+                <div className="lg:col-span-5">
+                  <div className="aspect-[9/16] max-w-[230px] mx-auto w-full rounded-2xl border border-slate-200 bg-slate-950 text-white flex flex-col items-center justify-center p-5 text-center shadow-sm">
+                    <div className="h-12 w-12 rounded-full bg-white/10 border border-white/15 flex items-center justify-center mb-3">
+                      <Film size={22} className="text-orange-400" />
+                    </div>
+                    <p className="text-sm sm:text-base font-bold text-white">
+                      9:16 Sample Video Preview
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                      Add a 9:16 sample video to preview an example right here.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Simple Non-Clickable Steps */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5 border-t border-slate-100">
+                {[
+                  { num: "1", label: "Add your voice" },
+                  { num: "2", label: "Choose your style" },
+                  { num: "3", label: "Edit and download" },
+                ].map((item) => (
+                  <div
+                    key={item.num}
+                    className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3.5 select-none"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white text-xs font-black">
+                      {item.num}
+                    </span>
+                    <span className="text-sm font-bold text-slate-800">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
@@ -587,370 +752,321 @@ export function WhiteboardStudio({
         {/* STEP 1: UPLOAD (Voiceover Audio & Script)                               */}
         {/* ======================================================================= */}
         {currentStep === 1 && (
-          <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
+          <div className="max-w-6xl mx-auto w-full space-y-5 animate-in fade-in duration-200">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
-                1. Upload your voiceover &amp; script
+                1. Add Your Voiceover
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Upload your explainer voiceover to automatically transcribe speech, generate scene layouts, and calibrate drawing speeds.
+                Upload an audio file or record your voice to build your whiteboard scenes.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Main Media Upload Card (Col 8) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Main Upload & Transcript Column */}
               <div className="lg:col-span-8 space-y-4">
-                <div className="rounded-[28px] sm:rounded-[32px] border-2 border-orange-500/30 bg-gradient-to-b from-orange-50/20 via-white to-white p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-md shadow-orange-500/25 shrink-0">
-                        <AudioWaveform size={20} className="stroke-[2.5]" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight">
-                            Spoken Voiceover Audio
-                          </h2>
-                          <span className="px-2 py-0.5 rounded-md bg-orange-100 text-orange-700 text-[10px] font-black uppercase tracking-wider">
-                            Required
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Explainer narration, business pitch, or tutorial voiceover track
-                        </p>
-                      </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+                  {/* Upload vs Record Tabs */}
+                  {!selectedFile && (
+                    <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setUploadSubMode("upload")}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                          uploadSubMode === "upload"
+                            ? "bg-white text-slate-900 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Upload size={14} />
+                        <span>Upload Audio</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setUploadSubMode("record")}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                          uploadSubMode === "record"
+                            ? "bg-white text-slate-900 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        <Mic size={14} />
+                        <span>Record Voice</span>
+                      </button>
                     </div>
+                  )}
 
-                    {selectedFile && (
-                      <span className="inline-flex items-center self-start sm:self-auto gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 text-xs font-mono font-bold shadow-xs">
-                        <Check size={13} className="stroke-[3]" />
-                        <span>{formatTime(voiceoverDuration)} · 1 Credit</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Restored Draft Audio Banner (when resuming draft without browser File) */}
+                  {/* Restored Draft Audio Banner */}
                   {!selectedFile && restoredMedia?.key && (
-                    <div className="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                          <Headphones size={18} />
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                          <Headphones size={16} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-black text-emerald-950 truncate">
-                            Restored Audio: {restoredMedia.fileName}
+                          <p className="text-xs font-bold text-emerald-950 truncate">
+                            Saved Audio: {restoredMedia.fileName}
                           </p>
                           <p className="text-[11px] text-emerald-700">
-                            Saved cloud voiceover ready to render or edit transcript below.
+                            Ready to use, or upload a new file to replace it.
                           </p>
                         </div>
                       </div>
                       <button
                         type="button"
-                        onClick={() => audioInputRef.current?.click()}
-                        className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-bold text-emerald-800 cursor-pointer transition"
+                        onClick={() => {
+                          if (confirmReplaceIfNeeded()) audioInputRef.current?.click();
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-bold text-emerald-800 cursor-pointer transition"
                       >
-                        Replace Audio
+                        Replace
                       </button>
                     </div>
                   )}
 
-                  {/* Dropzone */}
+                  {/* Clean Upload Box or Voice Recorder */}
                   {!selectedFile ? (
-                    <div
-                      onClick={() => !isGenerating && audioInputRef.current?.click()}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDraggingFile(true);
-                      }}
-                      onDragLeave={(e) => {
-                        e.preventDefault();
-                        setIsDraggingFile(false);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setIsDraggingFile(false);
-                        if (e.dataTransfer.files?.[0]) handleValidatedFileSelect(e.dataTransfer.files[0]);
-                      }}
-                      className={`group relative flex flex-col items-center justify-center rounded-[24px] sm:rounded-[28px] border-2 border-dashed min-h-[200px] sm:min-h-[240px] p-5 sm:p-10 text-center transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md ${isDraggingFile
-                        ? "border-orange-500 bg-orange-50/70 scale-[1.005]"
-                        : "border-orange-300 hover:border-orange-500 bg-white hover:bg-orange-50/40"
+                    uploadSubMode === "upload" ? (
+                      <div
+                        onClick={() => !isGenerating && audioInputRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDraggingFile(true);
+                        }}
+                        onDragLeave={() => setIsDraggingFile(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDraggingFile(false);
+                          if (e.dataTransfer.files?.[0]) handleValidatedFileSelect(e.dataTransfer.files[0]);
+                        }}
+                        className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 sm:p-10 text-center transition cursor-pointer ${
+                          isDraggingFile
+                            ? "border-orange-500 bg-orange-50/60"
+                            : "border-slate-300 hover:border-orange-400 bg-slate-50/50"
                         }`}
-                    >
-                      <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-orange-100 group-hover:bg-orange-500 text-orange-600 group-hover:text-white transition-all duration-200 shadow-sm mb-3 sm:mb-4">
-                        <UploadCloud size={28} className="stroke-[2.5]" />
-                      </div>
-
-                      <p className="text-sm sm:text-lg font-black text-slate-900 mb-1">
-                        Drop your narration audio here, or{" "}
-                        <span className="text-orange-600 underline underline-offset-4">Browse File</span>
-                      </p>
-
-                      <p className="text-[11px] sm:text-xs text-slate-500 max-w-sm leading-relaxed mb-3 sm:mb-4">
-                        Supports MP3, WAV, M4A, AAC · Up to 5 minutes (300s) per whiteboard video.
-                      </p>
-
-                      <div className="flex flex-wrap items-center justify-center gap-2.5">
-                        <div className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-black text-white px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-bold transition shadow-sm">
-                          <Upload size={14} />
-                          <span>Select Voiceover Audio</span>
+                      >
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600 mb-3">
+                          <UploadCloud size={24} />
                         </div>
-                        <div
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            try {
-                              const res = await fetch("/assets/reusable/testing1.mp3");
-                              const blob = await res.blob();
-                              const sampleFile = new File([blob], "whiteboard_sample.mp3", {
-                                type: "audio/mpeg",
-                              });
-                              onSelectFile(sampleFile);
-                            } catch (err) {
-                              console.warn("Could not load sample audio:", err);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-xs font-bold text-orange-600 px-3.5 py-2 sm:py-2.5 transition shadow-2xs"
+                        <p className="text-base font-bold text-slate-900">
+                          Upload your voiceover
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1 mb-4">
+                          MP3, WAV, M4A, AAC · Max 5 minutes
+                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              audioInputRef.current?.click();
+                            }}
+                            className="inline-flex items-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-5 py-2.5 text-xs font-bold transition cursor-pointer"
+                          >
+                            <Upload size={14} />
+                            <span>Choose Audio File</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                const res = await fetch("/assets/reusable/testing1.mp3");
+                                const blob = await res.blob();
+                                const sampleFile = new File([blob], "whiteboard_sample.mp3", {
+                                  type: "audio/mpeg",
+                                });
+                                handleValidatedFileSelect(sampleFile);
+                              } catch {
+                                setTranscribeState("error");
+                                setTranscribeError("Could not load sample audio.");
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 px-3.5 py-2.5 transition cursor-pointer"
+                          >
+                            <Sparkles size={13} className="text-orange-600" />
+                            <span>Try Sample</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50/50 p-6 sm:p-10 text-center space-y-4">
+                        <div className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                          isRecording ? "bg-red-100 text-red-600" : "bg-orange-100 text-orange-600"
+                        }`}>
+                          {isRecording ? <Square size={20} /> : <Mic size={22} />}
+                        </div>
+                        <div>
+                          <p className="text-base font-bold text-slate-900">
+                            {isRecording ? "Recording your voice..." : "Record your voiceover"}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-1 font-mono">
+                            {isRecording ? `${formatTime(recordingSeconds)} / 5:00` : "Up to 5 minutes"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => (isRecording ? stopVoiceRecording() : startVoiceRecording())}
+                          className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white transition cursor-pointer ${
+                            isRecording
+                              ? "bg-red-600 hover:bg-red-700"
+                              : "bg-orange-600 hover:bg-orange-700"
+                          }`}
                         >
-                          <Sparkles size={13} />
-                          <span>Try Sample Voiceover</span>
-                        </div>
+                          {isRecording ? <Square size={14} /> : <Mic size={14} />}
+                          <span>{isRecording ? "Stop Recording" : "Start Recording"}</span>
+                        </button>
                       </div>
-                    </div>
+                    )
                   ) : (
-                    <div className="rounded-2xl sm:rounded-3xl border-2 border-orange-300/80 bg-gradient-to-b from-orange-50/40 via-white to-white p-4 sm:p-6 shadow-xs space-y-4">
-                      {/* File Info Bar */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-600 text-white shadow-md shadow-orange-500/25">
-                            <Headphones size={22} className="stroke-[2.5]" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-black text-slate-900 truncate max-w-[200px] sm:max-w-xs">
-                                {selectedFile.name}
-                              </p>
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider shrink-0">
-                                Verified
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                              {(selectedFile.size / 1024 / 1024).toFixed(2)} MB · Duration:{" "}
-                              <strong className="text-slate-900 font-bold">{formatTime(voiceoverDuration)}</strong> · 9:16 Whiteboard
-                            </p>
-                          </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate max-w-xs">
+                            {selectedFile.name}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {(selectedFile.size / 1024 / 1024).toFixed(2)} MB · {formatTime(voiceoverDuration)}
+                          </p>
                         </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => audioInputRef.current?.click()}
-                            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer shadow-xs"
-                          >
-                            Replace Audio
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onSelectFile(null)}
-                            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-red-50 text-slate-400 hover:text-red-600 transition cursor-pointer shadow-xs"
-                            title="Remove audio"
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Custom Audio Waveform Visualizer */}
-                      <div className="space-y-2 pt-2">
-                        <div className="relative flex items-center justify-between gap-0.5 sm:gap-1 h-14 sm:h-16 w-full px-2.5 sm:px-3 py-2 rounded-2xl bg-slate-50/80 border border-slate-200/80 select-none shadow-inner">
-                          {WAVE_BARS.map((barHeight, idx) => {
-                            const totalBars = WAVE_BARS.length;
-                            const barPct = (idx / (totalBars - 1)) * 100;
-                            const currentPct = voiceoverDuration > 0 ? (voiceoverCurrentTime / voiceoverDuration) * 100 : 0;
-                            const isPlayed = barPct <= currentPct;
-                            return (
-                              <div key={idx} className="flex-1 flex items-center justify-center h-full">
-                                <div
-                                  style={{ height: `${barHeight}%` }}
-                                  className={`w-full max-w-[4px] sm:max-w-[6px] rounded-full transition-all duration-150 ${isPlayed
-                                    ? "bg-gradient-to-t from-orange-600 to-amber-500 shadow-2xs"
-                                    : "bg-slate-200"
-                                    }`}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* Scrubber & Audio Controls Bar */}
-                        <div className="flex items-center justify-between gap-3 px-1 pt-1">
-                          <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={togglePlayVoiceover}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white shadow-md shadow-orange-500/25 active:scale-95 transition cursor-pointer"
-                              title={isVoiceoverPlaying ? "Pause voiceover" : "Play voiceover"}
-                            >
-                              {isVoiceoverPlaying ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
-                            </button>
-
-                            <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-700">
-                              <span>{formatTime(voiceoverCurrentTime)}</span>
-                              <span className="text-slate-400">/</span>
-                              <span>{formatTime(voiceoverDuration)}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex-1 max-w-xs hidden sm:block">
-                            <input
-                              type="range"
-                              min="0"
-                              max={voiceoverDuration || 60}
-                              step="0.1"
-                              value={voiceoverCurrentTime}
-                              onChange={(e) => {
-                                const val = parseFloat(e.target.value);
-                                setVoiceoverCurrentTime(val);
-                                if (voiceoverAudioRef.current) voiceoverAudioRef.current.currentTime = val;
-                              }}
-                              className="w-full accent-orange-500 cursor-pointer"
-                            />
-                          </div>
-
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => {
-                              if (voiceoverAudioRef.current) {
-                                voiceoverAudioRef.current.muted = !isVoiceoverMuted;
-                                setIsVoiceoverMuted(!isVoiceoverMuted);
-                              }
+                              if (confirmReplaceIfNeeded()) audioInputRef.current?.click();
                             }}
-                            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
-                            title={isVoiceoverMuted ? "Unmute" : "Mute"}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer"
                           >
-                            {isVoiceoverMuted ? <VolumeX size={16} className="text-red-500" /> : <Volume2 size={16} />}
+                            Replace
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirmReplaceIfNeeded()) onSelectFile(null);
+                            }}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-xs font-bold text-slate-600 hover:text-red-600 transition cursor-pointer"
+                          >
+                            Remove
                           </button>
                         </div>
                       </div>
 
-                      {/* AI Speech Transcription Status Banner */}
-                      {transcribeState === "transcribing" ? (
-                        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs">
-                          <div className="flex items-center gap-2.5 text-amber-900 font-bold min-w-0">
-                            <RefreshCw size={16} className="text-amber-600 animate-spin shrink-0" />
-                            <span className="truncate">
-                              Transcribing voiceover with Groq Whisper Cloud AI...
-                            </span>
-                          </div>
-                          <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-md shrink-0">
-                            Please wait
-                          </span>
-                        </div>
-                      ) : transcribeState === "error" ? (
-                        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between gap-3 text-xs">
-                          <div className="flex items-center gap-2.5 text-red-900 font-bold min-w-0">
-                            <AlertCircle size={16} className="text-red-600 shrink-0" />
-                            <span className="truncate">
-                              {transcribeError || "Transcription failed. You can retry or edit script manually below."}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => selectedFile && triggerDirectTranscription(selectedFile)}
-                            className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shrink-0 cursor-pointer transition"
-                          >
-                            Retry
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
-                          <div className="flex items-center gap-2.5 text-emerald-900 font-bold min-w-0">
-                            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-                            <span className="truncate">
-                              Speech Transcribed &amp; Scene Storyboard Ready (Groq Whisper Cloud AI)
-                            </span>
-                          </div>
-                          <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-md shrink-0">
-                            30 FPS Hand Sync
-                          </span>
-                        </div>
+                      {/* Simple Audio Player: Play/Pause, Progress Bar, Time */}
+                      <div className="flex items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={togglePlayVoiceover}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-600 hover:bg-orange-700 text-white transition cursor-pointer"
+                          title={isVoiceoverPlaying ? "Pause" : "Play"}
+                        >
+                          {isVoiceoverPlaying ? <Pause size={15} /> : <Play size={15} className="ml-0.5" />}
+                        </button>
+                        <input
+                          type="range"
+                          min="0"
+                          max={voiceoverDuration || 60}
+                          step="0.1"
+                          value={voiceoverCurrentTime}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setVoiceoverCurrentTime(val);
+                            if (voiceoverAudioRef.current) voiceoverAudioRef.current.currentTime = val;
+                          }}
+                          className="flex-1 accent-orange-600 cursor-pointer"
+                        />
+                        <span className="font-mono text-xs font-bold text-slate-700 shrink-0">
+                          {formatTime(voiceoverCurrentTime)} / {formatTime(voiceoverDuration)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Single Loading / Error Status Area */}
+                  {transcribeState === "transcribing" && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-amber-900 font-bold min-w-0">
+                        <RefreshCw size={15} className="text-amber-600 animate-spin shrink-0" />
+                        <span className="truncate">Transcribing your voiceover...</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCancelTranscription}
+                        className="px-3 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-bold shrink-0 cursor-pointer transition"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+
+                  {transcribeState === "error" && transcribeError && (
+                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-red-900 font-bold min-w-0">
+                        <AlertCircle size={15} className="text-red-600 shrink-0" />
+                        <span className="truncate">{transcribeError}</span>
+                      </div>
+                      {selectedFile && (
+                        <button
+                          type="button"
+                          onClick={() => triggerDirectTranscription(selectedFile)}
+                          className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 cursor-pointer transition"
+                        >
+                          Retry
+                        </button>
                       )}
                     </div>
                   )}
 
-                  {/* Editorial Paragraph Transcript Reader & Editor */}
+                  {/* Transcript Editor */}
                   {(selectedFile || restoredMedia?.key) && (
                     <EditorialTranscriptPanel
                       transcript={editorialTranscript}
                       onTranscriptChange={(next: string) => onEditorialTranscriptChange(next, true)}
                       isLoading={transcribeState === "transcribing"}
-                      loadingMessage="Transcribing voiceover into clean paragraphs for whiteboard scenes..."
-                      title="Transcript & Scene Dialogue Review"
-                      subtitle="Read paragraph by paragraph and edit any sentence before AI builds your whiteboard scenes"
+                      loadingMessage="Turning your voice into whiteboard scenes..."
+                      title="Your Script"
+                      subtitle="Check or edit your text before choosing your style"
                       showWhenEmpty={true}
-                      emptyPlaceholder="Transcription from your audio will appear here in clean paragraphs."
+                      emptyPlaceholder="Your transcript will appear here."
                     />
                   )}
                 </div>
               </div>
 
-              {/* Sidebar Project Title & Video Info (Col 4) */}
+              {/* Sidebar Project Title & Format Info */}
               <div className="lg:col-span-4 space-y-4">
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-                    <Settings2 size={16} className="text-orange-600" />
+                    <Settings2 size={15} className="text-orange-600" />
                     <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-                      Project Settings
+                      Video Details
                     </h3>
                   </div>
-
-                  {/* Topic Title */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Project Title / Topic</label>
+                    <label className="text-xs font-bold text-slate-700">Title (optional)</label>
                     <input
                       type="text"
                       value={topicTitle}
                       onChange={(e) => onTopicTitleChange(e.target.value)}
-                      placeholder="e.g. The 1% Rule for Growth"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-orange-500 focus:outline-none transition shadow-2xs"
+                      placeholder="e.g. Why Saving Money Matters"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
                     />
                   </div>
-
-                  {/* Canvas Format Info */}
-                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
                     <div className="flex items-center justify-between text-slate-600">
-                      <span>Aspect Ratio</span>
-                      <strong className="text-slate-900">9:16 Vertical</strong>
+                      <span>Size</span>
+                      <strong className="text-slate-900">9:16 Vertical (1080×1920)</strong>
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
-                      <span>Resolution</span>
-                      <strong className="text-slate-900">1080×1920 Full HD</strong>
+                      <span>Max Length</span>
+                      <strong className="text-slate-900">5 minutes</strong>
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
-                      <span>FPS</span>
-                      <strong className="text-slate-900">30 Frames/Sec</strong>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span>Drawing Speed</span>
-                      <strong className="text-emerald-600">Dynamic Voice-Synced</strong>
+                      <span>Cost</span>
+                      <strong className="text-orange-600">1 Credit</strong>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Step 1 Continue Bar */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
-              <p className="text-xs text-slate-500 font-medium">
-                Step 1 of 4 completed · Next: Select backing soundtrack and sound effects.
-              </p>
-              <button
-                type="button"
-                onClick={() => setCurrentStep(2)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black text-xs px-7 py-3.5 shadow-md shadow-orange-500/20 transition cursor-pointer"
-              >
-                <span>Continue to Step 2: Music &amp; SFX</span>
-                <ChevronRight size={16} />
-              </button>
             </div>
           </div>
         )}
@@ -959,7 +1075,16 @@ export function WhiteboardStudio({
         {/* STEP 2: MUSIC & AUDIO (SOUNDTRACK & SFX)                                */}
         {/* ======================================================================= */}
         {currentStep === 2 && (
-          <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
+          <div className="max-w-6xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
+                2. Music &amp; Sound Effects
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Add optional background music and drawing sound effects.
+              </p>
+            </div>
+
             <BackgroundMusic
               hideLibrary={true}
               enabled={bgmTrackId !== "none" || Boolean(customBgmFile || customBgmUrl)}
@@ -1002,570 +1127,552 @@ export function WhiteboardStudio({
               }}
             />
 
-            <AudioDucking
-              autoDucking={autoDucking}
-              onAutoDuckingChange={setAutoDucking}
-              duckingStrength={duckingStrength}
-              onDuckingStrengthChange={setDuckingStrength}
-              isBgmActive={bgmTrackId !== "none"}
-              selectedBgmTrack={bgmTrackId || "parasail"}
-              bgmSourceMode={bgmSourceMode}
-              customBgmUrl={customBgmUrl}
-            />
+            {Boolean(customBgmFile || customBgmUrl) && (
+              <AudioDucking
+                autoDucking={autoDucking}
+                onAutoDuckingChange={setAutoDucking}
+                duckingStrength={duckingStrength}
+                onDuckingStrengthChange={setDuckingStrength}
+                isBgmActive={bgmTrackId !== "none"}
+                selectedBgmTrack={bgmTrackId || "custom"}
+                bgmSourceMode={bgmSourceMode}
+                customBgmUrl={customBgmUrl}
+                voiceoverUrl={voiceoverAudioUrl || undefined}
+                bgmVolume={Math.round((bgmVolume ?? 0.12) * 100)}
+              />
+            )}
 
             <StudioSfxToggle
               enabled={enableSfx}
               onChange={onEnableSfxChange}
-              title="Dynamic Drawing & Whoosh SFX"
-              subtitle="Syncs subtle marker strokes, pops, and swipe transitions to scenes"
+              title="Drawing & Transition Sounds"
+              subtitle="Adds subtle marker strokes and pop sounds to match your scenes"
             />
 
             <SoundEffects
               enabled={enableSfx}
               onToggle={onEnableSfxChange}
             />
-
-            {/* Navigation Action Buttons */}
-            <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setCurrentStep(1)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 px-5 py-3 transition cursor-pointer"
-              >
-                <ArrowLeft size={14} />
-                <span>Back to Step 1</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentStep(3)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black text-xs px-7 py-3.5 shadow-md shadow-orange-500/20 transition cursor-pointer"
-              >
-                <span>Continue to Step 3: Drawing Style</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
           </div>
         )}
 
         {/* ======================================================================= */}
-        {/* STEP 3: STYLE (HAND, MARKER & TYPOGRAPHY)                               */}
+        {/* STEP 3: STYLE (HAND, MARKER, FONTS & LIVE 9:16 PREVIEW)                 */}
         {/* ======================================================================= */}
         {currentStep === 3 && (
           <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
-                3. Choose Drawing Hand, Marker &amp; Handwriting Typography
+                3. Drawing Style &amp; Fonts
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Customize your executive whiteboard aesthetic: pick a unified visual theme, drawing hand, marker ink palette, and handwriting font.
+                Pick your board theme, handwriting font, marker color, and drawing hand.
               </p>
             </div>
 
-            {/* SECTION 0: UNIFIED VISUAL DESIGN SYSTEM (6 MASTER THEMES) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-orange-500" />
-                    Unified Visual Design Themes
-                  </label>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    Harmonizes canvas tones, marker ink, accents, and typography hierarchy.
-                  </p>
-                </div>
-                <span className="text-[11px] font-bold text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200">
-                  6 Master Themes
-                </span>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Right on Desktop, Top on Mobile: Sticky 9:16 Live Preview */}
+              <div className="lg:col-span-4 order-first lg:order-last lg:sticky lg:top-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-800">Live 9:16 Preview</span>
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {selectedFontObj.name}
+                    </span>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.values(MASTER_THEMES).map((theme) => {
-                  const isSelected = activeVisualTheme === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveVisualTheme(theme.id);
-                        onVisualThemeChange?.(theme.id);
-                      }}
-                      className={`group relative flex flex-col p-4 rounded-xl border text-left transition cursor-pointer ${isSelected
-                        ? "border-orange-500 bg-orange-50/40 shadow-xs ring-2 ring-orange-400/40"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
-                        }`}
-                    >
-                      <div className="flex items-center justify-between w-full mb-2.5">
-                        <span className="text-xs font-black text-slate-900 tracking-tight">
-                          {theme.name}
-                        </span>
-                        {isSelected ? (
-                          <div className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-                            <Check size={11} strokeWidth={3} />
-                          </div>
-                        ) : (
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
-                            {theme.colors.mode}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Color Palette Swatches */}
-                      <div className="flex items-center gap-1.5 mb-2.5">
-                        {[
-                          theme.colors.primary,
-                          theme.colors.secondary,
-                          theme.colors.accent,
-                          theme.colors.background,
-                          theme.colors.text,
-                        ].map((hex, i) => (
-                          <span
-                            key={i}
-                            className="h-3.5 w-6 rounded-md border border-slate-300/60 shadow-2xs"
-                            style={{ backgroundColor: hex }}
-                            title={hex}
-                          />
-                        ))}
-                      </div>
-
-                      {/* Typography & Background details */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium border-t border-slate-100 pt-2 w-full mt-auto">
-                        <span className="truncate">{theme.typography.headingFont}</span>
-                        <span className="capitalize font-semibold text-slate-700">{theme.background.category}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* SECTION 1: 12 POPULAR WHITEBOARD FONTS */}
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="text-xs font-black uppercase tracking-wider text-slate-800">
-                  12 Handwriting Typography Personalities
-                </label>
-                <div className="relative w-full sm:w-64">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search handwriting font..."
-                    value={fontSearch}
-                    onChange={(e) => setFontSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-orange-500 font-medium"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                {filteredFonts.map((font) => {
-                  const isSelected = fontPersonality === font.id;
-
-                  return (
-                    <div
-                      key={font.id}
-                      onClick={() => onFontPersonalityChange(font.id)}
-                      className={`rounded-2xl border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 text-left ${isSelected
-                        ? "border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20 shadow-sm"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
-                        }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-black text-slate-900">{font.name}</p>
-                          <span className="text-[10px] text-slate-400 font-medium">{font.desc}</span>
-                        </div>
-                        {isSelected && (
-                          <span className="h-5 w-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-                            <Check size={12} className="stroke-[3]" />
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Font Sample Text */}
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center min-h-[48px]">
-                        <span
-                          style={{ fontFamily: font.cssFamily }}
-                          className="text-sm font-bold text-slate-900 text-center truncate"
-                        >
-                          {font.sample}
-                        </span>
-                      </div>
+                  <div
+                    className="aspect-[9/16] max-w-[240px] mx-auto w-full rounded-2xl border-4 border-slate-200 p-5 flex flex-col items-center justify-between shadow-inner relative overflow-hidden"
+                    style={{ backgroundColor: selectedThemeObj?.colors?.background || "#FCFDFE" }}
+                  >
+                    <div className="text-center mt-4 space-y-2 relative z-10">
+                      <p
+                        style={{
+                          fontFamily: selectedFontObj.cssFamily,
+                          color: selectedThemeObj?.colors?.text || "#0F172A",
+                        }}
+                        className="text-sm font-bold leading-snug line-clamp-3"
+                      >
+                        {firstTranscriptLine}
+                      </p>
+                      <div
+                        className="h-1 mx-auto rounded-full w-16"
+                        style={{
+                          backgroundColor:
+                            MARKER_COLOR_PALETTE.find((c) => c.id === markerColor)?.hex ||
+                            selectedThemeObj?.colors?.primary ||
+                            "#2563EB",
+                        }}
+                      />
                     </div>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* SECTION 2: DRAWING HAND & MARKER PALETTE */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
-              {/* Drawing Hand Style */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-3">
-                <label className="text-xs font-black uppercase tracking-wider text-slate-800">
-                  Drawing Hand Style
-                </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {HAND_DRAWING_STYLES.map((hand) => {
-                    const isSelected = handStyle === hand.id;
+                    <div className="text-4xl my-auto">💡</div>
 
-                    return (
-                      <div
-                        key={hand.id}
-                        onClick={() => onHandStyleChange(hand.id)}
-                        className={`rounded-2xl border p-3.5 transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center ${isSelected
-                          ? "border-orange-500 bg-orange-50/50 ring-2 ring-orange-500/20 shadow-xs"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                          }`}
-                      >
-                        <span className="text-2xl">{hand.icon}</span>
-                        <p className="text-xs font-black text-slate-900">{hand.name}</p>
-                        <span className="text-[9px] font-bold text-slate-400">{hand.desc}</span>
-                      </div>
-                    );
-                  })}
+                    <div className="w-full flex items-center justify-between text-[11px] pt-2 border-t border-black/10">
+                      <span style={{ color: selectedThemeObj?.colors?.text || "#475569" }}>
+                        {selectedThemeObj?.name}
+                      </span>
+                      <span className="text-lg">
+                        {handStyle === "left" ? "🤚" : handStyle === "none" ? "⚡" : "✋"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Marker Ink Color Palette */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-3">
-                <label className="text-xs font-black uppercase tracking-wider text-slate-800">
-                  Marker Ink Palette
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {MARKER_COLOR_PALETTE.map((color) => {
-                    const isSelected = markerColor === color.id;
-
-                    return (
-                      <div
-                        key={color.id}
-                        onClick={() => onMarkerColorChange(color.id)}
-                        className={`rounded-xl border p-2 transition-all cursor-pointer flex flex-col items-center justify-center gap-1 text-center ${isSelected
-                          ? "border-orange-500 ring-2 ring-orange-500/30 scale-105"
-                          : "border-slate-200 bg-white hover:border-slate-300"
+              {/* Left Column: Style Controls */}
+              <div className="lg:col-span-8 space-y-6">
+                {/* Board Themes */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                  <label className="text-xs font-black uppercase tracking-wider text-slate-800">
+                    Board Theme
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {Object.values(MASTER_THEMES).map((theme) => {
+                      const isSelected = activeVisualTheme === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveVisualTheme(theme.id);
+                            onVisualThemeChange?.(theme.id);
+                          }}
+                          className={`flex flex-col p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                            isSelected
+                              ? "border-orange-500 bg-orange-50/40 ring-2 ring-orange-400/30"
+                              : "border-slate-200 bg-white hover:border-slate-300"
                           }`}
-                      >
-                        <span
-                          className="w-5 h-5 rounded-full border border-black/20"
-                          style={{ backgroundColor: color.hex }}
-                        />
-                        <span className="text-[10px] font-bold text-slate-700 truncate">{color.name}</span>
-                      </div>
-                    );
-                  })}
+                        >
+                          <div className="flex items-center justify-between w-full mb-2">
+                            <span className="text-xs font-bold text-slate-900">{theme.name}</span>
+                            {isSelected && (
+                              <span className="h-4 w-4 rounded-full bg-orange-500 text-white flex items-center justify-center">
+                                <Check size={10} strokeWidth={3} />
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {[
+                              theme.colors.primary,
+                              theme.colors.secondary,
+                              theme.colors.accent,
+                              theme.colors.background,
+                            ].map((hex, i) => (
+                              <span
+                                key={i}
+                                className="h-3 w-5 rounded border border-slate-300/60"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Handwriting Fonts */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-slate-800">
+                      Handwriting Font
+                    </label>
+                    <div className="relative w-full sm:w-56">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        placeholder="Search font..."
+                        value={fontSearch}
+                        onChange={(e) => setFontSearch(e.target.value)}
+                        className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-orange-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {filteredFonts.map((font) => {
+                      const isSelected = fontPersonality === font.id;
+                      return (
+                        <button
+                          key={font.id}
+                          type="button"
+                          onClick={() => onFontPersonalityChange(font.id)}
+                          className={`rounded-xl border p-3 transition text-left cursor-pointer space-y-2 ${
+                            isSelected
+                              ? "border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20"
+                              : "border-slate-200 bg-white hover:border-slate-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900 truncate">{font.name}</span>
+                            {isSelected && (
+                              <span className="h-4 w-4 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
+                                <Check size={10} strokeWidth={3} />
+                              </span>
+                            )}
+                          </div>
+                          <div className="px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-100 text-center truncate">
+                            <span style={{ fontFamily: font.cssFamily }} className="text-sm font-bold text-slate-900">
+                              {font.sample}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Drawing Hand & Marker Color */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                    <label className="text-xs font-black uppercase tracking-wider text-slate-800">
+                      Drawing Hand
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {HAND_DRAWING_STYLES.map((hand) => {
+                        const isSelected = handStyle === hand.id;
+                        return (
+                          <button
+                            key={hand.id}
+                            type="button"
+                            onClick={() => onHandStyleChange(hand.id)}
+                            className={`rounded-xl border p-3 transition flex flex-col items-center gap-1 cursor-pointer ${
+                              isSelected
+                                ? "border-orange-500 bg-orange-50/50 ring-2 ring-orange-500/20"
+                                : "border-slate-200 bg-white hover:border-slate-300"
+                            }`}
+                          >
+                            <span className="text-xl">{hand.icon}</span>
+                            <span className="text-xs font-bold text-slate-900">{hand.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                    <label className="text-xs font-black uppercase tracking-wider text-slate-800">
+                      Marker Color
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {MARKER_COLOR_PALETTE.map((color) => {
+                        const isSelected = markerColor === color.id;
+                        return (
+                          <button
+                            key={color.id}
+                            type="button"
+                            onClick={() => onMarkerColorChange(color.id)}
+                            className={`rounded-xl border p-2 transition flex flex-col items-center gap-1 cursor-pointer ${
+                              isSelected
+                                ? "border-orange-500 ring-2 ring-orange-500/25 bg-orange-50/30"
+                                : "border-slate-200 bg-white hover:border-slate-300"
+                            }`}
+                          >
+                            <span
+                              className="w-5 h-5 rounded-full border border-black/20"
+                              style={{ backgroundColor: color.hex }}
+                            />
+                            <span className="text-[10px] font-bold text-slate-700 truncate">{color.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            {/* Navigation Action Buttons */}
-            <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setCurrentStep(2)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 px-5 py-3 transition cursor-pointer"
-              >
-                <ArrowLeft size={14} />
-                <span>Back to Step 2</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCurrentStep(4)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black text-xs px-7 py-3.5 shadow-md shadow-orange-500/20 transition cursor-pointer"
-              >
-                <span>Continue to Step 4: Live Whiteboard Monitor</span>
-                <ChevronRight size={16} />
-              </button>
             </div>
           </div>
         )}
 
         {/* ======================================================================= */}
-        {/* STEP 4 (final): PREVIEW (STUDIO MONITOR & SCENE STORYBOARD)             */}
+        {/* STEP 4 (final): EDIT & EXPORT                                           */}
         {/* ======================================================================= */}
         {currentStep === WHITEBOARD_STEPS[WHITEBOARD_STEPS.length - 1].step && (
-          <div className="max-w-7xl mx-auto w-full space-y-6 animate-in fade-in duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="w-full space-y-4 animate-in fade-in duration-200">
+            {/* Top Bar with Single Export Video Button */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-sans">
-                  4. Studio Monitor &amp; Scene Storyboard
+                  4. Edit &amp; Export
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Concept Storyboard Preview — Final 1080×1920 video renders with hand-drawn SVG &amp; 2D assets.
-                </p>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Inspect simulated whiteboard scenes, fine-tune headlines and visual drawings, and launch 1080p render.
+                <p className="text-xs sm:text-sm text-slate-500">
+                  Review your whiteboard scenes, edit any headline, and export your 9:16 video.
                 </p>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <span className="text-xs font-mono font-bold text-slate-600 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200">
-                  1080×1920 · 30 FPS
-                </span>
-                <span className="text-xs font-black text-orange-600 px-3 py-1 rounded-xl bg-orange-50 border border-orange-200">
-                  1 Video Credit
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => onGenerate(resolvedScenes)}
+                disabled={!isReadyToCreate || isGenerating}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black transition cursor-pointer ${
+                  !isReadyToCreate
+                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                    : isGenerating
+                      ? "bg-orange-500 text-white cursor-wait"
+                      : "bg-orange-600 hover:bg-orange-700 text-white shadow-sm"
+                }`}
+              >
+                {isGenerating ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
+                <span>{isGenerating ? "Exporting..." : "Export Video (1 Cr)"}</span>
+              </button>
             </div>
 
-            {/* 2-Column Stage */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* Left Column: 9:16 Vertical Boardroom Whiteboard Monitor (5 cols) */}
-              <div className="lg:col-span-5 flex flex-col items-center justify-between rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
-                <div className="w-full flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
-                    <span className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
-                      9:16 Whiteboard Canvas
+            {/* 3-Column Full-Control Workspace */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              {/* Left: AI Team Status (Col 3) */}
+              <div className="lg:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+                <p className="text-xs font-black uppercase tracking-wider text-slate-700 pb-2 border-b border-slate-100">
+                  AI Team
+                </p>
+                {[
+                  {
+                    label: "Voice",
+                    status: selectedFile || restoredMedia?.key ? "Ready" : "Needed",
+                    ok: Boolean(selectedFile || restoredMedia?.key),
+                    step: 1,
+                  },
+                  {
+                    label: "Scenes",
+                    status: `${resolvedScenes.length} beats`,
+                    ok: resolvedScenes.length > 0,
+                    step: 1,
+                  },
+                  {
+                    label: "Music",
+                    status: bgmTrackId !== "none" || customBgmFile ? "Added" : "Off",
+                    ok: bgmTrackId !== "none" || Boolean(customBgmFile),
+                    step: 2,
+                  },
+                  {
+                    label: "Sounds",
+                    status: enableSfx ? "On" : "Off",
+                    ok: enableSfx,
+                    step: 2,
+                  },
+                  {
+                    label: "Style",
+                    status: selectedFontObj.name,
+                    ok: true,
+                    step: 3,
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => setCurrentStep(item.step)}
+                    className="w-full flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-slate-100 px-3 py-2 text-left transition cursor-pointer"
+                  >
+                    <span className="text-xs font-bold text-slate-800">{item.label}</span>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                        item.ok
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-slate-200 text-slate-600"
+                      }`}
+                    >
+                      {item.status}
                     </span>
+                  </button>
+                ))}
+
+                {onRemoveAiWatermarkChange && (
+                  <div className="pt-2 border-t border-slate-100">
+                    <WatermarkRemoverToggle
+                      enabled={removeAiWatermark}
+                      onChange={onRemoveAiWatermarkChange}
+                    />
                   </div>
-                  <span className="font-mono text-slate-500 text-xs font-bold">
-                    Scene {activeSceneIndex + 1} of {Math.max(1, generatedScenes.length)}
+                )}
+              </div>
+
+              {/* Middle: Editable Scene List & Selected Scene Editor (Col 5) */}
+              <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-700">
+                    Scenes ({resolvedScenes.length})
+                  </span>
+                  <span className="text-[11px] text-slate-500">Click any scene to edit</span>
+                </div>
+
+                {/* Inline Editor for Active Scene */}
+                <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-orange-900">
+                      Edit Scene {activeSceneIndex + 1}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {["#2563EB", "#059669", "#D97706", "#DC2626", "#7C3AED"].map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() =>
+                            setSceneOverrides((prev) => ({
+                              ...prev,
+                              [activeScene.id]: { ...prev[activeScene.id], accentColor: hex },
+                            }))
+                          }
+                          className={`h-4 w-4 rounded-full border cursor-pointer ${
+                            activeScene.accentColor === hex ? "ring-2 ring-slate-900 border-white" : "border-black/20"
+                          }`}
+                          style={{ backgroundColor: hex }}
+                          title="Scene marker color"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={activeScene.headline || ""}
+                    onChange={(e) =>
+                      setSceneOverrides((prev) => ({
+                        ...prev,
+                        [activeScene.id]: { ...prev[activeScene.id], headline: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-orange-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
+                    placeholder="Scene headline..."
+                  />
+                </div>
+
+                {/* Scene Beats List */}
+                <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                  {resolvedScenes.map((sc, idx) => {
+                    const isActive = activeSceneIndex === idx;
+                    return (
+                      <button
+                        key={sc.id}
+                        type="button"
+                        onClick={() => setActiveSceneIndex(idx)}
+                        className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 cursor-pointer ${
+                          isActive
+                            ? "border-orange-500 bg-orange-50/40"
+                            : "border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-black shrink-0 text-white"
+                            style={{ backgroundColor: sc.accentColor || "#2563EB" }}
+                          >
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-900 truncate">{sc.headline}</p>
+                            <span className="text-[10px] text-slate-500 font-mono">{sc.duration}s</span>
+                          </div>
+                        </div>
+                        <Edit3 size={13} className="text-slate-400 shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right: Large 9:16 Live Whiteboard Preview (Col 4) */}
+              <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-900">9:16 Preview</span>
+                  <span className="font-mono text-slate-500">
+                    Scene {activeSceneIndex + 1} / {Math.max(1, resolvedScenes.length)}
                   </span>
                 </div>
 
-                {/* Dry-Erase Whiteboard Canvas Frame */}
-                <div className="relative aspect-[9/16] w-full max-w-[280px] sm:max-w-[300px] rounded-[32px] overflow-hidden border-[8px] border-slate-300 shadow-2xl flex flex-col items-center justify-between p-6 bg-[#FCFDFE]">
-                  {/* Subtle Whiteboard Grid Texture */}
-                  <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000005_1px,transparent_1px),linear-gradient(to_bottom,#00000005_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
-
-                  {/* Top Scene Headline in Hand-Drawn Font */}
-                  <div className="relative z-10 w-full text-center mt-6">
+                <div
+                  className="aspect-[9/16] max-w-[270px] mx-auto w-full rounded-2xl border-4 border-slate-300 shadow-lg flex flex-col items-center justify-between p-5 relative overflow-hidden"
+                  style={{ backgroundColor: selectedThemeObj?.colors?.background || "#FCFDFE" }}
+                >
+                  <div className="relative z-10 w-full text-center mt-4">
                     <span
-                      style={{ fontFamily: selectedFontObj.cssFamily }}
-                      className="text-base sm:text-lg font-bold text-slate-900 leading-snug block"
-                    >
-                      {currentScene.headline || "Transform your vision with hand-drawn visuals"}
-                    </span>
-                    {/* Hand-Drawn Underline */}
-                    <div
-                      className="h-1 mx-auto mt-2 rounded-full transition-all"
                       style={{
-                        width: "65%",
-                        backgroundColor: currentScene.accentColor || "#2563EB",
+                        fontFamily: selectedFontObj.cssFamily,
+                        color: selectedThemeObj?.colors?.text || "#0F172A",
+                      }}
+                      className="text-base font-bold leading-snug block"
+                    >
+                      {activeScene.headline || "Transform your vision with hand-drawn visuals"}
+                    </span>
+                    <div
+                      className="h-1 mx-auto mt-2 rounded-full"
+                      style={{
+                        width: "60%",
+                        backgroundColor: activeScene.accentColor || "#2563EB",
                       }}
                     />
                   </div>
 
-                  {/* Hero Visual Icon in Center */}
-                  <div className="relative z-10 flex flex-col items-center justify-center gap-3 my-auto">
-                    <div className="w-20 h-20 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-4xl shadow-inner">
-                      {currentScene.heroVisual?.drawingId === "growth_chart"
+                  <div className="relative z-10 flex flex-col items-center justify-center gap-2 my-auto">
+                    <div className="w-16 h-16 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-center text-3xl shadow-inner">
+                      {activeScene.heroVisual?.drawingId === "growth_chart"
                         ? "📈"
-                        : currentScene.heroVisual?.drawingId === "target_bullseye"
+                        : activeScene.heroVisual?.drawingId === "target_bullseye"
                           ? "🎯"
-                          : currentScene.heroVisual?.drawingId === "savings_jar"
+                          : activeScene.heroVisual?.drawingId === "savings_jar"
                             ? "💰"
-                            : currentScene.heroVisual?.drawingId === "character_happy"
+                            : activeScene.heroVisual?.drawingId === "character_happy"
                               ? "😊"
                               : "💡"}
                     </div>
                     <span
                       style={{ fontFamily: selectedFontObj.cssFamily }}
-                      className="text-xs font-bold text-slate-600 uppercase tracking-wider"
+                      className="text-[11px] font-bold text-slate-600 uppercase tracking-wider"
                     >
-                      {currentScene.heroVisual?.label || "Key Concept"}
+                      {activeScene.heroVisual?.label || "Key Concept"}
                     </span>
                   </div>
 
-                  {/* Active Drawing Hand in Bottom Corner */}
-                  <div className="relative z-10 w-full flex items-center justify-between pt-4 border-t border-slate-100">
-                    <span className="text-[10px] font-mono text-slate-400">
-                      Font: {selectedFontObj.name}
-                    </span>
-                    <span className="text-xl">
+                  <div className="relative z-10 w-full flex items-center justify-between pt-3 border-t border-black/10">
+                    <span className="text-[10px] font-mono text-slate-500">{selectedFontObj.name}</span>
+                    <span className="text-lg">
                       {handStyle === "left" ? "🤚" : handStyle === "none" ? "⚡" : "✋"}
                     </span>
                   </div>
                 </div>
 
-                {/* Scene Controls & Scrubber */}
-                <div className="w-full flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setActiveSceneIndex((prev) => Math.max(0, prev - 1))}
                     disabled={activeSceneIndex === 0}
-                    className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
+                    className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={15} />
                   </button>
-
-                  <div className="flex items-center gap-1 font-mono text-xs font-bold text-slate-700">
-                    <span>Scene {activeSceneIndex + 1}</span>
-                    <span className="text-slate-400">/</span>
-                    <span>{Math.max(1, generatedScenes.length)}</span>
-                  </div>
-
+                  <span className="font-mono text-xs font-bold text-slate-700">
+                    {activeSceneIndex + 1} / {Math.max(1, resolvedScenes.length)}
+                  </span>
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveSceneIndex((prev) => Math.min(generatedScenes.length - 1, prev + 1))
+                      setActiveSceneIndex((prev) => Math.min(resolvedScenes.length - 1, prev + 1))
                     }
-                    disabled={activeSceneIndex >= generatedScenes.length - 1}
-                    className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
+                    disabled={activeSceneIndex >= resolvedScenes.length - 1}
+                    className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={15} />
                   </button>
                 </div>
-              </div>
-
-              {/* Right Column: Scene Storyboard & Transcript Review (7 cols) */}
-              <div className="lg:col-span-7 flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-2">
-                      <Layers size={16} className="text-orange-500" />
-                      <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-                        Whiteboard Scene Beats
-                      </h3>
-                    </div>
-                    <span className="text-xs font-bold text-slate-500 font-mono">
-                      {generatedScenes.length} Animated Beats
-                    </span>
-                  </div>
-
-                  {/* Scene Beats List */}
-                  <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
-                    {generatedScenes.map((sc, idx) => {
-                      const isActive = activeSceneIndex === idx;
-
-                      return (
-                        <div
-                          key={sc.id}
-                          onClick={() => setActiveSceneIndex(idx)}
-                          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${isActive
-                            ? "border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20 shadow-xs"
-                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
-                            }`}
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span
-                              className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 text-white shadow-xs"
-                              style={{ backgroundColor: sc.accentColor || "#2563EB" }}
-                            >
-                              {idx + 1}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-slate-900 truncate">
-                                {sc.headline}
-                              </p>
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                Beat {idx + 1} · {sc.duration}s duration
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-sm">
-                              {sc.heroVisual?.drawingId === "growth_chart"
-                                ? "📈"
-                                : sc.heroVisual?.drawingId === "target_bullseye"
-                                  ? "🎯"
-                                  : sc.heroVisual?.drawingId === "savings_jar"
-                                    ? "💰"
-                                    : "💡"}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Watermark Remover Toggle */}
-                  {onRemoveAiWatermarkChange && (
-                    <div className="pt-2 border-t border-slate-100">
-                      <WatermarkRemoverToggle
-                        enabled={removeAiWatermark}
-                        onChange={onRemoveAiWatermarkChange}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Cloud Render Ready Banner */}
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 flex items-center gap-3">
-                  <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
-                  <div className="text-xs">
-                    <p className="font-bold text-emerald-900">Whiteboard Render Engine Ready</p>
-                    <p className="text-emerald-700 font-medium">
-                      High-resolution 1080×1920 MP4 • 1 Video Credit per Master Rule 4.1
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Sticky Bottom Action Bar */}
-            <div className="sticky bottom-4 z-30 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                  <Download size={18} />
-                </div>
-                <div>
-                  <p className="text-xs font-black text-slate-900 font-jakarta truncate max-w-xs">
-                    {topicTitle || selectedFile?.name || "Whiteboard Explainer"}
-                  </p>
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
-                    <span className="text-orange-600 font-bold">1 Credit</span>
-                    <span>•</span>
-                    <span>1080×1920 MP4</span>
-                    <span>•</span>
-                    <span className="text-slate-700 font-bold">{selectedFontObj.name}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep(3)}
-                  className="w-full sm:w-auto rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700 transition cursor-pointer"
-                >
-                  Change Style
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onGenerate()}
-                  disabled={!isReadyToCreate || isGenerating}
-                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-xs font-black transition cursor-pointer ${!isReadyToCreate
-                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
-                    : isGenerating
-                      ? "bg-orange-500 text-white cursor-wait animate-pulse"
-                      : "bg-gradient-to-r from-amber-500 via-orange-500 to-orange-600 hover:brightness-110 text-white shadow-lg shadow-orange-500/25"
-                    }`}
-                >
-                  {isGenerating ? (
-                    <>
-                      <RefreshCw size={15} className="animate-spin text-white" />
-                      <span>Generating Whiteboard...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={15} className="fill-white text-white" />
-                      <span>Create Whiteboard Video (1 Cr)</span>
-                    </>
-                  )}
-                </button>
               </div>
             </div>
           </div>
         )}
       </main>
 
-      <StudioBottomBar
-        steps={WHITEBOARD_STEPS}
-        currentStep={currentStep}
-        onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
-        onNext={() => setCurrentStep(Math.min(WHITEBOARD_STEPS.length - 1, currentStep + 1))}
-        onGenerate={() => onGenerate()}
-        generateLabel="Create Whiteboard Video (1 Cr)"
-        generateDisabled={!isReadyToCreate || isGenerating}
-        isGenerating={isGenerating}
-        leftContent={
-          <span className="text-xs font-bold text-slate-600">
-            9:16 Whiteboard · {handStyle} · AWS Lambda
-          </span>
-        }
-      />
+      {currentStep > 0 && (
+        <StudioBottomBar
+          steps={WHITEBOARD_STEPS}
+          currentStep={currentStep}
+          onBack={() => setCurrentStep(Math.max(0, currentStep - 1))}
+          onNext={() => setCurrentStep(Math.min(WHITEBOARD_STEPS.length - 1, currentStep + 1))}
+          onGenerate={() => onGenerate(resolvedScenes)}
+          generateLabel="Export Video (1 Cr)"
+          generateDisabled={!isReadyToCreate || isGenerating}
+          isGenerating={isGenerating}
+          leftContent={
+            <span className="text-xs font-bold text-slate-600">
+              9:16 Whiteboard · {handStyle}
+            </span>
+          }
+        />
+      )}
     </div>
   );
 }

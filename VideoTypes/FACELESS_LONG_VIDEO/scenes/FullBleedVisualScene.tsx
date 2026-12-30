@@ -207,7 +207,7 @@ export function FullBleedVisualScene({
           style={{
             position: 'absolute',
             ...(isLight
-              ? { top: '55px', left: '100px', right: '300px', alignItems: 'flex-start' }
+              ? { top: '120px', left: '100px', right: '300px', alignItems: 'flex-start' }
               : placementMode === 2
               ? { bottom: '150px', left: '100px', right: '100px', alignItems: 'flex-start' }
               : placementMode === 1

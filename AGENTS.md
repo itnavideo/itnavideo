@@ -275,18 +275,16 @@ The dashboard studios use a **6-color semantic palette**. Using 7 or 8 colors is
 - ✅ **Use Only to Resolve the Current Issue**: Inspect them solely to understand and fix the reported issue.
 - ✅ **Mandatory Cleanup After Resolution**: Once the issue is resolved, immediately delete any temporary copies from the workspace and any temporary storage locations where they were copied or uploaded.
 
-### 7.6 Pre-Funding Preview Scope Policy (No Full Video Editor Preview)
+### 7.6 Full-Control Editable Studio & Timeline Policy
 
 > [!IMPORTANT]
-> **Lean Pre-Funding Stage**: Currently Itnavideo has **0 paid users and a solo/lean operation (no dedicated editor team)**. Do **NOT** build or spend engineering effort on a full real-time timeline video editor preview at this stage.
+> **Full Transparency & User Control**: Every AI-generated element (scenes, headings, takeaways, voiceover segments, visuals/media, captions, background music, SFX, and canvas styling) must be **visible, inspectable, and editable** by the user in the final Edit & Download step before cloud rendering.
 
-- ❌ **Deferred Until Funding**: Full interactive multi-track video editor preview (real-time NLE timeline scrubbing, layer dragging, keyframe editor UI) will be built **later after funding / team growth**.
-- ✅ **Permitted Basic Previews Only**: Keep lightweight, high-value previews:
-  - **Scenes / Storyboard Preview** (scene cards, filmstrip, basic layout preview)
-  - **Captions Style Preview** (`VideoCaptionStylePicker` word preview)
-  - **Background Color & Font Preview** (`VideoBackgroundColorPicker`, `VideoFontPicker`)
-  - **Audio / SFX / Ducking Audition Previews** (`BackgroundMusic`, `SoundEffects`, `AudioDucking`)
-- ✅ Focus engineering effort on **cloud render quality, Creative Assets variety, and reliable MP4 output** rather than building a browser-based full video editor.
+- ✅ **Interactive Multi-Track Timeline Editor (`VideoEditor`)**: Maintain and enhance the timeline editor (`components/editor/VideoEditor`) so users and the founder have complete visibility and control over:
+  - **Multi-track timeline**: Voiceover, Scenes/Visuals, Text/Overlays, Captions, SFX, and Music tracks with frame-accurate seeking and live preview.
+  - **Per-element editing**: Inline editing of scene headlines, supporting text, layouts, custom visual replacement, stickers/arrows, transitions, captions, and audio controls.
+  - **Synchronized Export**: All edits made in the timeline editor must sync cleanly back to the render payload (`syncCompiledProject` → `/api/videos/jobs`) while still preserving **cloud render quality and reliable MP4 output**.
+- ✅ **Lightweight Step Previews**: Keep dedicated previews in earlier steps too (`VideoCaptionStylePicker`, `VideoBackgroundColorPicker`, `VideoFontPicker`, `BackgroundMusic`, `AudioDucking`).
 
 ### 7.7 Single Centralized Creative Assets Policy (Mandatory)
 

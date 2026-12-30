@@ -10,6 +10,14 @@ import {
   CheckCircle2,
   Film,
   ArrowLeft,
+  Mic,
+  Layers,
+  Image as ImageIcon,
+  Subtitles,
+  Volume2,
+  Music,
+  Edit3,
+  ChevronRight,
 } from 'lucide-react';
 import type { FacelessLongVideoProps } from '@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder';
 import type { EditorLayer, EditorTrackKind, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
@@ -32,6 +40,8 @@ interface VideoEditorProps {
   onSyncCompiledProps?: (compiled: FacelessLongVideoProps & { topicTitle: string }) => void;
   onExportVideo: (compiled: FacelessLongVideoProps & { topicTitle: string }) => void;
   onBackToSetup?: () => void;
+  onOpenStep?: (step: number) => void;
+  onEditActiveScene?: (sceneNumber: number) => void;
   externalFrame?: number;
   onExternalFrameChange?: (frame: number) => void;
 }
@@ -43,12 +53,41 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   onSyncCompiledProps,
   onExportVideo,
   onBackToSetup,
+  onOpenStep,
+  onEditActiveScene,
   externalFrame,
   onExternalFrameChange,
 }) => {
-  const [project, setProject] = useState<FacelessEditorProject>(() =>
-    facelessPropsToProject(initialProps)
-  );
+function seedUploadedMediaFromProps(
+  props: FacelessLongVideoProps & { uploadedImageUrls?: string[] }
+): FacelessEditorProject['uploadedMedia'] {
+  const urls = Array.isArray(props.uploadedImageUrls) ? props.uploadedImageUrls : [];
+  return urls
+    .map((u, idx) => {
+      const clean = String(u || '').trim();
+      if (!clean) return null;
+      const isVid = /\.(mp4|mov|webm|m4v)(\?|$)/i.test(clean);
+      let key: string | undefined;
+      try {
+        const parsed = new URL(clean);
+        if (parsed.searchParams.has('X-Amz-Signature') && parsed.pathname.length > 1) {
+          key = decodeURIComponent(parsed.pathname.replace(/^\/+/, ''));
+        }
+      } catch {}
+      return {
+        name: `Uploaded Asset ${idx + 1}`,
+        url: clean,
+        key,
+        mediaType: (isVid ? 'video' : 'image') as 'image' | 'video',
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+}
+
+  const [project, setProject] = useState<FacelessEditorProject>(() => ({
+    ...facelessPropsToProject(initialProps),
+    uploadedMedia: seedUploadedMediaFromProps(initialProps),
+  }));
   const [past, setPast] = useState<FacelessEditorProject[]>([]);
   const [future, setFuture] = useState<FacelessEditorProject[]>([]);
   const [currentFrame, setCurrentFrame] = useState<number>(externalFrame ?? 0);
@@ -73,10 +112,15 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [pendingDraftConflict, setPendingDraftConflict] = useState<FacelessEditorProject | null>(null);
-  const [mobilePane, setMobilePane] = useState<'monitor' | 'assets' | 'inspector'>('monitor');
+  const [mobilePane, setMobilePane] = useState<'monitor' | 'team' | 'edit'>('monitor');
+  const [middleTab, setMiddleTab] = useState<'edit' | 'media'>('edit');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
   const revisionRef = useRef<number>(0);
+  const dragSnapshotRef = useRef<FacelessEditorProject | null>(null);
+  const lastSyncedRevisionRef = useRef<number>(0);
+  const onSyncCompiledPropsRef = useRef(onSyncCompiledProps);
+  onSyncCompiledPropsRef.current = onSyncCompiledProps;
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
 
   const getBlueprintSignature = (scenes?: Array<{ heading?: string; duration?: number }>) => {
@@ -94,6 +138,170 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       .join('|');
   };
 
+  const getParentSettingsSignature = (props: FacelessLongVideoProps & { topicTitle?: string }) => {
+    const sfxSig = Array.isArray(props.sfxEvents)
+      ? props.sfxEvents.map((e) => `${e?.startFrame ?? ''}-${e?.sfxUrl ?? ''}`).join(',')
+      : '';
+    return JSON.stringify({
+      bp: getBlueprintSignature(props.sceneBlueprint),
+      showCaptions: props.showCaptions,
+      subtitleStyle: props.subtitleStyle,
+      captionPosition: props.captionPosition,
+      bgmEnabled: (props as { bgmEnabled?: boolean }).bgmEnabled,
+      bgmUrl: props.bgmUrl || props.musicUrl || props.musicSrc || '',
+      bgmVolume: props.bgmVolume ?? props.musicVolume,
+      autoDucking: props.autoDucking,
+      duckingDb: props.duckingDb,
+      enableSfx: props.enableSfx ?? props.facelessEnableSfx,
+      sfxSig,
+      backgroundTheme: props.backgroundTheme,
+      canvasTexture: props.canvasTexture,
+      fontFamily: props.fontFamily || props.headingFont,
+      accentFont: props.accentFont,
+      sceneTransitionStyle: props.sceneTransitionStyle,
+      visualTheme: props.visualTheme,
+      pacingStyle: props.pacingStyle,
+      topicTitle: props.topicTitle,
+    });
+  };
+
+  const prevParentSettingsSigRef = useRef<string>(getParentSettingsSignature(initialProps));
+
+  // Sync changes from parent (captions, music, sfx, ducking, style) into editor without overwriting them
+  useEffect(() => {
+    const nextSig = getParentSettingsSignature(initialProps);
+    if (nextSig === prevParentSettingsSigRef.current) return;
+    const prevParsed = JSON.parse(prevParentSettingsSigRef.current || '{}');
+    prevParentSettingsSigRef.current = nextSig;
+
+    // If scene blueprint itself changed externally (e.g. replan), re-hydrate cleanly
+    if (prevParsed.bp !== getBlueprintSignature(initialProps.sceneBlueprint)) {
+      setProject(facelessPropsToProject(initialProps));
+      setPast([]);
+      setFuture([]);
+      return;
+    }
+
+    setProject((prev) => {
+      const nextFont = initialProps.fontFamily || initialProps.headingFont || prev.globalStyle.headingFont;
+      const nextTheme = initialProps.backgroundTheme || prev.background.themeId;
+      const nextTexture = initialProps.canvasTexture || prev.background.canvasTexture;
+      const nextShowCaptions = initialProps.showCaptions ?? prev.captions.enabled;
+      const nextSubStyle = initialProps.subtitleStyle || prev.captions.styleId;
+      const nextCapPos = (initialProps.captionPosition as 'bottom' | 'center' | 'top') || prev.captions.position;
+      const nextBgmSrc = initialProps.bgmUrl || initialProps.musicUrl || initialProps.musicSrc || '';
+      const nextBgmEnabled = (initialProps as { bgmEnabled?: boolean }).bgmEnabled !== false && Boolean(nextBgmSrc && nextBgmSrc !== 'none');
+      const nextBgmVol = typeof initialProps.bgmVolume === 'number'
+        ? initialProps.bgmVolume
+        : typeof initialProps.musicVolume === 'number'
+          ? initialProps.musicVolume
+          : 0.12;
+      const nextDucking = initialProps.autoDucking ?? true;
+      const nextSfxEnabled = (initialProps.enableSfx ?? initialProps.facelessEnableSfx) !== false;
+
+      let nextLayers = prev.layers.map((l) => {
+        if (l.kind === 'background') {
+          return { ...l, name: `Background (${nextTheme})` };
+        }
+        if (l.kind === 'caption') {
+          return { ...l, name: `Captions (${nextSubStyle})`, visible: nextShowCaptions };
+        }
+        if (l.kind === 'music') {
+          return {
+            ...l,
+            visible: nextBgmEnabled,
+            audio: {
+              muted: !nextBgmEnabled,
+              trimStartSec: 0,
+              ...(l.audio || {}),
+              src: nextBgmSrc || l.audio?.src || '',
+              volume: nextBgmVol,
+              autoDucking: nextDucking,
+              duckingDb: initialProps.duckingDb ?? l.audio?.duckingDb,
+            },
+          };
+        }
+        if (l.kind === 'sfx') {
+          return { ...l, visible: nextSfxEnabled };
+        }
+        return l;
+      });
+
+      // If parent added music where editor had no music layer yet, append it
+      if (nextBgmEnabled && !nextLayers.some((l) => l.kind === 'music')) {
+        const trackId = prev.tracks.find((t) => t.kind === 'music')?.id || 'track-music';
+        nextLayers = [
+          ...nextLayers,
+          {
+            id: `layer-music-${Date.now().toString(36)}`,
+            trackId,
+            kind: 'music',
+            name: 'Background Music',
+            startSec: 0,
+            endSec: prev.durationSeconds,
+            visible: true,
+            locked: false,
+            opacity: 1,
+            zIndex: 5,
+            transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+            audio: {
+              src: nextBgmSrc,
+              volume: nextBgmVol,
+              autoDucking: nextDucking,
+              duckingDb: initialProps.duckingDb,
+              muted: false,
+              trimStartSec: 0,
+            },
+            capabilities: {
+              canMove: true,
+              canTrim: true,
+              canDelete: true,
+              canDuplicate: false,
+              canEditText: false,
+              canReplaceMedia: true,
+              canTransform: false,
+            },
+          },
+        ];
+      }
+
+      const seeded = seedUploadedMediaFromProps(initialProps) || [];
+      const existingUploaded = prev.uploadedMedia || [];
+      const mergedUploaded = [...existingUploaded];
+      for (const item of seeded) {
+        if (!mergedUploaded.some((m) => (item.key && m.key === item.key) || m.url === item.url)) {
+          mergedUploaded.push(item);
+        }
+      }
+
+      return {
+        ...prev,
+        uploadedMedia: mergedUploaded,
+        background: {
+          ...prev.background,
+          themeId: nextTheme,
+          canvasTexture: nextTexture,
+        },
+        captions: {
+          ...prev.captions,
+          enabled: nextShowCaptions,
+          styleId: nextSubStyle,
+          position: nextCapPos,
+        },
+        globalStyle: {
+          ...prev.globalStyle,
+          headingFont: nextFont,
+          accentFont: initialProps.accentFont || prev.globalStyle.accentFont,
+          transitionStyle: (initialProps.sceneTransitionStyle as FacelessEditorProject['globalStyle']['transitionStyle']) || prev.globalStyle.transitionStyle,
+          visualTheme: initialProps.visualTheme || prev.globalStyle.visualTheme,
+          pacingStyle: (initialProps.pacingStyle as FacelessEditorProject['globalStyle']['pacingStyle']) || prev.globalStyle.pacingStyle,
+        },
+        title: initialProps.topicTitle || prev.title,
+        layers: nextLayers,
+      };
+    });
+  }, [initialProps]);
+
   // Re-hydrate if initialProps gets a fresh AI plan from zero scenes -> planned scenes
   const prevSceneCountRef = useRef<number>((initialProps.sceneBlueprint || []).length);
   useEffect(() => {
@@ -106,6 +314,80 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     }
     prevSceneCountRef.current = nextCount;
   }, [initialProps]);
+
+  // Refresh temporary S3 signed URLs in saved projects so expired links never break preview/render
+  useEffect(() => {
+    let cancelled = false;
+    const extractKey = (url?: string, explicitKey?: string): string | null => {
+      if (explicitKey) return explicitKey;
+      if (!url || !url.includes('X-Amz-Signature')) return null;
+      try {
+        const parsed = new URL(url);
+        const pathKey = decodeURIComponent(parsed.pathname.replace(/^\/+/, ''));
+        return pathKey || null;
+      } catch {
+        return null;
+      }
+    };
+
+    const keysToRefresh = new Set<string>();
+    for (const item of project.uploadedMedia || []) {
+      const k = extractKey(item.url, item.key);
+      if (k) keysToRefresh.add(k);
+    }
+    for (const l of project.layers) {
+      const kMedia = extractKey(l.media?.src, l.media?.storageKey);
+      if (kMedia) keysToRefresh.add(kMedia);
+      const kScene = extractKey(l.sceneData?.assetUrl || l.sceneData?.brollUrl);
+      if (kScene) keysToRefresh.add(kScene);
+    }
+    if (keysToRefresh.size === 0) return;
+
+    (async () => {
+      const refreshedMap = new Map<string, string>();
+      await Promise.all(
+        Array.from(keysToRefresh).map(async (key) => {
+          try {
+            const res = await fetch('/api/media/presign', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'read', key }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (data?.readUrl) refreshedMap.set(key, data.readUrl);
+          } catch {}
+        })
+      );
+      if (cancelled || refreshedMap.size === 0) return;
+      setProject((prev) => ({
+        ...prev,
+        uploadedMedia: (prev.uploadedMedia || []).map((item) => {
+          const k = extractKey(item.url, item.key);
+          const fresh = k ? refreshedMap.get(k) : undefined;
+          return fresh ? { ...item, url: fresh, key: k || item.key } : item;
+        }),
+        layers: prev.layers.map((l) => {
+          const kMedia = extractKey(l.media?.src, l.media?.storageKey);
+          const freshMedia = kMedia ? refreshedMap.get(kMedia) : undefined;
+          const kScene = extractKey(l.sceneData?.assetUrl || l.sceneData?.brollUrl);
+          const freshScene = kScene ? refreshedMap.get(kScene) : undefined;
+          if (!freshMedia && !freshScene) return l;
+          return {
+            ...l,
+            ...(freshMedia && l.media ? { media: { ...l.media, src: freshMedia, storageKey: kMedia || l.media.storageKey } } : {}),
+            ...(freshScene && l.sceneData
+              ? { sceneData: { ...l.sceneData, assetUrl: freshScene, brollUrl: freshScene } }
+              : {}),
+          };
+        }),
+      }));
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Run once on mount or when project.id changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.id]);
 
   const hasAttemptedRestoreRef = useRef(false);
 
@@ -163,6 +445,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const handleUndo = useCallback(() => {
     setPast((p) => {
       if (p.length === 0) return p;
+      revisionRef.current += 1;
       const previous = p[p.length - 1];
       setFuture((f) => [project, ...f]);
       setProject(previous);
@@ -173,6 +456,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const handleRedo = useCallback(() => {
     setFuture((f) => {
       if (f.length === 0) return f;
+      revisionRef.current += 1;
       const next = f[0];
       setPast((p) => [...p, project]);
       setProject(next);
@@ -219,11 +503,15 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     }
   }, []);
 
-  // Auto-save & sync compiled props back to parent studio
+  // Auto-save & sync compiled props back to parent studio ONLY when user actually edits inside editor
   useEffect(() => {
-    const compiled = projectToFacelessProps(project);
-    onSyncCompiledProps?.(compiled);
+    if (revisionRef.current > lastSyncedRevisionRef.current) {
+      lastSyncedRevisionRef.current = revisionRef.current;
+      const compiled = projectToFacelessProps(project);
+      onSyncCompiledPropsRef.current?.(compiled);
+    }
 
+    if (revisionRef.current === 0) return;
     const scheduledRev = revisionRef.current;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
@@ -232,7 +520,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [project, onSyncCompiledProps, saveDraft]);
+  }, [project, saveDraft]);
 
   const selectedLayer = useMemo(
     () => project.layers.find((l) => selectedLayerIds.includes(l.id)),
@@ -249,16 +537,114 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     [commitProject]
   );
 
+  const handleMoveOrTrimLayer = useCallback(
+    (layerId: string, startSec: number, endSec: number, commit = true) => {
+      if (!commit) {
+        setProject((prev) => {
+          if (!dragSnapshotRef.current) {
+            dragSnapshotRef.current = prev;
+          }
+          return {
+            ...prev,
+            layers: prev.layers.map((l) => (l.id === layerId ? { ...l, startSec, endSec } : l)),
+          };
+        });
+        return;
+      }
+
+      revisionRef.current += 1;
+      setProject((prev) => {
+        const snapshot = dragSnapshotRef.current;
+        dragSnapshotRef.current = null;
+        const baseForHistory = snapshot || prev;
+        const targetBefore = baseForHistory.layers.find((l) => l.id === layerId);
+        const changed = !targetBefore || targetBefore.startSec !== startSec || targetBefore.endSec !== endSec;
+        if (changed) {
+          setPast((p) => [...p.slice(-39), baseForHistory]);
+          setFuture([]);
+        }
+        return {
+          ...prev,
+          updatedAt: new Date().toISOString(),
+          layers: prev.layers.map((l) => (l.id === layerId ? { ...l, startSec, endSec } : l)),
+        };
+      });
+    },
+    []
+  );
+
+  const handleUpdateLayerTransform = useCallback(
+    (
+      layerId: string,
+      patch: Partial<{ x: number; y: number; scale: number; rotation: number }>,
+      commit = true
+    ) => {
+      if (!commit) {
+        setProject((prev) => {
+          if (!dragSnapshotRef.current) {
+            dragSnapshotRef.current = prev;
+          }
+          return {
+            ...prev,
+            layers: prev.layers.map((l) =>
+              l.id === layerId ? { ...l, transform: { ...l.transform, ...patch } } : l
+            ),
+          };
+        });
+        return;
+      }
+
+      revisionRef.current += 1;
+      setProject((prev) => {
+        const snapshot = dragSnapshotRef.current;
+        dragSnapshotRef.current = null;
+        const baseForHistory = snapshot || prev;
+        const targetBefore = baseForHistory.layers.find((l) => l.id === layerId);
+        const changed =
+          !targetBefore ||
+          (patch.x !== undefined && targetBefore.transform.x !== patch.x) ||
+          (patch.y !== undefined && targetBefore.transform.y !== patch.y) ||
+          (patch.scale !== undefined && targetBefore.transform.scale !== patch.scale) ||
+          (patch.rotation !== undefined && targetBefore.transform.rotation !== patch.rotation);
+        if (changed) {
+          setPast((p) => [...p.slice(-39), baseForHistory]);
+          setFuture([]);
+        }
+        return {
+          ...prev,
+          updatedAt: new Date().toISOString(),
+          layers: prev.layers.map((l) =>
+            l.id === layerId ? { ...l, transform: { ...l.transform, ...patch } } : l
+          ),
+        };
+      });
+    },
+    []
+  );
+
   const handleDeleteSelected = useCallback(() => {
     if (selectedLayerIds.length === 0) return;
-    commitProject((prev) => ({
-      ...prev,
-      layers: prev.layers.filter(
-        (l) => !selectedLayerIds.includes(l.id) || !l.capabilities.canDelete
-      ),
-    }));
-    setSelectedLayerIds([]);
-  }, [selectedLayerIds, commitProject]);
+    commitProject((prev) => {
+      const lockedTrackIds = new Set(prev.tracks.filter((t) => t.locked).map((t) => t.id));
+      return {
+        ...prev,
+        layers: prev.layers.filter(
+          (l) =>
+            !selectedLayerIds.includes(l.id) ||
+            !l.capabilities.canDelete ||
+            l.locked ||
+            lockedTrackIds.has(l.trackId)
+        ),
+      };
+    });
+    setSelectedLayerIds((prevIds) =>
+      prevIds.filter((id) => {
+        const l = project.layers.find((x) => x.id === id);
+        const tr = l ? project.tracks.find((t) => t.id === l.trackId) : undefined;
+        return Boolean(l && (!l.capabilities.canDelete || l.locked || tr?.locked));
+      })
+    );
+  }, [selectedLayerIds, commitProject, project.layers, project.tracks]);
 
   const handleDuplicateSelected = useCallback(() => {
     if (!selectedLayer || !selectedLayer.capabilities.canDuplicate) return;
@@ -304,7 +690,9 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   );
 
   const handleSplitSelectedAtPlayhead = useCallback(() => {
-    if (!selectedLayer || !selectedLayer.capabilities.canTrim) return;
+    if (!selectedLayer || !selectedLayer.capabilities.canTrim || selectedLayer.locked) return;
+    const parentTrack = project.tracks.find((t) => t.id === selectedLayer.trackId);
+    if (parentTrack?.locked) return;
     const splitSec = Number((currentFrame / (project.fps || 30)).toFixed(2));
     if (splitSec <= selectedLayer.startSec + 0.2 || splitSec >= selectedLayer.endSec - 0.2) {
       return;
@@ -328,7 +716,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       };
     });
     setSelectedLayerIds([rightId]);
-  }, [selectedLayer, currentFrame, project.fps, commitProject]);
+  }, [selectedLayer, project.tracks, currentFrame, project.fps, commitProject]);
 
   const handleAddTextOverlay = useCallback(
     (presetTitle = 'New Title') => {
@@ -428,48 +816,142 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleUndo, handleRedo, handleDeleteSelected, project.durationSeconds, project.fps]);
 
+  const activeSceneLayerAtPlayhead = useMemo(() => {
+    const sec = currentFrame / (project.fps || 30);
+    const sceneLayers = project.layers.filter((l) => l.kind === 'scene');
+    return (
+      sceneLayers.find((l) => sec >= l.startSec && sec < l.endSec) ||
+      sceneLayers[0]
+    );
+  }, [project.layers, currentFrame, project.fps]);
+
+  const handleEditCurrentScene = useCallback(() => {
+    if (activeSceneLayerAtPlayhead) {
+      setSelectedLayerIds([activeSceneLayerAtPlayhead.id]);
+      setMiddleTab('edit');
+      setMobilePane('edit');
+      const sNum = activeSceneLayerAtPlayhead.sceneNumber || 1;
+      onEditActiveScene?.(sNum);
+    }
+  }, [activeSceneLayerAtPlayhead, onEditActiveScene]);
+
+  const aiTeamItems = useMemo(() => {
+    const voiceLayer = project.layers.find((l) => l.kind === 'voiceover' && l.audio?.src);
+    const sceneCount = project.layers.filter((l) => l.kind === 'scene').length;
+    const imageCount = project.layers.filter(
+      (l) => (l.kind === 'media' && l.media?.src) || (l.kind === 'scene' && l.sceneData?.assetUrl)
+    ).length;
+    const sfxCount = project.layers.filter((l) => l.kind === 'sfx' && l.visible !== false).length;
+    const musicLayer = project.layers.find((l) => l.kind === 'music' && l.visible !== false && l.audio?.src);
+
+    return [
+      {
+        id: 'voice',
+        label: 'Voice',
+        status: voiceLayer ? 'Ready' : 'Missing',
+        active: Boolean(voiceLayer),
+        icon: Mic,
+        onClick: () => (onOpenStep ? onOpenStep(1) : voiceLayer && setSelectedLayerIds([voiceLayer.id])),
+      },
+      {
+        id: 'scenes',
+        label: 'Scenes',
+        status: sceneCount > 0 ? `${sceneCount} Ready` : 'Empty',
+        active: sceneCount > 0,
+        icon: Layers,
+        onClick: () => {
+          if (activeSceneLayerAtPlayhead) setSelectedLayerIds([activeSceneLayerAtPlayhead.id]);
+          setMiddleTab('edit');
+          setMobilePane('edit');
+        },
+      },
+      {
+        id: 'images',
+        label: 'Images',
+        status: imageCount > 0 ? `${imageCount} Ready` : 'None',
+        active: imageCount > 0,
+        icon: ImageIcon,
+        onClick: () => {
+          setMiddleTab('media');
+          setMobilePane('edit');
+        },
+      },
+      {
+        id: 'captions',
+        label: 'Captions',
+        status: project.captions.enabled ? 'On' : 'Off',
+        active: project.captions.enabled,
+        icon: Subtitles,
+        onClick: () => (onOpenStep ? onOpenStep(3) : setMiddleTab('media')),
+      },
+      {
+        id: 'sounds',
+        label: 'Sounds',
+        status: sfxCount > 0 ? `${sfxCount} Cues` : 'Off',
+        active: sfxCount > 0,
+        icon: Volume2,
+        onClick: () => (onOpenStep ? onOpenStep(2) : setMiddleTab('edit')),
+      },
+      {
+        id: 'music',
+        label: 'Music',
+        status: musicLayer ? 'Added' : 'Off',
+        active: Boolean(musicLayer),
+        icon: Music,
+        onClick: () => (onOpenStep ? onOpenStep(2) : setMiddleTab('edit')),
+      },
+    ];
+  }, [project.layers, project.captions.enabled, onOpenStep, activeSceneLayerAtPlayhead]);
+
   return (
     <div
       ref={editorContainerRef}
       tabIndex={-1}
-      className="flex flex-col min-h-[580px] lg:h-[min(860px,calc(100dvh-160px))] w-full bg-slate-950 text-slate-100 rounded-3xl border border-slate-800 overflow-hidden shadow-xl outline-none"
+      className="flex flex-col min-h-[600px] lg:h-[calc(100dvh-150px)] w-full bg-slate-950 text-slate-100 rounded-xl border border-slate-800 overflow-hidden shadow-lg outline-none"
     >
       {/* Top Studio Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-slate-800 bg-slate-900/95">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-slate-800 bg-slate-900/95">
+        <div className="flex items-center gap-2.5 min-w-0">
           {onBackToSetup ? (
             <button
               type="button"
               onClick={onBackToSetup}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Setup
+              <span className="hidden sm:inline">Setup</span>
             </button>
           ) : null}
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 flex items-center justify-center text-white shadow-sm shadow-orange-600/30">
-              <Film className="h-4 w-4" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-orange-600 to-amber-500 flex items-center justify-center text-white shrink-0">
+              <Film className="h-3.5 w-3.5" />
             </div>
             <input
               type="text"
               value={project.title}
               onChange={(e) => commitProject((prev) => ({ ...prev, title: e.target.value }))}
-              className="bg-transparent border border-transparent hover:border-slate-700 focus:border-orange-500 rounded-xl px-2 py-1 text-sm font-black tracking-tight text-white outline-none w-44 sm:w-56"
+              className="bg-transparent border border-transparent hover:border-slate-700 focus:border-orange-500 rounded-lg px-2 py-1 text-sm font-black tracking-tight text-white outline-none w-36 sm:w-52 truncate"
             />
-            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-extrabold tracking-wide text-amber-300">
-              16:9 Cinema Editor
-            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button
+            type="button"
+            disabled={!activeSceneLayerAtPlayhead}
+            onClick={handleEditCurrentScene}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-orange-300 transition cursor-pointer disabled:opacity-40"
+          >
+            <Edit3 className="h-3.5 w-3.5" />
+            <span>Edit scene</span>
+          </button>
+
           <button
             type="button"
             disabled={past.length === 0}
             onClick={handleUndo}
             title="Undo (Ctrl+Z)"
-            className="p-2 rounded-xl hover:bg-slate-800 text-slate-300 disabled:opacity-30 transition cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 disabled:opacity-30 transition cursor-pointer"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -478,7 +960,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             disabled={future.length === 0}
             onClick={handleRedo}
             title="Redo (Ctrl+Y)"
-            className="p-2 rounded-xl hover:bg-slate-800 text-slate-300 disabled:opacity-30 transition cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 disabled:opacity-30 transition cursor-pointer"
           >
             <Redo2 className="h-4 w-4" />
           </button>
@@ -486,7 +968,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           <button
             type="button"
             onClick={() => void saveDraft(project)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
           >
             {saveState === 'saving' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
@@ -501,8 +983,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
                 : saveState === 'saved'
                   ? 'Saved'
                   : saveState === 'error'
-                    ? 'Unsaved changes'
-                    : 'Save Draft'}
+                    ? 'Unsaved'
+                    : 'Save'}
             </span>
           </button>
 
@@ -510,10 +992,10 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             type="button"
             disabled={isRendering}
             onClick={() => onExportVideo(projectToFacelessProps(project))}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-600/25 transition cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black shadow-sm shadow-orange-600/25 transition cursor-pointer disabled:opacity-60"
           >
             {isRendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-            <span>{isRendering ? 'Rendering 1080p...' : 'Render & Export 16:9'}</span>
+            <span>{isRendering ? 'Rendering 1080p...' : 'Download Video'}</span>
           </button>
         </div>
       </div>
@@ -547,45 +1029,138 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
       {/* Mobile / Tablet Pane Switcher (< lg) */}
       <div className="flex lg:hidden items-center gap-1 px-2 pt-2">
-        {(['monitor', 'assets', 'inspector'] as const).map((pane) => (
+        {([
+          { id: 'monitor', label: '16:9 Preview' },
+          { id: 'team', label: 'AI Team' },
+          { id: 'edit', label: 'Edit & Media' },
+        ] as const).map((pane) => (
           <button
-            key={pane}
+            key={pane.id}
             type="button"
-            onClick={() => setMobilePane(pane)}
-            className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition cursor-pointer ${
-              mobilePane === pane
+            onClick={() => setMobilePane(pane.id)}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              mobilePane === pane.id
                 ? 'bg-orange-600 text-white'
                 : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
             }`}
           >
-            {pane === 'monitor' ? 'Preview' : pane === 'assets' ? 'Assets' : 'Inspector'}
+            {pane.label}
           </button>
         ))}
       </div>
 
-      {/* Upper 3-Pane Workspace (Desktop 3-col grid, Mobile/Tablet tabbed) */}
-      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[240px_minmax(0,1fr)_288px] xl:grid-cols-[288px_minmax(0,1fr)_320px] gap-2 p-2 min-h-0">
-        <div className={`${mobilePane === 'assets' ? 'flex-1 min-h-[280px]' : 'hidden'} lg:block lg:min-h-0`}>
-          <VideoAssetsPanel
-            project={project}
-            selectedLayer={selectedLayer}
-            userId={userId}
-            onSelectAndSeek={(layerId, startSec) => {
-              setSelectedLayerIds([layerId]);
-              setIsPlaying(false);
-              setCurrentFrame(Math.round(startSec * (project.fps || 30)));
-            }}
-            onAssignMediaUrl={(url, mediaType, targetLayerId) => {
+      {/* Upper 3-Pane Workspace: Left AI Team | Middle Media & Edit | Right Large 16:9 Preview */}
+      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[200px_320px_minmax(0,1fr)] xl:grid-cols-[220px_350px_minmax(0,1fr)] gap-2 p-2 min-h-0">
+        {/* Left: AI Team Status List */}
+        <div className={`${mobilePane === 'team' ? 'flex-1 min-h-[240px]' : 'hidden'} lg:flex flex-col rounded-xl border border-slate-800 bg-slate-900/90 overflow-hidden min-h-0`}>
+          <div className="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-300">AI Team</span>
+            <span className="text-[10px] font-bold text-slate-500">Click to edit</span>
+          </div>
+          <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+            {aiTeamItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={item.onClick}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-lg border border-slate-800/80 bg-slate-950/70 hover:border-orange-500/60 hover:bg-slate-900 transition text-left cursor-pointer group"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 ${item.active ? 'bg-orange-600/20 text-orange-400' : 'bg-slate-800 text-slate-500'}`}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <span className="text-xs font-bold text-slate-200 truncate">{item.label}</span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400'}`}>
+                      {item.status}
+                    </span>
+                    <ChevronRight className="h-3 w-3 text-slate-600 group-hover:text-slate-300" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Middle: Media & Edit Panel */}
+        <div className={`${mobilePane === 'edit' ? 'flex-1 min-h-[280px]' : 'hidden'} lg:flex flex-col rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden min-w-0 min-h-0`}>
+          <div className="flex items-center justify-between gap-1 p-1.5 border-b border-slate-800 bg-slate-900">
+            <div className="flex items-center gap-1 flex-1">
+              <button
+                type="button"
+                onClick={() => setMiddleTab('edit')}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${middleTab === 'edit' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setMiddleTab('media')}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${middleTab === 'media' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+              >
+                Media
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {middleTab === 'edit' ? (
+              <VideoInspectorPanel
+                project={project}
+                selectedLayer={selectedLayer}
+                userId={userId}
+                onUpdateLayer={handleUpdateLayer}
+                onUpdateGlobalStyle={(patch) =>
+                  commitProject((prev) => ({ ...prev, globalStyle: { ...prev.globalStyle, ...patch } }))
+                }
+                onUpdateBackground={(patch) =>
+                  commitProject((prev) => ({ ...prev, background: { ...prev.background, ...patch } }))
+                }
+              />
+            ) : (
+              <VideoAssetsPanel
+                project={project}
+                selectedLayer={selectedLayer}
+                userId={userId}
+                onSelectAndSeek={(layerId, startSec) => {
+                  setSelectedLayerIds([layerId]);
+                  setIsPlaying(false);
+                  setCurrentFrame(Math.round(startSec * (project.fps || 30)));
+                }}
+                onAddUploadedMedia={(item) =>
+              commitProject((prev) => ({
+                ...prev,
+                uploadedMedia: [item, ...(prev.uploadedMedia || [])],
+              }))
+            }
+            onOpenMusicStep={() => onOpenStep?.(2)}
+            onAssignMediaUrl={(url, mediaType, targetLayerId, storageKey) => {
               if (targetLayerId) {
-                handleUpdateLayer(targetLayerId, (prev) => ({
-                  ...prev,
-                  media: {
-                    src: url,
-                    mediaType,
-                    objectFit: prev.media?.objectFit || 'cover',
-                    crop: prev.media?.crop || { zoom: 1, panX: 0, panY: 0 },
-                  },
-                }));
+                handleUpdateLayer(targetLayerId, (prev) => {
+                  if (prev.kind === 'scene') {
+                    return {
+                      ...prev,
+                      sceneData: {
+                        ...(prev.sceneData || ({} as any)),
+                        assetUrl: url,
+                        brollUrl: url,
+                      },
+                    };
+                  }
+                  return {
+                    ...prev,
+                    media: {
+                      src: url,
+                      storageKey: storageKey || prev.media?.storageKey,
+                      mediaType,
+                      objectFit: prev.media?.objectFit || 'cover',
+                      crop: prev.media?.crop || { zoom: 1, panX: 0, panY: 0 },
+                    },
+                  };
+                });
               } else {
                 const startSec = Number((currentFrame / (project.fps || 30)).toFixed(2));
                 const endSec = Math.min(project.durationSeconds, startSec + 5);
@@ -606,6 +1181,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
                     transform: { x: 0, y: 0, scale: 0.75, rotation: 0 },
                     media: {
                       src: url,
+                      storageKey,
                       mediaType,
                       objectFit: 'cover',
                       crop: { zoom: 1, panX: 0, panY: 0 },
@@ -629,14 +1205,17 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
                 setSelectedLayerIds([newMediaId]);
               }
             }}
-            onAddTextOverlay={handleAddTextOverlay}
-            onUpdateCaptionsConfig={(patch) =>
-              commitProject((prev) => ({ ...prev, captions: { ...prev.captions, ...patch } }))
-            }
-          />
+                        onAddTextOverlay={handleAddTextOverlay}
+                onUpdateCaptionsConfig={(patch) =>
+                  commitProject((prev) => ({ ...prev, captions: { ...prev.captions, ...patch } }))
+                }
+              />
+            )}
+          </div>
         </div>
 
-        <div className={`${mobilePane === 'monitor' ? 'flex-1 min-h-[240px]' : 'hidden'} lg:block min-w-0 min-h-0`}>
+        {/* Right: Large 16:9 Preview */}
+        <div className={`${mobilePane === 'monitor' ? 'flex-1 min-h-[260px]' : 'hidden'} lg:block min-w-0 min-h-0`}>
           <VideoMonitor
             project={project}
             currentFrame={currentFrame}
@@ -645,36 +1224,17 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             onFrameChange={setCurrentFrame}
             onTogglePlay={() => setIsPlaying((p) => !p)}
             onSelectLayer={(id) => setSelectedLayerIds([id])}
-            onUpdateLayerTransform={(layerId, patch) =>
-              handleUpdateLayer(layerId, (prev) => ({
-                ...prev,
-                transform: { ...prev.transform, ...patch },
-              }))
-            }
-          />
-        </div>
-
-        <div className={`${mobilePane === 'inspector' ? 'flex-1 min-h-[280px]' : 'hidden'} lg:block min-w-0 min-h-0`}>
-          <VideoInspectorPanel
-            project={project}
-            selectedLayer={selectedLayer}
-            userId={userId}
-            onUpdateLayer={handleUpdateLayer}
-            onUpdateGlobalStyle={(patch) =>
-              commitProject((prev) => ({ ...prev, globalStyle: { ...prev.globalStyle, ...patch } }))
-            }
-            onUpdateBackground={(patch) =>
-              commitProject((prev) => ({ ...prev, background: { ...prev.background, ...patch } }))
-            }
+            onUpdateLayerTransform={handleUpdateLayerTransform}
           />
         </div>
       </div>
 
-      {/* Bottom Multitrack Timeline */}
-      <div className="h-52 sm:h-60 lg:h-72 px-2 pb-2 shrink-0">
+      {/* Bottom Multitrack Timeline (Full Width, One Colour Per Track) */}
+      <div className="h-52 sm:h-60 lg:h-68 px-2 pb-2 shrink-0">
         <VideoTimeline
           project={project}
           currentFrame={currentFrame}
+          isPlaying={isPlaying}
           selectedLayerIds={selectedLayerIds}
           onFrameChange={(f) => {
             setIsPlaying(false);
@@ -691,9 +1251,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
               ),
             }))
           }
-          onMoveOrTrimLayer={(layerId, startSec, endSec) =>
-            handleUpdateLayer(layerId, (prev) => ({ ...prev, startSec, endSec }))
-          }
+          onMoveOrTrimLayer={handleMoveOrTrimLayer}
           onAddTextLayer={() => handleAddTextOverlay('New Title')}
           onAddTrack={handleAddTrack}
           onSplitSelected={handleSplitSelectedAtPlayhead}
@@ -710,4 +1268,3 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     </div>
   );
 };
-

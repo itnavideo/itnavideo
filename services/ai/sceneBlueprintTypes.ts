@@ -204,6 +204,11 @@ export type SceneBlueprintItem = {
   timelineSteps?: string[];
   checklistItems?: string[];
   chartValuePercent?: number;
+  elementTimings?: {
+    listItemAppearSecs?: number[];
+    statAppearSec?: number;
+    comparisonRightAppearSec?: number;
+  };
 
   // Visual Graphics Metadata
   chartItems?: Array<{ label: string; value: number; formattedValue?: string; color?: string }>;

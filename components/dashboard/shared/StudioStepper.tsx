@@ -112,7 +112,7 @@ export function StudioStepper({
               className={[
                 "flex items-center gap-1.5 sm:gap-2 min-h-[44px] min-w-[44px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs transition-all shrink-0",
                 "outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1",
-                isClickable ? "cursor-pointer" : "cursor-default",
+                isClickable ? "cursor-pointer active:scale-[0.96]" : "cursor-default",
                 isOverview
                   ? isActive
                     ? "bg-slate-950 text-white font-extrabold shadow-sm border border-slate-900"

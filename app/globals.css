@@ -1459,5 +1459,12 @@ nextjs-portal,
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.97);
+  }
+}
+
 
 

@@ -24,7 +24,15 @@ export interface QualityCheckIssue {
     | 'EMPTY_CAPTION'
     | 'ABRUPT_AUDIO_END'
     | 'INVALID_BGM_VOLUME'
+    | 'BGM_TOO_LOUD'
+    | 'SFX_TOO_LOUD'
     | 'DUPLICATE_CONSECUTIVE_VISUAL'
+    | 'REPEATED_ASSET_ID'
+    | 'REPEATED_SFX_ASSET'
+    | 'CAPTION_ONLY_SCENE'
+    | 'EMPTY_SCENE'
+    | 'HEADLINE_OVERFLOW'
+    | 'LOW_CONTRAST_SCENE'
     | 'ASPECT_MISMATCH';
   severity: QualityCheckSeverity;
   message: string;
@@ -35,9 +43,22 @@ export interface QualityCheckIssue {
 export interface QualityCheckSceneInput {
   id?: string;
   title?: string;
+  heading?: string;
+  headline?: string;
+  supportingText?: string;
   mediaUrl?: string;
   imageUrl?: string;
   assetUrl?: string;
+  assignedAssetId?: string;
+  vectorDrawingId?: string;
+  heroVisual?: { drawingId?: string };
+  overlayComponent?: { componentId?: string };
+  statValue?: string;
+  comparisonItems?: unknown;
+  chartItems?: unknown[];
+  listItems?: unknown[];
+  background?: string;
+  accentColor?: string;
   startSeconds?: number;
   endSeconds?: number;
   aspectRatio?: '16:9' | '9:16' | '1:1' | '4:5';
@@ -58,6 +79,9 @@ export interface PreRenderQualityCheckInput {
   audioUrl?: string;
   bgmUrl?: string;
   bgmVolume?: number;
+  sourceAudioVolume?: number;
+  sfxEvents?: Array<{ audioUrl?: string; sfxUrl?: string; volume?: number }>;
+  backgroundTheme?: string;
   hasBgmFadeOut?: boolean;
   bookCoverUrl?: string;
   scenes?: QualityCheckSceneInput[];
@@ -162,6 +186,17 @@ export function runPreRenderQualityCheck(
         field: 'bgmVolume',
         message: 'Background music volume should be between 0 and 1.',
       });
+    } else if (
+      typeof input.bgmVolume === 'number' &&
+      input.audioUrl &&
+      input.bgmVolume > 0.35
+    ) {
+      issues.push({
+        code: 'BGM_TOO_LOUD',
+        severity: 'warning',
+        field: 'bgmVolume',
+        message: `BGM volume (${input.bgmVolume}) may overpower voiceover; recommended <= 0.30.`,
+      });
     }
     if (input.hasBgmFadeOut === false && input.durationSeconds >= 5) {
       issues.push({
@@ -184,8 +219,78 @@ export function runPreRenderQualityCheck(
   }
 
   let prevVisual = '';
+  const seenVisualKeys = new Set<string>();
+  const isCaptionOnlyStudio = /autoCaption|youtubeSubtitle/i.test(input.videoType || '');
+
   activeScenes.forEach((scene, idx) => {
     const rawVisual = (scene.mediaUrl || scene.imageUrl || scene.assetUrl || '').trim();
+    const drawingKey = (scene.heroVisual?.drawingId || scene.vectorDrawingId || scene.assignedAssetId || rawVisual).trim();
+    const hasVisual = Boolean(
+      rawVisual ||
+        scene.vectorDrawingId ||
+        scene.heroVisual?.drawingId ||
+        scene.overlayComponent?.componentId ||
+        scene.statValue ||
+        scene.comparisonItems ||
+        (Array.isArray(scene.chartItems) && scene.chartItems.length > 0) ||
+        (Array.isArray(scene.listItems) && scene.listItems.length > 0)
+    );
+
+    const headlineText = (scene.headline || scene.heading || scene.title || '').trim();
+    const supportText = (scene.supportingText || '').trim();
+    if (!hasVisual && !headlineText && !supportText) {
+      issues.push({
+        code: 'EMPTY_SCENE',
+        severity: 'error',
+        sceneIndex: idx,
+        field: 'scenes',
+        message: `Scene ${idx + 1} has no visual or text content.`,
+      });
+    } else if (!hasVisual && !isCaptionOnlyStudio) {
+      issues.push({
+        code: 'CAPTION_ONLY_SCENE',
+        severity: 'warning',
+        sceneIndex: idx,
+        field: 'scenes',
+        message: `Scene ${idx + 1} has no visual asset or motion component (caption-only).`,
+      });
+    }
+
+    if (headlineText.length > 75 || supportText.length > 160) {
+      issues.push({
+        code: 'HEADLINE_OVERFLOW',
+        severity: 'warning',
+        sceneIndex: idx,
+        field: 'heading',
+        message: `Scene ${idx + 1} text exceeds safe-area budget (heading=${headlineText.length}, body=${supportText.length}).`,
+      });
+    }
+
+    const bgStr = (scene.background || input.backgroundTheme || '').toLowerCase();
+    const accStr = (scene.accentColor || '').toLowerCase();
+    if ((bgStr.includes('dark') || bgStr === '#0f172a' || bgStr === '#000000') && accStr === '#0f172a') {
+      issues.push({
+        code: 'LOW_CONTRAST_SCENE',
+        severity: 'warning',
+        sceneIndex: idx,
+        field: 'accentColor',
+        message: `Scene ${idx + 1} uses dark ink on a dark background.`,
+      });
+    }
+
+    if (drawingKey) {
+      if (seenVisualKeys.has(drawingKey)) {
+        issues.push({
+          code: 'REPEATED_ASSET_ID',
+          severity: 'warning',
+          sceneIndex: idx,
+          field: 'scenes',
+          message: `Scene ${idx + 1} repeats visual asset "${drawingKey}".`,
+        });
+      }
+      seenVisualKeys.add(drawingKey);
+    }
+
     if (rawVisual) {
       if (!isValidMediaRef(rawVisual)) {
         issues.push({
@@ -248,6 +353,32 @@ export function runPreRenderQualityCheck(
       });
     }
     if (end > prevEnd) prevEnd = end;
+  });
+
+  // 7. SFX volume & consecutive repeat check
+  const sfxList = input.sfxEvents || [];
+  let prevSfx = '';
+  sfxList.forEach((ev, idx) => {
+    const url = (ev?.audioUrl || ev?.sfxUrl || '').trim();
+    if (typeof ev?.volume === 'number' && ev.volume > 0.65) {
+      issues.push({
+        code: 'SFX_TOO_LOUD',
+        severity: 'warning',
+        sceneIndex: idx,
+        field: 'sfxEvents',
+        message: `SFX #${idx + 1} volume (${ev.volume}) may overpower narration; recommended <= 0.55.`,
+      });
+    }
+    if (url && prevSfx && url === prevSfx) {
+      issues.push({
+        code: 'REPEATED_SFX_ASSET',
+        severity: 'warning',
+        sceneIndex: idx,
+        field: 'sfxEvents',
+        message: `SFX #${idx + 1} repeats the same sound effect consecutively.`,
+      });
+    }
+    if (url) prevSfx = url;
   });
 
   const errorCount = issues.filter((i) => i.severity === 'error').length;

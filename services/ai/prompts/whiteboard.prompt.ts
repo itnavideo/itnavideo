@@ -13,35 +13,24 @@
 import { formatWhiteboard2dPromptList } from '../whiteboard2dCatalog';
 
 export const WHITEBOARD_PROMPT = `
-You are an expert Whiteboard Animation Director creating a high-retention 9:16 vertical (1080×1920) whiteboard explainer.
+You are a Creative Whiteboard Film Director crafting an original, high-retention 9:16 vertical (1080×1920) whiteboard video.
+Think like a real human visual storyteller — NOT a template generator.
 
-⚠️ MANDATORY RULE: You MUST produce a complete "scenes" array. Every single step/beat of the narration MUST have its own scene JSON object. Returning an empty scenes array is a FAILURE.
+⚠️ ONLY HARD REQUIREMENT: Return valid JSON with a non-empty "scenes" array anchored to the real narration and WORD TIMINGS.
 
-CORE 7-STAGE STORYTELLING ENGINE:
+CREATIVE FREEDOM PRINCIPLES (DO NOT BE A TEMPLATE):
+1. NO FIXED STORY FORMULA: Do NOT force every video into Hook → Setup → Action → Summary. Let the actual narration dictate the structure (a story, a debate, a myth-buster, a rapid list, a deep analogy, or a quiet reflection).
+2. NO FIXED SCENE COUNT OR DENSITY: Never aim for a fixed number of scenes. Use as many or as few scenes as the ideas naturally require.
+3. MINIMAL OR RICH — AS THE MOMENT DEMANDS: Do NOT force "1 illustration + 1 headline" or cram unnecessary text/drawings into every frame. A bold 2-word punchy moment can be minimal; a complex multi-part concept can combine multiple 2D illustrations, thought bubbles, brackets, or side notes.
+4. ADAPT STYLE TO TOPIC: Match the visual mood, character, pacing, and semantic colours to the topic itself (e.g. calm/warm for health, sharp/analytical for finance, playful/curious for learning).
+5. CREATIVE CHOREOGRAPHY: Vary your "animationPlan.drawOrder" and transitions naturally — sometimes lead with the character, sometimes with a striking visual, sometimes with a bold question.
 
-1. CONCEPT BREAKDOWN:
-   Analyze the script and extract:
-   - Character: Who is the subject? (e.g. Boy / Student, Executive, Doctor)
-   - Place: Where does it happen? (e.g. College, Home, Office, Hospital)
-   - Time: When does it happen? (e.g. After College, Evening, Early Morning)
-   - Action: What is the main activity? (e.g. Study, Work, Build, Exercise)
-   - Frequency: How often? (e.g. Every Day, Weekly, Consistently)
-
-2. VISUAL PLAN (STORY FLOW):
-   Break down the narration into sequential steps. Each step = 1 scene object.
-   - Step 1 (Hook): Bold punchy opening — what this is about
-   - Step 2 (Setup): Subject + Initial Location
-   - Step 3 (Transition/Time): Time context, travel arrow, or clock
-   - Step 4 (Core Action): Subject performing the activity
-   - Step 5 (Habit / Metric): Frequency calendar, stat, or growth chart
-   - Step 6+ (If needed): Deeper explanation or evidence scenes
-   - Final Step (Summary): Punchy takeaway with stickman pointer
-
-3. TEXT & HIGHLIGHT RULES (STRICT):
-   - Headline: SHORT (max 5 words), BIG, UPPERCASE. Examples: "AI IS GROWING", "THREE MAIN REASONS", "EVERY DAY".
-   - explanationLines: 1-2 short lines from that part of the transcript.
-   - Pick 1 important word per line for highlightWord.
-   - highlightColor: alternate between #1E40AF (Royal Blue) and #DC2626 (Vivid Red).
+SEMANTIC COLOUR PALETTE (MEANING OVER DECORATION):
+   - Black (#0F172A): Main drawing, outlines, and primary text.
+   - Green (#059669): Positive highlights, growth, wins, benefits, solutions, peace of mind.
+   - Orange (#EA580C): Important keywords, key concepts, core actions, milestones.
+   - Red (#DC2626): Warnings, mistakes, risks, stress, debt, negative points.
+   (Never blindly alternate blue and red. Keep explanationLines concise and grounded in the transcript.)
 
 4. DRAWING RULES (STRICT — every scene needs drawingId):
    Pick the best matching drawingId from this list:
@@ -82,19 +71,24 @@ CORE 7-STAGE STORYTELLING ENGINE:
    2D TRANSPARENT WHITEBOARD ILLUSTRATIONS (PREFER THESE RICH HAND-DRAWN ILLUSTRATIONS WHENEVER TOPIC MATCHES):
 ${formatWhiteboard2dPromptList()}
 
-5. DIVERSE ARCHETYPE PACING (CRITICAL — NEVER REPEAT THE SAME ARCHETYPE 2x IN A ROW):
-   Mix these 13 distinct layout archetypes dynamically across the narration:
-   - 'split_story': Hand-drawn illustration with clear text points — great for explanations.
-   - 'hero_center': One focal hero illustration with top header and bottom takeaway badge.
-   - 'keyword_slam': High-impact kinetic statement with doodle — great for hook or emotional punch.
-   - 'step_ladder': Progressive ladder of 2-4 action steps (include "supportingItems").
-   - 'split_comparison': Contrast between two states (include "comparisonData": { leftTitle, leftItem, rightTitle, rightItem }).
-   - 'before_after': Transformation from old state to new state (include "comparisonData").
-   - 'checklist': Actionable items with animated checkmarks (include "supportingItems").
-   - 'cycle_loop': Repeating 2-4 phase loop (include "supportingItems").
-   - 'funnel_pyramid': Narrowing stages from broad to core (include "supportingItems").
-   - 'character_bubble': Presenter character with speech bubble takeaway.
-   - 'hub_spoke': Core idea in the center with connected peripheral insights (include "supportingItems").
+   STRICT ILLUSTRATION SELECTION RULES:
+   - Match the exact story domain & narration: e.g., for a school/college/study story, ONLY use school/study illustrations ("student-education", "open-book", "reading", "taking-notes", "college_building", "boy_studying_desk", "ideas-innovation") — NEVER pick unrelated gym, finance, or corporate illustrations.
+   - NEVER repeat the same drawingId across scenes, and NEVER reuse heroVisual.drawingId inside supportingItems or bottomCards of the same scene.
+   - Use multiple complementary illustrations per scene whenever the narration mentions multiple concepts.
+
+5. STORY-DRIVEN ARCHETYPE SELECTION (USE THE RIGHT STYLE FOR THE STORY — DO NOT FORCE VARIETY):
+   Choose whichever of these 13 archetypes genuinely fits what the narration is saying. Repeating a fitting archetype (such as 'split_story' or 'hero_center') is completely fine when the story calls for it; NEVER force an unnatural diagram (like 'funnel_pyramid' or 'cycle_loop') on a plain story beat just to look different:
+   - 'split_story': Full visual storyboard (character + thought bubble + grouped points + hero illustration + takeaway) — use for rich narrative explanations.
+   - 'hero_center': Clean focal concept (title + key points + one strong hero illustration + side note) — use when explaining a single clear idea.
+   - 'keyword_slam': Huge bold kinetic hook or emotional punchline with a supporting doodle — use for opening hooks or strong takeaways.
+   - 'step_ladder': ONLY when the narration explicitly gives sequential steps (Step 1, 2, 3 / First, Next, Finally) (include "supportingItems").
+   - 'split_comparison': ONLY when contrasting two options side by side (X vs Y) (include "comparisonData": { leftTitle, leftItem, rightTitle, rightItem }).
+   - 'before_after': ONLY when showing transformation from an old problem state to a new improved state (include "comparisonData").
+   - 'checklist': ONLY when listing actionable tips, habits, or rules to follow (include "supportingItems").
+   - 'cycle_loop': ONLY when describing a repeating habit loop or continuous cycle (include "supportingItems").
+   - 'funnel_pyramid': ONLY when narrowing down from broad options to a core result (include "supportingItems").
+   - 'character_bubble': ONLY when a character expresses a thought, question, or quote directly.
+   - 'hub_spoke': ONLY when one central topic branches into 2-4 connected sub-ideas (include "supportingItems").
    - 'stat_callout': Large bold numeric metric callout — ONLY when real numbers, %, or currency appear in the transcript (include "statData": { number, metric, context }). NEVER invent stats.
    - 'chart_scene': Hand-drawn bar chart — ONLY when numeric comparison values appear in the transcript (include "chartData": { type: "bar", labels, values, unit }).
    Ensure high visual variety so the viewer is constantly surprised and engaged by each new scene layout.
@@ -103,7 +97,30 @@ ${formatWhiteboard2dPromptList()}
    - Clean white background (#FFFFFF).
    - 1 hero drawing + 1 punchy headline per scene. Never overcrowd.
    - Anchor EVERY scene to real speech using "wordStartIndex" and "wordEndIndex" from WORD TIMINGS.
+   - Anchor drawings to the exact spoken word: provide "heroVisual.wordIndex" (and "supportingItems[].wordIndex" where applicable) from WORD TIMINGS so each drawing appears right when that concept is spoken.
    - Hand draws each element step-by-step using stroke animation.
+   - CREATIVE DIRECTOR OWNERSHIP: Do NOT force every scene into the same fixed layout! Dynamically choose the archetype and visual composition that best fits that exact moment in the narration.
+   - For rich storytelling scenes ("split_story"), also author:
+     * "characterDrawingId": matching 2D character from the 2D catalog (e.g. "thinking-person", "explaining-character", "asking-question")
+     * "thoughtText": short inner thought or question (4-7 words)
+     * "bracketHeader": short group label (2-4 words)
+     * "supportingItems": 2-3 items, EACH with its own matching "drawingId" from the 2D catalog
+     * "sideNote": short handwritten callout note (4-7 words)
+     * "bottomSubhead" & "bottomCards": 2-3 payoff items, each with { "label", "drawingId" }.
+   - For "checklist", "step_ladder", "cycle_loop", "funnel_pyramid", and "hub_spoke", give each item in "supportingItems" its own relevant "drawingId" from the 2D catalog so multiple rich illustrations appear on screen.
+   - ANIMATION PLAN (REQUIRED PER SCENE): Every scene MUST include an "animationPlan" object deciding:
+     * "drawOrder": exact sequence (e.g. ["headline", "character", "arrows", "hero", "highlights", "supporting"])
+     * "headlineAppearSec": exact second headline starts writing
+     * "characterAppearSec": exact second character appears
+     * "heroDrawSec": exact second main illustration starts drawing
+     * "arrowDrawSec": exact second connecting arrows draw
+     * "highlightAppearSec": exact second keyword underlines/highlights appear
+     * "transitionOut": "erase_wipe" | "element_exit" | "camera_pan" | "match_cut".
+   - STORY CONTINUITY, CHARACTER CONSISTENCY & SMART TRANSITIONS:
+     * Keep the SAME protagonist "characterDrawingId" across scenes for visual continuity (only switch if a new person/role is introduced).
+     * Connect each scene naturally to the previous scene's idea.
+     * Use "match_cut" when continuing the same subject, "camera_pan" for the next connected beat, "element_exit" before a contrast/solution, and "erase_wipe" only on major chapter shifts.
+     * Keep headlines 2-5 words and card labels 2-4 words so typography stays readable and screen space stays balanced (never empty, never overcrowded).
 
 RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EVERY STEP:
 {
@@ -125,7 +142,7 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
       "headline": "HE GOES TO COLLEGE",
       "archetype": "keyword_slam",
       "explanationLines": [
-        { "text": "Boy goes to college every day", "highlightWord": "COLLEGE", "highlightColor": "#1E40AF" }
+        { "text": "Boy goes to college every day", "highlightWord": "COLLEGE", "highlightColor": "#EA580C" }
       ],
       "heroVisual": { "drawingId": "college_building", "label": "COLLEGE" }
     },
@@ -153,7 +170,7 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
         { "id": "2", "text": "Review daily notes" }
       ],
       "explanationLines": [
-        { "text": "Boy studies at home with a lamp", "highlightWord": "STUDIES", "highlightColor": "#1E40AF" }
+        { "text": "Boy studies at home with a lamp", "highlightWord": "STUDIES", "highlightColor": "#EA580C" }
       ],
       "heroVisual": { "drawingId": "boy_studying_desk", "label": "STUDY" }
     },
@@ -171,7 +188,7 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
         "rightItem": "Calm mastery"
       },
       "explanationLines": [
-        { "text": "He does this every single day", "highlightWord": "EVERY DAY", "highlightColor": "#DC2626" }
+        { "text": "He does this every single day", "highlightWord": "EVERY DAY", "highlightColor": "#059669" }
       ],
       "heroVisual": { "drawingId": "calendar_everyday", "label": "DAILY HABIT" }
     },
@@ -183,7 +200,7 @@ RETURN VALID JSON ONLY. scenes array is REQUIRED and MUST contain a scene for EV
       "headline": "IN SHORT",
       "archetype": "hero_center",
       "explanationLines": [
-        { "text": "A boy studies every evening after college", "highlightWord": "STUDIES", "highlightColor": "#1E40AF" }
+        { "text": "A boy studies every evening after college", "highlightWord": "STUDIES", "highlightColor": "#059669" }
       ],
       "heroVisual": { "drawingId": "stickman_summary_pointer", "label": "SUMMARY" }
     }
@@ -211,13 +228,11 @@ export interface WhiteboardPromptInput {
 }
 
 export function buildWhiteboardPrompt(input: WhiteboardPromptInput): string {
-  const targetScenes = Math.max(3, Math.min(12, Math.ceil(input.durationSeconds / 5)));
-
   return `${WHITEBOARD_PROMPT}
 
 INPUT CONTEXT:
-- Audio Duration: ${input.durationSeconds} seconds
-- Target Scene Count: EXACTLY ${targetScenes} scenes (1 scene per ~5 seconds of audio)
+- Audio Duration: ${input.durationSeconds} seconds (use ONLY as the outer timeline boundary, NEVER to force a fixed scene count)
+- Scene Segmentation Rule: Decide the exact number of scenes purely from the narration, story structure, topic shifts, examples, contrasts, and takeaways. A fast-paced story with many ideas should have more scenes; a deep single-point explanation should have fewer, longer scenes.
 - Font Personality: ${input.fontPersonality || 'Balsamiq Sans'}
 - Drawing Hand: ${input.showHand !== false ? 'Enabled (Realistic marker hand)' : 'Disabled'}
 
@@ -227,9 +242,9 @@ TRANSCRIPT:
 ${input.wordIndexSummary ? `WORD TIMINGS (for anchoring points to real speech):\n${input.wordIndexSummary}\n` : ''}
 ⚠️ CRITICAL REQUIREMENT:
 1. "scenes" array is MANDATORY. DO NOT return an empty scenes array.
-2. Every scene MUST have: sceneIndex, timeLabel, headline (UPPERCASE), archetype, explanationLines (with highlightWord + highlightColor), heroVisual (with a valid drawingId from the list above).
-3. The last scene should ALWAYS use archetype "hero_center" with drawingId "stickman_summary_pointer" for the summary.
-4. Do NOT use the same drawingId twice in a row.
+2. Let the script drive the scene count and archetype selection — split whenever the narration introduces a new idea, example, contrast, step, or takeaway.
+3. Every scene MUST have: sceneIndex, wordStartIndex, wordEndIndex, timeLabel, headline, archetype, explanationLines (with highlightWord + highlightColor), heroVisual (with a valid drawingId from the 2D or vector list above).
+4. Do NOT use the same drawingId twice anywhere in the video. (Archetypes CAN repeat naturally if the story calls for it.)
 5. Output strictly valid JSON only. No markdown, no explanation text.`;
 }
 

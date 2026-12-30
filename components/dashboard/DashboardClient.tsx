@@ -748,6 +748,7 @@ export default function DashboardClient() {
   const [activeCategory, setActiveCategory] = useState<DirectoryCategoryId>("all");
   const [formatFilter, setFormatFilter] = useState<"all" | "16:9" | "9:16">("all");
   const [notifiedStudios, setNotifiedStudios] = useState<Record<string, boolean>>({});
+  const [openingStudioSlug, setOpeningStudioSlug] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [remainingCredits, setRemainingCredits] = useState<number | null>(null);
   const [creditsLoadedForUser, setCreditsLoadedForUser] = useState<string | null>(null);
@@ -1172,7 +1173,11 @@ export default function DashboardClient() {
         ) : (
           <Link
             href={tool.slug}
-            className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-xl"
+            onClick={() => {
+              setOpeningStudioSlug(tool.slug);
+              window.setTimeout(() => setOpeningStudioSlug((prev) => (prev === tool.slug ? null : prev)), 8000);
+            }}
+            className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 rounded-xl active:scale-[0.985] transition-transform duration-100"
           >
             {cardBody}
           </Link>
@@ -1220,10 +1225,27 @@ export default function DashboardClient() {
           ) : (
             <Link
               href={tool.slug}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 group-hover:text-orange-600 transition-colors duration-150"
+              onClick={() => {
+                setOpeningStudioSlug(tool.slug);
+                window.setTimeout(() => setOpeningStudioSlug((prev) => (prev === tool.slug ? null : prev)), 8000);
+              }}
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-95 ${
+                openingStudioSlug === tool.slug
+                  ? "border-orange-300 bg-orange-50 text-orange-700"
+                  : "border-slate-200 bg-slate-50/80 text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
+              }`}
             >
-              <span>Open Studio</span>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-orange-600 motion-reduce:transition-none" />
+              {openingStudioSlug === tool.slug ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-600" />
+                  <span>Opening...</span>
+                </>
+              ) : (
+                <>
+                  <span>Open Studio</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-orange-600 motion-reduce:transition-none" />
+                </>
+              )}
             </Link>
           )}
         </div>
@@ -1418,10 +1440,26 @@ export default function DashboardClient() {
                 </div>
                 <Link
                   href="/dashboard/faceless-video"
-                  className="group inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-orange-700 hover:shadow-md active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+                  onClick={() => {
+                    setOpeningStudioSlug("/dashboard/faceless-video");
+                    window.setTimeout(
+                      () => setOpeningStudioSlug((prev) => (prev === "/dashboard/faceless-video" ? null : prev)),
+                      8000
+                    );
+                  }}
+                  className="group inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-[background-color,box-shadow,transform] duration-150 ease-out hover:-translate-y-0.5 hover:bg-orange-700 hover:shadow-md active:translate-y-0 active:scale-[0.96] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
                 >
-                  <span>Create Video</span>
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                  {openingStudioSlug === "/dashboard/faceless-video" ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Opening Studio...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Create Video</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                    </>
+                  )}
                 </Link>
               </div>
             </section>

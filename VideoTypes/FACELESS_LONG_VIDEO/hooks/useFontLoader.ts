@@ -53,8 +53,13 @@ export function useFontLoader(
     };
 
     Promise.all([
-      ...userSelectedFamilies.map((family) => loadGoogleFontStylesheet(family, 8000)),
+      ...userSelectedFamilies.map((family) =>
+        loadGoogleFontStylesheet(family, 8000).catch((err) => {
+          console.warn('[FACELESS_FONT_LOAD_FALLBACK]', family, err instanceof Error ? err.message : String(err));
+        })
+      ),
       loadGoogleFontStylesheet('Noto Sans Devanagari', 8000).catch(() => {}),
+      loadGoogleFontStylesheet('Noto Naskh Arabic', 8000).catch(() => {}),
     ])
       .then(() => {
         if (!cancelled) {
@@ -63,12 +68,10 @@ export function useFontLoader(
       })
       .catch((error) => {
         if (cancelled) return;
-        const err = error instanceof Error ? error : new Error(String(error));
-        console.error('[FACELESS_FONT_LOAD_ERROR]', err.message);
-        (window as unknown as { __fontLoadError?: string }).__fontLoadError = err.message;
-        try {
-          readinessRef.current.cancelRender(err);
-        } catch {}
+        const msg = error instanceof Error ? error.message : String(error);
+        console.warn('[FACELESS_FONT_LOAD_WARNING]', msg);
+        (window as unknown as { __fontLoadError?: string }).__fontLoadError = msg;
+        releaseHandle();
       });
 
     return () => {

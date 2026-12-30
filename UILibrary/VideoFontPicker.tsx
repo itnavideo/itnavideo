@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Search, Type } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Search, Type, X } from "lucide-react";
 import {
   POPULAR_STUDIO_FONTS,
   POPULAR_ACCENT_FONTS,
@@ -53,16 +53,16 @@ export function VideoFontPicker({
   }, [showAllFonts, fontSearch]);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 lg:p-10 shadow-sm space-y-6">
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-md shadow-orange-500/25 shrink-0">
-            <Type size={20} />
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-orange-500/20 shrink-0">
+            <Type size={18} />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Choose your video font &amp; accent style.
+            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              Video Fonts &amp; Accent Style
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               One unified Google Font with automatic weights for headings (800–900) &amp; body (400–600)
@@ -74,40 +74,40 @@ export function VideoFontPicker({
         </span>
       </div>
 
-      {/* Live Typography Preview (Sticky on mobile so font changes remain visible while scrolling) */}
-      <div className="sticky top-0 z-10 lg:static rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50/95 via-[#FAF6F2] to-amber-50/95 backdrop-blur-sm p-3.5 sm:p-7 text-zinc-900 overflow-hidden shadow-sm">
-        <div className="relative z-10 flex flex-col gap-4">
+      {/* Live Typography Preview (Compact sticky on mobile so font list stays visible) */}
+      <div className="sticky top-0 z-10 lg:static rounded-2xl border border-slate-200/90 bg-slate-50/95 backdrop-blur-sm p-3 sm:p-5 text-zinc-900 overflow-hidden shadow-xs">
+        <div className="relative z-10 flex flex-col gap-2.5 sm:gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[10px] font-mono font-extrabold uppercase tracking-widest text-orange-700 bg-orange-100/90 border border-orange-200 px-2.5 py-0.5 rounded-full">
-              {aspectRatio} Live Typography Preview
+              {aspectRatio} Live Preview
             </span>
             <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-zinc-700">
               <span className="px-2 py-0.5 rounded bg-white border border-zinc-200 font-semibold">
-                Font: {primaryFont} (400–900)
+                {primaryFont}
               </span>
               <span className="px-2 py-0.5 rounded bg-orange-100 border border-orange-200 text-orange-800 font-bold">
-                Accent: {accentFont}
+                {accentFont}
               </span>
             </div>
           </div>
 
-          <div className="min-h-[180px] sm:aspect-video sm:max-h-56 w-full rounded-xl border border-orange-200/70 bg-white p-4 sm:p-7 flex flex-col justify-center relative shadow-2xs">
-            <div className="max-w-xl space-y-2.5">
-              <div className="flex items-center gap-2">
+          <div className="min-h-[115px] sm:min-h-[155px] w-full rounded-xl border border-slate-200/80 bg-white p-3.5 sm:p-6 flex flex-col justify-center relative shadow-2xs">
+            <div className="max-w-xl space-y-1.5 sm:space-y-2">
+              <div className="flex items-center gap-1.5">
                 <span
                   style={{ fontFamily: `'${accentFont}', "Caveat", cursive` }}
-                  className="text-base sm:text-xl font-bold text-orange-600 -rotate-2 inline-block"
+                  className="text-sm sm:text-lg font-bold text-orange-600 -rotate-2 inline-block"
                 >
                   Key stat to watch!
                 </span>
-                <svg className="w-5 h-5 text-orange-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5 text-orange-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 6 C10 8, 14 12, 16 18" />
                   <path d="M11 16 L16 18 L18 13" />
                 </svg>
               </div>
               <h3
                 style={{ fontFamily: `'${primaryFont}', sans-serif` }}
-                className="text-xl sm:text-3xl font-black text-zinc-900 tracking-tight leading-tight"
+                className="text-lg sm:text-2xl font-black text-zinc-900 tracking-tight leading-tight"
               >
                 +240% Audience Retention in{" "}
                 <span className="relative inline-block text-orange-600">
@@ -119,7 +119,7 @@ export function VideoFontPicker({
               </h3>
               <p
                 style={{ fontFamily: `'${primaryFont}', sans-serif` }}
-                className="text-xs sm:text-sm font-medium text-zinc-600 leading-relaxed max-w-lg"
+                className="hidden sm:block text-xs sm:text-sm font-medium text-zinc-600 leading-relaxed max-w-lg"
               >
                 A single unified font family uses bold weights for headings and clean medium weights for effortless reading pace.
               </p>
@@ -129,7 +129,7 @@ export function VideoFontPicker({
       </div>
 
       {/* Section 1: Primary Video Font */}
-      <div className="rounded-2xl border border-orange-200/80 bg-orange-50/30 p-4 sm:p-5 space-y-3.5">
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">
@@ -139,7 +139,7 @@ export function VideoFontPicker({
               <span>Primary Video Font (Headings &amp; Body)</span>
             </span>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Automatically applies ExtraBold/Black (800–900) for titles and Regular/Medium (400–600) for body &amp; subtitles
+              ExtraBold/Black (800–900) for titles and Regular/Medium (400–600) for body &amp; subtitles
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -150,8 +150,18 @@ export function VideoFontPicker({
                 value={fontSearch}
                 onChange={(e) => setFontSearch(e.target.value)}
                 placeholder="Search Google Fonts..."
-                className="w-full pl-7 pr-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-800 focus:outline-none focus:border-orange-500"
+                className="w-full pl-7 pr-7 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:border-orange-500"
               />
+              {fontSearch && (
+                <button
+                  type="button"
+                  aria-label="Clear font search"
+                  onClick={() => setFontSearch("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
             <span className="text-[11px] font-mono font-bold text-orange-800 bg-white px-2.5 py-1 rounded-lg border border-orange-200 shrink-0">
               {primaryFont}
@@ -159,6 +169,18 @@ export function VideoFontPicker({
           </div>
         </div>
 
+        {filteredFonts.length === 0 ? (
+          <div className="py-8 px-4 rounded-xl border border-dashed border-slate-200 bg-white text-center space-y-2">
+            <p className="text-xs font-bold text-slate-700">No fonts match &ldquo;{fontSearch}&rdquo;</p>
+            <button
+              type="button"
+              onClick={() => setFontSearch("")}
+              className="px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+            >
+              Reset Search
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {(fontSearch.trim() || showAllFonts
             ? filteredFonts
@@ -208,6 +230,7 @@ export function VideoFontPicker({
             );
           })}
         </div>
+        )}
 
         {!fontSearch.trim() && filteredFonts.length > 6 && (
           <button
@@ -231,7 +254,7 @@ export function VideoFontPicker({
       </div>
 
       {/* Section 2: Accent / Annotation Font */}
-      <div className="rounded-2xl border border-orange-200/80 bg-orange-50/30 p-4 sm:p-5 space-y-3">
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">

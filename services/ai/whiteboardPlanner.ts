@@ -24,7 +24,8 @@ import {
 } from '@/lib/whiteboard/whiteboardConstants';
 import type { ReelWord } from './scenePlanner';
 import { buildWhiteboardPrompt } from './prompts/whiteboard.prompt';
-import { WHITEBOARD_2D_BY_ID, resolveBestWhiteboard2dAsset } from './whiteboard2dCatalog';
+import { WHITEBOARD_2D_BY_ID, resolveBestWhiteboard2dAsset, inferPreferredCategories } from './whiteboard2dCatalog';
+import { extractTranscriptSignals, detectEmotionalTone, detectTranscriptDomain } from './transcriptIntelligence';
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
@@ -130,6 +131,16 @@ export interface WhiteboardExplanationLine {
   highlightColor?: string;
 }
 
+export interface WhiteboardSceneAnimationPlan {
+  drawOrder: Array<'headline' | 'character' | 'hero' | 'arrows' | 'highlights' | 'supporting'>;
+  headlineAppearSec: number;
+  characterAppearSec: number;
+  heroDrawSec: number;
+  arrowDrawSec: number;
+  highlightAppearSec: number;
+  transitionOut: 'erase_wipe' | 'element_exit' | 'camera_pan' | 'match_cut';
+}
+
 export interface WhiteboardScene {
   id: string;
   sceneIndex: number;
@@ -145,11 +156,21 @@ export interface WhiteboardScene {
   visualIntent: VisualIntent;
   headline: string;
   label?: string;
+  characterDrawingId?: string;
+  thoughtText?: string;
+  thoughtAppearAtSec?: number;
+  bracketHeader?: string;
+  sideNote?: string;
+  sideNoteAppearAtSec?: number;
+  bottomSubhead?: string;
+  bottomCards?: Array<{ label: string; drawingId: string; appearAtSec?: number; wordIndex?: number }>;
   heroVisual: {
     drawingId: string;
     label?: string;
     metaphor?: string;
     scale?: number;
+    appearAtSec?: number;
+    wordIndex?: number;
   };
   supportingItems?: Array<{
     id: string;
@@ -157,6 +178,8 @@ export interface WhiteboardScene {
     drawingId?: string;
     subText?: string;
     isHighlight?: boolean;
+    appearAtSec?: number;
+    wordIndex?: number;
   }>;
   statData?: {
     number: string;
@@ -180,6 +203,7 @@ export interface WhiteboardScene {
   };
   transition: 'erase_wipe' | 'element_exit' | 'camera_pan' | 'match_cut';
   accentColor: string;
+  animationPlan?: WhiteboardSceneAnimationPlan;
 }
 
 export interface WhiteboardSceneIR {
@@ -319,30 +343,42 @@ export function buildWhiteboardSegments(
   return result;
 }
 
-// ── Step 1.5: Segment script into beats (12-25 words, 5-10 seconds per beat) ──
+// ── Step 1.5: Segment script into narrative story beats (meaning & speech driven) ──
 export function segmentScriptIntoBeats(
   words: ReelWord[],
-  durationSeconds: number
+  _durationSeconds: number
 ): Array<{ beatIndex: number; start: number; end: number; text: string; words: ReelWord[] }> {
   if (!words || !words.length) return [];
 
   const beats: Array<{ beatIndex: number; start: number; end: number; text: string; words: ReelWord[] }> = [];
-  const TARGET_WORDS_PER_BEAT = 18; // 12-25 words target (~6-8 seconds at 2.5 wps)
-  const MIN_WORDS_PER_BEAT = 10;
+  const TARGET_WORDS_PER_BEAT = 18;
+  const MIN_WORDS_FOR_SENTENCE_BREAK = 4;
+  const STORY_SHIFT_CUE = /^(however|but|meanwhile|first|second|third|next|finally|instead|therefore|because|remember|imagine)$/i;
 
   let currentWords: ReelWord[] = [];
   let beatIndex = 0;
 
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
+    const nextW = words[i + 1];
+    const cleanNext = nextW ? nextW.word.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') : '';
+
     currentWords.push(w);
 
     const isLastWord = i === words.length - 1;
     const hasEnoughWords = currentWords.length >= TARGET_WORDS_PER_BEAT;
-    const isPunctuationBreak = /[.!?]$/.test(w.word.trim()) && currentWords.length >= MIN_WORDS_PER_BEAT;
-    const nextWordPause = words[i + 1] ? Number(words[i + 1].start) - Number(w.end) > 0.4 : false;
+    const isSentenceEnd = /[.!?।۔]$/.test(w.word.trim()) && currentWords.length >= MIN_WORDS_FOR_SENTENCE_BREAK;
+    const isNarrativeShiftBeforeNext =
+      Boolean(cleanNext && STORY_SHIFT_CUE.test(cleanNext)) && currentWords.length >= 6 && /[,;:.!?।۔]$/.test(w.word.trim());
+    const nextWordPause = nextW ? Number(nextW.start) - Number(w.end) > 0.45 : false;
 
-    if (isLastWord || isPunctuationBreak || (hasEnoughWords && nextWordPause) || currentWords.length >= 26) {
+    if (
+      isLastWord ||
+      isSentenceEnd ||
+      isNarrativeShiftBeforeNext ||
+      (hasEnoughWords && nextWordPause) ||
+      currentWords.length >= 28
+    ) {
       const bStart = Number(currentWords[0].start);
       const bEnd = Number(currentWords[currentWords.length - 1].end);
       beats.push({
@@ -405,7 +441,8 @@ export function extractExplanationLinesFromBeat(
 
     candidates.sort((a, b) => b.length - a.length);
     const highlightWord = candidates[0] || '';
-    const highlightColor = highlightColors[idx % highlightColors.length];
+    const lineSemantic = resolveSemanticHighlightColor(lineText);
+    const highlightColor = lineSemantic !== '#EA580C' ? lineSemantic : (accentColor || '#EA580C');
 
     return {
       text: lineText,
@@ -471,6 +508,24 @@ export function extractConceptBreakdown(text: string): WhiteboardConceptBreakdow
 }
 
 // ── Step 1.6: Dynamic 2-Pass Visual Intent & Archetype Scene Builder ─────────
+export function resolveSemanticHighlightColor(text: string, role?: string): string {
+  return detectEmotionalTone(text, role).semanticColor;
+}
+
+export function selectProtagonistDrawingId(contextText: string): string {
+  const domain = detectTranscriptDomain(contextText);
+  if (domain === 'business-finance') {
+    return WHITEBOARD_2D_BY_ID['working-professional']?.id || 'character_thinking';
+  }
+  if (domain === 'creator-media') {
+    return WHITEBOARD_2D_BY_ID['explaining-character']?.id || 'character_thinking';
+  }
+  if (domain === 'fitness-health') {
+    return WHITEBOARD_2D_BY_ID['gym-trainer']?.id || 'character_thinking';
+  }
+  return WHITEBOARD_2D_BY_ID['thinking-person']?.id || 'character_thinking';
+}
+
 export function buildDynamicWhiteboardScenes(
   words: ReelWord[],
   transcript: string,
@@ -500,6 +555,8 @@ export function buildDynamicWhiteboardScenes(
   const beats = segmentScriptIntoBeats(effectiveWords, durationSeconds);
   const ledger = new WhiteboardAssetLedger(effectiveWords.length + Math.round(durationSeconds));
   const used2dIds = new Set<string>();
+  const preferredCategories = inferPreferredCategories(`${effectiveTranscript} ${topicTitle || ''}`);
+  const protagonistDrawingId = selectProtagonistDrawingId(`${effectiveTranscript} ${topicTitle || ''}`);
   const scenes: WhiteboardScene[] = [];
   const totalBeats = Math.max(1, beats.length);
   const conceptBreakdown = extractConceptBreakdown(effectiveTranscript);
@@ -508,7 +565,6 @@ export function buildDynamicWhiteboardScenes(
     const lower = beat.text.toLowerCase();
     const duration = +(Math.max(3, beat.end - beat.start).toFixed(3));
     const timeLabel = `STEP ${bIdx + 1} (${formatSecondsToTimer(beat.start)} - ${formatSecondsToTimer(beat.end)})`;
-    const explanationLines = extractExplanationLinesFromBeat(beat.text, ledger.selectedPalette.accent);
 
     // 1. Role detection
     let role: VisualIntent['role'] = 'explain';
@@ -520,11 +576,14 @@ export function buildDynamicWhiteboardScenes(
     else if (/\b(first|second|third|step|then|finally|phase|method)\b/.test(lower)) role = 'steps';
     else if (/\b(for example|like|instance|imagine|suppose|every day|after)\b/.test(lower)) role = 'example';
 
+    const semanticSceneColor = resolveSemanticHighlightColor(beat.text, role);
+    const explanationLines = extractExplanationLinesFromBeat(beat.text, semanticSceneColor);
+
     // 2. Concrete Metaphor & 2D Illustration Extraction
     let matchedMetaphorKey = '';
     let heroDrawingId = 'character_thinking';
 
-    const matched2d = resolveBestWhiteboard2dAsset(`${beat.text} ${topicTitle || ''}`, used2dIds, 12);
+    const matched2d = resolveBestWhiteboard2dAsset(`${beat.text} ${topicTitle || ''}`, used2dIds, 10, preferredCategories, effectiveTranscript);
     if (matched2d) {
       heroDrawingId = matched2d.entry.id;
       matchedMetaphorKey = matched2d.entry.category;
@@ -571,19 +630,15 @@ export function buildDynamicWhiteboardScenes(
     } else if (role === 'cta') {
       candidateArchetypes = ['keyword_slam', 'hero_center', 'hub_spoke'];
       modality = 'kinetic_keyword';
+    } else if (/\b(habit|loop|cycle|repeat|every day|daily)\b/.test(lower)) {
+      candidateArchetypes = ['cycle_loop', 'split_story', 'hero_center'];
+      modality = 'structured_diagram';
     } else {
-      const diversePool: WhiteboardArchetype[] = [
-        'split_story',
-        'hero_center',
-        'checklist',
-        'cycle_loop',
-        'funnel_pyramid',
-        'hub_spoke',
-      ];
+      // Plain narrative/explanation beats use natural story layouts instead of forcing funnels/checklists
+      const storyPool: WhiteboardArchetype[] = ['split_story', 'hero_center', 'character_bubble', 'hub_spoke'];
       candidateArchetypes = [
-        diversePool[bIdx % diversePool.length],
-        diversePool[(bIdx + 1) % diversePool.length],
-        diversePool[(bIdx + 2) % diversePool.length],
+        storyPool[bIdx % storyPool.length],
+        storyPool[(bIdx + 1) % storyPool.length],
       ];
     }
 
@@ -602,13 +657,16 @@ export function buildDynamicWhiteboardScenes(
         ? 'split_story'
         : archetype;
 
-    // 6. Transition selection (marker erase wipe every 3-4 scenes, element exit for internal steps)
+    // 6. Smart story-driven transition selection
+    const prevScene = bIdx > 0 ? scenes[bIdx - 1] : undefined;
     const transition: WhiteboardScene['transition'] =
-      bIdx % 3 === 0 && bIdx > 0
-        ? 'erase_wipe'
-        : bIdx % 2 === 0
+      role === 'comparison' || role === 'problem'
         ? 'element_exit'
-        : 'camera_pan';
+        : prevScene && prevScene.archetype === effectiveArchetype
+          ? 'match_cut'
+          : role === 'cta' || (bIdx > 0 && bIdx % 4 === 0)
+            ? 'erase_wipe'
+            : 'camera_pan';
 
     const visualIntent: VisualIntent = {
       beatIndex: bIdx,
@@ -624,6 +682,100 @@ export function buildDynamicWhiteboardScenes(
 
     const beatStartIdx = effectiveWords.findIndex((w) => w.end >= beat.start - 0.05);
     const beatEndIdx = effectiveWords.findLastIndex((w) => w.start <= beat.end + 0.05);
+    const sceneWordsSlice = effectiveWords.slice(
+      Math.max(0, beatStartIdx),
+      Math.max(1, (beatEndIdx >= 0 ? beatEndIdx : effectiveWords.length - 1) + 1)
+    );
+
+    const characterDrawingId = protagonistDrawingId;
+
+    // Build 3 supporting visual items with distinct semantic 2D illustrations + spoken timestamps
+    const clauseCandidates = beat.text
+      .split(/[,;:.!?،۔]+/)
+      .map((c) => c.trim())
+      .filter((c) => c.length >= 4);
+    const rawItemTexts = clauseCandidates.length >= 2
+      ? clauseCandidates.slice(0, 3)
+      : explanationLines.map((l) => l.text).slice(0, 3);
+    const isSchoolStory = detectTranscriptDomain(effectiveTranscript) === 'education-school';
+    const pickUnusedFallback = (labelText: string): string => {
+      if (isSchoolStory) {
+        const schoolPool = [
+          'student-education', 'open-book', 'reading', 'taking-notes',
+          'ideas-innovation', 'research-discovery', 'achievement',
+          'college_building', 'boy_studying_desk', 'student_boy_walking',
+        ];
+        const unusedSchool = schoolPool.find((id) => !used2dIds.has(id));
+        if (unusedSchool) {
+          used2dIds.add(unusedSchool);
+          return unusedSchool;
+        }
+      }
+      const vec = resolveVectorDrawing(labelText);
+      if (!used2dIds.has(vec.id)) {
+        used2dIds.add(vec.id);
+        return vec.id;
+      }
+      const unused2d = Object.keys(WHITEBOARD_2D_BY_ID).find((id) => !used2dIds.has(id));
+      if (unused2d) {
+        used2dIds.add(unused2d);
+        return unused2d;
+      }
+      return vec.id;
+    };
+
+    const richSupportingItems = rawItemTexts.map((txt, li) => {
+      const m2d = resolveBestWhiteboard2dAsset(txt, used2dIds, 8, preferredCategories, effectiveTranscript);
+      let chosenId: string;
+      if (m2d) {
+        used2dIds.add(m2d.entry.id);
+        chosenId = m2d.entry.id;
+      } else {
+        chosenId = pickUnusedFallback(txt);
+      }
+      const matchedTime = resolveSpokenAppearTime(txt, sceneWordsSlice, beat.start + ((li + 1) / (rawItemTexts.length + 2)) * duration);
+      return {
+        id: `item-${li}`,
+        text: condenseToWhiteboardPhrase(txt) || txt.slice(0, 36),
+        drawingId: chosenId,
+        isHighlight: li === 0,
+        appearAtSec: matchedTime.appearAtSec,
+        wordIndex: matchedTime.wordIndex,
+      };
+    });
+
+    const bottomCardLabels = (
+      richSupportingItems.length >= 3
+        ? richSupportingItems.map((i) => i.text)
+        : [
+            headline,
+            explanationLines[0]?.highlightWord || 'Clear Focus',
+            explanationLines[1]?.highlightWord || 'Daily Action',
+          ]
+    ).slice(0, 3);
+    const richBottomCards = bottomCardLabels.map((lbl, ci) => {
+      const m2d = resolveBestWhiteboard2dAsset(`${lbl} ${beat.text}`, used2dIds, 8, preferredCategories, effectiveTranscript);
+      let chosenId: string;
+      if (m2d) {
+        used2dIds.add(m2d.entry.id);
+        chosenId = m2d.entry.id;
+      } else {
+        chosenId = pickUnusedFallback(lbl);
+      }
+      const matchedTime = resolveSpokenAppearTime(lbl, sceneWordsSlice, beat.start + (0.68 + ci * 0.08) * duration);
+      return {
+        label: condenseToWhiteboardPhrase(lbl) || lbl.slice(0, 24),
+        drawingId: chosenId,
+        appearAtSec: matchedTime.appearAtSec,
+        wordIndex: matchedTime.wordIndex,
+      };
+    });
+
+    const heroTiming = resolveSpokenAppearTime(
+      `${matchedMetaphorKey} ${headline}`,
+      sceneWordsSlice,
+      beat.start + duration * 0.34
+    );
 
     scenes.push({
       id: `wb-scene-${bIdx}`,
@@ -639,18 +791,23 @@ export function buildDynamicWhiteboardScenes(
       modality,
       visualIntent,
       headline,
+      characterDrawingId,
+      thoughtText: explanationLines[0]?.text || headline,
+      thoughtAppearAtSec: +(beat.start + Math.min(0.4, duration * 0.12)).toFixed(2),
+      bracketHeader: visualIntent.role === 'problem' ? 'Key Challenges...' : 'Key Points...',
+      sideNote: explanationLines[1]?.text || `${headline} in action.`,
+      sideNoteAppearAtSec: resolveSpokenAppearTime(explanationLines[1]?.text || headline, sceneWordsSlice, beat.start + duration * 0.55).appearAtSec,
+      bottomSubhead: explanationLines[explanationLines.length - 1]?.text || headline,
+      bottomCards: richBottomCards,
       heroVisual: {
         drawingId: heroDrawingId,
         label: headline,
         metaphor: matchedMetaphorKey,
         scale: 1,
+        appearAtSec: heroTiming.appearAtSec,
+        wordIndex: heroTiming.wordIndex,
       },
-      supportingItems: explanationLines.slice(0, 2).map((line, li) => ({
-        id: `item-${li}`,
-        text: line.text,
-        drawingId: li === 0 ? heroDrawingId : 'process_step_curved_arrow',
-        isHighlight: li === 0,
-      })),
+      supportingItems: richSupportingItems,
       statData: (effectiveArchetype === 'stat_callout' || effectiveArchetype === 'chart_scene') && bigStat ? {
         number: bigStat,
         metric: beat.text.split(/\s+/).slice(0, 3).join(' '),
@@ -667,7 +824,21 @@ export function buildDynamicWhiteboardScenes(
       } : undefined,
       chartData: undefined,
       transition,
-      accentColor: ledger.selectedPalette.accent,
+      accentColor: semanticSceneColor,
+      animationPlan: {
+        drawOrder:
+          effectiveArchetype === 'keyword_slam'
+            ? ['headline', 'highlights', 'hero', 'arrows']
+            : effectiveArchetype === 'character_bubble'
+              ? ['character', 'headline', 'arrows', 'highlights', 'hero']
+              : ['headline', 'character', 'arrows', 'hero', 'highlights', 'supporting'],
+        headlineAppearSec: +beat.start.toFixed(2),
+        characterAppearSec: +(beat.start + Math.min(0.4, duration * 0.12)).toFixed(2),
+        heroDrawSec: heroTiming.appearAtSec,
+        arrowDrawSec: +(beat.start + duration * 0.28).toFixed(2),
+        highlightAppearSec: +(beat.start + duration * 0.22).toFixed(2),
+        transitionOut: transition,
+      },
     });
   });
 
@@ -676,6 +847,33 @@ export function buildDynamicWhiteboardScenes(
 
 
 // ── Step 2: Compute timing from word indices ──────────────────────────────────
+
+function resolveSpokenAppearTime(
+  phrase: string,
+  sceneWords: ReelWord[],
+  fallbackSec: number
+): { appearAtSec: number; wordIndex?: number } {
+  if (!sceneWords || sceneWords.length === 0) {
+    return { appearAtSec: +fallbackSec.toFixed(2) };
+  }
+  const tokens = (phrase || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 3);
+  for (const tok of tokens) {
+    const idx = sceneWords.findIndex((w) =>
+      w.word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(tok)
+    );
+    if (idx !== -1) {
+      return {
+        appearAtSec: +(Number(sceneWords[idx].start) || fallbackSec).toFixed(2),
+        wordIndex: idx,
+      };
+    }
+  }
+  return { appearAtSec: +fallbackSec.toFixed(2) };
+}
 
 function computePointTiming(
   wordStartIndex: number,
@@ -1381,17 +1579,19 @@ function parseAndValidatePlan(
           : resolveVectorDrawing(`${s.headline || ''} ${s.heroVisual?.label || ''}`);
 
       // Guarantee explanationLines are NEVER empty — extract from headline if needed
+      const sceneRole = s.visualIntent?.role || (idx === 0 ? 'hook' : idx === result.scenes.length - 1 ? 'cta' : 'explain');
+      const semanticColor = resolveSemanticHighlightColor(`${s.headline || ''} ${JSON.stringify(s.explanationLines || '')}`, sceneRole);
       let explLines: WhiteboardExplanationLine[] = [];
       if (Array.isArray(s.explanationLines) && s.explanationLines.length > 0) {
         explLines = s.explanationLines.map((el: any) => ({
           text: String(el.text || s.headline || ''),
           highlightWord: el.highlightWord || undefined,
-          highlightColor: el.highlightColor || (idx % 2 === 0 ? '#1E40AF' : '#DC2626'),
+          highlightColor: el.highlightColor || resolveSemanticHighlightColor(String(el.text || ''), sceneRole),
         }));
       } else {
         explLines = extractExplanationLinesFromBeat(
           s.headline || `Step ${idx + 1}`,
-          idx % 2 === 0 ? '#1E40AF' : '#DC2626'
+          semanticColor
         );
       }
 
@@ -1435,15 +1635,28 @@ function parseAndValidatePlan(
             }
           : undefined;
 
-      // Preserve supportingItems
+      // Preserve supportingItems (enriching each item with a semantic 2D drawingId if missing)
       const validatedSupportingItems = Array.isArray(s.supportingItems) && s.supportingItems.length > 0
-        ? s.supportingItems.map((item: any, ii: number) => ({
-            id: String(item?.id || `item-${ii}`),
-            text: String(item?.text || '').trim(),
-            drawingId: item?.drawingId && WHITEBOARD_VECTOR_DRAWINGS[item.drawingId] ? String(item.drawingId) : undefined,
-            isHighlight: Boolean(item?.isHighlight),
-          })).filter((item: { text: string }) => item.text.length > 0)
-        : undefined;
+        ? s.supportingItems.map((item: any, ii: number) => {
+            const txt = String(item?.text || '').trim();
+            const rawItemDraw = item?.drawingId ? String(item.drawingId) : '';
+            const resolvedItemDraw =
+              (rawItemDraw && (WHITEBOARD_2D_BY_ID[rawItemDraw] || WHITEBOARD_VECTOR_DRAWINGS[rawItemDraw]))
+                ? rawItemDraw
+                : (resolveBestWhiteboard2dAsset(txt, undefined, 8)?.entry.id || resolveVectorDrawing(txt).id);
+            return {
+              id: String(item?.id || `item-${ii}`),
+              text: txt,
+              drawingId: resolvedItemDraw,
+              isHighlight: Boolean(item?.isHighlight),
+            };
+          }).filter((item: { text: string }) => item.text.length > 0)
+        : explLines.slice(0, 3).map((el, ii) => ({
+            id: `item-${ii}`,
+            text: el.text,
+            drawingId: resolveBestWhiteboard2dAsset(el.text, undefined, 8)?.entry.id || resolveVectorDrawing(el.text).id,
+            isHighlight: ii === 0,
+          }));
 
       // Never allow stat_callout without real statData.number (prevents fabricated stats)
       const requestedArchetype = (s.archetype || 'split_story') as WhiteboardArchetype;
@@ -1456,6 +1669,45 @@ function parseAndValidatePlan(
           ? 'split_story'
           : requestedArchetype;
 
+      const sceneWordsSlice =
+        words.length > 0 && wsi !== undefined && wei !== undefined
+          ? words.slice(wsi, wei + 1)
+          : [];
+      const sceneDur = Math.max(0.5, endTime - startTime);
+      const heroSpokenTiming = resolveSpokenAppearTime(
+        `${s.headline || ''} ${s.heroVisual?.label || ''}`,
+        sceneWordsSlice,
+        startTime + sceneDur * 0.34
+      );
+      const syncedSupportingItems = validatedSupportingItems.map((it: { id: string; text: string; drawingId?: string; isHighlight?: boolean; appearAtSec?: number; wordIndex?: number }, li: number) => {
+        const tm = resolveSpokenAppearTime(it.text, sceneWordsSlice, startTime + ((li + 1) / (validatedSupportingItems.length + 2)) * sceneDur);
+        return {
+          ...it,
+          appearAtSec: it.appearAtSec ?? tm.appearAtSec,
+          wordIndex: it.wordIndex ?? tm.wordIndex,
+        };
+      });
+      const syncedBottomCards = (Array.isArray(s.bottomCards) && s.bottomCards.length > 0
+        ? s.bottomCards.slice(0, 4).map((bc: any, ci: number) => {
+            const lbl = String(bc?.label || '').trim();
+            const bid = bc?.drawingId ? String(bc.drawingId) : '';
+            const tm = resolveSpokenAppearTime(lbl, sceneWordsSlice, startTime + (0.68 + ci * 0.08) * sceneDur);
+            return {
+              label: lbl,
+              drawingId: (bid && (WHITEBOARD_2D_BY_ID[bid] || WHITEBOARD_VECTOR_DRAWINGS[bid]))
+                ? bid
+                : (resolveBestWhiteboard2dAsset(lbl, undefined, 8)?.entry.id || resolveVectorDrawing(lbl).id),
+              appearAtSec: tm.appearAtSec,
+              wordIndex: tm.wordIndex,
+            };
+          })
+        : syncedSupportingItems.slice(0, 3).map((it: { text: string; drawingId?: string; appearAtSec?: number; wordIndex?: number }) => ({
+            label: it.text,
+            drawingId: it.drawingId || drawingDef.id,
+            appearAtSec: it.appearAtSec,
+            wordIndex: it.wordIndex,
+          })));
+
       return {
         id: String(s.id || `wb-scene-${idx}`),
         sceneIndex: idx,
@@ -1463,7 +1715,7 @@ function parseAndValidatePlan(
         wordEndIndex: wei,
         startTime,
         endTime,
-        duration: +(Math.max(0.5, endTime - startTime).toFixed(2)),
+        duration: +(sceneDur.toFixed(2)),
         timeLabel,
         archetype: safeArchetype,
         modality: (s.modality || 'illustrative_doodle') as WhiteboardScene['modality'],
@@ -1478,20 +1730,58 @@ function parseAndValidatePlan(
           metaphors: Array.isArray(s.visualIntent?.metaphors) && s.visualIntent.metaphors.length > 0 ? s.visualIntent.metaphors.map(String) : [drawingDef.id],
           soundOffTest: String(s.visualIntent?.soundOffTest || s.headline || 'Key Step'),
         },
-        headline: String(s.headline || `Step ${idx + 1}`).toUpperCase(),
+        headline: String(s.headline || `Step ${idx + 1}`).trim(),
+        characterDrawingId:
+          s.characterDrawingId && WHITEBOARD_2D_BY_ID[String(s.characterDrawingId)]
+            ? String(s.characterDrawingId)
+            : selectProtagonistDrawingId(`${input.transcript} ${input.topicTitle || ''}`),
+        thoughtText: s.thoughtText ? String(s.thoughtText) : explLines[0]?.text,
+        thoughtAppearAtSec: +(startTime + Math.min(0.4, sceneDur * 0.12)).toFixed(2),
+        bracketHeader: s.bracketHeader ? String(s.bracketHeader) : 'Key Points...',
+        sideNote: s.sideNote ? String(s.sideNote) : (explLines[1]?.text || String(s.headline || '')),
+        sideNoteAppearAtSec: resolveSpokenAppearTime(String(s.sideNote || explLines[1]?.text || s.headline || ''), sceneWordsSlice, startTime + sceneDur * 0.55).appearAtSec,
+        bottomSubhead: s.bottomSubhead ? String(s.bottomSubhead) : explLines[explLines.length - 1]?.text,
+        bottomCards: syncedBottomCards,
         explanationLines: explLines,
         heroVisual: {
           drawingId: drawingDef.id,
           label: s.heroVisual?.label || s.headline || 'Step',
           metaphor: s.heroVisual?.metaphor ? String(s.heroVisual.metaphor) : undefined,
           scale: typeof s.heroVisual?.scale === 'number' && Number.isFinite(s.heroVisual.scale) ? s.heroVisual.scale : 1,
+          appearAtSec: heroSpokenTiming.appearAtSec,
+          wordIndex: heroSpokenTiming.wordIndex,
         },
-        supportingItems: validatedSupportingItems,
+        supportingItems: syncedSupportingItems,
         statData: validatedStatData,
         comparisonData: validatedComparisonData,
         chartData: validatedChartData,
         transition: (s.transition || (idx % 3 === 0 && idx > 0 ? 'erase_wipe' : 'camera_pan')) as WhiteboardScene['transition'],
-        accentColor: String(s.accentColor || (idx % 2 === 0 ? COLORS.blue : '#DC2626')),
+        accentColor: String(s.accentColor || semanticColor),
+        animationPlan: {
+          drawOrder: Array.isArray(s.animationPlan?.drawOrder) && s.animationPlan.drawOrder.length > 0
+            ? s.animationPlan.drawOrder
+            : (safeArchetype === 'keyword_slam'
+                ? ['headline', 'highlights', 'hero', 'arrows']
+                : safeArchetype === 'character_bubble'
+                  ? ['character', 'headline', 'arrows', 'highlights', 'hero']
+                  : ['headline', 'character', 'arrows', 'hero', 'highlights', 'supporting']),
+          headlineAppearSec: Number.isFinite(Number(s.animationPlan?.headlineAppearSec))
+            ? Number(s.animationPlan.headlineAppearSec)
+            : startTime,
+          characterAppearSec: Number.isFinite(Number(s.animationPlan?.characterAppearSec))
+            ? Number(s.animationPlan.characterAppearSec)
+            : +(startTime + Math.min(0.4, (endTime - startTime) * 0.14)).toFixed(2),
+          heroDrawSec: Number.isFinite(Number(s.animationPlan?.heroDrawSec))
+            ? Number(s.animationPlan.heroDrawSec)
+            : +(startTime + (endTime - startTime) * 0.34).toFixed(2),
+          arrowDrawSec: Number.isFinite(Number(s.animationPlan?.arrowDrawSec))
+            ? Number(s.animationPlan.arrowDrawSec)
+            : +(startTime + (endTime - startTime) * 0.26).toFixed(2),
+          highlightAppearSec: Number.isFinite(Number(s.animationPlan?.highlightAppearSec))
+            ? Number(s.animationPlan.highlightAppearSec)
+            : +(startTime + (endTime - startTime) * 0.22).toFixed(2),
+          transitionOut: (s.animationPlan?.transitionOut || s.transition || (idx % 3 === 0 && idx > 0 ? 'erase_wipe' : 'camera_pan')) as WhiteboardScene['transition'],
+        },
       };
     });
 
@@ -1770,14 +2060,26 @@ export function compileWhiteboardManifest(
 ): WhiteboardScene[] {
   if (!scenes.length) return [];
 
+  const usedGlobalDrawings = new Set<string>();
   const compiled = scenes.map((sc, idx) => {
     const rawId = sc.heroVisual?.drawingId || '';
     const matched2d = rawId && WHITEBOARD_2D_BY_ID[rawId] ? WHITEBOARD_2D_BY_ID[rawId] : null;
-    const drawingDef = matched2d
-      ? { id: matched2d.id }
+    let drawingId = matched2d
+      ? matched2d.id
       : (rawId && WHITEBOARD_VECTOR_DRAWINGS[rawId])
-        ? WHITEBOARD_VECTOR_DRAWINGS[rawId]
-        : resolveVectorDrawing(`${sc.headline} ${sc.heroVisual?.label || ''}`);
+        ? rawId
+        : resolveVectorDrawing(`${sc.headline} ${sc.heroVisual?.label || ''}`).id;
+
+    if (usedGlobalDrawings.has(drawingId)) {
+      const alt2d = resolveBestWhiteboard2dAsset(`${sc.headline} ${sc.heroVisual?.label || ''}`, usedGlobalDrawings, 6);
+      if (alt2d) {
+        drawingId = alt2d.entry.id;
+      } else {
+        const unused2d = Object.keys(WHITEBOARD_2D_BY_ID).find((id) => !usedGlobalDrawings.has(id));
+        if (unused2d) drawingId = unused2d;
+      }
+    }
+    usedGlobalDrawings.add(drawingId);
 
     return {
       ...sc,
@@ -1786,7 +2088,7 @@ export function compileWhiteboardManifest(
       accentColor: sc.accentColor || (idx % 2 === 0 ? bible.primaryColor : bible.accentColor),
       heroVisual: {
         ...sc.heroVisual,
-        drawingId: drawingDef.id,
+        drawingId,
       },
     };
   });

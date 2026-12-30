@@ -41,13 +41,17 @@ export interface VideoNarrationInputProps {
   originalAudioDurationSec?: number;
   maxDurationLabel?: string; // e.g. "5:00" or "90s"
   allowOverLimitAutoTrim?: boolean;
+  acceptVideo?: boolean;
+  simplifiedStep1?: boolean;
   readyLabel?: string; // e.g. "Ready for 16:9 Cinema" or "Ready for 9:16 Short"
   aspectRatio?: "16:9" | "9:16";
+  onLoadSampleAudio?: () => void;
+  sampleAudioLoading?: boolean;
 
   /** Upload & Record handlers */
   onTriggerFileBrowse: () => void;
   onDropFile: (e: React.DragEvent<HTMLElement>) => void;
-  onRecordedFile?: (file: File) => void;
+  onRecordedFile?: (file: File, durationHintSec?: number) => void;
   onReplaceSource: () => void;
   onClearSource: () => void;
 
@@ -98,8 +102,12 @@ export function VideoNarrationInput({
   originalAudioDurationSec = 0,
   maxDurationLabel = "5:00",
   allowOverLimitAutoTrim = true,
+  acceptVideo = true,
+  simplifiedStep1 = false,
   readyLabel,
   aspectRatio = "16:9",
+  onLoadSampleAudio,
+  sampleAudioLoading = false,
   onTriggerFileBrowse,
   onDropFile,
   onRecordedFile,
@@ -132,7 +140,7 @@ export function VideoNarrationInput({
 }: VideoNarrationInputProps) {
   const [inputSourceTab, setInputSourceTab] = useState<"upload" | "record">("upload");
   const [isDraggingNarration, setIsDraggingNarration] = useState(false);
-  const uploadZoneRef = useRef<HTMLButtonElement | null>(null);
+  const uploadZoneRef = useRef<HTMLDivElement | null>(null);
   const uploadBorderRef = useRef<HTMLDivElement | null>(null);
   const uploadBadgeRef = useRef<HTMLDivElement | null>(null);
   const uploadedCardRef = useRef<HTMLDivElement | null>(null);
@@ -176,6 +184,7 @@ export function VideoNarrationInput({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
   const recordingTimerRef = useRef<number | null>(null);
+  const recordedDurationRef = useRef<number>(0);
 
   const cleanupRecording = () => {
     if (recordingTimerRef.current) {
@@ -233,15 +242,23 @@ export function VideoNarrationInput({
           const file = new File([blob], `voice-recording-${Date.now()}.${ext}`, {
             type: cleanMime,
           });
-          onRecordedFile(file);
+          onRecordedFile(file, Math.max(1, recordedDurationRef.current));
         }
       };
 
       recorder.start(250);
+      recordedDurationRef.current = 0;
       setRecordingSec(0);
       setIsRecording(true);
       recordingTimerRef.current = window.setInterval(() => {
-        setRecordingSec((prev) => prev + 1);
+        setRecordingSec((prev) => {
+          const next = prev + 1;
+          recordedDurationRef.current = next;
+          if (next >= 300) {
+            stopVoiceRecording();
+          }
+          return next;
+        });
       }, 1000);
     } catch (err) {
       cleanupRecording();
@@ -265,20 +282,20 @@ export function VideoNarrationInput({
     readyLabel || (aspectRatio === "9:16" ? "Ready for 9:16 Short" : "Ready for 16:9 Cinema");
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-4 animate-in fade-in duration-200">
       {/* Optional Video Title */}
       {showTitleInput && onTopicTitleChange && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
           <div className="space-y-0.5 shrink-0">
             <label
               htmlFor="studio-video-title"
               className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5"
             >
               <Edit3 size={13} className="text-orange-500" />
-              <span>Video Title</span>
+              <span>Video Topic / Title</span>
               <span className="text-[10px] font-bold lowercase text-slate-400 font-sans">(optional)</span>
             </label>
-            <p className="text-[11px] text-slate-500">Used to name your video and guide scene visuals</p>
+            <p className="text-[11px] text-slate-500">Guides AI scene visuals and names your export</p>
           </div>
           <input
             id="studio-video-title"
@@ -287,33 +304,33 @@ export function VideoNarrationInput({
             onChange={(e) => onTopicTitleChange(e.target.value)}
             placeholder="e.g., How to Build Better Habits"
             maxLength={120}
-            className="w-full sm:max-w-md px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none transition"
+            className="w-full sm:max-w-md px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none transition"
           />
         </div>
       )}
 
       {!hasNarrationSource ? (
-        <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-10 shadow-sm relative overflow-hidden group space-y-5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-xs relative overflow-hidden group space-y-4">
           {/* Source Mode Toggle */}
           <div className="flex items-center justify-center relative z-10">
-            <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200 shadow-2xs">
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80">
               <button
                 type="button"
                 onClick={() => setInputSourceTab("upload")}
-                className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
                   inputSourceTab === "upload"
                     ? "bg-white text-orange-600 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <Upload size={13} />
-                <span>Upload Audio / Video</span>
+                <span>{acceptVideo ? "Upload Audio / Video" : "Upload Audio"}</span>
               </button>
               {onRecordedFile && (
                 <button
                   type="button"
                   onClick={() => setInputSourceTab("record")}
-                  className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-1.5 ${
                     inputSourceTab === "record"
                       ? "bg-white text-orange-600 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -374,48 +391,58 @@ export function VideoNarrationInput({
               )}
             </div>
           ) : (
-            <>
-              <div className="absolute -top-24 -right-24 w-48 h-48 bg-gradient-to-br from-orange-500/10 via-amber-500/10 to-transparent rounded-full blur-2xl pointer-events-none" />
+            <div ref={uploadBorderRef} className="relative z-10">
               <div
-                ref={uploadBorderRef}
-                style={{
-                  backgroundImage: isDraggingNarration
-                    ? "linear-gradient(120deg, #ea580c, #f59e0b, #ea580c)"
-                    : "linear-gradient(120deg, #cbd5e1, #fb923c, #f59e0b, #cbd5e1)",
-                  backgroundSize: "200% 200%",
-                  backgroundPosition: "0% 50%",
+                ref={uploadZoneRef}
+                role="button"
+                tabIndex={0}
+                onClick={onTriggerFileBrowse}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onTriggerFileBrowse();
+                  }
                 }}
-                className={`w-full p-[2px] rounded-2xl transition-shadow duration-300 relative z-10 group ${
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingNarration(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingNarration(false);
+                }}
+                onDrop={(e) => {
+                  setIsDraggingNarration(false);
+                  onDropFile(e);
+                }}
+                className={`relative overflow-hidden w-full py-7 sm:py-10 px-4 rounded-2xl border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center gap-3.5 sm:gap-4 cursor-pointer min-h-[175px] sm:min-h-[205px] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                   isDraggingNarration
-                    ? "shadow-lg shadow-orange-500/25"
-                    : "hover:shadow-md hover:shadow-orange-500/15"
+                    ? "border-orange-500 bg-orange-50/90 shadow-md shadow-orange-500/15"
+                    : "border-slate-300 bg-slate-50/40 hover:border-orange-400 hover:bg-orange-50/25"
                 }`}
               >
-                <button
-                  ref={uploadZoneRef}
-                  type="button"
-                  onClick={onTriggerFileBrowse}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDraggingNarration(true);
-                  }}
-                  onDragLeave={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDraggingNarration(false);
-                  }}
-                  onDrop={(e) => {
-                    setIsDraggingNarration(false);
-                    onDropFile(e);
-                  }}
-                  style={{ backgroundColor: isDraggingNarration ? "#FFF7ED" : "#FFFFFF" }}
-                  className={`relative overflow-hidden w-full py-10 sm:py-16 md:py-20 rounded-[14px] transition-colors duration-200 flex flex-col items-center justify-center gap-4 sm:gap-5 cursor-pointer min-h-[250px] touch-manipulation ${
-                    isDraggingNarration
-                      ? "bg-orange-50/90"
-                      : "bg-white group-hover:bg-orange-50/20"
-                  }`}
-                >
+                {simplifiedStep1 ? (
+                  <>
+                    <div className="h-12 w-12 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center">
+                      <Upload size={22} />
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                      {acceptVideo ? "Upload Audio / Voiceover" : "Upload Voiceover Audio"}
+                    </h2>
+                    <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-950 group-hover:bg-orange-600 text-white text-xs sm:text-sm font-black shadow-sm transition-colors">
+                      <Upload size={14} />
+                      <span>{acceptVideo ? "Tap to Choose Audio / Video" : "Choose Audio File"}</span>
+                    </span>
+                    <p className="text-xs font-medium text-slate-500">
+                      {acceptVideo
+                        ? `MP3, WAV, M4A, or MP4 • Max ${maxDurationLabel}`
+                        : `MP3, WAV, M4A, AAC, OGG • Max 5 minutes`}
+                    </p>
+                  </>
+                ) : (
+                  <>
                   {/* Subtle Animated Background Waveform */}
                   <div
                     aria-hidden="true"
@@ -451,36 +478,53 @@ export function VideoNarrationInput({
                     </div>
                   </div>
                 </div>
-                <div className="text-center px-4 space-y-1 sm:space-y-2">
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight group-hover:text-orange-600 transition-colors flex items-center justify-center gap-2">
-                    <span>Upload Audio / Voiceover</span>
-                    <ArrowRight
-                      size={18}
-                      className="hidden sm:inline-block text-orange-500 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
-                    />
+                <div className="text-center px-2 sm:px-4 space-y-1">
+                  <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight group-hover:text-orange-600 transition-colors flex items-center justify-center gap-2">
+                    <span>{acceptVideo ? "Upload Audio / Voiceover" : "Upload Voiceover Audio"}</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium">
                     {allowOverLimitAutoTrim
                       ? `Drag & drop audio file here or tap to browse (files over ${maxDurationLabel} auto-trim to first ${maxDurationLabel})`
-                      : `Drag & drop audio file here or tap to browse (up to ${maxDurationLabel} supported)`}
+                      : `Drag & drop your audio file here or tap to browse (up to ${maxDurationLabel})`}
                   </p>
                 </div>
-                <div className="flex flex-col items-center gap-2.5">
-                  <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-950 group-hover:bg-orange-600 text-white text-xs sm:text-sm font-black shadow-sm transition-colors">
-                    <Upload size={14} />
-                    <span>Tap to Choose Audio / Video</span>
-                  </span>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+                <div className="flex flex-col items-center gap-2.5 relative z-10">
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-950 group-hover:bg-orange-600 text-white text-xs sm:text-sm font-black shadow-sm transition-colors">
+                      <Upload size={14} />
+                      <span>{acceptVideo ? "Tap to Choose Audio / Video" : "Choose Audio File"}</span>
+                    </span>
+                    {onLoadSampleAudio && (
+                      <button
+                        type="button"
+                        disabled={sampleAudioLoading || isPlanning}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onLoadSampleAudio();
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-50"
+                      >
+                        <Sparkles size={13} />
+                        <span>{sampleAudioLoading ? "Loading Sample..." : "Try Sample Voiceover"}</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
                     <span>
                       {allowOverLimitAutoTrim
-                        ? "MP3, WAV, M4A, or MP4 • Any length accepted"
-                        : `MP3, WAV, M4A, or MP4 • Max ${maxDurationLabel}`}
+                        ? acceptVideo
+                          ? "MP3, WAV, M4A, or MP4 • Any length accepted"
+                          : "MP3, WAV, M4A, AAC • Any length accepted"
+                        : acceptVideo
+                          ? `MP3, WAV, M4A, or MP4 • Max ${maxDurationLabel}`
+                          : `MP3, WAV, M4A, AAC, OGG • Max ${maxDurationLabel}`}
                     </span>
                   </div>
                 </div>
-                </button>
+                  </>
+                )}
               </div>
-            </>
+            </div>
           )}
         </div>
       ) : (
@@ -545,48 +589,52 @@ export function VideoNarrationInput({
                   >
                     {isPlayingAudio ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onSkipAudio(-5)}
-                    title="Rewind 5 seconds"
-                    className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
-                  >
-                    -5s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSkipAudio(5)}
-                    title="Forward 5 seconds"
-                    className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
-                  >
-                    +5s
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onTogglePlaybackRate}
-                    title="Toggle playback speed"
-                    className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
-                      audioPlaybackRate === 1.5
-                        ? "border-orange-300 bg-orange-50 text-orange-700"
-                        : "border-slate-200 hover:bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {audioPlaybackRate}x
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onToggleMuteAudio}
-                    title={isAudioMuted ? "Unmute" : "Mute"}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                  >
-                    {isAudioMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                  </button>
-                  {isPlayingAudio && (
-                    <div className="flex items-end gap-0.5 h-3 px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-600">
-                      <span className="w-0.5 bg-orange-500 rounded-full animate-pulse h-2.5" />
-                      <span className="w-0.5 bg-orange-500 rounded-full animate-bounce h-3" />
-                      <span className="w-0.5 bg-orange-500 rounded-full animate-pulse h-2" />
-                    </div>
+                  {!simplifiedStep1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onSkipAudio(-5)}
+                        title="Rewind 5 seconds"
+                        className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
+                      >
+                        -5s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSkipAudio(5)}
+                        title="Forward 5 seconds"
+                        className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
+                      >
+                        +5s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onTogglePlaybackRate}
+                        title="Toggle playback speed"
+                        className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                          audioPlaybackRate === 1.5
+                            ? "border-orange-300 bg-orange-50 text-orange-700"
+                            : "border-slate-200 hover:bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {audioPlaybackRate}x
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onToggleMuteAudio}
+                        title={isAudioMuted ? "Unmute" : "Mute"}
+                        className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition cursor-pointer"
+                      >
+                        {isAudioMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                      </button>
+                      {isPlayingAudio && (
+                        <div className="flex items-end gap-0.5 h-3 px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-600">
+                          <span className="w-0.5 bg-orange-500 rounded-full animate-pulse h-2.5" />
+                          <span className="w-0.5 bg-orange-500 rounded-full animate-bounce h-3" />
+                          <span className="w-0.5 bg-orange-500 rounded-full animate-pulse h-2" />
+                        </div>
+                      )}
+                    </>
                   )}
                   <span className="ml-1">{formatSec(audioCurrentTime)}</span>
                 </div>
@@ -660,15 +708,15 @@ export function VideoNarrationInput({
         </div>
       )}
 
-      {/* Planning or Error Banner */}
-      {isPlanning && (
+      {/* Planning or Error Banner (hidden in simplifiedStep1 since modal handles both in one place) */}
+      {!simplifiedStep1 && isPlanning && (
         <div className="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 flex items-center gap-3 text-sm font-bold text-slate-800 shadow-xs">
           <Sparkles size={18} className="animate-spin text-orange-500" />
           <span>{planningMessage || `Transcribing speech and structuring ${aspectRatio} visual scene beats...`}</span>
         </div>
       )}
 
-      {planningError && (
+      {!simplifiedStep1 && planningError && (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-4 flex flex-wrap items-center justify-between gap-3 text-red-800 text-sm font-bold shadow-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertCircle size={18} className="text-red-500 shrink-0" />
@@ -712,14 +760,14 @@ export function VideoNarrationInput({
           error={transcriptReplanError || null}
           onReset={() => onEditableTranscriptChange(transcriptText)}
           onGenerateAiJson={
-            !isPlanning && Boolean((editableTranscript || transcriptText).trim()) && onApplyAndReplanTranscript
+            !simplifiedStep1 && !isPlanning && Boolean((editableTranscript || transcriptText).trim()) && onApplyAndReplanTranscript
               ? () => onApplyAndReplanTranscript()
               : undefined
           }
           isGeneratingAiJson={isReplanningFromTranscript}
           aiJsonButtonLabel="Continue"
           isAiJsonReady={hasSceneBlueprint && editableTranscript.trim() === transcriptText.trim()}
-          aiJsonReadyLabel="AI Scene JSON Synced"
+          aiJsonReadyLabel="Scenes Synced"
           title="Generated Transcription"
           subtitle="Read paragraph by paragraph and fix any words or names before AI builds your scenes"
         />

@@ -97,16 +97,22 @@ const nextConfig = {
 
   // Security & Response Caching Headers
   async headers() {
+    const staticCacheHeaders =
+      process.env.NODE_ENV === 'production'
+        ? [
+            {
+              source: '/_next/static/(.*)',
+              headers: [
+                {
+                  key: 'Cache-Control',
+                  value: 'public, max-age=31536000, immutable',
+                },
+              ],
+            },
+          ]
+        : [];
     return [
-      {
-        source: '/_next/static/(.*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
+      ...staticCacheHeaders,
       {
         source: '/assets/(.*)',
         headers: [

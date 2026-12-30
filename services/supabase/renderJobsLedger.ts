@@ -157,3 +157,25 @@ export async function getRenderJobRecord(renderId: string): Promise<RenderJobRec
   }
 }
 
+export async function listRecentRenderJobsForUser(
+  userId: string,
+  limit = 24
+): Promise<RenderJobRecord[]> {
+  if (!isSupabaseServerConfigured() || !userId) return [];
+  try {
+    const supabase = createSupabaseServerClient();
+    const cutoffIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('render_jobs')
+      .select('*')
+      .eq('user_id', userId)
+      .gte('created_at', cutoffIso)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error || !Array.isArray(data)) return [];
+    return data as RenderJobRecord[];
+  } catch {
+    return [];
+  }
+}
+

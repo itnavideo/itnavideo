@@ -64,8 +64,21 @@ export function ComparisonScene({
     };
   };
 
-  const leftParsed = splitPoints(leftRaw, 'Previous Approach');
-  const rightParsed = splitPoints(rightRaw, 'Recommended Approach');
+  const leftPoints = Array.isArray((scene.comparisonItems as { leftPoints?: string[] } | undefined)?.leftPoints)
+    ? ((scene.comparisonItems as { leftPoints?: string[] }).leftPoints || []).filter(Boolean)
+    : [];
+  const rightPoints = Array.isArray((scene.comparisonItems as { rightPoints?: string[] } | undefined)?.rightPoints)
+    ? ((scene.comparisonItems as { rightPoints?: string[] }).rightPoints || []).filter(Boolean)
+    : [];
+
+  const leftParsed =
+    leftPoints.length > 0
+      ? { title: leftRaw || 'Previous Approach', bullets: leftPoints.slice(0, 4) }
+      : splitPoints(leftRaw, 'Previous Approach');
+  const rightParsed =
+    rightPoints.length > 0
+      ? { title: rightRaw || 'Recommended Approach', bullets: rightPoints.slice(0, 4) }
+      : splitPoints(rightRaw, 'Recommended Approach');
 
   const leftSpring = ds.motion.stagger(0, 6, 6);
   const vsSpring = spring({
@@ -73,7 +86,17 @@ export function ComparisonScene({
     fps: ds.fps,
     config: { damping: 12, mass: 0.75, stiffness: 170 },
   });
-  const rightSpring = ds.motion.stagger(1, 8, 6);
+  const rightAppearSec = (scene as { elementTimings?: { comparisonRightAppearSec?: number } }).elementTimings
+    ?.comparisonRightAppearSec;
+  const sceneStartSec = scene.narrationSegment?.startSeconds ?? 0;
+  const rightSpring =
+    typeof rightAppearSec === 'number' && Number.isFinite(rightAppearSec)
+      ? spring({
+          frame: Math.max(0, ds.localFrame - Math.max(0, Math.round((rightAppearSec - sceneStartSec - 0.1) * ds.fps))),
+          fps: ds.fps,
+          config: { damping: 16, stiffness: 140 },
+        })
+      : ds.motion.stagger(1, 8, 6);
 
   return (
     <SceneCanvas

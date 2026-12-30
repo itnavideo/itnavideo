@@ -41,6 +41,10 @@ export function SplitScreenLayout({
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
   const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, isVertical ? '9:16' : '16:9');
   const isVid = isVideoMedia(activeMediaUrl);
+  const [imgFailed, setImgFailed] = React.useState(false);
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedSrc]);
 
   const headline = (scene.heading || 'Key Concept Breakdown').trim();
   const highlightWord = (scene.highlightedWords && scene.highlightedWords[0]) || '';
@@ -205,7 +209,7 @@ export function SplitScreenLayout({
             padding: resolvedSrc ? '12px' : isVertical ? '32px' : '40px',
           }}
         >
-          {resolvedSrc ? (
+          {resolvedSrc && !imgFailed ? (
             <div
               style={{
                 width: '100%',
@@ -238,6 +242,7 @@ export function SplitScreenLayout({
                   <img
                     src={resolvedSrc}
                     alt={headline}
+                    onError={() => setImgFailed(true)}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 )}

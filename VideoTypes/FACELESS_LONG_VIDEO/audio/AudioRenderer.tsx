@@ -162,15 +162,17 @@ export const AudioRenderer: React.FC<AudioRendererProps> = ({
   ]);
 
   /**
-   * Approved local SFX resolver:
-   * - Never uses external/AI-generated or deleted reusable SFX URLs.
-   * - Only permits local approved sound-effects paths (e.g. /assets/sound-effects/...).
-   * - Missing/unavailable SFX returns '' so the event is skipped silently.
+   * Approved SFX resolver:
+   * - Rejects deleted legacy `reusable/sound-effects` paths.
+   * - Permits validated `https://` cloud/CDN SFX URLs and local `/assets/sound-effects/...` paths.
    */
   const resolveApprovedLocalSfxUrl = React.useCallback((rawUrl?: string): string => {
     const clean = String(rawUrl || '').trim().replace(/\\/g, '/');
-    if (!clean) return '';
-    if (/^https?:\/\//i.test(clean) || clean.includes('reusable/sound-effects')) {
+    if (!clean || clean.includes('reusable/sound-effects')) return '';
+    if (/^https:\/\//i.test(clean)) {
+      return clean;
+    }
+    if (/^http:\/\//i.test(clean)) {
       return '';
     }
     const normalized = clean.replace(/^\/+/, '');

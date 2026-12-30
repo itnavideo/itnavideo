@@ -76,26 +76,21 @@ Every visual and acoustic element within the video belongs to one of eight core 
 
 ## 3. User Inputs & Creator Controls
 
-The dashboard interface (`/dashboard/faceless-video`) provides an intuitive creator workflow without cluttering the screen with nonlinear editing timelines:
+The dashboard interface (`/dashboard/faceless-video` in `components/dashboard/FacelessVideoStudio.tsx`) provides a **7-step (0–6) guided studio workflow** paired with a full-control interactive editor:
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   FACELESS VIDEO STUDIO (DASHBOARD)                   │
-├────────────────────────────────────────────────────────────────────────┤
-│ 1. Audio Upload (Backbone)     : [ Upload Voiceover (MP3/WAV/M4A) ]     │
-│ 2. Font Pairing Selection      : Font 1 (Headlines)  | Font 2 (Body)  │
-│ 3. Background Selection        : [ Dark Luxury | Mesh | Custom Color ] │
-│ 4. Background Music Module     : [ ON / OFF ] | [ Library / Upload ]   │
-│ 5. Optional User Assets Upload : [ Drop Images, B-Roll, Logos, Clips ] │
-│ 6. Caption Style Selector      : [ Bionic | Bold Kinetic | Minimal ]   │
-│ 7. Action                      : [ 🚀 Generate 16:9 Master Video ]     │
-└────────────────────────────────────────────────────────────────────────┘
-```
+0. **Step 0 — Overview**: Short heading, 1-line description, 16:9 sample preview card, handwritten pricing/limit note (*"You need your own voiceover. Videos up to 5 minutes. 1 minute = 1 credit."*), 3 non-clickable steps, single **Start Creating** button, and hidden bottom action bar.
+1. **Step 1 — Upload**: Image source selector (`Our images`, `My images`, `Both`) placed above audio upload/voice recording (Chrome WebM `Infinity` duration handling + 5-minute auto-stop). Clean dropzone, simple audio player (play, progress bar, time), transcription Cancel/Retry, and confirmation before replacing/removing transcript or scenes.
+2. **Step 2 — Audio & Music**: Custom BGM upload, compact **Audio Ducking** (*"Lower music while I speak"* — Little / Medium / A lot, shown once music is added, with voice + music auditioning), and **Sound Effects** with sample playback.
+3. **Step 3 — Video Captions**: Sticky 16:9 live preview showing user's selected background, first transcript line, caption style, and position; hover animation on style cards; standalone **Scene Animation Speed** control.
+4. **Step 4 — Video Fonts**: Sticky 16:9 live preview, Devanagari (Hindi) font prioritization when Hindi transcript is detected, viewport-aware lazy font loading, and ready-made font-pair presets.
+5. **Step 5 — Canvas**: Live preview with heading, caption, fonts, and background texture options; collapsible **Ready-made Styles (optional)** with change preview and Undo.
+6. **Step 6 — Edit & Download (`VideoEditor`)**: Full-screen workspace with left **AI Team** status panel, middle **Assets & Inspector** (`VideoAssetsPanel` + `VideoInspectorPanel`), large 16:9 **VideoMonitor** (with playback seeking, BGM looping, auto-ducking, fullscreen, and single-undo overlay dragging), and full-width multi-track **VideoTimeline** (touch/mouse drag & trim, multi-select, locked track protection, Fit zoom) + top-right **Download Video** CTA.
 
-### Input Rules & Safeguards:
-1. **Audio as Master Reference**: Spoken audio is the ultimate source of truth. Scene durations, cut points, caption timestamps, and animations are strictly derived from the audio timeline.
-2. **Dual-Font System**: Users select **Font 1** (e.g., *Cinzel* or *Montserrat* for bold titles and stats) and **Font 2** (e.g., *Plus Jakarta Sans* or *Inter* for body descriptions and continuous subtitles) to eliminate typographical monotony.
-3. **Asset Prioritization**: When the user uploads custom assets (logos, company screenshots, specific b-roll), the AI scene matcher prioritizes user files over platform stock media whenever semantically relevant.
+### Input Rules, Pipeline Reliability & Download Security:
+1. **Audio as Master Reference**: Spoken audio is the ultimate source of truth. Scene durations, cut points, caption timestamps, and animations (`statAppearSec`, `comparisonRightAppearSec`, `listItemAppearSec`) are strictly derived from Whisper `words[]`.
+2. **Zero-Crash Deterministic Fallback**: `services/ai/scenePlanner.ts` wires `transcriptIntelligence` + `analyzeTypographyContent` + `searchS3AssetCatalog` as an automatic fallback so planning never hard-crashes if an LLM provider is unavailable.
+3. **Pre-Render Quality Gate**: `runPreRenderQualityCheck` validates non-empty scenes, audio URLs, contrast/overflow, and balanced BGM/Narration/SFX volumes before cloud rendering.
+4. **Secure Signed Downloads**: Cloud exports (`InteractiveRenderEngine.tsx` & `GeneratedVideosTab.tsx`) use `/api/downloads/link` (15-minute expiring HMAC token) and `/api/download` with server-side ownership verification and daily free quota enforcement (never counting Copy Link or QR opens).
 
 ---
 

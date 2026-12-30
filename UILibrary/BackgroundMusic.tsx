@@ -111,6 +111,8 @@ export function BackgroundMusic({
   const stopPreview = () => {
     if (audioRef.current) {
       audioRef.current.pause();
+      audioRef.current.removeAttribute("src");
+      audioRef.current.load();
     }
     setPlayingPreview(null);
   };
@@ -152,6 +154,7 @@ export function BackgroundMusic({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) onCustomUpload(file);
+    e.target.value = "";
   };
 
   const handleDrop = (e: React.DragEvent<HTMLElement>) => {
@@ -163,7 +166,7 @@ export function BackgroundMusic({
   };
 
   return (
-    <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-4 sm:p-8 lg:p-10 shadow-sm space-y-5 sm:space-y-8">
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5">
       <audio
         ref={audioRef}
         preload="auto"
@@ -171,17 +174,16 @@ export function BackgroundMusic({
         className="hidden"
       />
 
-      {/* Compact Mobile-First Header */}
-      <div className="flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 max-w-xl sm:mx-auto">
-        <div className="inline-flex items-center justify-center h-10 w-10 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white shadow-md shadow-orange-500/25 shrink-0">
-          <Music size={20} className="sm:hidden" />
-          <Music size={26} className="hidden sm:block" />
+      {/* Compact Header */}
+      <div className="flex items-center gap-3">
+        <div className="inline-flex items-center justify-center h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white shadow-sm shadow-orange-500/20 shrink-0">
+          <Music size={18} />
         </div>
         <div className="min-w-0">
-          <h2 className="text-base sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
             Background Music
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 leading-snug sm:leading-relaxed">
+          </h3>
+          <p className="text-xs text-slate-500 leading-snug">
             {hideLibrary
               ? "Upload your own background music file, or turn background music off."
               : "Pick a library track, upload your own audio, or mute music."}
@@ -484,7 +486,12 @@ export function BackgroundMusic({
             </div>
           </div>
         ) : (
-          <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-150">
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-150">
+            {hideLibrary && !customUrl && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+                Add a music file below, or select &ldquo;No Background Music&rdquo;.
+              </div>
+            )}
             {customUrl ? (
               <div className="rounded-2xl sm:rounded-3xl border-2 border-orange-500/80 bg-gradient-to-r from-orange-50/90 via-amber-50/40 to-white p-5 sm:p-7 shadow-sm space-y-5 sm:space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -541,8 +548,11 @@ export function BackgroundMusic({
                       type="button"
                       onClick={() => {
                         stopPreview();
+                        if (bgmInputRef.current) bgmInputRef.current.value = "";
                         onClearCustom();
-                        onSourceModeChange("library");
+                        if (!hideLibrary) {
+                          onSourceModeChange("library");
+                        }
                       }}
                       className="px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition cursor-pointer"
                     >

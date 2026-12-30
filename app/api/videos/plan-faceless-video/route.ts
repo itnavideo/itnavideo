@@ -335,6 +335,13 @@ export async function POST(req: Request) {
 
     const resolvedPrimaryFont = String(fontFamily || headingFont || bodyFont || subheadingFont || 'Montserrat').trim();
     const resolvedAccentFont = String(accentFont || 'Caveat').trim();
+    const rawAssetMode = String(body.assetMode || 'mix').trim().toLowerCase();
+    const requestedAssetMode: 'library' | 'upload' | 'mix' =
+      rawAssetMode === 'upload' || rawAssetMode === 'custom_only'
+        ? 'upload'
+        : rawAssetMode === 'library' || rawAssetMode === 'library_only'
+          ? 'library'
+          : 'mix';
     let blueprint;
     try {
       blueprint = await generateStructuredSceneBlueprint(transcriptChunks, {
@@ -348,6 +355,7 @@ export async function POST(req: Request) {
         aspectRatio: targetAspectRatio,
         videoType: targetVideoType,
         englishSemanticTranscript,
+        assetMode: requestedAssetMode,
       });
     } catch (planErr: any) {
       console.error('[PLAN_FACELESS] All AI scene planning providers failed:', planErr);
@@ -370,7 +378,6 @@ export async function POST(req: Request) {
     const uploadedImageUrls = Array.isArray(body.uploadedImageUrls)
       ? body.uploadedImageUrls.map((u: unknown) => String(u || '').trim()).filter(Boolean)
       : [];
-    const requestedAssetMode = String(body.assetMode || 'mix').trim().toLowerCase();
 
     let analyzedUploadedAssets: any[] = [];
     const userBrollUrls: Record<number, string> = {};

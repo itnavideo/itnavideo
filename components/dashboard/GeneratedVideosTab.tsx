@@ -82,6 +82,18 @@ export default function GeneratedVideosTab({
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [limitExceededInfo, setLimitExceededInfo] = useState<{ resetsIn: string } | null>(null);
 
+  const hasActiveExports = renders.some((r) =>
+    ["queued", "processing", "rendering", "pending", "in_progress"].includes((r.status || "").toLowerCase())
+  );
+
+  useEffect(() => {
+    if (!hasActiveExports || !onRetry) return;
+    const id = window.setInterval(() => {
+      onRetry();
+    }, 8000);
+    return () => window.clearInterval(id);
+  }, [hasActiveExports, onRetry]);
+
   useEffect(() => {
     if (!selectedVideo && !limitExceededInfo) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -94,76 +106,103 @@ export default function GeneratedVideosTab({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [selectedVideo, limitExceededInfo]);
 
-  const buildDownloadProxyUrl = (mediaUrl: string, filename: string) => {
-    const cleanName = filename.endsWith(".mp4") ? filename : `${filename}.mp4`;
-    return `/api/download?url=${encodeURIComponent(mediaUrl)}&filename=${encodeURIComponent(cleanName)}`;
-  };
-
-  const downloadDirectly = async (url: string, filename: string) => {
-    const proxyUrl = buildDownloadProxyUrl(url, filename);
+  const triggerSignedDownload = (downloadPath: string, filename: string) => {
     const a = document.createElement("a");
-    a.href = proxyUrl;
+    a.href = downloadPath;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
   };
 
-  const handleClaimDownload = async (render: RenderRecord) => {
-    const url = render.downloadUrl || render.videoUrl;
-    if (!url) return;
-    const filename = `${(render.templateName || render.title || "itnavideo-render")
+  const getExportFileName = (render: RenderRecord) =>
+    `${(render.templateName || render.title || "itnavideo-render")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "-")}-1080p.mp4`;
 
-    if (!PLATFORM_MODE_CONFIG.TEMPORARY_FREE_ACCESS) {
-      await downloadDirectly(url, filename);
-      return;
-    }
-
+  const requestSignedDownloadLink = async (
+    render: RenderRecord,
+    filename: string,
+  ): Promise<{ downloadPath: string; downloadUrl: string } | null> => {
     if (!user) {
       toast.error("Please log in to download your video.");
-      return;
+      return null;
     }
+
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch("/api/downloads/link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({
+        videoId: render.id,
+        videoType: render.templateId || "generic",
+        fileName: filename,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429 || data?.error === "DAILY_LIMIT_EXCEEDED") {
+      setLimitExceededInfo({ resetsIn: data?.resetsInFormatted || "12:00 AM IST" });
+      return null;
+    }
+
+    if (!res.ok || !data?.downloadPath || !data?.downloadUrl) {
+      throw new Error(data?.message || data?.error || "Could not verify download permission. Please try again.");
+    }
+
+    return {
+      downloadPath: data.downloadPath,
+      downloadUrl: data.downloadUrl,
+    };
+  };
+
+  const handleClaimDownload = async (render: RenderRecord) => {
+    const url = render.downloadUrl || render.videoUrl;
+    if (!url) return;
+    const filename = getExportFileName(render);
 
     try {
       setDownloadingId(render.id);
-      const authHeaders = await getAuthHeaders();
-      const res = await fetch("/api/downloads/claim", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify({
-          userId: user.id || user.uid,
-          videoId: render.id || url,
-          videoType: render.templateId || "generic",
-          outputUrl: url,
-          fileName: filename,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        if (data.reason === "DAILY_LIMIT_EXCEEDED") {
-          setLimitExceededInfo({ resetsIn: data.resetsInFormatted || "12:00 AM IST" });
-          return;
+      const link = await requestSignedDownloadLink(render, filename);
+      if (!link) return;
+
+      triggerSignedDownload(link.downloadPath, filename);
+      window.setTimeout(() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("download-claimed", { detail: { videoId: render.id } }));
         }
-        throw new Error(data.error || "Failed to claim download.");
-      }
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("download-claimed", { detail: data }));
-      }
-      await downloadDirectly(url, filename);
+      }, 800);
     } catch (e: unknown) {
-      console.error("Download claim error:", e);
-      alert(e instanceof Error ? e.message : "Could not verify download quota. Please try again.");
+      console.error("Download link error:", e);
+      toast.error(e instanceof Error ? e.message : "Could not verify download quota. Please try again.");
     } finally {
       setDownloadingId(null);
     }
   };
 
-  const handleCopyLink = (url: string, id: string) => {
-    navigator.clipboard.writeText(url);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
+  const handleCopyLink = async (render: RenderRecord) => {
+    const filename = getExportFileName(render);
+    try {
+      const link = await requestSignedDownloadLink(render, filename);
+      if (!link) return;
+      await navigator.clipboard.writeText(link.downloadUrl);
+      setCopiedId(render.id);
+      toast.success("Signed download link copied (expires in 15 min).");
+      setTimeout(() => setCopiedId(null), 2500);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Could not create download link. Please try again.");
+    }
+  };
+
+  const handleOpenQrModal = async (render: RenderRecord) => {
+    const filename = getExportFileName(render);
+    try {
+      const link = await requestSignedDownloadLink(render, filename);
+      if (!link) return;
+      setQrModalData({ url: link.downloadUrl, title: render.title || "Cloud Video" });
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Could not create QR download link. Please try again.");
+    }
   };
 
   return (
@@ -260,6 +299,8 @@ export default function GeneratedVideosTab({
             const isRendering = ["queued", "processing", "rendering", "pending", "in_progress"].includes(
               normalizedStatus
             );
+            const isFailed = normalizedStatus === "failed" || normalizedStatus === "error";
+            const hasPlayableFile = Boolean(render.downloadUrl || render.videoUrl);
             const expiry = isRendering ? null : getExpiryBadge(render.createdAt);
             return (
               <div
@@ -314,15 +355,19 @@ export default function GeneratedVideosTab({
                       className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border shadow-2xs ${
                         isRendering
                           ? "text-orange-700 border-orange-200"
-                          : "text-emerald-700 border-emerald-200"
+                          : isFailed
+                            ? "text-rose-700 border-rose-200"
+                            : "text-emerald-700 border-emerald-200"
                       }`}
                     >
                       {isRendering ? (
                         <Loader2 size={11} className="animate-spin text-orange-600" />
+                      ) : isFailed ? (
+                        <AlertCircle size={11} className="text-rose-600" />
                       ) : (
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       )}
-                      <span>{isRendering ? "Rendering..." : "Ready"}</span>
+                      <span>{isRendering ? "Exporting..." : isFailed ? "Failed" : "Ready"}</span>
                     </span>
                   </div>
 
@@ -358,33 +403,41 @@ export default function GeneratedVideosTab({
                   <button
                     type="button"
                     onClick={() => handleClaimDownload(render)}
-                    disabled={downloadingId === render.id}
-                    className="flex-1 py-2 px-3 rounded-[10px] bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                    disabled={downloadingId === render.id || isRendering || isFailed || !hasPlayableFile}
+                    className="flex-1 py-2 px-3 rounded-[10px] bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {downloadingId === render.id ? (
+                    {downloadingId === render.id || isRendering ? (
                       <Loader2 size={13} className="animate-spin" />
                     ) : (
                       <Download size={13} />
                     )}
-                    <span>{downloadingId === render.id ? "Saving..." : "Download"}</span>
+                    <span>
+                      {isRendering
+                        ? "Exporting in cloud..."
+                        : isFailed
+                          ? "Export Failed"
+                          : downloadingId === render.id
+                            ? "Saving..."
+                            : "Download"}
+                    </span>
                   </button>
 
+                  {hasPlayableFile && !isRendering && !isFailed && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setQrModalData({ url: downloadLink, title: render.title || "Cloud Video" })
-                    }
+                    onClick={() => handleOpenQrModal(render)}
                     className="p-2 rounded-[10px] border border-neutral-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-slate-700 hover:text-orange-700 transition cursor-pointer"
                     title="Scan QR to download on phone"
                     aria-label="Phone QR Download"
                   >
                     <Smartphone size={14} />
                   </button>
+                  )}
 
                   {render.videoUrl && (
                     <button
                       type="button"
-                      onClick={() => handleCopyLink(render.videoUrl!, render.id)}
+                      onClick={() => handleCopyLink(render)}
                       className="p-2 rounded-[10px] border border-neutral-200 bg-white hover:bg-neutral-50 text-slate-700 transition cursor-pointer"
                       title={isCopied ? "Link copied!" : "Copy share link"}
                       aria-label="Copy video link"

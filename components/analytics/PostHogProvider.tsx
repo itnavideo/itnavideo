@@ -7,8 +7,27 @@ import { useAuth } from "@/components/auth/AuthContext";
 
 let isPostHogInitialized = false;
 
+function isLocalDevHost(): boolean {
+  if (typeof window === "undefined") return false;
+  if (process.env.NEXT_PUBLIC_POSTHOG_ENABLE_LOCAL === "true") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1" || host.startsWith("192.168.") || host.endsWith(".local");
+}
+
+function stripSensitiveUrlTokens(rawUrl: unknown): unknown {
+  if (typeof rawUrl !== "string") return rawUrl;
+  const hashIdx = rawUrl.indexOf("#");
+  if (hashIdx === -1) return rawUrl;
+  const hash = rawUrl.slice(hashIdx);
+  if (/(access_token|refresh_token|provider_token|id_token)=/i.test(hash)) {
+    return rawUrl.slice(0, hashIdx);
+  }
+  return rawUrl;
+}
+
 export function getPostHogClient() {
   if (typeof window === "undefined") return null;
+  if (isLocalDevHost()) return null;
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return null;
 
@@ -22,13 +41,24 @@ export function getPostHogClient() {
       session_recording: {
         maskAllInputs: true,
       },
+      sanitize_properties: (properties) => {
+        if (!properties || typeof properties !== "object") return properties;
+        const clean = { ...properties };
+        for (const keyName of ["$current_url", "$initial_current_url", "$referrer", "$referring_domain"]) {
+          if (clean[keyName]) clean[keyName] = stripSensitiveUrlTokens(clean[keyName]);
+        }
+        return clean;
+      },
     });
     isPostHogInitialized = true;
 
     // Capture unhandled browser errors & promise rejections into PostHog Error Tracking
     window.addEventListener("error", (event) => {
       try {
-        posthog.captureException(event.error || new Error(event.message || "Unhandled error"), {
+        const errObj = event.error instanceof Error ? event.error : new Error(event.message || "Unhandled error");
+        posthog.captureException(errObj, {
+          message: errObj.message,
+          error_type: errObj.name || "Error",
           filename: event.filename,
           lineno: event.lineno,
           colno: event.colno,
@@ -40,10 +70,15 @@ export function getPostHogClient() {
 
     window.addEventListener("unhandledrejection", (event) => {
       try {
-        posthog.captureException(
-          event.reason instanceof Error ? event.reason : new Error(String(event.reason || "Unhandled promise rejection")),
-          { type: "unhandledrejection" }
-        );
+        const errObj =
+          event.reason instanceof Error
+            ? event.reason
+            : new Error(String(event.reason || "Unhandled promise rejection"));
+        posthog.captureException(errObj, {
+          type: "unhandledrejection",
+          message: errObj.message,
+          error_type: errObj.name || "UnhandledRejection",
+        });
       } catch {
         // Non-blocking
       }

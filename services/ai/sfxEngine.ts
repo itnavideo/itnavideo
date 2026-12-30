@@ -326,13 +326,31 @@ export function generateSFXEvents(
     cumulativeSeconds = startSeconds + sceneDur;
 
     const explicitVisualStartFrame = (scene as { visualStartFrame?: number }).visualStartFrame;
+    const elemTimings = (scene as {
+      elementTimings?: { listItemAppearSecs?: number[]; statAppearSec?: number; comparisonRightAppearSec?: number };
+    }).elementTimings;
     const baseSceneFrame = Number.isFinite(explicitVisualStartFrame)
       ? Math.max(0, Math.round(Number(explicitVisualStartFrame)))
       : Math.round(startSeconds * fps);
+
+    const layoutLower = String(scene.layoutType || (scene as { visualStyle?: string }).visualStyle || '').toLowerCase();
+    const spokenAnchorSec =
+      (layoutLower.includes('stat') || layoutLower.includes('chart')) && typeof elemTimings?.statAppearSec === 'number'
+        ? elemTimings.statAppearSec
+        : layoutLower.includes('compar') && typeof elemTimings?.comparisonRightAppearSec === 'number'
+          ? elemTimings.comparisonRightAppearSec
+          : (layoutLower.includes('list') || layoutLower.includes('check') || layoutLower.includes('process')) &&
+              typeof elemTimings?.listItemAppearSecs?.[0] === 'number'
+            ? elemTimings.listItemAppearSecs[0]
+            : undefined;
+    const anchorFrame =
+      typeof spokenAnchorSec === 'number'
+        ? Math.max(baseSceneFrame, Math.round(spokenAnchorSec * fps))
+        : baseSceneFrame;
     const cutStyle = (scene as { cutStyle?: string }).cutStyle;
     // J-Cut: audio leads visual cut by ~8f; L-Cut: audio trails across visual cut by ~8f
     const cutAudioOffset = cutStyle === 'j-cut' ? -8 : cutStyle === 'l-cut' ? 8 : 0;
-    const sceneStartFrame = Math.max(0, baseSceneFrame + cutAudioOffset);
+    const sceneStartFrame = Math.max(0, anchorFrame + cutAudioOffset);
     // Enforce cooldown: do not trigger if too close to previous sound
     if (sceneStartFrame - lastSfxFrame < minGapFrames) {
       continue;
@@ -655,8 +673,30 @@ Return strict JSON:
       const scene = sceneSummaries.find((s) => s.sceneNumber === sNum);
       if (!scene || scene.mutedByUser) continue;
 
+      const originalScene = scenes.find((s) => s.sceneNumber === sNum) as
+        | {
+            elementTimings?: {
+              statAppearSec?: number;
+              comparisonRightAppearSec?: number;
+              listItemAppearSecs?: number[];
+            };
+          }
+        | undefined;
+      const timings = originalScene?.elementTimings;
+      const anchoredAppearSec =
+        typeof timings?.statAppearSec === 'number' && Number.isFinite(timings.statAppearSec)
+          ? timings.statAppearSec
+          : typeof timings?.comparisonRightAppearSec === 'number' && Number.isFinite(timings.comparisonRightAppearSec)
+            ? timings.comparisonRightAppearSec
+            : Array.isArray(timings?.listItemAppearSecs) && typeof timings.listItemAppearSecs[0] === 'number'
+              ? timings.listItemAppearSecs[0]
+              : null;
+
       const offsetSec = Math.max(0, Math.min(Math.max(0, scene.durationSec - 0.4), Number(d.offsetSeconds) || 0));
-      const startSec = scene.startSec + offsetSec;
+      const startSec =
+        anchoredAppearSec !== null
+          ? Math.max(scene.startSec, Math.min(scene.startSec + Math.max(0, scene.durationSec - 0.3), anchoredAppearSec))
+          : scene.startSec + offsetSec;
       const startFrame = Math.max(0, Math.round(startSec * fps));
 
       if (startFrame - lastFrame < minGapFrames) continue;
