@@ -45,6 +45,8 @@ const { chromium } = require('playwright');
 
 export interface NativeAudioInput {
   voiceUrl?: string;
+  sourceAudioVolume?: number;
+  mediaTrimStartSeconds?: number;
   bgmUrl?: string;
   bgmVolume?: number;
   duckingDb?: number;
@@ -53,6 +55,7 @@ export interface NativeAudioInput {
     sfxUrl?: string;
     startSeconds?: number;
     timeSeconds?: number;
+    startFrame?: number;
     volume?: number;
   }>;
 }
@@ -71,6 +74,7 @@ export interface NativeVideoRenderOptions {
   enableFrameCache?: boolean;
   jpegQuality?: number;
   x264Preset?: string;
+  onProgress?: (fraction: number) => void;
 }
 
 export interface NativeRenderManifest {
@@ -326,6 +330,10 @@ function resolveLocalSfxInput(repoRoot: string, rawUrl: string): string | null {
   if (/^https?:\/\//i.test(clean)) {
     try {
       const parsed = new URL(clean);
+      // Allow local prefetch HTTP server URLs from gcp-renderer/render-worker.mjs
+      if (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') {
+        return clean;
+      }
       clean = decodeURIComponent(parsed.pathname || '');
     } catch {
       return null;
@@ -352,7 +360,8 @@ function resolveSafeAudioInputUrl(rawUrl?: string): string | undefined {
 function buildAudioMixFilterAndArgs(
   repoRoot: string,
   audio: NativeAudioInput | undefined,
-  durationSec: number
+  durationSec: number,
+  fps: number = 30
 ): { inputs: string[]; filterComplex: string; hasAudio: boolean } {
   const inputs: string[] = [];
   const filterParts: string[] = [];
@@ -363,9 +372,14 @@ function buildAudioMixFilterAndArgs(
   const hasVoice = Boolean(safeVoiceUrl);
   const hasBgm = Boolean(safeBgmUrl);
   const safeDuration = Math.max(0.1, Number(durationSec) || 60);
+  const safeFps = Math.max(1, Number(fps) || 30);
   const validSfx = (audio?.sfxEvents || [])
     .map((s) => {
-      const startSec = Number(s.startSeconds ?? s.timeSeconds ?? 0);
+      const startSec = Number(
+        s.startSeconds ??
+          s.timeSeconds ??
+          (typeof s.startFrame === 'number' ? s.startFrame / safeFps : 0)
+      );
       const resolvedUrl = s.sfxUrl ? resolveLocalSfxInput(repoRoot, s.sfxUrl) : null;
       return { ...s, startSec, resolvedUrl };
     })
@@ -386,16 +400,21 @@ function buildAudioMixFilterAndArgs(
   let voiceLabel = '';
   let voiceSidechainLabel = '';
   if (hasVoice && safeVoiceUrl) {
+    const trimStart = Math.max(0, Number(audio?.mediaTrimStartSeconds || 0));
+    const voiceVol = Math.max(0, Math.min(2, Number(audio?.sourceAudioVolume ?? 1)));
+    if (trimStart > 0.01) {
+      inputs.push('-ss', trimStart.toFixed(3));
+    }
     inputs.push('-i', safeVoiceUrl);
     if (hasBgm && shouldDuck) {
       filterParts.push(
-        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,apad=whole_dur=${safeDuration},asplit=2[voice][voice_sc]`
+        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,volume=${voiceVol.toFixed(3)},apad=whole_dur=${safeDuration},asplit=2[voice][voice_sc]`
       );
       voiceLabel = '[voice]';
       voiceSidechainLabel = '[voice_sc]';
     } else {
       filterParts.push(
-        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,apad=whole_dur=${safeDuration}[voice]`
+        `[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${safeDuration},asetpts=PTS-STARTPTS,volume=${voiceVol.toFixed(3)},apad=whole_dur=${safeDuration}[voice]`
       );
       voiceLabel = '[voice]';
     }
@@ -685,6 +704,7 @@ export async function renderNativeVideo(
 
     let totalCaptured = 0;
     let totalReused = 0;
+    let completedFrames = 0;
     const shardPaths: string[] = [];
     const tCap0 = Date.now();
     const ffmpegThreadsPerShard = String(Math.max(1, Math.min(2, Math.floor(cpuLimit / workers))));
@@ -911,6 +931,10 @@ export async function renderNativeVideo(
             if (!ff.stdin.write(frameBuf)) {
               await new Promise<void>((r) => ff.stdin.once('drain', r));
             }
+            completedFrames++;
+            if (options.onProgress && totalFrames > 0 && (completedFrames % 15 === 0 || completedFrames === totalFrames)) {
+              options.onProgress(completedFrames / totalFrames);
+            }
           }
 
           ff.stdin.end();
@@ -1020,7 +1044,7 @@ export async function renderNativeVideo(
         resolvedAudio.bgmUrl = undefined;
       }
     }
-    const audioPlan = buildAudioMixFilterAndArgs(repoRoot, resolvedAudio, options.durationSec);
+    const audioPlan = buildAudioMixFilterAndArgs(repoRoot, resolvedAudio, options.durationSec, fps);
     if (audioPlan.hasAudio) {
       const muxArgs = [
         '-v', 'error', '-y',

@@ -1649,7 +1649,8 @@ export async function POST(request: Request) {
       const rawCaptions = body.captions;
       const videoDuration = Math.min(300, Math.max(15, readFiniteNumber(body.durationSeconds, 45)));
       const subtitleStyle = readString(body.subtitleStyle) || readString(body.captionThemeId) || 'pop-word';
-      const finalBgmUrl = customBgmUrl || readString(body.bgmUrl) || toAssetUrl('assets/reusable/music/parasail-silent-partner.mp3');
+      const rawBodyBgmUrl = readString(body.bgmUrl);
+      const finalBgmUrl = customBgmUrl || (rawBodyBgmUrl && rawBodyBgmUrl.toLowerCase() !== 'none' ? rawBodyBgmUrl : '');
       const finalBgmVolume = typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.35;
 
       const scenes = Array.isArray(rawScenes) && rawScenes.length > 0
@@ -2755,7 +2756,7 @@ export async function POST(request: Request) {
                 transcriptChunks,
                 durationSeconds: renderWindow.durationSeconds || 60,
                 topicTitle: videoTitle,
-                bgmTrackId: readString(body.bgmTrackId) || 'parasail',
+                bgmTrackId: readString(body.bgmTrackId) || 'none',
                 bgmVolume: typeof body.facelessBgmVolume === 'number' ? body.facelessBgmVolume : (typeof body.bgmVolume === 'number' ? body.bgmVolume : 0.12),
                 customBgmUrl: customBgmUrl || undefined,
                 subtitleStyle: subtitleStyle || 'glow-viral',
@@ -3123,10 +3124,14 @@ export async function POST(request: Request) {
             facelessEnableSfx: !isSfxExplicitlyDisabled,
             chapterEvents,
             stickerEvents,
-            enableKineticEmojis: targetVideoType === 'facelessVideo' || targetVideoType === 'facelessShorts',
+            enableKineticEmojis:
+              targetVideoType === 'facelessShorts'
+                ? true
+                : Boolean(body.enableKineticEmojis),
             emojiEvents:
-              (targetVideoType === 'facelessVideo' || targetVideoType === 'facelessShorts') &&
-              Array.isArray(normalizedHealedScenes)
+              Array.isArray(body.emojiEvents) && body.emojiEvents.length > 0
+                ? body.emojiEvents
+                : targetVideoType === 'facelessShorts' && Array.isArray(normalizedHealedScenes)
                 ? normalizedHealedScenes
                     .filter((_: any, idx: number) => idx % 2 === 1)
                     .slice(0, 12)
@@ -3549,6 +3554,30 @@ export async function POST(request: Request) {
       isProduction: true,
       logLevel: 'info',
     };
+
+    // Freeze immutable render.json snapshot at export time so worker renders exact preview state
+    try {
+      const frozenSnapshot = {
+        version: 1,
+        frozenAt: new Date().toISOString(),
+        mode,
+        composition,
+        frameRange: renderRequest.frameRange,
+        inputProps: renderRequest.inputProps,
+      };
+      const uploaded = await uploadTemporaryMediaObject({
+        userId,
+        fileName: `${Date.now()}-render.json`,
+        mode: 'video',
+        purpose: 'render-blueprint',
+        body: Buffer.from(JSON.stringify(frozenSnapshot), 'utf8'),
+        contentType: 'application/json',
+      });
+      (renderRequest.inputProps as Record<string, unknown>).frozenRenderJsonKey = uploaded.key;
+    } catch (freezeErr) {
+      console.warn('[FROZEN_RENDER_JSON_WARN] Could not persist frozen render.json:', freezeErr);
+    }
+
     const render = await startRenderWithCapacityRetry(renderRequest);
     await reserveAcceptedRenderUsage({
       userId,

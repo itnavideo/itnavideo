@@ -70,6 +70,17 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
   const fps = project.fps || 30;
   const totalFrames = Math.max(30, Math.round(project.durationSeconds * fps));
   const compiledProps = useMemo(() => projectToFacelessProps(project), [project]);
+  const engineContextValue = useMemo(
+    () => ({
+      frame: currentFrame,
+      fps,
+      width: 1920,
+      height: 1080,
+      durationInFrames: totalFrames,
+      offsetFrame: 0,
+    }),
+    [currentFrame, fps, totalFrames]
+  );
 
   // Sync external seek into playback accumulator while playing
   useEffect(() => {
@@ -419,16 +430,7 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
               overflow: 'hidden',
             }}
           >
-            <EngineContext.Provider
-              value={{
-                frame: currentFrame,
-                fps,
-                width: 1920,
-                height: 1080,
-                durationInFrames: totalFrames,
-                offsetFrame: 0,
-              }}
-            >
+            <EngineContext.Provider value={engineContextValue}>
               <FacelessLongVideoTemplate {...compiledProps} />
             </EngineContext.Provider>
           </div>

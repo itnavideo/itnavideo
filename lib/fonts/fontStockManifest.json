@@ -1,0 +1,508 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-31T15:00:06.771Z",
+  "baseUrl": "https://media.itnavideo.com/assets/fonts",
+  "count": 28,
+  "items": [
+    {
+      "id": "Inter",
+      "slug": "inter",
+      "role": "body",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 7,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/inter/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/inter/LICENSE.txt"
+    },
+    {
+      "id": "Poppins",
+      "slug": "poppins",
+      "role": "display",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "latin",
+        "devanagari"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 18,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/poppins/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/poppins/LICENSE.txt"
+    },
+    {
+      "id": "Mukta",
+      "slug": "mukta",
+      "role": "body",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "scripts": [
+        "latin",
+        "devanagari"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 15,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/mukta/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/mukta/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans Devanagari",
+      "slug": "noto-sans-devanagari",
+      "role": "body",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "devanagari",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-devanagari/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-devanagari/LICENSE.txt"
+    },
+    {
+      "id": "Montserrat",
+      "slug": "montserrat",
+      "role": "display",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 5,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/montserrat/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/montserrat/LICENSE.txt"
+    },
+    {
+      "id": "Anton",
+      "slug": "anton",
+      "role": "display",
+      "weights": [
+        400
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/anton/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/anton/LICENSE.txt"
+    },
+    {
+      "id": "Bebas Neue",
+      "slug": "bebas-neue",
+      "role": "display",
+      "weights": [
+        400
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 2,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/bebas-neue/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/bebas-neue/LICENSE.txt"
+    },
+    {
+      "id": "Lora",
+      "slug": "lora",
+      "role": "editorial",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 7,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/lora/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/lora/LICENSE.txt"
+    },
+    {
+      "id": "Playfair Display",
+      "slug": "playfair-display",
+      "role": "editorial",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 4,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/playfair-display/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/playfair-display/LICENSE.txt"
+    },
+    {
+      "id": "Plus Jakarta Sans",
+      "slug": "plus-jakarta-sans",
+      "role": "display",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 4,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/plus-jakarta-sans/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/plus-jakarta-sans/LICENSE.txt"
+    },
+    {
+      "id": "DM Sans",
+      "slug": "dm-sans",
+      "role": "body",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 2,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/dm-sans/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/dm-sans/LICENSE.txt"
+    },
+    {
+      "id": "Oswald",
+      "slug": "oswald",
+      "role": "display",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 5,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/oswald/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/oswald/LICENSE.txt"
+    },
+    {
+      "id": "Space Grotesk",
+      "slug": "space-grotesk",
+      "role": "display",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/space-grotesk/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/space-grotesk/LICENSE.txt"
+    },
+    {
+      "id": "Outfit",
+      "slug": "outfit",
+      "role": "display",
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 2,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/outfit/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/outfit/LICENSE.txt"
+    },
+    {
+      "id": "Roboto",
+      "slug": "roboto",
+      "role": "body",
+      "weights": [
+        400,
+        500,
+        700,
+        900
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "Apache-2.0",
+      "woff2Count": 9,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/roboto/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/roboto/LICENSE.txt"
+    },
+    {
+      "id": "Kalam",
+      "slug": "kalam",
+      "role": "handwriting",
+      "weights": [
+        400,
+        700
+      ],
+      "scripts": [
+        "latin",
+        "devanagari"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 6,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/kalam/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/kalam/LICENSE.txt"
+    },
+    {
+      "id": "Caveat",
+      "slug": "caveat",
+      "role": "handwriting",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 4,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/caveat/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/caveat/LICENSE.txt"
+    },
+    {
+      "id": "Patrick Hand",
+      "slug": "patrick-hand",
+      "role": "handwriting",
+      "weights": [
+        400
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/patrick-hand/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/patrick-hand/LICENSE.txt"
+    },
+    {
+      "id": "Shadows Into Light",
+      "slug": "shadows-into-light",
+      "role": "handwriting",
+      "weights": [
+        400
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 2,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/shadows-into-light/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/shadows-into-light/LICENSE.txt"
+    },
+    {
+      "id": "Architects Daughter",
+      "slug": "architects-daughter",
+      "role": "handwriting",
+      "weights": [
+        400
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 2,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/architects-daughter/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/architects-daughter/LICENSE.txt"
+    },
+    {
+      "id": "Indie Flower",
+      "slug": "indie-flower",
+      "role": "handwriting",
+      "weights": [
+        400
+      ],
+      "scripts": [
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 2,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/indie-flower/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/indie-flower/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans Bengali",
+      "slug": "noto-sans-bengali",
+      "role": "fallback",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "scripts": [
+        "bengali",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-bengali/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-bengali/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans Tamil",
+      "slug": "noto-sans-tamil",
+      "role": "fallback",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "scripts": [
+        "tamil",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-tamil/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-tamil/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans Telugu",
+      "slug": "noto-sans-telugu",
+      "role": "fallback",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "scripts": [
+        "telugu",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 3,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-telugu/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-telugu/LICENSE.txt"
+    },
+    {
+      "id": "Noto Naskh Arabic",
+      "slug": "noto-naskh-arabic",
+      "role": "fallback",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "scripts": [
+        "arabic"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 5,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-naskh-arabic/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-naskh-arabic/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans JP",
+      "slug": "noto-sans-jp",
+      "role": "fallback",
+      "weights": [
+        400,
+        700
+      ],
+      "scripts": [
+        "japanese",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 124,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-jp/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-jp/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans KR",
+      "slug": "noto-sans-kr",
+      "role": "fallback",
+      "weights": [
+        400,
+        700
+      ],
+      "scripts": [
+        "korean",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 124,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-kr/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-kr/LICENSE.txt"
+    },
+    {
+      "id": "Noto Sans SC",
+      "slug": "noto-sans-sc",
+      "role": "fallback",
+      "weights": [
+        400,
+        700
+      ],
+      "scripts": [
+        "chinese",
+        "latin"
+      ],
+      "license": "OFL-1.1",
+      "woff2Count": 101,
+      "cssUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-sc/font.css",
+      "licenseUrl": "https://media.itnavideo.com/assets/fonts/noto-sans-sc/LICENSE.txt"
+    }
+  ]
+}

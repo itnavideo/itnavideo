@@ -26,6 +26,7 @@ export interface RenderJobRecord {
   execution_name?: string | null;
   payload_hash?: string | null;
   idempotency_key?: string | null;
+  overall_progress?: number | null;
   error_message?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -177,5 +178,48 @@ export async function listRecentRenderJobsForUser(
   } catch {
     return [];
   }
+}
+
+const monotonicProgressCache = new Map<string, number>();
+
+/**
+ * Ensures reported overall progress never goes backwards (`max(old, new)`),
+ * caps below 1.0 until final output verification succeeds, and persists best-effort
+ * to `render_jobs.overall_progress`.
+ */
+export async function updateRenderJobProgressMonotonic(
+  renderId: string,
+  candidateProgress: number,
+  isCompleteAndVerified: boolean,
+  dbPreviousProgress?: number
+): Promise<number> {
+  const cleanId = String(renderId || '').trim();
+  if (!cleanId) return 0;
+
+  const clamped = isCompleteAndVerified
+    ? 1
+    : Math.max(0, Math.min(0.99, Number.isFinite(candidateProgress) ? candidateProgress : 0));
+
+  const prevCached = monotonicProgressCache.get(cleanId) ?? 0;
+  const prevDb =
+    typeof dbPreviousProgress === 'number' && Number.isFinite(dbPreviousProgress)
+      ? dbPreviousProgress
+      : 0;
+  const nextProgress = Math.max(prevCached, prevDb, clamped);
+  monotonicProgressCache.set(cleanId, nextProgress);
+
+  if (isSupabaseServerConfigured()) {
+    try {
+      const supabase = createSupabaseServerClient();
+      await supabase
+        .from('render_jobs')
+        .update({ overall_progress: nextProgress })
+        .eq('render_id', cleanId);
+    } catch {
+      // Non-blocking if column is not yet migrated
+    }
+  }
+
+  return nextProgress;
 }
 

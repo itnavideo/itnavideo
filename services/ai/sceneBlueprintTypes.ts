@@ -205,10 +205,12 @@ export type SceneBlueprintItem = {
   checklistItems?: string[];
   chartValuePercent?: number;
   elementTimings?: {
+    heroAppearSec?: number;
     listItemAppearSecs?: number[];
     statAppearSec?: number;
     comparisonRightAppearSec?: number;
   };
+  mood?: 'serious' | 'excited' | 'calm' | 'warning';
 
   // Visual Graphics Metadata
   chartItems?: Array<{ label: string; value: number; formattedValue?: string; color?: string }>;
@@ -216,6 +218,7 @@ export type SceneBlueprintItem = {
   chatMessages?: Array<{ sender: 'left' | 'right'; text: string }>;
   searchQuery?: string;
   vectorDrawingId?: string;
+  iconId?: string;
   graphicPlan?: FacelessGraphicPlan;
 
   // S3 Curated Asset Assignment Metadata

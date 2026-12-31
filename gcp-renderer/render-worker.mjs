@@ -312,6 +312,7 @@ async function main() {
     const safeBgmUrl =
       rawBgmUrl && !['none', 'null', 'undefined'].includes(rawBgmUrl.toLowerCase()) ? rawBgmUrl : undefined;
     const isDraftQuality = String(inputProps?.renderQualityMode || '') === 'draft';
+    let lastReportedFrameFrac = 0;
     await renderNativeVideo({
       compositionId,
       inputProps,
@@ -323,10 +324,30 @@ async function main() {
       gl: glRenderer === 'angle' ? 'angle' : 'swangle',
       jpegQuality: isDraftQuality ? 65 : 82,
       x264Preset: isDraftQuality ? 'ultrafast' : 'superfast',
+      onProgress: (frac) => {
+        const clamped = Math.max(0, Math.min(1, Number(frac) || 0));
+        if (clamped - lastReportedFrameFrac >= 0.03 || clamped >= 0.99) {
+          lastReportedFrameFrac = clamped;
+          lastProgress = Math.max(lastProgress, Math.min(0.95, 0.05 + clamped * 0.90));
+          lastProgressAt = Date.now();
+          void reportStatus({
+            overallProgress: Number(lastProgress.toFixed(3)),
+            done: false,
+            outputFile: null,
+            errors: [],
+            fatalErrorTimestamp: null,
+            lambdasInvoked: 1,
+          }).catch(() => {});
+        }
+      },
       audio: {
         voiceUrl: safeVoiceUrl,
+        sourceAudioVolume: typeof inputProps?.sourceAudioVolume === 'number' ? inputProps.sourceAudioVolume : 1,
+        mediaTrimStartSeconds: typeof inputProps?.mediaTrimStartSeconds === 'number' ? inputProps.mediaTrimStartSeconds : 0,
         bgmUrl: safeBgmUrl,
         bgmVolume: typeof inputProps?.bgmVolume === 'number' ? inputProps.bgmVolume : undefined,
+        autoDucking: inputProps?.autoDucking !== false,
+        duckingDb: typeof inputProps?.duckingDb === 'number' ? inputProps.duckingDb : -14,
         sfxEvents: Array.isArray(inputProps?.sfxEvents) ? inputProps.sfxEvents : undefined,
       },
     });

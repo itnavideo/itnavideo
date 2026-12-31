@@ -1,4 +1,6 @@
 import { createGoogleFontLoader } from '@/services/engine/google-fonts';
+import fontStockManifest from '@/lib/fonts/fontStockManifest.json';
+
 const loadPlusJakartaSans = createGoogleFontLoader('PlusJakartaSans');
 const loadMontserrat = createGoogleFontLoader('Montserrat');
 const loadBebasNeue = createGoogleFontLoader('BebasNeue');
@@ -15,13 +17,11 @@ const loadArchitectsDaughter = createGoogleFontLoader('ArchitectsDaughter');
 const loadIndieFlower = createGoogleFontLoader('IndieFlower');
 
 /**
- * CREATIVE ASSETS — Unified Google Fonts Listing & Loader
+ * CREATIVE ASSETS — Unified Self-Hosted & Google Fonts Listing & Loader
  * Single source of truth for all Display, Editorial, Body, Monospace, and Handwriting fonts
  * across every Itnavideo studio (16:9 & 9:16).
  */
 
-
-// Pre-load core Creative Assets & Accent Google Fonts for Remotion Lambda & Studio rendering
 const loadedPlusJakarta = loadPlusJakartaSans();
 const loadedMontserrat = loadMontserrat();
 const loadedBebasNeue = loadBebasNeue();
@@ -61,6 +61,82 @@ export interface StudioFontOption {
   category: string;
   desc: string;
   recommended?: boolean;
+  scripts?: readonly string[];
+  weights?: readonly number[];
+}
+
+export interface FontStockEntry {
+  id: string;
+  slug: string;
+  role: string;
+  weights: number[];
+  scripts: string[];
+  license: string;
+  woff2Count: number;
+  cssUrl: string;
+  licenseUrl: string;
+}
+
+export const FONT_STOCK_MANIFEST: FontStockEntry[] = (fontStockManifest.items || []) as FontStockEntry[];
+
+const FONT_STOCK_BY_ID: Record<string, FontStockEntry> = Object.fromEntries(
+  FONT_STOCK_MANIFEST.map((item) => [item.id.toLowerCase(), item])
+);
+
+export function getFontStockEntry(family: string): FontStockEntry | undefined {
+  const key = String(family || '').split(',')[0].trim().replace(/^['"]|['"]$/g, '').toLowerCase();
+  return FONT_STOCK_BY_ID[key];
+}
+
+export function detectRequiredFallbackFonts(text: string): string[] {
+  const s = String(text || '');
+  const fallbacks: string[] = [];
+  if (/[\u0900-\u097F]/.test(s)) fallbacks.push('Noto Sans Devanagari');
+  if (/[\u0980-\u09FF]/.test(s)) fallbacks.push('Noto Sans Bengali');
+  if (/[\u0B80-\u0BFF]/.test(s)) fallbacks.push('Noto Sans Tamil');
+  if (/[\u0C00-\u0C7F]/.test(s)) fallbacks.push('Noto Sans Telugu');
+  if (/[\u0600-\u06FF]/.test(s)) fallbacks.push('Noto Naskh Arabic');
+  if (/[\u3040-\u30FF]/.test(s)) fallbacks.push('Noto Sans JP');
+  if (/[\uAC00-\uD7AF]/.test(s)) fallbacks.push('Noto Sans KR');
+  if (/[\u4E00-\u9FFF]/.test(s) && !/[\u3040-\u30FF]/.test(s)) fallbacks.push('Noto Sans SC');
+  return fallbacks;
+}
+
+export function checkScriptFontSupport(
+  text: string,
+  primaryFont: string,
+  accentFont?: string
+): { supported: boolean; warning?: string; fallbackFont?: string } {
+  const s = String(text || '');
+  const hasDevanagari = /[\u0900-\u097F]/.test(s);
+  const hasArabic = /[\u0600-\u06FF]/.test(s);
+
+  const primaryEntry = getFontStockEntry(primaryFont);
+  if (hasDevanagari && primaryEntry && !primaryEntry.scripts.includes('devanagari')) {
+    return {
+      supported: false,
+      warning: `"${primaryEntry.id}" Hindi/Devanagari script support nahi karta — Poppins, Mukta, Noto Sans Devanagari, ya Kalam use karein (fallback auto-load hoga).`,
+      fallbackFont: 'Noto Sans Devanagari',
+    };
+  }
+  if (hasArabic && primaryEntry && !primaryEntry.scripts.includes('arabic')) {
+    return {
+      supported: false,
+      warning: `"${primaryEntry.id}" Arabic script support nahi karta — Noto Naskh Arabic fallback auto-load hoga.`,
+      fallbackFont: 'Noto Naskh Arabic',
+    };
+  }
+  if (hasDevanagari && accentFont) {
+    const accentEntry = getFontStockEntry(accentFont);
+    if (accentEntry && !accentEntry.scripts.includes('devanagari')) {
+      return {
+        supported: false,
+        warning: `Handwriting font "${accentEntry.id}" Hindi support nahi karta — Hindi notes ke liye "Kalam" select karein.`,
+        fallbackFont: 'Kalam',
+      };
+    }
+  }
+  return { supported: true };
 }
 
 export const CREATIVE_FONT_STACKS: Record<CreativeFontRole, string> = {
@@ -72,43 +148,38 @@ export const CREATIVE_FONT_STACKS: Record<CreativeFontRole, string> = {
 };
 
 /**
- * Primary Studio Google Fonts Listing (20 curated fonts with live headline + body samples).
+ * Primary Studio Fonts Listing (15 curated self-hosted fonts).
  * Used by VideoFontPicker across 16:9 & 9:16 studios.
  */
 export const POPULAR_STUDIO_FONTS: StudioFontOption[] = [
-  { id: 'Montserrat', name: 'Montserrat', role: 'display', sample: 'YOUTUBE IMPACT', bodySample: 'Bold geometric headings paired with crisp supporting copy.', category: 'Geometric Sans', desc: 'YouTube, Creators & SaaS', recommended: true },
-  { id: 'Inter', name: 'Inter', role: 'body', sample: 'Clarity & Focus', bodySample: 'Clean UI legibility across titles, cards, and subtitles.', category: 'Clean UI Sans', desc: 'Tech, Explainers & Neutral', recommended: true },
-  { id: 'Plus Jakarta Sans', name: 'Plus Jakarta Sans', role: 'display', sample: 'Modern Thinking', bodySample: 'Every breakthrough starts with a quiet insight.', category: 'Modern Sans', desc: 'Business & Global Content', recommended: true },
-  { id: 'Poppins', name: 'Poppins', role: 'display', sample: 'Smart Strategy', bodySample: 'Rounded contemporary rhythm that feels inviting.', category: 'Rounded Sans', desc: 'Education & Lifestyle', recommended: true },
-  { id: 'DM Sans', name: 'DM Sans', role: 'body', sample: 'CRISP & MINIMAL', bodySample: 'Friendly geometric letters engineered for widescreen.', category: 'Geometric', desc: 'Minimal & Crisp', recommended: true },
-  { id: 'Lora', name: 'Lora', role: 'editorial', sample: 'Mastery & Vision', bodySample: 'Refined editorial storytelling from hook to takeaway.', category: 'Editorial Serif', desc: 'Documentary, Essays & Vox', recommended: true },
-  { id: 'Space Grotesk', name: 'Space Grotesk', role: 'display', sample: 'Future of AI', bodySample: 'Sharp technical personality for AI and coding videos.', category: 'Tech Display', desc: 'AI, Coding & Startups' },
-  { id: 'Outfit', name: 'Outfit', role: 'display', sample: 'Clean Growth', bodySample: 'Sleek modern proportions built for SaaS explainers.', category: 'Geometric', desc: 'Sleek SaaS & Startups' },
-  { id: 'Playfair Display', name: 'Playfair Display', role: 'editorial', sample: 'Timeless Luxury', bodySample: 'High-contrast authority for finance and mindset.', category: 'Luxury Serif', desc: 'Finance, Mindset & Luxury' },
-  { id: 'Merriweather', name: 'Merriweather', role: 'editorial', sample: 'Deep Research', bodySample: 'Thoughtful, pleasant reading pace for book summaries.', category: 'Classic Serif', desc: 'History, Books & Research' },
-  { id: 'Nunito', name: 'Nunito', role: 'body', sample: 'Warm & Natural', bodySample: 'Balanced human warmth that makes narration effortless.', category: 'Warm Sans', desc: 'Friendly & Courses' },
-  { id: 'Raleway', name: 'Raleway', role: 'display', sample: 'MINIMAL DESIGN', bodySample: 'Elegant light-to-black weight range for lifestyle.', category: 'Elegant Sans', desc: 'Minimalist & Lifestyle' },
-  { id: 'Work Sans', name: 'Work Sans', role: 'body', sample: 'Editorial Focus', bodySample: 'Optimized for crisp on-screen headings and paragraphs.', category: 'Editorial Sans', desc: 'Modern Article Look' },
-  { id: 'Manrope', name: 'Manrope', role: 'body', sample: 'Fintech Clarity', bodySample: 'Precision geometry built for data and dashboards.', category: 'Precision', desc: 'Fintech & Data Clarity' },
-  { id: 'Bricolage Grotesque', name: 'Bricolage Grotesque', role: 'display', sample: 'Creator Studio', bodySample: 'Expressive modern storytelling with bold character.', category: 'Expressive', desc: 'Trendy Storytelling' },
-  { id: 'Rubik', name: 'Rubik', role: 'display', sample: 'Learn Faster', bodySample: 'Soft, approachable geometry for tech and education.', category: 'Soft Bold', desc: 'Tech & Education' },
-  { id: 'Source Sans 3', name: 'Source Sans 3', role: 'body', sample: 'Long-Form Flow', bodySample: 'Effortless long-form readability without fatigue.', category: 'Doc Sans', desc: 'Long-Form Explanations' },
-  { id: 'Lato', name: 'Lato', role: 'body', sample: 'Business Ready', bodySample: 'Balanced warmth and professionalism in every line.', category: 'Balanced', desc: 'Business & Explainers' },
-  { id: 'Roboto', name: 'Roboto', role: 'body', sample: 'Universal Clarity', bodySample: 'Trusted clarity across mobile and widescreen.', category: 'Standard Sans', desc: 'Classic YouTube Clarity' },
-  { id: 'Open Sans', name: 'Open Sans', role: 'body', sample: 'Clear Lessons', bodySample: 'Comfortable reading pace for educational videos.', category: 'Humanist', desc: 'Educational Copy' },
+  { id: 'Inter', name: 'Inter', role: 'body', sample: 'Clarity & Focus', bodySample: 'Clean UI legibility across titles, cards, and subtitles.', category: 'Clean UI Sans', desc: 'Clean Default (English)', recommended: true, scripts: ['latin'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Poppins', name: 'Poppins', role: 'display', sample: 'Smart Strategy', bodySample: 'Rounded rhythm supporting both Hindi & English.', category: 'Hindi + English', desc: 'Hindi & English (Devanagari)', recommended: true, scripts: ['latin', 'devanagari'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Mukta', name: 'Mukta', role: 'body', sample: 'सरल और स्पष्ट', bodySample: 'Balanced Hindi + English copy without clipping.', category: 'Hindi + English', desc: 'Hindi & English (Devanagari)', recommended: true, scripts: ['latin', 'devanagari'], weights: [400, 500, 600, 700, 800] },
+  { id: 'Noto Sans Devanagari', name: 'Noto Sans Devanagari', role: 'body', sample: 'स्पष्ट हिंदी टेक्स्ट', bodySample: 'Complete Devanagari glyph & matra coverage.', category: 'Hindi + English', desc: 'Full Hindi / Devanagari', recommended: true, scripts: ['devanagari', 'latin'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Montserrat', name: 'Montserrat', role: 'display', sample: 'YOUTUBE IMPACT', bodySample: 'Bold geometric headings paired with crisp copy.', category: 'Bold Headline', desc: 'YouTube, Creators & SaaS', recommended: true, scripts: ['latin'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Anton', name: 'Anton', role: 'display', sample: 'BIG HOOKS', bodySample: 'Ultra-bold display impact for high-retention hooks.', category: 'Bold Headline', desc: 'Punchy Shorts & Hooks', scripts: ['latin'], weights: [400] },
+  { id: 'Bebas Neue', name: 'Bebas Neue', role: 'display', sample: 'CINEMA TITLE', bodySample: 'Tall condensed headlines for dramatic openers.', category: 'Bold Headline', desc: 'Condensed Posters & Titles', scripts: ['latin'], weights: [400] },
+  { id: 'Lora', name: 'Lora', role: 'editorial', sample: 'Mastery & Vision', bodySample: 'Refined editorial storytelling from hook to takeaway.', category: 'Story & Premium', desc: 'Documentary, Essays & Vox', recommended: true, scripts: ['latin'], weights: [400, 500, 600, 700] },
+  { id: 'Playfair Display', name: 'Playfair Display', role: 'editorial', sample: 'Timeless Luxury', bodySample: 'High-contrast authority for finance and mindset.', category: 'Story & Premium', desc: 'Luxury, Mindset & Books', scripts: ['latin'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Plus Jakarta Sans', name: 'Plus Jakarta Sans', role: 'display', sample: 'Modern Thinking', bodySample: 'Every breakthrough starts with a quiet insight.', category: 'Modern Sans', desc: 'Business & SaaS Explainers', recommended: true, scripts: ['latin'], weights: [400, 500, 600, 700, 800] },
+  { id: 'DM Sans', name: 'DM Sans', role: 'body', sample: 'CRISP & MINIMAL', bodySample: 'Friendly geometric letters engineered for widescreen.', category: 'Geometric', desc: 'Minimal & Crisp', scripts: ['latin'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Oswald', name: 'Oswald', role: 'display', sample: 'SHARP STATS', bodySample: 'Compact vertical presence for stat callouts.', category: 'Bold Headline', desc: 'Stats & News Explainers', scripts: ['latin'], weights: [400, 500, 600, 700] },
+  { id: 'Space Grotesk', name: 'Space Grotesk', role: 'display', sample: 'Future of AI', bodySample: 'Sharp technical personality for AI and coding videos.', category: 'Tech Display', desc: 'AI, Coding & Startups', scripts: ['latin'], weights: [400, 500, 600, 700] },
+  { id: 'Outfit', name: 'Outfit', role: 'display', sample: 'Clean Growth', bodySample: 'Sleek modern proportions built for SaaS explainers.', category: 'Geometric', desc: 'Sleek SaaS & Startups', scripts: ['latin'], weights: [400, 500, 600, 700, 800, 900] },
+  { id: 'Roboto', name: 'Roboto', role: 'body', sample: 'Universal Clarity', bodySample: 'Trusted clarity across mobile and widescreen.', category: 'Standard Sans', desc: 'Classic YouTube Clarity', scripts: ['latin'], weights: [400, 500, 700, 900] },
 ];
 
 /**
- * Handwritten Accent & Annotation Fonts Listing (6 curated Google Fonts).
+ * Handwritten Accent & Annotation Fonts Listing (6 curated self-hosted fonts).
  * Selective annotations & margin callouts only (never regular headings/captions).
  */
 export const POPULAR_ACCENT_FONTS: StudioFontOption[] = [
-  { id: 'Caveat', name: 'Caveat', role: 'handwriting', sample: 'Key insight right here!', bodySample: '', category: 'Handwritten', desc: 'Natural Marker Callouts', recommended: true },
-  { id: 'Patrick Hand', name: 'Patrick Hand', role: 'handwriting', sample: 'Remember this step', bodySample: '', category: 'Clean Script', desc: 'Neat Whiteboard Notes', recommended: true },
-  { id: 'Kalam', name: 'Kalam', role: 'handwriting', sample: 'Why this matters ->', bodySample: '', category: 'Pen Note', desc: 'Bold Expressive Ink', recommended: true },
-  { id: 'Shadows Into Light', name: 'Shadows Into Light', role: 'handwriting', sample: 'Quick takeaway!', bodySample: '', category: 'Marker', desc: 'Friendly Margin Notes' },
-  { id: 'Architects Daughter', name: 'Architects Daughter', role: 'handwriting', sample: 'Step 1: Start small', bodySample: '', category: 'Sketch', desc: 'Crisp Diagram Labels' },
-  { id: 'Indie Flower', name: 'Indie Flower', role: 'handwriting', sample: 'Big difference here', bodySample: '', category: 'Casual Ink', desc: 'Warm Creator Annotations' },
+  { id: 'Kalam', name: 'Kalam', role: 'handwriting', sample: 'Why this matters ->', bodySample: '', category: 'Hindi + English', desc: 'Hindi & English Handwriting', recommended: true, scripts: ['latin', 'devanagari'], weights: [400, 700] },
+  { id: 'Caveat', name: 'Caveat', role: 'handwriting', sample: 'Key insight right here!', bodySample: '', category: 'Handwritten', desc: 'English Marker Callouts', recommended: true, scripts: ['latin'], weights: [400, 500, 600, 700] },
+  { id: 'Patrick Hand', name: 'Patrick Hand', role: 'handwriting', sample: 'Remember this step', bodySample: '', category: 'Clean Script', desc: 'Neat Whiteboard Notes', recommended: true, scripts: ['latin'], weights: [400] },
+  { id: 'Shadows Into Light', name: 'Shadows Into Light', role: 'handwriting', sample: 'Quick takeaway!', bodySample: '', category: 'Marker', desc: 'Friendly Margin Notes', scripts: ['latin'], weights: [400] },
+  { id: 'Architects Daughter', name: 'Architects Daughter', role: 'handwriting', sample: 'Step 1: Start small', bodySample: '', category: 'Sketch', desc: 'Crisp Diagram Labels', scripts: ['latin'], weights: [400] },
+  { id: 'Indie Flower', name: 'Indie Flower', role: 'handwriting', sample: 'Big difference here', bodySample: '', category: 'Casual Ink', desc: 'Warm Creator Annotations', scripts: ['latin'], weights: [400] },
 ];
 
 export const CREATIVE_FONT_CATALOG: CreativeFontDefinition[] = [
@@ -180,7 +251,7 @@ export const CREATIVE_FONT_CATALOG: CreativeFontDefinition[] = [
     label: 'Kalam',
     role: 'handwriting',
     stack: `"${loadedKalam.fontFamily}", "${loadedCaveat.fontFamily}", cursive`,
-    notes: 'Selective whiteboard & creator-style side notes',
+    notes: 'Selective whiteboard & creator-style side notes (supports Hindi + English)',
   },
   {
     id: 'patrick-hand',
@@ -215,39 +286,44 @@ export const CREATIVE_FONT_CATALOG: CreativeFontDefinition[] = [
 export const CREATIVE_GOOGLE_FONT_FAMILIES: readonly string[] = [
   ...new Set([
     ...POPULAR_STUDIO_FONTS.map((f) => f.id),
-    'Bebas Neue',
-    'Anton',
-    'Oswald',
-    'Newsreader',
-    'JetBrains Mono',
-    'Fira Code',
-    'Syne',
     ...POPULAR_ACCENT_FONTS.map((f) => f.id),
   ]),
 ];
 
 export function getGoogleFontStylesheetUrl(family: string): string {
+  const stock = getFontStockEntry(family);
+  if (stock?.cssUrl) return stock.cssUrl;
   return `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family.trim())}:wght@400;500;600;700;800;900&display=swap`;
 }
 
-export async function loadGoogleFontStylesheet(family: string, timeoutMs = 2500): Promise<void> {
+export async function loadGoogleFontStylesheet(family: string, timeoutMs = 4000): Promise<void> {
   if (typeof document === 'undefined' || !family.trim()) return;
   const href = getGoogleFontStylesheetUrl(family);
   const alreadyLinked = Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).some(
     (el) => (el as HTMLLinkElement).href === href
   );
-  if (alreadyLinked) return;
+  if (!alreadyLinked) {
+    await new Promise<void>((resolve) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      if (href.includes('media.itnavideo.com')) {
+        link.crossOrigin = 'anonymous';
+      }
+      const done = () => resolve();
+      link.onload = done;
+      link.onerror = done;
+      setTimeout(done, timeoutMs);
+      document.head.appendChild(link);
+    });
+  }
 
-  await new Promise<void>((resolve) => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
-    const done = () => resolve();
-    link.onload = done;
-    link.onerror = done;
-    setTimeout(done, timeoutMs);
-    document.head.appendChild(link);
-  });
+  if (document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready.then(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  }
 }
 
 export function resolveCreativeFontStack(

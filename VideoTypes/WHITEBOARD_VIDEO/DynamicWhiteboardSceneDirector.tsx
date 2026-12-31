@@ -1604,14 +1604,14 @@ function renderArchetypeContent(
     );
   }
 
-  // 7. CHECKLIST (Animated Tick Marks + Per-Item 2D Icons)
+  // 7. CHECKLIST (Animated Tick Marks + Per-Item 2D Icons, word-synced)
   if (archetype === 'checklist') {
     const checkItems = (
       supportingItems && supportingItems.length > 0
-        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId }))
-        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined }))
+        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId, appearAtSec: (i as any).appearAtSec as number | undefined }))
+        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined, appearAtSec: undefined as number | undefined }))
     ).slice(0, 4);
-    const itemsToRender = checkItems.length > 0 ? checkItems : [{ text: headline, drawingId: heroVisual.drawingId }];
+    const itemsToRender = checkItems.length > 0 ? checkItems : [{ text: headline, drawingId: heroVisual.drawingId, appearAtSec: undefined }];
 
     return (
       <div className="w-full h-full flex flex-col justify-between py-6 px-6">
@@ -1622,8 +1622,9 @@ function renderArchetypeContent(
         </div>
         <div className="flex-1 flex flex-col justify-center gap-5 my-auto">
           {itemsToRender.map((item, idx) => {
-            const itemSpring = spring({ frame: Math.max(0, localFrame - idx * 10), fps, config: { damping: 14, stiffness: 120 } });
-            const tickProg = Math.min(1, Math.max(0, (localFrame - idx * 10 - 6) / 10));
+            const fallbackSpring = spring({ frame: Math.max(0, localFrame - idx * 10), fps, config: { damping: 14, stiffness: 120 } });
+            const itemProg = syncProgress(item.appearAtSec, fallbackSpring, 0.45);
+            const tickProg = Math.min(1, Math.max(0, itemProg * 1.25 - 0.2));
             return (
               <div
                 key={idx}
@@ -1635,8 +1636,8 @@ function renderArchetypeContent(
                   border: '2px solid #CBD5E1',
                   borderRadius: 20,
                   padding: '18px 22px',
-                  opacity: itemSpring,
-                  transform: `translateY(${(1 - itemSpring) * 24}px)`,
+                  opacity: itemProg,
+                  transform: `translateY(${(1 - itemProg) * 24}px)`,
                 }}
               >
                 <svg width="40" height="40" viewBox="0 0 40 40" style={{ flexShrink: 0 }}>
@@ -1653,7 +1654,7 @@ function renderArchetypeContent(
                   />
                 </svg>
                 {item.drawingId && (
-                  <Whiteboard2DIcon type={item.drawingId} size={64} drawProgress={itemSpring} animated={false} />
+                  <Whiteboard2DIcon type={item.drawingId} size={64} drawProgress={itemProg} animated={false} />
                 )}
                 <div style={{ fontFamily: activeHandwritingFont, fontSize: 28, fontWeight: 800, color: '#0F172A', flex: 1 }}>
                   {item.text}
@@ -1666,14 +1667,14 @@ function renderArchetypeContent(
     );
   }
 
-  // 8. CYCLE LOOP (Circular Process Nodes + Per-Node 2D Icons)
+  // 8. CYCLE LOOP (Circular Process Nodes + Per-Node 2D Icons, word-synced)
   if (archetype === 'cycle_loop') {
     const loopItems = (
       supportingItems && supportingItems.length > 0
-        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId }))
-        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined }))
+        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId, appearAtSec: (i as any).appearAtSec as number | undefined }))
+        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined, appearAtSec: undefined as number | undefined }))
     ).slice(0, 4);
-    const nodes = loopItems.length > 0 ? loopItems : [{ text: headline, drawingId: heroVisual.drawingId }];
+    const nodes = loopItems.length > 0 ? loopItems : [{ text: headline, drawingId: heroVisual.drawingId, appearAtSec: undefined }];
 
     return (
       <div className="w-full h-full flex flex-col items-center justify-between py-6 px-6">
@@ -1684,45 +1685,51 @@ function renderArchetypeContent(
           <Whiteboard2DIcon type={heroVisual.drawingId} size={240} drawProgress={heroDrawProgress} animated={false} />
         </div>
         <div className="w-full grid grid-cols-2 gap-4 my-auto">
-          {nodes.map((node, idx) => (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: `2.5px solid ${idx % 2 === 0 ? accentColor : '#0F172A'}`,
-                borderRadius: 20,
-                padding: '14px 16px',
-                fontFamily: activeHandwritingFont,
-                fontSize: 24,
-                fontWeight: 800,
-                color: '#0F172A',
-                textAlign: 'center',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <div style={{ fontSize: 17, color: accentColor }}>PHASE {idx + 1}</div>
-              {node.drawingId && (
-                <Whiteboard2DIcon type={node.drawingId} size={56} drawProgress={heroDrawProgress} animated={false} />
-              )}
-              <div>{node.text}</div>
-            </div>
-          ))}
+          {nodes.map((node, idx) => {
+            const fallbackP = Math.min(1, Math.max(0, (sceneProgress - 0.14 - idx * 0.16) / 0.18));
+            const nodeProg = syncProgress(node.appearAtSec, fallbackP, 0.45);
+            return (
+              <div
+                key={idx}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: `2.5px solid ${idx % 2 === 0 ? accentColor : '#0F172A'}`,
+                  borderRadius: 20,
+                  padding: '14px 16px',
+                  fontFamily: activeHandwritingFont,
+                  fontSize: 24,
+                  fontWeight: 800,
+                  color: '#0F172A',
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 6,
+                  opacity: nodeProg,
+                  transform: `translateY(${(1 - nodeProg) * 18}px) scale(${0.92 + nodeProg * 0.08})`,
+                }}
+              >
+                <div style={{ fontSize: 17, color: accentColor }}>PHASE {idx + 1}</div>
+                {node.drawingId && (
+                  <Whiteboard2DIcon type={node.drawingId} size={56} drawProgress={nodeProg} animated={false} />
+                )}
+                <div>{node.text}</div>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
   }
 
-  // 9. FUNNEL / PYRAMID (Narrowing Stages + Per-Stage 2D Icons)
+  // 9. FUNNEL / PYRAMID (Narrowing Stages + Per-Stage 2D Icons, word-synced)
   if (archetype === 'funnel_pyramid') {
     const stageItems = (
       supportingItems && supportingItems.length > 0
-        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId }))
-        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined }))
+        ? supportingItems.map((i) => ({ text: i.text, drawingId: i.drawingId, appearAtSec: (i as any).appearAtSec as number | undefined }))
+        : (scene.explanationLines || []).map((el) => ({ text: el.text, drawingId: undefined, appearAtSec: undefined as number | undefined }))
     ).slice(0, 4);
-    const stages = stageItems.length > 0 ? stageItems : [{ text: headline, drawingId: heroVisual.drawingId }];
+    const stages = stageItems.length > 0 ? stageItems : [{ text: headline, drawingId: heroVisual.drawingId, appearAtSec: undefined }];
     const widths = ['100%', '86%', '72%', '58%'];
 
     return (
@@ -1732,7 +1739,8 @@ function renderArchetypeContent(
         </div>
         <div className="w-full flex-1 flex flex-col items-center justify-center gap-4 my-auto">
           {stages.map((st, idx) => {
-            const stageSpring = spring({ frame: Math.max(0, localFrame - idx * 8), fps, config: { damping: 14, stiffness: 120 } });
+            const fallbackSpring = spring({ frame: Math.max(0, localFrame - idx * 8), fps, config: { damping: 14, stiffness: 120 } });
+            const stageProg = syncProgress(st.appearAtSec, fallbackSpring, 0.45);
             return (
               <div
                 key={idx}
@@ -1747,8 +1755,8 @@ function renderArchetypeContent(
                   fontSize: 25,
                   fontWeight: 800,
                   textAlign: 'center',
-                  transform: `scale(${stageSpring})`,
-                  opacity: stageSpring,
+                  transform: `scale(${0.85 + stageProg * 0.15})`,
+                  opacity: stageProg,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1756,7 +1764,7 @@ function renderArchetypeContent(
                 }}
               >
                 {st.drawingId && (
-                  <Whiteboard2DIcon type={st.drawingId} size={52} drawProgress={stageSpring} animated={false} />
+                  <Whiteboard2DIcon type={st.drawingId} size={52} drawProgress={stageProg} animated={false} />
                 )}
                 <span>{st.text}</span>
               </div>

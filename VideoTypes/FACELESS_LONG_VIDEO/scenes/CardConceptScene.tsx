@@ -159,22 +159,27 @@ export function CardConceptScene({
           gap: ds.layout.isVertical ? '32px' : '64px',
         }}
       >
-        {/* Visual Showcase Frame: High-retention cinematic frame */}
-        {/* overflow is 'hidden' for image/video (clean crop), 'visible' for SVG icons (no clip) */}
+        {/* Visual Showcase Frame: High-retention cinematic frame (borderless for transparent PNGs) */}
+        {(() => {
+          const isTransparentAsset =
+            Boolean(hasMedia && resolvedSrc) &&
+            (/\.(png|webp)(\?|#|$)/i.test(resolvedSrc!) ||
+              /whiteboard-2d|transparent|cutout|sticker/i.test(resolvedSrc!));
+          return (
         <div
           style={{
             width: ds.layout.isVertical ? '100%' : (mediaWidthPx || '680px'),
             maxWidth: ds.layout.isVertical ? '580px' : (mediaWidthPx || '680px'),
             height: ds.layout.isVertical ? '400px' : (mediaHeightPx || '480px'),
-            borderRadius: '24px',
-            overflow: resolvedSrc ? 'hidden' : 'visible',
+            borderRadius: isTransparentAsset ? 0 : '24px',
+            overflow: resolvedSrc && !isTransparentAsset ? 'hidden' : 'visible',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: resolvedSrc ? 0 : '24px',      // 24px padding for SVG so it never clips on edges
             flexShrink: 0,
             backgroundColor: 'transparent',
-            boxShadow: hasMedia
+            boxShadow: hasMedia && !isTransparentAsset
               ? (ds.surface.isDark
                   ? '0 24px 64px -16px rgba(0, 0, 0, 0.55)'
                   : '0 20px 48px -12px rgba(15, 23, 42, 0.14)')
@@ -212,13 +217,13 @@ export function CardConceptScene({
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
+                  objectFit: isTransparentAsset ? 'contain' : 'cover',
                   objectPosition: focalOrigin,
-                  borderRadius: '24px',
-                  border: ds.surface.imageBorder,
+                  borderRadius: isTransparentAsset ? 0 : '24px',
+                  border: isTransparentAsset ? 'none' : ds.surface.imageBorder,
                   boxSizing: 'border-box',
-                  boxShadow: mediaBoxShadow,
-                  filter: mediaLightingFilter,
+                  boxShadow: isTransparentAsset ? 'none' : mediaBoxShadow,
+                  filter: isTransparentAsset ? 'none' : mediaLightingFilter,
                   transform: `scale(${imageKenBurns}) translateX(${imagePanX}%)`,
                   transformOrigin: focalOrigin,
                 }}
@@ -247,6 +252,8 @@ export function CardConceptScene({
             </div>
           )}
         </div>
+          );
+        })()}
 
         {/* Editorial Typography Column */}
         <div

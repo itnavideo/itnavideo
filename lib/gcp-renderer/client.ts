@@ -67,9 +67,9 @@ export async function startGcp16x9Render(request: LambdaRenderRequest): Promise<
   const gcpProject = (process.env.GCP_PROJECT_ID || 'geometric-hull-501707-m2').trim();
   const gcpRegion = (process.env.GCP_RENDER_REGION || 'us-central1').trim();
   const bucketName = (
-    process.env.R2_BUCKET ||
+    process.env.REMOTION_LAMBDA_BUCKET_NAME ||
     process.env.AWS_ASSET_BUCKET ||
-    'itnavideo-media-assets'
+    'remotionlambda-useast1-2zq6twaok1'
   ).trim();
   const awsRegion = request.region || process.env.REMOTION_AWS_REGION || 'us-east-1';
 
@@ -221,9 +221,9 @@ export async function cancelGcp16x9Render(renderId: string, bucketName?: string)
 }> {
   const targetBucket = (
     bucketName ||
-    process.env.R2_BUCKET ||
+    process.env.REMOTION_LAMBDA_BUCKET_NAME ||
     process.env.AWS_ASSET_BUCKET ||
-    'itnavideo-media-assets'
+    'remotionlambda-useast1-2zq6twaok1'
   ).trim();
   const awsRegion = process.env.REMOTION_AWS_REGION || process.env.AWS_REGION || 'us-east-1';
   const s3 = getS3Client(awsRegion);
@@ -324,11 +324,12 @@ export async function getGcp16x9RenderProgress(renderId: string, bucketName: str
             errors = [{ message: 'Render execution was cancelled.', isFatal: true, willRetry: false }];
           } else if (
             (execData.failedCount || 0) > 0 ||
-            completedCond?.state === 'CONDITION_FAILED'
+            completedCond?.state === 'CONDITION_FAILED' ||
+            (completedCond?.state === 'CONDITION_SUCCEEDED' && !parsed.outputFile)
           ) {
             done = true;
             fatalErrorTimestamp = Date.now();
-            const failMsg = completedCond?.message || 'Cloud render worker exited unexpectedly (memory or timeout limit).';
+            const failMsg = completedCond?.message || 'Cloud render worker exited unexpectedly without producing an output video.';
             errors = [{ message: failMsg, isFatal: true, willRetry: false }];
             await s3
               .send(
@@ -355,8 +356,8 @@ export async function getGcp16x9RenderProgress(renderId: string, bucketName: str
       }
     }
 
-    // Hard timeout safety ceiling (45m if Cloud Run execution is still running, 15m if unknown/absent)
-    const hardTimeoutMs = executionStillRunning ? 45 * 60 * 1000 : 15 * 60 * 1000;
+    // Hard timeout safety ceiling (15m if Cloud Run execution is still running, 5m if unknown/absent)
+    const hardTimeoutMs = executionStillRunning ? 15 * 60 * 1000 : 5 * 60 * 1000;
     if (!done && staleMs > hardTimeoutMs) {
       done = true;
       fatalErrorTimestamp = Date.now();

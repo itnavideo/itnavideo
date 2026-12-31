@@ -1,7 +1,7 @@
 'use client';
 import { toast } from "sonner";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PhoneQrDownloadModal from '@/components/dashboard/PhoneQRScanVideo';
 import {
   AlertCircle,
@@ -373,18 +373,33 @@ export default function InteractiveRenderEngine({
   // Raw progress calculation (handles fractional progress 0.0-1.0 and whole numbers 0-100)
   const rawProgress = isReady
     ? 100
-    : typeof status.progress === 'number'
-    ? (status.progress > 0 && status.progress <= 1 ? status.progress * 100 : status.progress)
+    : typeof status.progress === 'number' && status.progress > 0
+    ? (status.progress <= 1 ? status.progress * 100 : status.progress)
     : (
-      status.state === 'uploading' ? 15 :
-      status.state === 'starting' ? 35 :
-      status.state === 'rendering' ? 70 : 0
+      status.state === 'uploading' ? 8 :
+      status.state === 'starting' ? 25 :
+      status.state === 'rendering' ? 35 : 1
     );
-  const percentage = Math.min(100, Math.max(0, Math.round(rawProgress)));
+  const candidatePct = isReady
+    ? 100
+    : Math.min(99, Math.max(1, Math.round(rawProgress)));
+
+  const highWaterRef = useRef<{ key: string; pct: number }>({ key: '', pct: 1 });
+  const jobKey = String(status.jobId || status.startedAt || mode || 'active');
+  if (highWaterRef.current.key !== jobKey) {
+    highWaterRef.current = { key: jobKey, pct: isReady ? 100 : candidatePct };
+  } else if (isReady) {
+    highWaterRef.current.pct = 100;
+  } else if (isFailed || isCancelled) {
+    // Keep last reached progress on error/cancel
+  } else {
+    highWaterRef.current.pct = Math.max(highWaterRef.current.pct, candidatePct);
+  }
+  const percentage = highWaterRef.current.pct;
 
   const steps = getModeSteps(mode);
 
-  const isPreparingFile = !isReady && percentage >= 100;
+  const isPreparingFile = !isReady && percentage >= 99;
 
   // Current active step (stay on last step at 100% while preparing output file)
   const nextIncompleteIdx = steps.findIndex((st) => percentage < st.doneAt);
@@ -862,10 +877,12 @@ export default function InteractiveRenderEngine({
                   <p className="text-lg sm:text-xl font-semibold text-white">
                     {isPreparingFile
                       ? 'Preparing your file'
-                      : status.message || steps[activeStepIndex]?.label || 'Creating your video...'}
+                      : 'Aapka video ban raha hai'}
                   </p>
                   <p className="text-xs sm:text-sm text-zinc-400">
-                    {steps[activeStepIndex]?.detail || 'Preparing your scenes'}
+                    {isPreparingFile
+                      ? 'Final file check chal raha hai — bas kuch seconds.'
+                      : 'Same preview quality me cloud export chal raha hai.'}
                   </p>
                   <p className="text-xs font-medium text-emerald-400/90 pt-1">
                     {status.state === 'rendering'
@@ -873,9 +890,19 @@ export default function InteractiveRenderEngine({
                       : 'Starting cloud export — please wait a moment.'}
                   </p>
                 </div>
+
+                {/* Single Linear Progress Bar */}
+                <div className="w-full max-w-md space-y-1.5 pt-2">
+                  <div className="h-2.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300"
+                      style={{ width: `${Math.max(4, Math.min(100, percentage))}%` }}
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* Linear Progress Track + Timing & Cancel */}
+              {/* Timing & Cancel */}
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-400">
                   <div className="flex items-center gap-2.5">
@@ -906,103 +933,25 @@ export default function InteractiveRenderEngine({
               </div>
             </div>
 
-            {/* Right Column: Detailed Stage Flow + Creator Note */}
+            {/* Right Column: Export Info & Creator Note */}
             <div className="flex flex-col justify-between gap-5">
-              {/* Vertical Stage Breakdown with Arrow Connectors */}
               <div
                 style={{ backgroundColor: '#11131A' }}
-                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 flex-1"
+                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 flex-1 flex flex-col justify-center space-y-4"
               >
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    Live Breakdown
+                    Export Status
                   </p>
-                  <span
-                    style={{ fontFamily: 'var(--font-handwritten), Caveat, cursive' }}
-                    className="text-lg text-zinc-400 leading-none"
-                  >
-                    real-time progress
+                  <span className="text-xs font-mono font-bold text-orange-400">
+                    {percentage}%
                   </span>
                 </div>
-
-                <div className="space-y-2">
-                  {steps.map((step, idx) => {
-                    const isCompleted = isReady || (percentage >= step.doneAt && idx < steps.length - 1);
-                    const isCurrent = !isCompleted && idx === activeStepIndex;
-                    const StepIcon = step.icon || Sparkles;
-
-                    return (
-                      <React.Fragment key={idx}>
-                        <div
-                          className={`flex items-center gap-3.5 rounded-xl p-3 border transition-colors ${
-                            isCompleted
-                              ? 'bg-emerald-500/[0.06] border-emerald-500/20'
-                              : isCurrent
-                              ? 'bg-orange-500/10 border-orange-500/40'
-                              : 'bg-zinc-950/50 border-zinc-800/60'
-                          }`}
-                        >
-                          <div
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-                              isCompleted
-                                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                                : isCurrent
-                                ? 'bg-orange-500/20 border-orange-500 text-orange-400'
-                                : 'bg-zinc-900 border-zinc-800 text-zinc-500'
-                            }`}
-                          >
-                            {isCompleted ? <Check size={15} strokeWidth={2.5} /> : <StepIcon size={15} />}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`text-sm font-semibold ${
-                                  isCompleted
-                                    ? 'text-zinc-200'
-                                    : isCurrent
-                                    ? 'text-white'
-                                    : 'text-zinc-500'
-                                }`}
-                              >
-                                {step.shortLabel}
-                              </span>
-                              <span
-                                className={`text-xs font-medium ${
-                                  isCompleted
-                                    ? 'text-emerald-400'
-                                    : isCurrent
-                                    ? 'text-orange-400'
-                                    : 'text-zinc-600'
-                                }`}
-                              >
-                                {isCompleted ? 'Done' : isCurrent ? 'In progress' : 'Pending'}
-                              </span>
-                            </div>
-                            <p className="text-xs text-zinc-400 mt-0.5 truncate">
-                              {step.label}
-                            </p>
-                          </div>
-                        </div>
-
-                        {idx < steps.length - 1 && (
-                          <div className="flex justify-center py-0.5">
-                            <ChevronDown
-                              size={14}
-                              className={
-                                isCompleted
-                                  ? 'text-emerald-400'
-                                  : isCurrent
-                                  ? 'text-orange-400 animate-bounce'
-                                  : 'text-zinc-700'
-                              }
-                            />
-                          </div>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
+                <p className="text-sm text-zinc-200 leading-relaxed">
+                  {isPreparingFile
+                    ? 'Aapki video file verify ho rahi hai. Check complete hote hi 100% aur Download button dikh jayega.'
+                    : 'Aapka video background queue me render ho raha hai. Progress database me save hai — page refresh ya tab band karne par bhi sahi dikhega.'}
+                </p>
               </div>
 
               {/* Creator Tip Card with Handwritten Accent */}

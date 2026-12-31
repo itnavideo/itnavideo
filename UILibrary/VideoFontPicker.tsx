@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Search, Type, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Search, Sparkles, Type, X } from "lucide-react";
 import {
   POPULAR_STUDIO_FONTS,
   POPULAR_ACCENT_FONTS,
+  checkScriptFontSupport,
   loadGoogleFontStylesheet,
   type StudioFontOption,
 } from "@/video-components/fonts/fontCatalog";
@@ -17,10 +18,23 @@ export interface VideoFontPickerProps {
   accentFont: string;
   onAccentFontChange: (fontId: string) => void;
   aspectRatio?: "16:9" | "9:16";
+  hidePreview?: boolean;
+  transcriptText?: string;
 }
 
+const FONT_MOOD_PRESETS = [
+  { id: "clean", label: "Clean", desc: "Simple & readable", primary: "Inter", accent: "Caveat" },
+  { id: "bold", label: "Bold", desc: "High-impact hooks", primary: "Montserrat", accent: "Caveat" },
+  { id: "story", label: "Story", desc: "Documentary & essays", primary: "Lora", accent: "Patrick Hand" },
+  { id: "whiteboard", label: "Whiteboard", desc: "Hand-drawn teacher", primary: "Plus Jakarta Sans", accent: "Kalam" },
+  { id: "kids", label: "Kids & Fun", desc: "Friendly rounded", primary: "Poppins", accent: "Indie Flower" },
+  { id: "corporate", label: "Corporate", desc: "Business & SaaS", primary: "DM Sans", accent: "Architects Daughter" },
+  { id: "hinglish", label: "Hindi + English", desc: "Full Devanagari", primary: "Poppins", accent: "Kalam" },
+  { id: "tech", label: "Tech / AI", desc: "Modern startups", primary: "Space Grotesk", accent: "Caveat" },
+] as const;
+
 /**
- * Shared, studio-agnostic Google Fonts & Handwritten Accent Typography Picker.
+ * Shared, studio-agnostic Self-Hosted & Google Fonts Picker.
  */
 export function VideoFontPicker({
   primaryFont,
@@ -28,17 +42,42 @@ export function VideoFontPicker({
   accentFont,
   onAccentFontChange,
   aspectRatio = "16:9",
+  hidePreview = false,
+  transcriptText = "",
 }: VideoFontPickerProps) {
   const [fontSearch, setFontSearch] = useState("");
   const [showAllFonts, setShowAllFonts] = useState(false);
 
-  const filteredFonts = POPULAR_STUDIO_FONTS.filter(
-    (f) =>
-      !fontSearch.trim() ||
-      f.name.toLowerCase().includes(fontSearch.toLowerCase()) ||
-      f.category.toLowerCase().includes(fontSearch.toLowerCase()) ||
-      f.desc.toLowerCase().includes(fontSearch.toLowerCase())
-  );
+  const normalizedQuery = fontSearch.trim().replace(/\s+/g, " ").toLowerCase();
+  const hasHindiScript = /[\u0900-\u097F]/.test(transcriptText);
+  const scriptCheck = checkScriptFontSupport(transcriptText, primaryFont, accentFont);
+
+  const sortedBaseFonts = hasHindiScript
+    ? [...POPULAR_STUDIO_FONTS].sort((a, b) => {
+        const aHi = a.scripts?.includes("devanagari") ? 1 : 0;
+        const bHi = b.scripts?.includes("devanagari") ? 1 : 0;
+        return bHi - aHi;
+      })
+    : POPULAR_STUDIO_FONTS;
+
+  const filteredFonts = sortedBaseFonts.filter((f) => {
+    if (!normalizedQuery) return true;
+    return (
+      f.name.toLowerCase().includes(normalizedQuery) ||
+      f.category.toLowerCase().includes(normalizedQuery) ||
+      f.desc.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  const handleAutoPick = () => {
+    if (hasHindiScript) {
+      onPrimaryFontChange("Poppins");
+      onAccentFontChange("Kalam");
+    } else {
+      onPrimaryFontChange("Plus Jakarta Sans");
+      onAccentFontChange("Caveat");
+    }
+  };
 
   // Pre-load Google Font stylesheets so every card & live preview renders in its true typeface
   useEffect(() => {
@@ -54,8 +93,10 @@ export function VideoFontPicker({
 
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+      {!hidePreview && (
+        <>
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-orange-500/20 shrink-0">
             <Type size={18} />
@@ -127,6 +168,75 @@ export function VideoFontPicker({
           </div>
         </div>
       </div>
+        </>
+      )}
+
+      {/* Presets Row (Auto + 8 Ready-Made Style Pairs) */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-800">
+            Quick Font Styles
+          </span>
+          <button
+            type="button"
+            onClick={handleAutoPick}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1 text-xs font-bold text-orange-700 transition cursor-pointer"
+          >
+            <Sparkles size={13} />
+            <span>Auto Pick for Script</span>
+          </button>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {FONT_MOOD_PRESETS.map((preset) => {
+            const isPresetActive = primaryFont === preset.primary && accentFont === preset.accent;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  onPrimaryFontChange(preset.primary);
+                  onAccentFontChange(preset.accent);
+                }}
+                className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                  isPresetActive
+                    ? "border-orange-500 bg-orange-50/70 ring-1 ring-orange-500/30"
+                    : "border-slate-200 bg-slate-50/60 hover:bg-slate-100"
+                }`}
+              >
+                <div className="text-xs font-black text-slate-900">{preset.label}</div>
+                <div className="text-[10px] text-slate-500 truncate">
+                  {preset.primary} + {preset.accent}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Script Support Warning (Hindi / Arabic compatibility check) */}
+      {!scriptCheck.supported && scriptCheck.warning && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+          <div className="flex items-center gap-2 font-medium min-w-0">
+            <AlertTriangle size={15} className="text-amber-600 shrink-0" />
+            <span>{scriptCheck.warning}</span>
+          </div>
+          {scriptCheck.fallbackFont && (
+            <button
+              type="button"
+              onClick={() => {
+                if (scriptCheck.fallbackFont === "Kalam") {
+                  onAccentFontChange("Kalam");
+                } else if (scriptCheck.fallbackFont) {
+                  onPrimaryFontChange(scriptCheck.fallbackFont);
+                }
+              }}
+              className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 cursor-pointer transition"
+            >
+              Use {scriptCheck.fallbackFont}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Section 1: Primary Video Font */}
       <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-3.5">

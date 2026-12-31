@@ -4,7 +4,7 @@ import { execSync } from 'node:child_process';
 
 const PROJECT = process.env.GCP_PROJECT_ID || 'geometric-hull-501707-m2';
 const REGION = process.env.GCP_RENDER_REGION || 'us-central1';
-const JOB_NAME = process.env.GCP_RENDER_JOB_NAME || 'itnavideo-16x9-renderer';
+const JOB_NAME = process.env.GCP_RENDER_JOB_NAME || 'itnavideo-long-export';
 const IMAGE = `us-central1-docker.pkg.dev/${PROJECT}/cloud-run-source-deploy/${JOB_NAME}:latest`;
 
 function loadEnvLocal() {
@@ -21,7 +21,7 @@ function loadEnvLocal() {
 const env = loadEnvLocal();
 const awsKey = env.REMOTION_AWS_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID || '';
 const awsSecret = env.REMOTION_AWS_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY || '';
-const bucket = env.R2_BUCKET || env.AWS_ASSET_BUCKET || 'itnavideo-media-assets';
+const bucket = env.REMOTION_LAMBDA_BUCKET_NAME || env.AWS_ASSET_BUCKET || 'remotionlambda-useast1-2zq6twaok1';
 
 if (!awsKey || !awsSecret) {
   console.error('Missing AWS credentials in .env.local');

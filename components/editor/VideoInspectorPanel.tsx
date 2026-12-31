@@ -107,7 +107,7 @@ const BufferedNumberInput: React.FC<BufferedNumberInputProps> = ({
       onFocus={() => setFocused(true)}
       onChange={(e) => {
         const raw = e.target.value;
-        if (/^-?d*.?d*$/.test(raw)) {
+        if (/^-?\d*\.?\d*$/.test(raw)) {
           setDraft(raw);
         }
       }}

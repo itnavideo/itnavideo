@@ -111,5 +111,8 @@ The studio follows a guided **5-step workflow (Steps 0–4)** in `components/das
 
 ## 9. Developer Notes and Guardrails
 
-- **Zero Local Rendering (Rule 0)**: Do not run local Remotion renders on developer machines; all rendering executes on AWS Lambda.
+- **Cloud Routing (`services/render-routing/renderRouter.ts`)**: 9:16 videos `<= 90s` route to **AWS Shorts Renderer** (`itnavideo-shorts-export` in `us-east-1`); `> 90s` route to **GCP Cloud Run** (`itnavideo-long-export` in `us-central1`).
+- **Progressive Reveal & Borderless 2D PNGs**: `DynamicWhiteboardSceneDirector.tsx` reveals points and illustrations progressively on spoken word timestamps (`resolveSpokenAppearTime`), rendering Cloudflare R2 transparent 2D PNGs (`assets/whiteboard-2d/`) borderless.
+- **Monotonic Export Progress**: `InteractiveRenderEngine.tsx` + `renderJobsLedger.ts` enforce continuous `1% → 99%` progress (`100%` only after output verification).
 - **Shared Geometry Constants**: Geometry limits are centralized in `lib/whiteboard/whiteboardConstants.ts`. Do not hardcode custom pixel bounds.
+- **Architecture PDF**: [`docs/pdfs/whiteboard-video-9x16-workflow-and-hierarchy.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/whiteboard-video-9x16-workflow-and-hierarchy.pdf).

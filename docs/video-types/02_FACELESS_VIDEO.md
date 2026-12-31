@@ -91,6 +91,12 @@ The dashboard interface (`/dashboard/faceless-video` in `components/dashboard/Fa
 2. **Zero-Crash Deterministic Fallback**: `services/ai/scenePlanner.ts` wires `transcriptIntelligence` + `analyzeTypographyContent` + `searchS3AssetCatalog` as an automatic fallback so planning never hard-crashes if an LLM provider is unavailable.
 3. **Pre-Render Quality Gate**: `runPreRenderQualityCheck` validates non-empty scenes, audio URLs, contrast/overflow, and balanced BGM/Narration/SFX volumes before cloud rendering.
 4. **Secure Signed Downloads**: Cloud exports (`InteractiveRenderEngine.tsx` & `GeneratedVideosTab.tsx`) use `/api/downloads/link` (15-minute expiring HMAC token) and `/api/download` with server-side ownership verification and daily free quota enforcement (never counting Copy Link or QR opens).
+5. **Latest Engine & Studio Upgrades (Dec 2026)**:
+   - **Audio-Only Director (`services/ai/scenePlanner.ts`)**: Extracts `mood` (`serious` | `excited` | `calm` | `warning`) and `anchorWord` (`elementTimings.heroAppearSec`), enforces anti-repetition layout rotation, mutes noisy SFX on `serious`/`calm` scenes, and degrades gracefully to non-photo layouts when no matching asset exists (no random photo fallback).
+   - **Fonts & Local Icons**: 28 Google Fonts + licenses self-hosted on Cloudflare R2 (`video-components/fonts/fontCatalog.ts`), Auto Pick + 8 mood presets + Devanagari warning in `UILibrary/VideoFontPicker.tsx`, and local `@iconify-json` icon sets (`lib/icons/iconRegistry.ts`).
+   - **Captions-Style Visual Presets**: Step 5 includes 6 visual preset cards (`Vox-Style`, `Focus`, `Sketch`, `Clarity`, `Bulletin`, `Commentator`) paired with handwritten kicker + highlight pill lockups in `VideoTypes/FACELESS_LONG_VIDEO/components/DesignSystemPrimitives.tsx`.
+   - **Editor & GCP Renderer Parity**: Top-right **Export Video** CTA (`VideoEditor.tsx`), paired `scene`+`media` replacement, `BufferedNumberInput` regex fix, zero-blink `<Img key={resolvedSrc} />` (`SplitScreenLayout.tsx`), monotonic `1% → 99% → 100%` progress (`InteractiveRenderEngine.tsx` + `gcp-renderer/render-worker.mjs`), and `renderNativeVideo.ts` FFmpeg parity (`startFrame / fps` SFX + `127.0.0.1` prefetch URLs + `mediaTrimStartSeconds` + `sourceAudioVolume`).
+   - **Architecture PDF**: [`docs/pdfs/faceless-video-16x9-workflow-and-hierarchy.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/faceless-video-16x9-workflow-and-hierarchy.pdf).
 
 ---
 

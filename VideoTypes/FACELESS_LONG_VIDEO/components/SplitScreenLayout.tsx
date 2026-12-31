@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Img,
   Loop,
   OffthreadVideo,
   interpolate,
@@ -41,10 +42,8 @@ export function SplitScreenLayout({
   const activeMediaUrl = mediaUrl || scene.visualAssetRequirement || '';
   const resolvedSrc = safeResolveMediaSrc(activeMediaUrl, isVertical ? '9:16' : '16:9');
   const isVid = isVideoMedia(activeMediaUrl);
-  const [imgFailed, setImgFailed] = React.useState(false);
-  React.useEffect(() => {
-    setImgFailed(false);
-  }, [resolvedSrc]);
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const imgFailed = Boolean(resolvedSrc && failedSrc === resolvedSrc);
 
   const headline = (scene.heading || 'Key Concept Breakdown').trim();
   const highlightWord = (scene.highlightedWords && scene.highlightedWords[0]) || '';
@@ -196,29 +195,21 @@ export function SplitScreenLayout({
         </StudioCard>
 
         {/* ── VISUAL / ILLUSTRATION PANEL ── */}
-        <StudioCard
-          muted={true}
-          progress={ds.motion.contentSpring}
-          palette={palette}
-          style={{
-            flex: isVertical ? '0 0 auto' : '0.92 1 0%',
-            minHeight: isVertical ? 380 : 440,
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            padding: resolvedSrc ? '12px' : isVertical ? '32px' : '40px',
-          }}
-        >
-          {resolvedSrc && !imgFailed ? (
+        {(() => {
+          const isTransparentAsset =
+            Boolean(resolvedSrc && !imgFailed) &&
+            (/\.(png|webp)(\?|#|$)/i.test(resolvedSrc!) ||
+              /whiteboard-2d|transparent|cutout|sticker/i.test(resolvedSrc!));
+          const mediaInner = resolvedSrc && !imgFailed ? (
             <div
               style={{
                 width: '100%',
                 height: '100%',
                 minHeight: isVertical ? 350 : 410,
-                borderRadius: ds.layout.cardRadius,
-                border: ds.surface.imageBorder,
+                borderRadius: isTransparentAsset ? 0 : ds.layout.cardRadius,
+                border: isTransparentAsset ? 'none' : ds.surface.imageBorder,
                 boxSizing: 'border-box',
-                overflow: 'hidden',
+                overflow: isTransparentAsset ? 'visible' : 'hidden',
                 position: 'relative',
               }}
             >
@@ -239,29 +230,70 @@ export function SplitScreenLayout({
                     />
                   </Loop>
                 ) : (
-                  <img
+                  <Img
+                    key={resolvedSrc}
                     src={resolvedSrc}
                     alt={headline}
-                    onError={() => setImgFailed(true)}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={() => setFailedSrc(resolvedSrc || null)}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: isTransparentAsset ? 'contain' : 'cover',
+                    }}
                   />
                 )}
               </div>
             </div>
-          ) : (
-            <div
+          ) : null;
+
+          if (isTransparentAsset && mediaInner) {
+            return (
+              <div
+                style={{
+                  flex: isVertical ? '0 0 auto' : '0.92 1 0%',
+                  minHeight: isVertical ? 380 : 440,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: 'transparent',
+                  opacity: ds.motion.contentSpring,
+                }}
+              >
+                {mediaInner}
+              </div>
+            );
+          }
+
+          return (
+            <StudioCard
+              muted={true}
+              progress={ds.motion.contentSpring}
+              palette={palette}
               style={{
-                display: 'flex',
-                flexDirection: 'column',
+                flex: isVertical ? '0 0 auto' : '0.92 1 0%',
+                minHeight: isVertical ? 380 : 440,
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                padding: resolvedSrc ? '12px' : isVertical ? '32px' : '40px',
+              }}
+            >
+              {mediaInner || (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 transform: `scale(${interpolate(ds.motion.contentSpring, [0, 1], [0.9, 1])})`,
               }}
             >
-              {illustrationNode}
-            </div>
-          )}
-        </StudioCard>
+                  {illustrationNode}
+                </div>
+              )}
+            </StudioCard>
+          );
+        })()}
       </div>
     </SceneCanvas>
   );

@@ -3,7 +3,7 @@ type AwsRegion = string;
 import {getAwsNative9x16RenderProgress} from '@/lib/aws-renderer/client';
 import {getGcp16x9RenderProgress} from '@/lib/gcp-renderer/client';
 import {recordRenderUsageFromServer, releaseReservedRenderUsageFromServer} from '@/services/billing/renderAccess';
-import {getRenderJobByRenderId, settleRenderJobAtomically} from '@/services/supabase/renderJobsLedger';
+import {getRenderJobByRenderId, settleRenderJobAtomically, updateRenderJobProgressMonotonic} from '@/services/supabase/renderJobsLedger';
 import {createSupabaseServerClient, isSupabaseServerConfigured} from '@/lib/supabase/server';
 import {createReadUrl, isR2StorageConfigured, mirrorS3RenderToR2} from '@/lib/aws/mediaStorage';
 import {isJobCancelled} from '@/lib/jobs/cancellationRegistry';
@@ -233,13 +233,28 @@ export async function GET(request: Request) {
       }
     }
 
+    const isCompleteAndVerified = Boolean(progress.done && hasOutput && !hasFatalError);
+    const rawWorkerProgress = Math.max(0, Math.min(1, Number(progress.overallProgress || 0)));
+    // Map worker frame/encode progress into weighted overall bucket (35% -> 99% until final file is verified)
+    const weightedCandidate = isCompleteAndVerified
+      ? 1
+      : progress.done && !hasOutput
+        ? 0.99
+        : Math.min(0.99, 0.35 + rawWorkerProgress * 0.64);
+    const monotonicProgress = await updateRenderJobProgressMonotonic(
+      renderId,
+      weightedCandidate,
+      isCompleteAndVerified,
+      jobRecord?.overall_progress ?? undefined,
+    );
+
     return NextResponse.json({
       ok: true,
       state: currentRenderState,
       renderId,
       bucketName,
       done: progress.done,
-      progress: progress.overallProgress || 0,
+      progress: monotonicProgress,
       outputFile,
       outputSizeInBytes: progress.outputSizeInBytes,
       isRetrying: !hasFatalError && renderErrors.length > 0,

@@ -203,6 +203,22 @@ export function SceneHeader({
         flexShrink: 0,
       }}
     >
+      {categoryPill && (
+        <span
+          style={{
+            fontFamily: 'Caveat, Kalam, cursive',
+            fontSize: `${Math.round(baseFontSize * 0.48)}px`,
+            fontWeight: 700,
+            color: ds.accents[tone]?.solid || '#EA580C',
+            letterSpacing: '0.01em',
+            lineHeight: 1.1,
+            marginBottom: '6px',
+            opacity: ds.motion.headerSpring,
+          }}
+        >
+          {categoryPill}
+        </span>
+      )}
       <h1
         style={{
           fontFamily: headingFont || 'Lora, "Playfair Display", Georgia, serif',
@@ -223,9 +239,14 @@ export function SceneHeader({
             {cleanHeading.slice(0, highlightIndex)}
             <span
               style={{
-                color: ds.accents[tone]?.solid || '#EA580C',
+                backgroundColor: ds.accents[tone]?.solid || '#EA580C',
+                color: '#FFFFFF',
                 fontWeight: 800,
-                display: 'inline',
+                display: 'inline-block',
+                padding: '0.02em 0.24em',
+                borderRadius: '10px',
+                margin: '0 0.04em',
+                lineHeight: 1.12,
               }}
             >
               {cleanHeading.slice(highlightIndex, highlightIndex + highlightWord.length)}

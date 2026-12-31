@@ -1665,9 +1665,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         typeof compiled?.durationSeconds === "number" && compiled.durationSeconds > 0
           ? compiled.durationSeconds
           : audioDurationSec || 60,
-      topicTitle: topicTitle.trim() || "",
+      topicTitle: compiled?.title || topicTitle.trim() || "",
       backgroundTheme: compiled?.backgroundTheme || activeBackgroundTheme || backgroundTheme || "solid-white",
-      canvasTexture,
+      canvasTexture: compiled?.canvasTexture || canvasTexture,
+      sourceAudioVolume: typeof compiled?.sourceAudioVolume === "number" ? compiled.sourceAudioVolume : 1,
+      mediaTrimStartSeconds: typeof compiled?.mediaTrimStartSeconds === "number" ? compiled.mediaTrimStartSeconds : 0,
       motionBlurShutterAngle,
       renderQualityMode,
       brandColorLock: brandColorLock.enabled ? brandColorLock : undefined,
@@ -1898,7 +1900,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         onEnded={() => setIsPlayingAudio(false)}
       />
 
-      {/* ── ROW 1: Studio Stepper Row ── */}
+      {/* ── ROW 1: Studio Stepper Row (hidden in full-screen Step 6 editor) ── */}
+      {currentStep !== 6 && (
       <div className="shrink-0 border-b border-slate-200/90 bg-white px-3 sm:px-8 lg:px-12 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex-1 flex items-center justify-center min-w-0">
           <div className="flex items-center gap-0.5 bg-slate-50/80 border border-slate-200/90 rounded-2xl px-2 py-1.5 shadow-2xs overflow-x-auto scrollbar-none max-w-full">
@@ -1912,6 +1915,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                   Boolean((editableTranscript || transcriptText).trim()) &&
                   sceneBlueprint.length > 0;
                 if (step >= 2 && !isReadyForCustomization) return;
+                if (currentStep === 1 && step >= 2 && (isTranscriptDirty || isAssetsDirty)) {
+                  void handleApplyAndReplanTranscript().then(() => {
+                    setCurrentStep(step);
+                  });
+                  return;
+                }
                 setCurrentStep(step);
               }}
               allowJumpAhead={
@@ -1924,10 +1933,11 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ── ROW 2: Scrollable Studio Workspace ── */}
-      <div ref={workspaceRef} className={`flex-1 overflow-y-auto ${currentStep === 6 ? "px-2 sm:px-3 py-2" : "px-3 sm:px-8 lg:px-12 py-4 sm:py-6"}`}>
-        <div className={currentStep === 6 ? "w-full max-w-none space-y-3" : "max-w-6xl mx-auto space-y-6"}>
+      <div ref={workspaceRef} className={`flex-1 ${currentStep === 6 ? "overflow-hidden p-0" : "overflow-y-auto px-3 sm:px-8 lg:px-12 py-4 sm:py-6"}`}>
+        <div className={currentStep === 6 ? "fixed inset-0 z-40 h-dvh w-screen bg-slate-950 flex flex-col overflow-hidden" : "max-w-6xl mx-auto space-y-6"}>
           {/* Universal Hidden File Input for Audio/Video Upload */}
           <input
             ref={audioInputRef}
@@ -2204,6 +2214,9 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 setOriginalAudioDurationSec(0);
                 setAudioPreviewUrl("");
                 setAudioDurationSec(0);
+                setUploadedMediaKey("");
+                setPlannedTranscriptSnapshot("");
+                setIsTranscriptDirty(false);
                 setTranscriptText("");
                 setEditableTranscript("");
                 setTranscriptSegments([]);
@@ -2405,8 +2418,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 onSubtitleStyleChange={(id) => onSubtitleStyleChange?.(id)}
                 captionPosition={captionPosition}
                 onCaptionPositionChange={(pos) => onCaptionPositionChange?.(pos)}
-                pacingStyle={facelessPacingStyle as "clean" | "cinematic" | "documentary" | "dynamic"}
-                onPacingStyleChange={(pace) => onPacingStyleChange?.(pace)}
                 aspectRatio="16:9"
               />
             </div>
@@ -2423,6 +2434,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 accentFont={activeAccentFont}
                 onAccentFontChange={handleSelectAccentFont}
                 aspectRatio="16:9"
+                hidePreview={true}
+                transcriptText={editableTranscript || transcriptText}
               />
             </div>
           )}
@@ -2438,9 +2451,115 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                     5. Background Canvas
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Choose a solid color, gradient, or custom hex, or apply a preset style kit below.
+                    Choose a background color, gradient, or texture for your video.
                   </p>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                {[
+                  {
+                    id: "vox-style",
+                    name: "Vox-Style",
+                    kicker: "the story of",
+                    word: "DESIGN",
+                    bgClass: "bg-stone-900 text-white border-stone-700",
+                    pillClass: "bg-amber-400 text-stone-950",
+                    theme: "obsidian",
+                    texture: "paper" as const,
+                    font: "Anton",
+                    accent: "Caveat",
+                  },
+                  {
+                    id: "focus",
+                    name: "Focus",
+                    kicker: "invest in",
+                    word: "GROWTH",
+                    bgClass: "bg-slate-900 text-white border-slate-700",
+                    pillClass: "bg-blue-600 text-white",
+                    theme: "midnight-blue",
+                    texture: "dot-grid" as const,
+                    font: "Montserrat",
+                    accent: "Caveat",
+                  },
+                  {
+                    id: "sketch",
+                    name: "Sketch",
+                    kicker: "mindmap",
+                    word: "IDEAS",
+                    bgClass: "bg-amber-50 text-slate-900 border-amber-200",
+                    pillClass: "bg-slate-900 text-white",
+                    theme: "warm-cream",
+                    texture: "paper" as const,
+                    font: "Plus Jakarta Sans",
+                    accent: "Kalam",
+                  },
+                  {
+                    id: "clarity",
+                    name: "Clarity",
+                    kicker: "one thing",
+                    word: "MATTERS",
+                    bgClass: "bg-white text-slate-900 border-slate-200",
+                    pillClass: "bg-emerald-500 text-white",
+                    theme: "solid-white",
+                    texture: "square-grid" as const,
+                    font: "Inter",
+                    accent: "Caveat",
+                  },
+                  {
+                    id: "bulletin",
+                    name: "Bulletin",
+                    kicker: "breaking",
+                    word: "UPDATE",
+                    bgClass: "bg-zinc-900 text-white border-zinc-700",
+                    pillClass: "bg-white text-zinc-950",
+                    theme: "charcoal-slate",
+                    texture: "solid" as const,
+                    font: "Bebas Neue",
+                    accent: "Caveat",
+                  },
+                  {
+                    id: "commentator",
+                    name: "Commentator",
+                    kicker: "why it",
+                    word: "FAILED",
+                    bgClass: "bg-neutral-950 text-white border-red-900/60",
+                    pillClass: "bg-red-600 text-white",
+                    theme: "obsidian",
+                    texture: "vignette" as const,
+                    font: "Montserrat",
+                    accent: "Kalam",
+                  },
+                ].map((preset) => {
+                  const isActive =
+                    activeBackgroundTheme === preset.theme &&
+                    activeFont === preset.font &&
+                    canvasTexture === preset.texture;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveBackgroundTheme(preset.theme);
+                        onBackgroundThemeChange?.(preset.theme);
+                        setCanvasTexture(preset.texture);
+                        handleSelectPrimaryFont(preset.font);
+                        handleSelectAccentFont(preset.accent);
+                      }}
+                      className={`group rounded-xl border p-3 text-left transition cursor-pointer ${preset.bgClass} ${
+                        isActive ? "ring-2 ring-orange-500 ring-offset-2" : "hover:scale-[1.02]"
+                      }`}
+                    >
+                      <div className="text-[11px] italic opacity-80 leading-none mb-1">{preset.kicker}</div>
+                      <div className="flex items-center gap-1">
+                        <span className={`inline-block px-1.5 py-0.5 rounded text-xs font-black tracking-tight ${preset.pillClass}`}>
+                          {preset.word}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 text-[11px] font-bold opacity-75">{preset.name}</div>
+                    </button>
+                  );
+                })}
               </div>
 
               <VideoBackgroundColorPicker
@@ -2453,54 +2572,6 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
                 onTextureChange={setCanvasTexture}
                 aspectRatio="16:9"
               />
-
-              <BrandMotionPresetsPanel
-                currentConfig={{
-                  backgroundTheme: activeBackgroundTheme,
-                  canvasTexture,
-                  headingFont: activeFont,
-                  accentFont: activeAccentFont,
-                  subtitleStyle,
-                  pacingStyle: facelessPacingStyle,
-                  transitionStyle: sceneTransitionStyle,
-                  motionBlurShutterAngle,
-                  enableSfx: facelessEnableSfx,
-                }}
-                brandColorLock={brandColorLock}
-                onBrandColorLockChange={setBrandColorLock}
-                onApplyPreset={(preset: BrandMotionPreset) => {
-                  setActiveBackgroundTheme(preset.backgroundTheme);
-                  onBackgroundThemeChange?.(preset.backgroundTheme);
-                  setCanvasTexture(preset.canvasTexture);
-                  handleSelectPrimaryFont(preset.headingFont);
-                  handleSelectAccentFont(preset.accentFont);
-                  onSubtitleStyleChange?.(preset.subtitleStyle);
-                  onPacingStyleChange?.(preset.pacingStyle);
-                  setSceneTransitionStyle(preset.transitionStyle);
-                  setMotionBlurShutterAngle(preset.motionBlurShutterAngle);
-                  onEnableSfxChange?.(preset.enableSfx);
-                }}
-              />
-
-              <TasteReferenceBoard
-                currentThemeId={activeBackgroundTheme}
-                currentFontFamily={activeFont}
-                currentPacingStyle={facelessPacingStyle}
-                currentTransitionStyle={sceneTransitionStyle}
-                currentTexture={canvasTexture}
-                onApplyColors={(themeId) => {
-                  setActiveBackgroundTheme(themeId);
-                  onBackgroundThemeChange?.(themeId);
-                }}
-                onApplyPacingAndTransition={(pacing, transition) => {
-                  onPacingStyleChange?.(pacing);
-                  setSceneTransitionStyle(transition);
-                }}
-                onApplyFontAndTexture={(font, texture) => {
-                  handleSelectPrimaryFont(font);
-                  setCanvasTexture(texture);
-                }}
-              />
             </div>
           )}
 
@@ -2508,13 +2579,12 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
               STEP 6: VIDEO SCENES (Clean Storyboard & Visual Library)
               ══════════════════════════════════════════════════════════════ */}
           {currentStep === 6 && (
-            <div className="faceless-step-panel w-full space-y-3">
+            <div className="faceless-step-panel h-full w-full flex-1 overflow-hidden">
               <VideoEditor
+                fullScreen={true}
                 initialProps={step8PreviewInputProps as FacelessLongVideoProps & { topicTitle?: string }}
                 userId={userId}
                 isRendering={isGenerating}
-                externalFrame={step8CurrentFrame}
-                onExternalFrameChange={setStep8CurrentFrame}
                 onSyncCompiledProps={syncCompiledProject}
                 onOpenStep={(step) => setCurrentStep(step)}
                 onEditActiveScene={(sceneNum) => handleOpenEditModal(Math.max(0, sceneNum - 1))}
@@ -3053,8 +3123,8 @@ export const FacelessVideoStudio: React.FC<FacelessVideoStudioProps> = ({
         </div>
       )}
 
-      {/* ── ROW 3: Sticky Bottom Action Bar (hidden on Step 0) ── */}
-      {currentStep > 0 && (
+      {/* ── ROW 3: Sticky Bottom Action Bar (hidden on Step 0 and full-screen Step 6) ── */}
+      {currentStep > 0 && currentStep !== 6 && (
       <div className="shrink-0 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl px-3 sm:px-8 lg:px-12 py-2.5 sm:py-3.5 pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between gap-2 shadow-lg">
         {/* Left Side: Back button + Step info */}
         <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 min-w-0">

@@ -44,6 +44,7 @@ interface VideoEditorProps {
   onEditActiveScene?: (sceneNumber: number) => void;
   externalFrame?: number;
   onExternalFrameChange?: (frame: number) => void;
+  fullScreen?: boolean;
 }
 
 export const VideoEditor: React.FC<VideoEditorProps> = ({
@@ -57,6 +58,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   onEditActiveScene,
   externalFrame,
   onExternalFrameChange,
+  fullScreen = false,
 }) => {
 function seedUploadedMediaFromProps(
   props: FacelessLongVideoProps & { uploadedImageUrls?: string[] }
@@ -93,12 +95,14 @@ function seedUploadedMediaFromProps(
   const [currentFrame, setCurrentFrame] = useState<number>(externalFrame ?? 0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const currentFrameRef = useRef<number>(currentFrame);
+  const lastEmittedExternalFrameRef = useRef<number | undefined>(externalFrame);
   currentFrameRef.current = currentFrame;
 
   useEffect(() => {
     if (
       typeof externalFrame === 'number' &&
       Number.isFinite(externalFrame) &&
+      externalFrame !== lastEmittedExternalFrameRef.current &&
       externalFrame !== currentFrameRef.current
     ) {
       setIsPlaying(false);
@@ -107,6 +111,7 @@ function seedUploadedMediaFromProps(
   }, [externalFrame]);
 
   useEffect(() => {
+    lastEmittedExternalFrameRef.current = currentFrame;
     onExternalFrameChange?.(currentFrame);
   }, [currentFrame, onExternalFrameChange]);
   const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
@@ -174,11 +179,38 @@ function seedUploadedMediaFromProps(
     const prevParsed = JSON.parse(prevParentSettingsSigRef.current || '{}');
     prevParentSettingsSigRef.current = nextSig;
 
-    // If scene blueprint itself changed externally (e.g. replan), re-hydrate cleanly
-    if (prevParsed.bp !== getBlueprintSignature(initialProps.sceneBlueprint)) {
-      setProject(facelessPropsToProject(initialProps));
-      setPast([]);
-      setFuture([]);
+    // If scene blueprint changed externally (e.g. Edit scene modal or replan):
+    // - If scene count matches existing scene layers, merge sceneData/layoutType in-place to preserve custom text/media/timeline!
+    // - Otherwise re-hydrate cleanly while preserving uploadedMedia.
+    const nextBpScenes = Array.isArray(initialProps.sceneBlueprint) ? initialProps.sceneBlueprint : [];
+    if (prevParsed.bp !== getBlueprintSignature(nextBpScenes)) {
+      setProject((prev) => {
+        const existingScenes = prev.layers.filter((l) => l.kind === 'scene');
+        if (existingScenes.length > 0 && existingScenes.length === nextBpScenes.length) {
+          const byNum = new Map<number, (typeof nextBpScenes)[number]>();
+          nextBpScenes.forEach((sc, idx) => byNum.set(sc.sceneNumber || idx + 1, sc));
+          return {
+            ...prev,
+            layers: prev.layers.map((l) => {
+              if (l.kind !== 'scene') return l;
+              const num = l.sceneData?.sceneNumber ?? l.sceneNumber;
+              const updated = num ? byNum.get(num) : undefined;
+              if (!updated) return l;
+              return {
+                ...l,
+                name: updated.heading || l.name,
+                sceneLayoutType: updated.layoutType || l.sceneLayoutType,
+                sceneData: { ...(l.sceneData || {}), ...updated },
+              };
+            }),
+          };
+        }
+        const rebuilt = facelessPropsToProject(initialProps);
+        return {
+          ...rebuilt,
+          uploadedMedia: prev.uploadedMedia?.length ? prev.uploadedMedia : rebuilt.uploadedMedia,
+        };
+      });
       return;
     }
 
@@ -199,7 +231,25 @@ function seedUploadedMediaFromProps(
       const nextDucking = initialProps.autoDucking ?? true;
       const nextSfxEnabled = (initialProps.enableSfx ?? initialProps.facelessEnableSfx) !== false;
 
+      const nextBpByNum = new Map<number, NonNullable<FacelessLongVideoProps['sceneBlueprint']>[number]>();
+      (initialProps.sceneBlueprint || []).forEach((sc, idx) => {
+        nextBpByNum.set(sc.sceneNumber || idx + 1, sc);
+      });
+
       let nextLayers = prev.layers.map((l) => {
+        if (l.kind === 'scene') {
+          const num = l.sceneData?.sceneNumber ?? l.sceneNumber;
+          const updated = num ? nextBpByNum.get(num) : undefined;
+          if (updated) {
+            return {
+              ...l,
+              name: updated.heading || l.name,
+              sceneLayoutType: updated.layoutType || l.sceneLayoutType,
+              sceneData: { ...(l.sceneData || {}), ...updated },
+            };
+          }
+          return l;
+        }
         if (l.kind === 'background') {
           return { ...l, name: `Background (${nextTheme})` };
         }
@@ -907,7 +957,11 @@ function seedUploadedMediaFromProps(
     <div
       ref={editorContainerRef}
       tabIndex={-1}
-      className="flex flex-col min-h-[600px] lg:h-[calc(100dvh-150px)] w-full bg-slate-950 text-slate-100 rounded-xl border border-slate-800 overflow-hidden shadow-lg outline-none"
+      className={
+        fullScreen
+          ? 'flex flex-col h-full w-full bg-slate-950 text-slate-100 overflow-hidden outline-none'
+          : 'flex flex-col min-h-[600px] lg:h-[calc(100dvh-150px)] w-full bg-slate-950 text-slate-100 rounded-xl border border-slate-800 overflow-hidden shadow-lg outline-none'
+      }
     >
       {/* Top Studio Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-slate-800 bg-slate-900/95">
@@ -992,10 +1046,10 @@ function seedUploadedMediaFromProps(
             type="button"
             disabled={isRendering}
             onClick={() => onExportVideo(projectToFacelessProps(project))}
-            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black shadow-sm shadow-orange-600/25 transition cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white text-sm font-black shadow-md shadow-orange-600/35 transition cursor-pointer disabled:opacity-60"
           >
-            {isRendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-            <span>{isRendering ? 'Rendering 1080p...' : 'Download Video'}</span>
+            {isRendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
+            <span>{isRendering ? 'Exporting 1080p...' : 'Export Video'}</span>
           </button>
         </div>
       </div>
@@ -1139,26 +1193,51 @@ function seedUploadedMediaFromProps(
             onOpenMusicStep={() => onOpenStep?.(2)}
             onAssignMediaUrl={(url, mediaType, targetLayerId, storageKey) => {
               if (targetLayerId) {
-                handleUpdateLayer(targetLayerId, (prev) => {
-                  if (prev.kind === 'scene') {
-                    return {
-                      ...prev,
-                      sceneData: {
-                        ...(prev.sceneData || ({} as any)),
-                        assetUrl: url,
-                        brollUrl: url,
-                      },
-                    };
-                  }
+                commitProject((prev) => {
+                  const target = prev.layers.find((l) => l.id === targetLayerId);
+                  if (!target) return prev;
+                  const linkedSceneNumber =
+                    target.kind === 'scene' ? target.sceneData?.sceneNumber : target.sceneNumber;
+
                   return {
                     ...prev,
-                    media: {
-                      src: url,
-                      storageKey: storageKey || prev.media?.storageKey,
-                      mediaType,
-                      objectFit: prev.media?.objectFit || 'cover',
-                      crop: prev.media?.crop || { zoom: 1, panX: 0, panY: 0 },
-                    },
+                    layers: prev.layers.map((layer) => {
+                      const isTarget = layer.id === targetLayerId;
+                      const isPairedMedia =
+                        linkedSceneNumber !== undefined &&
+                        layer.kind === 'media' &&
+                        layer.sceneNumber === linkedSceneNumber;
+                      const isPairedScene =
+                        linkedSceneNumber !== undefined &&
+                        layer.kind === 'scene' &&
+                        layer.sceneData?.sceneNumber === linkedSceneNumber;
+
+                      if ((isTarget && layer.kind === 'scene') || isPairedScene) {
+                        return {
+                          ...layer,
+                          sceneData: {
+                            ...(layer.sceneData || ({} as any)),
+                            assetUrl: url,
+                            brollUrl: url,
+                          },
+                        };
+                      }
+
+                      if ((isTarget && layer.kind !== 'scene') || isPairedMedia) {
+                        return {
+                          ...layer,
+                          media: {
+                            src: url,
+                            storageKey: storageKey || layer.media?.storageKey,
+                            mediaType,
+                            objectFit: layer.media?.objectFit || 'cover',
+                            crop: layer.media?.crop || { zoom: 1, panX: 0, panY: 0 },
+                          },
+                        };
+                      }
+
+                      return layer;
+                    }),
                   };
                 });
               } else {

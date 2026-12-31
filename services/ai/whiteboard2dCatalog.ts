@@ -1,4 +1,5 @@
 import manifest from '@/lib/whiteboard/whiteboard2dManifest.json';
+import { toAssetUrl } from '@/lib/assets/assetBaseUrl';
 
 export interface Whiteboard2dEntry {
   id: string;
@@ -130,6 +131,60 @@ export function resolveBestWhiteboard2dAsset(
 
   if (!best || bestScore < minScore) return null;
   return { entry: best, score: bestScore };
+}
+
+/**
+ * Search transparent 2D PNGs across all studios (16:9 & 9:16),
+ * excluding already-used IDs to prevent repetition in a single video.
+ */
+export function searchTransparentPngCatalog(
+  queryText: string,
+  options?: {
+    excludeIds?: Set<string>;
+    limit?: number;
+    minScore?: number;
+  }
+): Array<Whiteboard2dEntry & { absoluteUrl: string; score: number }> {
+  const lower = String(queryText || '').toLowerCase();
+  const excludeIds = options?.excludeIds;
+  const limit = Math.max(1, Math.min(20, options?.limit ?? 8));
+  const minScore = options?.minScore ?? 10;
+
+  const tokens = new Set(
+    lower
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((t) => t.length >= 2)
+  );
+  if (tokens.size === 0) return [];
+
+  const scored: Array<Whiteboard2dEntry & { absoluteUrl: string; score: number }> = [];
+  for (const entry of WHITEBOARD_2D_CATALOG) {
+    if (excludeIds?.has(entry.id)) continue;
+    let score = 0;
+    const idPhrase = entry.id.replace(/-/g, ' ');
+    if (lower.includes(idPhrase)) score += 30;
+    for (const kw of entry.keywords) {
+      const kwLower = kw.toLowerCase();
+      if (kwLower.includes(' ')) {
+        if (lower.includes(kwLower)) score += 16;
+      } else if (tokens.has(kwLower)) {
+        score += 12;
+      } else if (kwLower.length >= 4 && lower.includes(kwLower)) {
+        score += 6;
+      }
+    }
+    if (score >= minScore) {
+      scored.push({
+        ...entry,
+        absoluteUrl: toAssetUrl(entry.url),
+        score,
+      });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit);
 }
 
 /**

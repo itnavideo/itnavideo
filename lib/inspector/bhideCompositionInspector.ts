@@ -120,20 +120,12 @@ export function inspectAndAutoFixComposition(
   }
 
   // ── CHECK 2: Background Music Track (Track A3) ───────────────────────────
-  // Mode-specific BGM check
-  const requiresBgm = !['audioClean'].includes(videoType);
-  if (requiresBgm) {
-    if (!props.bgmUrl || props.bgmUrl === 'none' || props.bgmUrl === '') {
-      // Auto-inject default studio BGM if user didn't disable it explicitly
-      if (props.bgmUrl !== 'none') {
-        props.bgmUrl = DEFAULT_BGM_MAP[videoType] || DEFAULT_BGM_MAP.FACELESS_SHORTS;
-        props.bgmVolume = typeof props.bgmVolume === 'number' ? props.bgmVolume : 0.12;
-        fixes.push(`Track A3 (BGM): Injected default studio background music (${props.bgmUrl}) ducked at 12%`);
-      }
-    } else if (typeof props.bgmVolume !== 'number') {
-      props.bgmVolume = 0.12;
-      fixes.push('Track A3 (BGM): Normalized BGM volume ducking to 0.12');
-    }
+  // Default = NO BGM unless user explicitly uploads/selects one.
+  if (props.bgmUrl === 'none' || props.bgmUrl === '') {
+    delete props.bgmUrl;
+  } else if (props.bgmUrl && typeof props.bgmVolume !== 'number') {
+    props.bgmVolume = 0.12;
+    fixes.push('Track A3 (BGM): Normalized BGM volume ducking to 0.12');
   }
 
   // ── CHECK 3: Sound Effects (Foley) Track (Track A2) ──────────────────────

@@ -5,6 +5,8 @@ export * from './video-planner/videoTypesPlanner';
 export * from './video-planner/visualPlanner';
 
 import { z } from 'zod';
+import { searchApprovedIcons } from '@/lib/icons/iconRegistry';
+import { searchTransparentPngCatalog } from '@/services/ai/whiteboard2dCatalog';
 import { extractTranscriptSignals } from './transcriptIntelligence';
 import {
   searchS3AssetCatalog,
@@ -948,13 +950,30 @@ export function enforceEditorialPacingRules(
       scene.highlightedWords = extractKeywordEmphasis(text || scene.heading, 2);
     }
 
-    // 2. Gentle Anti-Fatigue: only avoid repeating heavy kinetic-only text/stat layouts back-to-back;
-    // visual storytelling layouts (image_text, full_bleed_visual, card_concept) may repeat whenever narration fits.
+    // 2. Anti-Repetition & Visual Rhythm:
+    // - Never allow consecutive identical text/stat/card/diagram layouts.
+    // - Allow image_text at most 2x in a row ONLY when both have real assets, flipping left-half/right-half.
+    // - Never leave image_text or full_bleed_visual without a real assetUrl/assignedAssetId.
+    if ((scene.layoutType === 'image_text' || scene.layoutType === 'full_bleed_visual') && !scene.assetUrl && !scene.assignedAssetId) {
+      scene.layoutType = i % 2 === 0 ? 'card_concept' : 'drawing_story';
+    }
+
     if (i >= 1) {
       const prev = processedScenes[i - 1];
-      const heavyRepeatableAvoid = new Set(['big_typography', 'hook', 'stat_card', 'comparison']);
-      if (prev?.layoutType === scene.layoutType && heavyRepeatableAvoid.has(scene.layoutType)) {
-        scene.layoutType = hasRequiredFieldsForLayout(scene, 'image_text') ? 'image_text' : 'card_concept';
+      const prev2 = i >= 2 ? processedScenes[i - 2] : undefined;
+      if (scene.layoutType === 'image_text' && prev?.layoutType === 'image_text') {
+        if (prev2?.layoutType === 'image_text') {
+          scene.layoutType = scene.assetUrl ? 'full_bleed_visual' : 'card_concept';
+        } else {
+          scene.imagePlacement = prev.imagePlacement === 'left-half' ? 'right-half' : 'left-half';
+        }
+      } else if (prev?.layoutType === scene.layoutType) {
+        if (scene.assetUrl && scene.layoutType !== 'full_bleed_visual') {
+          scene.layoutType = 'image_text';
+          scene.imagePlacement = prev.imagePlacement === 'left-half' ? 'right-half' : 'left-half';
+        } else {
+          scene.layoutType = scene.layoutType === 'card_concept' ? 'drawing_story' : 'card_concept';
+        }
       }
     }
 
@@ -1114,13 +1133,14 @@ export function enforceEditorialPacingRules(
       Boolean(scene.assetUrl || scene.assignedAssetId)
     );
 
-    // 7. Transitions & SFX polish
+    // 7. Transitions & Mood-Aware SFX polish
+    const isCalmOrSerious = scene.mood === 'serious' || scene.mood === 'calm';
     if (i === 0) {
       scene.transition = 'zoom';
-      scene.SFX = 'rise';
+      scene.SFX = isCalmOrSerious ? 'none' : 'rise';
     } else if (scene.layoutType === 'chapter_title' || scene.sceneType === 'transition') {
       scene.transition = 'zoom';
-      scene.SFX = 'rise';
+      scene.SFX = isCalmOrSerious ? 'woosh' : 'rise';
     } else if (
       scene.layoutType === 'stat_card' ||
       scene.layoutType === 'metric_pill' ||
@@ -1129,7 +1149,7 @@ export function enforceEditorialPacingRules(
       scene.layoutType === 'vs_battle'
     ) {
       scene.transition = 'cut';
-      scene.SFX = 'hit';
+      scene.SFX = isCalmOrSerious ? 'none' : 'hit';
     } else if (
       scene.layoutType === 'checklist' ||
       scene.layoutType === 'numbered_steps' ||
@@ -1137,13 +1157,13 @@ export function enforceEditorialPacingRules(
       scene.layoutType === 'horizontal_process'
     ) {
       scene.transition = 'slide';
-      scene.SFX = 'pop';
+      scene.SFX = isCalmOrSerious ? 'none' : 'pop';
     } else if (i === blueprint.scenes.length - 1) {
       scene.transition = 'fade_to_black';
       scene.SFX = 'none';
     } else {
       scene.transition = i % 3 === 0 ? 'dissolve' : 'cut';
-      if (i % 3 === 0 && scene.SFX === 'none') {
+      if (i % 3 === 0 && scene.SFX === 'none' && !isCalmOrSerious) {
         scene.SFX = 'woosh';
       }
     }
@@ -1289,6 +1309,7 @@ export function buildDeterministicSceneBlueprint(
     allowFallback: !isShorts,
   });
   const deterministicUsedIds = new Set<string>();
+  const usedTransparentPngIds = new Set<string>();
 
   const scenes: SceneBlueprintItem[] = [];
   let prevDrawingId: string | undefined;
@@ -1324,6 +1345,14 @@ export function buildDeterministicSceneBlueprint(
       sfx = 'hit';
     } else if (/\b(?:from\s+.+\s+to\s+|before\s+and\s+after|transformation)\b/i.test(text)) {
       layoutType = isShorts ? 'comparison' : 'before_after_transformation';
+      sceneType = 'explanation';
+      sfx = 'hit';
+    } else if (signals.narrativeArc === 'cause_effect') {
+      layoutType = isShorts ? 'workflow' : 'horizontal_process';
+      sceneType = 'explanation';
+      sfx = 'pop';
+    } else if (signals.narrativeArc === 'problem_solution') {
+      layoutType = i % 2 === 0 ? 'comparison' : 'vs_battle';
       sceneType = 'explanation';
       sfx = 'hit';
     } else if (/salary|emergency fund|50\/30\/20|allocation|sip|savings rate|budget/i.test(text)) {
@@ -1442,6 +1471,40 @@ export function buildDeterministicSceneBlueprint(
       }
     }
 
+    if (
+      !deterministicAssetUrl &&
+      (layoutType === 'hook' ||
+        layoutType === 'card_concept' ||
+        layoutType === 'image_text' ||
+        layoutType === 'full_bleed_visual' ||
+        layoutType === 'split_screen' ||
+        layoutType === 'drawing_story')
+    ) {
+      const pngMatches = searchTransparentPngCatalog(`${heading} ${text}`, {
+        excludeIds: usedTransparentPngIds,
+        limit: 1,
+        minScore: 10,
+      });
+      if (pngMatches[0]) {
+        usedTransparentPngIds.add(pngMatches[0].id);
+        deterministicAssetId = pngMatches[0].id;
+        deterministicAssetUrl = pngMatches[0].absoluteUrl;
+        deterministicAssetTitle = pngMatches[0].title;
+        deterministicAssetStyle = '2d';
+      }
+    }
+
+    if (!deterministicAssetUrl && (layoutType === 'image_text' || layoutType === 'full_bleed_visual')) {
+      layoutType = 'drawing_story';
+    }
+    const iconCandidates = searchApprovedIcons({
+      concept: heading,
+      keywords: [...keywords, signals.domain],
+      style: 'outline',
+      limit: 3,
+    });
+    const resolvedIconId = iconCandidates[0]?.iconId;
+
     // Derive canvas composition plan
     const deterministicComposition = deriveSceneComposition(layoutType, Boolean(deterministicAssetUrl));
 
@@ -1477,6 +1540,7 @@ export function buildDeterministicSceneBlueprint(
       checklistItems: structuredSteps,
       comparisonItems,
       vectorDrawingId,
+      iconId: resolvedIconId,
       assignedAssetId: deterministicAssetId,
       assetUrl: deterministicAssetUrl,
       assetTitle: deterministicAssetTitle,
@@ -1855,9 +1919,11 @@ Read each narration segment carefully and pick the SINGLE BEST layout from the 1
 11. "card_concept" / "drawing_story" — Illustrated concept card (no extra data needed)
 
 Rules:
-- Let the user's spoken transcript meaning drive your choice — pick whichever layout genuinely fits that segment (photo-rich "image_text" / "full_bleed_visual" for real-world scenes, "stat_card" / "data_visualization" only when real numbers exist, "comparison" for contrasts, "horizontal_process" / "checklist" for steps/lists). Use "big_typography" only for brief punchy statements.
-- Do NOT force artificial layout rotation; repeating "image_text" or "full_bleed_visual" is natural when the story continues, while keeping visual assets fresh (never repeat the same asset).
-- Keep "heading" punchy (3–5 words) and "supportingText" to 1 concise insight sentence.
+- Read the audio narration deeply as a film director: detect the speaker's intent (hook, stat/proof, comparison, process steps, story, warning) and emotional tone ("mood": "serious" | "excited" | "calm" | "warning").
+- Keep 35%+ clean breathing space: ONE hero focal point per scene. Never dump full narration sentences into "heading" (strictly 2–5 punchy words) and keep "supportingText" to 1 short insight line.
+- Vary layouts across consecutive scenes so it never feels like a repetitive PPT template (do NOT repeat the same layout back-to-back; if using "image_text", alternate "left-half" and "right-half").
+- Asset-First Rule: ONLY pick "image_text" or "full_bleed_visual" when an asset in Available Unused Visual Assets genuinely matches the narration. If no asset fits, choose "big_typography", "stat_card", "comparison", "horizontal_process", "checklist", or "card_concept" instead — never force an unrelated image.
+- Pick "anchorWord": the single most important spoken word in the segment where the hero visual/headline should land.
 - Populate "data" ONLY with the fields for your chosen layoutType using real facts from the narration.
 - Keep text in the narration's language, and ALWAYS provide 3–5 English keywords in "brollSearchQuery".
 - Canvas Background: "${backgroundTheme}".
@@ -1883,6 +1949,8 @@ Return strict JSON:
     {
       "segmentId": ${chunkSegments[0].id},
       "layoutType": "stat_card",
+      "mood": "excited",
+      "anchorWord": "leverage",
       "heading": "BUILD REAL LEVERAGE",
       "supportingText": "Scalable systems outperform manual hours.",
       "highlightedWords": ["LEVERAGE"],
@@ -2179,16 +2247,19 @@ Return strict JSON:
         }
       }
 
-      if (!matchedAsset && supportsVisualPhoto) {
-        const candidate = availableS3Assets.find((a) => !usedAssetIds.has(a.id));
-        if (candidate) {
-          matchedAsset = candidate;
-          assignedId = candidate.id;
-        }
-      }
-
       if (matchedAsset) {
         usedAssetIds.add(matchedAsset.id);
+      } else if (chosenLayout === 'image_text' || chosenLayout === 'full_bleed_visual') {
+        // Asset-First Graceful Degrade: never render an empty image box or force a random off-topic photo
+        chosenLayout = safeStatVal
+          ? 'stat_card'
+          : aiComparisonItems
+          ? 'comparison'
+          : Array.isArray(aiListItems) && aiListItems.length >= 2
+          ? (isShorts ? 'workflow' : 'horizontal_process')
+          : (bStart + sIdx) % 2 === 0
+          ? 'card_concept'
+          : 'drawing_story';
       }
 
       const derivedComposition = deriveSceneComposition(
@@ -2229,7 +2300,23 @@ Return strict JSON:
         }
         return +fallbackSec.toFixed(2);
       };
+      const rawMood = String(decision?.mood || '').toLowerCase();
+      const resolvedMood: 'serious' | 'excited' | 'calm' | 'warning' =
+        rawMood === 'serious' || rawMood === 'excited' || rawMood === 'calm' || rawMood === 'warning'
+          ? rawMood
+          : /\b(mistake|warning|danger|lose|fail|trap|stop|avoid|galti|nuksan)\b/i.test(text)
+          ? 'warning'
+          : /\b(secret|shocking|massive|boom|win|growth|fast|incredible|amazing)\b/i.test(text)
+          ? 'excited'
+          : 'calm';
+
+      const anchorPhrase = typeof decision?.anchorWord === 'string' && decision.anchorWord.trim()
+        ? decision.anchorWord.trim()
+        : keywords[0] || heading;
+      const heroAppearSec = resolvePhraseTime(anchorPhrase, seg.start);
+
       const elementTimings = {
+        heroAppearSec,
         ...(Array.isArray(aiListItems) && aiListItems.length > 0 ? {
           listItemAppearSecs: aiListItems.map((it, li) =>
             resolvePhraseTime(typeof it === 'string' ? it : String((it as { title?: string })?.title || ''), seg.start + ((li + 0.5) / (aiListItems.length + 1)) * seg.duration)
@@ -2242,6 +2329,7 @@ Return strict JSON:
         sceneNumber: seg.id,
         sceneType,
         layoutType: chosenLayout,
+        mood: resolvedMood,
         rhetoricalPurpose: resolvedRhetoricalPurpose,
         duration: seg.duration,
         accentColor: subjectPalette.primary,

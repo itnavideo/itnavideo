@@ -4,6 +4,10 @@ type AwsRegion = string;
 import { startAwsNative9x16Render } from '@/lib/aws-renderer/client';
 import { isGcp16x9RendererEnabled, isLandscape16x9Composition, startGcp16x9Render } from '@/lib/gcp-renderer/client';
 import { resolveRenderTarget } from '@/services/render-routing/renderRouter';
+import { generateSFXEvents } from '@/services/ai/sfxEngine';
+import { searchApprovedIcons } from '@/lib/icons/iconRegistry';
+import { searchTransparentPngCatalog } from '@/services/ai/whiteboard2dCatalog';
+import { autoTagUploadedMediaAssets } from '@/services/ai/visionAutoTagger';
 import { runPreRenderQualityCheck } from '@/services/video-pipeline/preRenderQualityCheck';
 import { createReadUrl, TEMP_MEDIA_RENDER_PREFIX, uploadTemporaryMediaObject } from '@/lib/aws/mediaStorage';
 import { transcribeMediaUrlWithGroq } from '@/services/ai/groqTranscription';
@@ -537,6 +541,98 @@ async function startRenderWithCapacityRetry(request: LambdaRenderRequest) {
     aspectRatio: isLandscape ? '16:9' : '9:16',
     durationSec: effectiveDurationSec,
   });
+
+  // Universal Asset Brain: Vision-tag user uploads + enrich scenes missing visuals/icons (no repeats)
+  try {
+    const rawUserUrls = Array.isArray(inputProps.uploadedImageUrls)
+      ? (inputProps.uploadedImageUrls as string[])
+      : Array.isArray(inputProps.imageUrls)
+        ? (inputProps.imageUrls as string[])
+        : [];
+    if (rawUserUrls.length > 0 && !Array.isArray(inputProps.taggedUserMedia)) {
+      const tagged = await autoTagUploadedMediaAssets(
+        rawUserUrls
+          .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
+          .slice(0, 12)
+          .map((u, idx) => ({ key: `user-${idx}`, url: u, fileName: u.split('/').pop() || `upload-${idx}` }))
+      );
+      if (tagged.length > 0) {
+        inputProps.taggedUserMedia = tagged;
+      }
+    }
+
+    const sceneList = Array.isArray(inputProps.sceneBlueprint)
+      ? (inputProps.sceneBlueprint as Array<Record<string, any>>)
+      : Array.isArray(inputProps.scenes)
+        ? (inputProps.scenes as Array<Record<string, any>>)
+        : null;
+
+    if (sceneList && sceneList.length > 0 && !cleanRequest.composition.includes('WHITEBOARD')) {
+      const usedPngIds = new Set<string>();
+      for (const sc of sceneList) {
+        if (!sc || typeof sc !== 'object') continue;
+        const textHint = `${sc.heading || sc.title || sc.headline || ''} ${sc.narrationSegment?.text || sc.text || ''}`.trim();
+        if (!textHint) continue;
+
+        if (!sc.assetUrl && !sc.imageUrl && !sc.brollUrl) {
+          const pngMatch = searchTransparentPngCatalog(textHint, { excludeIds: usedPngIds, limit: 1, minScore: 10 });
+          if (pngMatch[0]) {
+            usedPngIds.add(pngMatch[0].id);
+            sc.assetUrl = pngMatch[0].absoluteUrl;
+            sc.assignedAssetId = pngMatch[0].id;
+            sc.assetStyle = '2d';
+          }
+        }
+        if (!sc.iconId) {
+          const iconMatch = searchApprovedIcons({ concept: textHint, style: 'outline', limit: 1 });
+          if (iconMatch[0]?.iconId) {
+            sc.iconId = iconMatch[0].iconId;
+          }
+        }
+      }
+    }
+  } catch (assetBrainErr) {
+    console.warn('[UNIVERSAL_ASSET_BRAIN_WARN]', assetBrainErr);
+  }
+
+  // Universal SFX Gate & Planner (respects user ON/OFF toggle across ALL video types)
+  const sfxEnabledByUser = inputProps.enableSfx !== false && inputProps.facelessEnableSfx !== false;
+  if (!sfxEnabledByUser) {
+    inputProps.sfxEvents = [];
+    inputProps.enableSfx = false;
+    inputProps.facelessEnableSfx = false;
+  } else if (!Array.isArray(inputProps.sfxEvents) || inputProps.sfxEvents.length === 0) {
+    const rawScenes = Array.isArray(inputProps.sceneBlueprint)
+      ? inputProps.sceneBlueprint
+      : Array.isArray(inputProps.scenes)
+        ? inputProps.scenes
+        : [];
+    const sfxScenes =
+      rawScenes.length > 0
+        ? rawScenes
+        : [
+            {
+              sceneNumber: 1,
+              sceneType: 'hook',
+              layoutType: 'hook',
+              duration: Math.min(8, effectiveDurationSec),
+              narrationSegment: { text: String(inputProps.title || inputProps.topicTitle || 'Intro'), startSeconds: 0, endSeconds: Math.min(8, effectiveDurationSec) },
+            },
+          ];
+    try {
+      const autoSfx = generateSFXEvents(
+        sfxScenes as any,
+        30,
+        effectiveDurationSec,
+        isLandscape ? '16:9' : '9:16'
+      );
+      if (autoSfx.length > 0) {
+        inputProps.sfxEvents = autoSfx;
+      }
+    } catch (sfxErr) {
+      console.warn('[UNIVERSAL_SFX_PLANNER_WARN]', sfxErr);
+    }
+  }
 
   // Automated Pre-Render Quality Gate (logs issues & balances BGM/SFX volumes to protect voiceover clarity)
   try {
