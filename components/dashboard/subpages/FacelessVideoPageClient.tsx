@@ -215,9 +215,10 @@ export default function FacelessVideoPageClient() {
     if (!key || /^https?:\/\//i.test(key)) return key;
 
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch("/api/media/presign", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
           action: "read",
           key,
@@ -576,7 +577,11 @@ export default function FacelessVideoPageClient() {
             : activeStoryboard?.bgmEnabled === true && activeStoryboard?.bgmUrl && activeStoryboard.bgmUrl !== "none"
               ? activeStoryboard.bgmUrl
               : "",
-          bgmTrackId: customBgmKey ? "custom" : "none",
+          bgmTrackId: customBgmKey
+            ? "custom"
+            : activeStoryboard?.bgmEnabled === true && activeStoryboard?.bgmUrl && activeStoryboard.bgmUrl !== "none"
+              ? (selectedBgmTrackId && selectedBgmTrackId !== "none" ? selectedBgmTrackId : "library")
+              : "none",
           facelessPacingStyle: activeStoryboard?.facelessPacingStyle || facelessPacingStyle,
           pacingStyle: activeStoryboard?.facelessPacingStyle || facelessPacingStyle || "clean",
           autoDucking: activeStoryboard?.autoDucking !== false,
