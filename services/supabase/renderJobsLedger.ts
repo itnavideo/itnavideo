@@ -211,9 +211,14 @@ export async function updateRenderJobProgressMonotonic(
   if (isSupabaseServerConfigured()) {
     try {
       const supabase = createSupabaseServerClient();
+      const shouldUpdateTimestamp = nextProgress > prevDb;
       await supabase
         .from('render_jobs')
-        .update({ overall_progress: nextProgress })
+        .update(
+          shouldUpdateTimestamp
+            ? { overall_progress: nextProgress, updated_at: new Date().toISOString() }
+            : { overall_progress: nextProgress }
+        )
         .eq('render_id', cleanId);
     } catch {
       // Non-blocking if column is not yet migrated
@@ -221,5 +226,76 @@ export async function updateRenderJobProgressMonotonic(
   }
 
   return nextProgress;
+}
+
+export interface StalledRenderJobAlert {
+  renderId: string;
+  mode: string;
+  provider: 'aws_lambda' | 'gcp_cloud_run';
+  state: RenderJobState;
+  progress: number;
+  stalledForSec: number;
+  thresholdSec: number;
+  userId: string;
+}
+
+/**
+ * Lists recent render jobs within the 48-hour R2 retention window for auditing & stall detection.
+ */
+export async function listRecentRenderJobs(
+  hoursBack = 48,
+  limit = 100
+): Promise<RenderJobRecord[]> {
+  if (!isSupabaseServerConfigured()) return [];
+  try {
+    const supabase = createSupabaseServerClient();
+    const cutoffIso = new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('render_jobs')
+      .select('*')
+      .gte('created_at', cutoffIso)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error || !Array.isArray(data)) return [];
+    return data as RenderJobRecord[];
+  } catch (err) {
+    console.warn('[RENDER_JOBS_LEDGER] listRecentRenderJobs error:', err);
+    return [];
+  }
+}
+
+/**
+ * Checks all active (non-terminal) render jobs across all 15 video types to detect
+ * frozen/fake progress based on each video type's dedicated stall threshold.
+ */
+export async function detectStalledRenderJobs(
+  getThresholdSec: (mode: string) => number
+): Promise<StalledRenderJobAlert[]> {
+  const recent = await listRecentRenderJobs(48, 200);
+  const nowMs = Date.now();
+  const alerts: StalledRenderJobAlert[] = [];
+
+  for (const job of recent) {
+    if (job.state === 'completed' || job.state === 'cancelled' || job.state === 'failed') {
+      continue;
+    }
+    const updatedMs = Date.parse(job.updated_at || job.created_at || '');
+    if (!Number.isFinite(updatedMs)) continue;
+    const stalledForSec = Math.round((nowMs - updatedMs) / 1000);
+    const thresholdSec = getThresholdSec(job.mode);
+    if (stalledForSec >= thresholdSec) {
+      alerts.push({
+        renderId: job.render_id,
+        mode: job.mode,
+        provider: job.provider,
+        state: job.state,
+        progress: Number(job.overall_progress || 0),
+        stalledForSec,
+        thresholdSec,
+        userId: job.user_id,
+      });
+    }
+  }
+  return alerts;
 }
 
