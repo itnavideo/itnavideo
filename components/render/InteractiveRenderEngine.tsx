@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/components/auth/AuthContext';
 import { getAuthHeaders } from '@/lib/auth/getAuthHeaders';
 import { trackEvent } from '@/components/analytics/PostHogProvider';
+import { StudioExportProgressView } from './StudioExportProgressView';
 import { PLATFORM_MODE_CONFIG } from '@/lib/config/platformMode';
 import { PostDownloadFeedbackModal } from '@/components/feedback/PostDownloadFeedbackModal';
 import {
@@ -376,9 +377,9 @@ export default function InteractiveRenderEngine({
     : typeof status.progress === 'number' && status.progress > 0
     ? (status.progress <= 1 ? status.progress * 100 : status.progress)
     : (
-      status.state === 'uploading' ? 8 :
-      status.state === 'starting' ? 25 :
-      status.state === 'rendering' ? 35 : 1
+      status.state === 'uploading' ? 2 :
+      status.state === 'starting' ? 3 :
+      status.state === 'rendering' ? 3 : 1
     );
   const candidatePct = isReady
     ? 100
@@ -811,173 +812,7 @@ export default function InteractiveRenderEngine({
           </div>
         </div>
       ) : (
-        /* ── MODERN LARGE-SCREEN VISUAL PIPELINE & HERO STUDIO ── */
-        <div className="relative z-10 flex flex-col gap-4 sm:gap-6">
-          {/* Main 2-Column Stage: Progress Circle + Step Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-4 sm:gap-6 items-stretch">
-            {/* Left Column: Hero Progress Gauge */}
-            <div
-              style={{ backgroundColor: '#11131A' }}
-              className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:p-8 flex flex-col justify-between gap-6 sm:gap-8"
-            >
-              <div className="flex flex-col items-center justify-center text-center my-auto space-y-4 sm:space-y-5">
-                {/* Large SVG Radial Progress Gauge */}
-                <div className="relative flex items-center justify-center w-44 h-44 sm:w-56 sm:h-56">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
-                    <defs>
-                      <linearGradient id="renderProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#F97316" />
-                        <stop offset="55%" stopColor="#F59E0B" />
-                        <stop offset="100%" stopColor="#FB7185" />
-                      </linearGradient>
-                    </defs>
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="rgba(255,255,255,0.07)"
-                      strokeWidth="10"
-                    />
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="url(#renderProgressGrad)"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      className="transition-[stroke-dashoffset] duration-500 ease-out"
-                    />
-                  </svg>
-
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-white">
-                      {percentage}%
-                    </span>
-                    <span
-                      style={{ fontFamily: 'var(--font-handwritten), Caveat, cursive' }}
-                      className="text-xl sm:text-2xl text-amber-300 mt-0.5 leading-none"
-                    >
-                      {percentage >= 90 ? 'Almost ready!' : percentage >= 40 ? 'Composing...' : 'Starting up'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Handwritten + Crisp Headline */}
-                <div className="space-y-2 max-w-lg">
-                  <p
-                    style={{ fontFamily: 'var(--font-handwritten), Caveat, cursive' }}
-                    className="text-2xl sm:text-3xl text-orange-400 leading-none"
-                  >
-                    {handwrittenPhase}
-                  </p>
-                  <p className="text-lg sm:text-xl font-semibold text-white">
-                    {isPreparingFile
-                      ? 'Preparing your file'
-                      : 'Aapka video ban raha hai'}
-                  </p>
-                  <p className="text-xs sm:text-sm text-zinc-400">
-                    {isPreparingFile
-                      ? 'Final file check chal raha hai — bas kuch seconds.'
-                      : 'Same preview quality me cloud export chal raha hai.'}
-                  </p>
-                  <p className="text-xs font-medium text-emerald-400/90 pt-1">
-                    {status.state === 'rendering'
-                      ? 'You can close this tab — your export continues in the cloud.'
-                      : 'Starting cloud export — please wait a moment.'}
-                  </p>
-                </div>
-
-                {/* Single Linear Progress Bar */}
-                <div className="w-full max-w-md space-y-1.5 pt-2">
-                  <div className="h-2.5 w-full rounded-full bg-zinc-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300"
-                      style={{ width: `${Math.max(4, Math.min(100, percentage))}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Timing & Cancel */}
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-400">
-                  <div className="flex items-center gap-2.5">
-                    <Clock size={14} className="text-orange-400" />
-                    <span>
-                      Elapsed <span className="font-mono text-zinc-100 font-medium">{formatTimer(liveElapsed)}</span>
-                    </span>
-                    <span className="text-zinc-600">·</span>
-                    <span>
-                      Est. <span className="text-zinc-100 font-medium">{formatTimeRemaining(secondsRemaining)}</span>
-                    </span>
-                  </div>
-
-                  {onCancel && !isReady && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm('Are you sure you want to cancel this export?')) {
-                          onCancel();
-                        }
-                      }}
-                      className="px-3 py-1 rounded-lg border border-zinc-800 hover:border-red-500/40 text-xs font-medium text-zinc-400 hover:text-red-400 transition-colors cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Export Info & Creator Note */}
-            <div className="flex flex-col justify-between gap-5">
-              <div
-                style={{ backgroundColor: '#11131A' }}
-                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 flex-1 flex flex-col justify-center space-y-4"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    Export Status
-                  </p>
-                  <span className="text-xs font-mono font-bold text-orange-400">
-                    {percentage}%
-                  </span>
-                </div>
-                <p className="text-sm text-zinc-200 leading-relaxed">
-                  {isPreparingFile
-                    ? 'Aapki video file verify ho rahi hai. Check complete hote hi 100% aur Download button dikh jayega.'
-                    : 'Aapka video background queue me render ho raha hai. Progress database me save hai — page refresh ya tab band karne par bhi sahi dikhega.'}
-                </p>
-              </div>
-
-              {/* Creator Tip Card with Handwritten Accent */}
-              <div
-                style={{ backgroundColor: '#11131A' }}
-                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span
-                    style={{ fontFamily: 'var(--font-handwritten), Caveat, cursive' }}
-                    className="inline-flex items-center gap-1.5 text-xl text-amber-300 leading-none"
-                  >
-                    <Sparkles size={14} className="text-orange-400" />
-                    <span>Creator Tip · {ENGINE_CREATOR_TIPS[currentTipIdx]?.kicker.toLowerCase()}</span>
-                  </span>
-                  <span className="text-xs font-mono text-zinc-500">
-                    {currentTipIdx + 1}/{ENGINE_CREATOR_TIPS.length}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                  &ldquo;{ENGINE_CREATOR_TIPS[currentTipIdx]?.tip}&rdquo;
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <StudioExportProgressView title={title} mode={mode} percentage={percentage} isPreparingFile={isPreparingFile} secondsRemaining={secondsRemaining} liveElapsed={liveElapsed} isReady={isReady} formatTimer={formatTimer} formatTimeRemaining={formatTimeRemaining} onCancel={onCancel} />
       )}
 
       {/* ── MULTI-CLIPS GRID (WHEN MODE HAS CLIPS E.G. LONG VIDEO CLIPS) ── */}

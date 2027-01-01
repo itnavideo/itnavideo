@@ -147,6 +147,9 @@ export function ComparisonScene({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
+            backgroundColor: palette?.isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.94)',
+            border: palette?.isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.10)',
+            boxShadow: '0 18px 40px rgba(0,0,0,0.08)',
           }}
         >
           <div>
@@ -167,7 +170,7 @@ export function ComparisonScene({
                   textTransform: 'uppercase',
                 }}
               >
-                ● CONVENTIONAL WAY
+                ● {(scene as any).leftBadge || 'POINT A'}
               </span>
               <span
                 style={{
@@ -178,7 +181,7 @@ export function ComparisonScene({
                   textTransform: 'uppercase',
                 }}
               >
-                Low Leverage
+                {(scene as any).leftSubBadge || 'Contrast'}
               </span>
             </div>
 
@@ -289,6 +292,9 @@ export function ComparisonScene({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
+            backgroundColor: palette?.isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.94)',
+            border: palette?.isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.10)',
+            boxShadow: '0 18px 40px rgba(0,0,0,0.08)',
           }}
         >
           <div>
@@ -309,7 +315,7 @@ export function ComparisonScene({
                   textTransform: 'uppercase',
                 }}
               >
-                ● RECOMMENDED PATH
+                ● {(scene as any).rightBadge || 'POINT B'}
               </span>
               <span
                 style={{
@@ -320,7 +326,7 @@ export function ComparisonScene({
                   textTransform: 'uppercase',
                 }}
               >
-                High Impact
+                {(scene as any).rightSubBadge || 'Alternative'}
               </span>
             </div>
 

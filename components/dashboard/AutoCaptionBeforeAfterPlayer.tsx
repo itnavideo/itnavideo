@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import {
@@ -19,11 +19,11 @@ import {
   CaptionStylePreviewConfig,
   PresetOption,
   CaptionScriptChunk,
-} from "@/UILibrary/SubtitleStylePicker";
+} from "@/components/studio/SubtitleStylePicker";
 import { getWhiteStairTemplate, type WhiteStairCard } from "@/lib/captions/whiteStairTemplates";
-import { WhiteStairCaptionRenderer } from "@/UILibrary/WhiteStairCaptionRenderer";
+import { WhiteStairCaptionRenderer } from "@/components/studio/WhiteStairCaptionRenderer";
 import { isKineticCaptionStyle, KINETIC_DEMO_WORDS } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/studio/KineticCaptionLiveRenderer";
 import { segmentTranscriptIntoPhrases } from "@/lib/captions/phraseSegmenter";
 import type { TranscriptWordItem } from "@/lib/captions/types";
 import {

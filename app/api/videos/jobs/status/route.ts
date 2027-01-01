@@ -220,8 +220,8 @@ export async function GET(request: Request) {
     let outputFile = progress.outputFile;
     if (progress.done && progress.outKey) {
       try {
-        if (renderId.startsWith('gcp-')) {
-          outputFile = await createReadUrl(progress.outKey, 48 * 60 * 60);
+        if (renderId.startsWith('gcp-') && /^https?:\/\//i.test(String(progress.outputFile || ''))) {
+          outputFile = String(progress.outputFile);
         } else if (isR2StorageConfigured()) {
           const r2Url = await mirrorS3RenderToR2(bucketName, progress.outKey);
           outputFile = r2Url || (await createReadUrl(progress.outKey, 48 * 60 * 60, {preferS3: true}));
@@ -235,12 +235,12 @@ export async function GET(request: Request) {
 
     const isCompleteAndVerified = Boolean(progress.done && hasOutput && !hasFatalError);
     const rawWorkerProgress = Math.max(0, Math.min(1, Number(progress.overallProgress || 0)));
-    // Map worker frame/encode progress into weighted overall bucket (35% -> 99% until final file is verified)
+    // Report accurate worker progress (0% -> 99% until final output is verified)
     const weightedCandidate = isCompleteAndVerified
       ? 1
       : progress.done && !hasOutput
         ? 0.99
-        : Math.min(0.99, 0.35 + rawWorkerProgress * 0.64);
+        : Math.min(0.99, rawWorkerProgress);
     const monotonicProgress = await updateRenderJobProgressMonotonic(
       renderId,
       weightedCandidate,

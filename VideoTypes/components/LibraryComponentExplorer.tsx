@@ -1,7 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from '@/services/engine/runtime';
 import { DynamicLibraryHost } from './DynamicLibraryHost';
-import { REMOTION_COMPONENT_REGISTRY } from '@/video-components/16x9/library/registry';
+import { REMOTION_COMPONENT_REGISTRY } from '@/svg-hub/charts/registry';
 
 export interface LibraryComponentExplorerProps {
   componentId?: string;

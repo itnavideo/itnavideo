@@ -195,7 +195,9 @@ export function FacelessLongVideoTemplate(props: FacelessLongVideoProps) {
   const rawTransitionType =
     currentSceneIdx === 0
       ? 'intro-zoom'
-      : normalizeTransitionKey(currentScene?.transition) || normalizedStudioStyle || cycleTransition;
+      : normalizeTransitionKey(currentScene?.transition || (currentScene as { transitionType?: string } | undefined)?.transitionType) ||
+        normalizedStudioStyle ||
+        cycleTransition;
   const transitionType =
     pacingStyle !== 'dynamic' && (rawTransitionType === 'glitch-cut' || rawTransitionType === 'flash-cut')
       ? 'crossfade'

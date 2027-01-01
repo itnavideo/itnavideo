@@ -18,6 +18,9 @@ import {
   Music,
   Edit3,
   ChevronRight,
+  FolderKanban,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import type { FacelessLongVideoProps } from '@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder';
 import type { EditorLayer, EditorTrackKind, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
@@ -42,6 +45,7 @@ interface VideoEditorProps {
   onBackToSetup?: () => void;
   onOpenStep?: (step: number) => void;
   onEditActiveScene?: (sceneNumber: number) => void;
+  onRefreshAudioSrc?: () => Promise<string | null>;
   externalFrame?: number;
   onExternalFrameChange?: (frame: number) => void;
   fullScreen?: boolean;
@@ -56,6 +60,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   onBackToSetup,
   onOpenStep,
   onEditActiveScene,
+  onRefreshAudioSrc,
   externalFrame,
   onExternalFrameChange,
   fullScreen = false,
@@ -117,8 +122,8 @@ function seedUploadedMediaFromProps(
   const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [pendingDraftConflict, setPendingDraftConflict] = useState<FacelessEditorProject | null>(null);
-  const [mobilePane, setMobilePane] = useState<'monitor' | 'team' | 'edit'>('monitor');
-  const [middleTab, setMiddleTab] = useState<'edit' | 'media'>('edit');
+  const [sidebarTab, setSidebarTab] = useState<'project' | 'edit' | 'media'>('project');
+  const [mobileSheetTab, setMobileSheetTab] = useState<'scenes' | 'media' | 'captions' | 'audio' | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
   const revisionRef = useRef<number>(0);
@@ -149,6 +154,7 @@ function seedUploadedMediaFromProps(
       : '';
     return JSON.stringify({
       bp: getBlueprintSignature(props.sceneBlueprint),
+      audioSrc: props.audioSrc || props.audioUrl || '',
       showCaptions: props.showCaptions,
       subtitleStyle: props.subtitleStyle,
       captionPosition: props.captionPosition,
@@ -230,6 +236,7 @@ function seedUploadedMediaFromProps(
           : 0.12;
       const nextDucking = initialProps.autoDucking ?? true;
       const nextSfxEnabled = (initialProps.enableSfx ?? initialProps.facelessEnableSfx) !== false;
+      const nextVoiceSrc = initialProps.audioSrc || initialProps.audioUrl || '';
 
       const nextBpByNum = new Map<number, NonNullable<FacelessLongVideoProps['sceneBlueprint']>[number]>();
       (initialProps.sceneBlueprint || []).forEach((sc, idx) => {
@@ -237,6 +244,18 @@ function seedUploadedMediaFromProps(
       });
 
       let nextLayers = prev.layers.map((l) => {
+        if (l.kind === 'voiceover' && nextVoiceSrc) {
+          return {
+            ...l,
+            audio: {
+              muted: false,
+              volume: 1,
+              trimStartSec: 0,
+              ...(l.audio || {}),
+              src: nextVoiceSrc,
+            },
+          };
+        }
         if (l.kind === 'scene') {
           const num = l.sceneData?.sceneNumber ?? l.sceneNumber;
           const updated = num ? nextBpByNum.get(num) : undefined;
@@ -276,6 +295,42 @@ function seedUploadedMediaFromProps(
         }
         return l;
       });
+
+      // If parent added voiceover where editor had none yet, append it
+      if (nextVoiceSrc && !nextLayers.some((l) => l.kind === 'voiceover')) {
+        const trackId = prev.tracks.find((t) => t.kind === 'voiceover')?.id || 'track-voice';
+        nextLayers = [
+          ...nextLayers,
+          {
+            id: 'layer-voiceover-main',
+            trackId,
+            kind: 'voiceover',
+            name: 'Voiceover Narration',
+            startSec: 0,
+            endSec: prev.durationSeconds,
+            visible: true,
+            locked: false,
+            opacity: 1,
+            zIndex: 6,
+            transform: { x: 0, y: 0, scale: 1, rotation: 0 },
+            audio: {
+              src: nextVoiceSrc,
+              volume: 1,
+              muted: false,
+              trimStartSec: 0,
+            },
+            capabilities: {
+              canMove: false,
+              canTrim: true,
+              canDelete: false,
+              canDuplicate: false,
+              canEditText: false,
+              canReplaceMedia: false,
+              canTransform: false,
+            },
+          },
+        ];
+      }
 
       // If parent added music where editor had no music layer yet, append it
       if (nextBgmEnabled && !nextLayers.some((l) => l.kind === 'music')) {
@@ -875,22 +930,32 @@ function seedUploadedMediaFromProps(
     );
   }, [project.layers, currentFrame, project.fps]);
 
+  const selectedSceneLayer = useMemo(() => {
+    return project.layers.find((l) => selectedLayerIds.includes(l.id) && l.kind === 'scene');
+  }, [project.layers, selectedLayerIds]);
+
+  const orderedSceneLayers = useMemo(() => {
+    return [...project.layers]
+      .filter((l) => l.kind === 'scene')
+      .sort((a, b) => a.startSec - b.startSec);
+  }, [project.layers]);
+
   const handleEditCurrentScene = useCallback(() => {
     if (activeSceneLayerAtPlayhead) {
       setSelectedLayerIds([activeSceneLayerAtPlayhead.id]);
-      setMiddleTab('edit');
-      setMobilePane('edit');
+      setSidebarTab('edit');
+      setMobileSheetTab('scenes');
       const sNum = activeSceneLayerAtPlayhead.sceneNumber || 1;
       onEditActiveScene?.(sNum);
     }
   }, [activeSceneLayerAtPlayhead, onEditActiveScene]);
 
-  const aiTeamItems = useMemo(() => {
+  const projectItems = useMemo(() => {
     const voiceLayer = project.layers.find((l) => l.kind === 'voiceover' && l.audio?.src);
     const sceneCount = project.layers.filter((l) => l.kind === 'scene').length;
-    const imageCount = project.layers.filter(
-      (l) => (l.kind === 'media' && l.media?.src) || (l.kind === 'scene' && l.sceneData?.assetUrl)
-    ).length;
+    const mediaCount = project.layers.filter((l) => l.kind === 'media' && l.media?.src).length;
+    const sceneVisualCount = project.layers.filter((l) => l.kind === 'scene' && l.sceneData?.assetUrl).length;
+    const visualCount = mediaCount > 0 ? mediaCount : sceneVisualCount;
     const sfxCount = project.layers.filter((l) => l.kind === 'sfx' && l.visible !== false).length;
     const musicLayer = project.layers.find((l) => l.kind === 'music' && l.visible !== false && l.audio?.src);
 
@@ -911,19 +976,19 @@ function seedUploadedMediaFromProps(
         icon: Layers,
         onClick: () => {
           if (activeSceneLayerAtPlayhead) setSelectedLayerIds([activeSceneLayerAtPlayhead.id]);
-          setMiddleTab('edit');
-          setMobilePane('edit');
+          setSidebarTab('edit');
+          setMobileSheetTab('scenes');
         },
       },
       {
         id: 'images',
-        label: 'Images',
-        status: imageCount > 0 ? `${imageCount} Ready` : 'None',
-        active: imageCount > 0,
+        label: 'Media',
+        status: visualCount > 0 ? `${visualCount} Ready` : 'None',
+        active: visualCount > 0,
         icon: ImageIcon,
         onClick: () => {
-          setMiddleTab('media');
-          setMobilePane('edit');
+          setSidebarTab('media');
+          setMobileSheetTab('media');
         },
       },
       {
@@ -932,7 +997,7 @@ function seedUploadedMediaFromProps(
         status: project.captions.enabled ? 'On' : 'Off',
         active: project.captions.enabled,
         icon: Subtitles,
-        onClick: () => (onOpenStep ? onOpenStep(3) : setMiddleTab('media')),
+        onClick: () => (onOpenStep ? onOpenStep(3) : setSidebarTab('media')),
       },
       {
         id: 'sounds',
@@ -940,7 +1005,7 @@ function seedUploadedMediaFromProps(
         status: sfxCount > 0 ? `${sfxCount} Cues` : 'Off',
         active: sfxCount > 0,
         icon: Volume2,
-        onClick: () => (onOpenStep ? onOpenStep(2) : setMiddleTab('edit')),
+        onClick: () => (onOpenStep ? onOpenStep(2) : setSidebarTab('edit')),
       },
       {
         id: 'music',
@@ -948,7 +1013,7 @@ function seedUploadedMediaFromProps(
         status: musicLayer ? 'Added' : 'Off',
         active: Boolean(musicLayer),
         icon: Music,
-        onClick: () => (onOpenStep ? onOpenStep(2) : setMiddleTab('edit')),
+        onClick: () => (onOpenStep ? onOpenStep(2) : setSidebarTab('edit')),
       },
     ];
   }, [project.layers, project.captions.enabled, onOpenStep, activeSceneLayerAtPlayhead]);
@@ -990,15 +1055,16 @@ function seedUploadedMediaFromProps(
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <button
-            type="button"
-            disabled={!activeSceneLayerAtPlayhead}
-            onClick={handleEditCurrentScene}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-orange-300 transition cursor-pointer disabled:opacity-40"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            <span>Edit scene</span>
-          </button>
+          {selectedSceneLayer ? (
+            <button
+              type="button"
+              onClick={handleEditCurrentScene}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 transition cursor-pointer"
+            >
+              <Edit3 className="h-3.5 w-3.5 text-orange-400" />
+              <span>Edit scene</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -1081,87 +1147,73 @@ function seedUploadedMediaFromProps(
         </div>
       )}
 
-      {/* Mobile / Tablet Pane Switcher (< lg) */}
-      <div className="flex lg:hidden items-center gap-1 px-2 pt-2">
-        {([
-          { id: 'monitor', label: '16:9 Preview' },
-          { id: 'team', label: 'AI Team' },
-          { id: 'edit', label: 'Edit & Media' },
-        ] as const).map((pane) => (
-          <button
-            key={pane.id}
-            type="button"
-            onClick={() => setMobilePane(pane.id)}
-            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mobilePane === pane.id
-                ? 'bg-orange-600 text-white'
-                : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
-            }`}
-          >
-            {pane.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Upper 3-Pane Workspace: Left AI Team | Middle Media & Edit | Right Large 16:9 Preview */}
-      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[200px_320px_minmax(0,1fr)] xl:grid-cols-[220px_350px_minmax(0,1fr)] gap-2 p-2 min-h-0">
-        {/* Left: AI Team Status List */}
-        <div className={`${mobilePane === 'team' ? 'flex-1 min-h-[240px]' : 'hidden'} lg:flex flex-col rounded-xl border border-slate-800 bg-slate-900/90 overflow-hidden min-h-0`}>
-          <div className="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-300">AI Team</span>
-            <span className="text-[10px] font-bold text-slate-500">Click to edit</span>
-          </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-            {aiTeamItems.map((item) => {
-              const Icon = item.icon;
+      {/* Upper Workspace: Unified Left Sidebar (Icon Rail + Active Panel) | Large Centered 16:9 Preview */}
+      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)] gap-2 p-2 min-h-0">
+        {/* Desktop Unified Sidebar: Slim Icon Rail + Single Active Panel */}
+        <div className="hidden lg:flex rounded-xl border border-slate-800 bg-slate-900/90 overflow-hidden min-h-0">
+          {/* Slim Icon Rail */}
+          <div className="w-14 shrink-0 border-r border-slate-800 bg-slate-950/90 flex flex-col items-center py-2.5 gap-2">
+            {([
+              { id: 'project', label: 'Project', Icon: FolderKanban },
+              { id: 'edit', label: 'Edit', Icon: SlidersHorizontal },
+              { id: 'media', label: 'Media', Icon: ImageIcon },
+            ] as const).map(({ id, label, Icon }) => {
+              const active = sidebarTab === id;
               return (
                 <button
-                  key={item.id}
+                  key={id}
                   type="button"
-                  onClick={item.onClick}
-                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-lg border border-slate-800/80 bg-slate-950/70 hover:border-orange-500/60 hover:bg-slate-900 transition text-left cursor-pointer group"
+                  onClick={() => setSidebarTab(id)}
+                  title={label}
+                  className={`w-11 py-2 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
+                    active
+                      ? 'bg-orange-600/20 text-orange-400 border border-orange-500/40'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'
+                  }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 ${item.active ? 'bg-orange-600/20 text-orange-400' : 'bg-slate-800 text-slate-500'}`}>
-                      <Icon className="h-3.5 w-3.5" />
-                    </div>
-                    <span className="text-xs font-bold text-slate-200 truncate">{item.label}</span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400'}`}>
-                      {item.status}
-                    </span>
-                    <ChevronRight className="h-3 w-3 text-slate-600 group-hover:text-slate-300" />
-                  </div>
+                  <Icon className="h-4 w-4" />
+                  <span className="text-[10px] font-bold leading-none">{label}</span>
                 </button>
               );
             })}
           </div>
-        </div>
 
-        {/* Middle: Media & Edit Panel */}
-        <div className={`${mobilePane === 'edit' ? 'flex-1 min-h-[280px]' : 'hidden'} lg:flex flex-col rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden min-w-0 min-h-0`}>
-          <div className="flex items-center justify-between gap-1 p-1.5 border-b border-slate-800 bg-slate-900">
-            <div className="flex items-center gap-1 flex-1">
-              <button
-                type="button"
-                onClick={() => setMiddleTab('edit')}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${middleTab === 'edit' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => setMiddleTab('media')}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${middleTab === 'media' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}
-              >
-                Media
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-hidden">
-            {middleTab === 'edit' ? (
+          {/* Active Sidebar Panel */}
+          <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+            {sidebarTab === 'project' ? (
+              <>
+                <div className="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-200">Project</span>
+                  <span className="text-xs font-medium text-slate-300">Click to edit</span>
+                </div>
+                <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+                  {projectItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={item.onClick}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-orange-500/60 hover:bg-slate-900 transition text-left cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 ${item.active ? 'bg-slate-800 text-slate-100' : 'bg-slate-800/70 text-slate-400'}`}>
+                            <Icon className="h-3.5 w-3.5" />
+                          </div>
+                          <span className="text-xs font-bold text-slate-100 truncate">{item.label}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-300'}`}>
+                            {item.status}
+                          </span>
+                          <ChevronRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-100" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : sidebarTab === 'edit' ? (
               <VideoInspectorPanel
                 project={project}
                 selectedLayer={selectedLayer}
@@ -1293,8 +1345,8 @@ function seedUploadedMediaFromProps(
           </div>
         </div>
 
-        {/* Right: Large 16:9 Preview */}
-        <div className={`${mobilePane === 'monitor' ? 'flex-1 min-h-[260px]' : 'hidden'} lg:block min-w-0 min-h-0`}>
+        {/* Right: Large Centered 16:9 Preview */}
+        <div className="flex-1 min-h-[220px] lg:flex lg:flex-col min-w-0 min-h-0">
           <VideoMonitor
             project={project}
             currentFrame={currentFrame}
@@ -1304,12 +1356,217 @@ function seedUploadedMediaFromProps(
             onTogglePlay={() => setIsPlaying((p) => !p)}
             onSelectLayer={(id) => setSelectedLayerIds([id])}
             onUpdateLayerTransform={handleUpdateLayerTransform}
+            onRefreshAudioSrc={onRefreshAudioSrc}
           />
         </div>
       </div>
 
-      {/* Bottom Multitrack Timeline (Full Width, One Colour Per Track) */}
-      <div className="h-52 sm:h-60 lg:h-68 px-2 pb-2 shrink-0">
+      {/* Mobile: Horizontal Scene Thumbnails Strip + Bottom Tabs (< lg) */}
+      <div className="lg:hidden flex flex-col shrink-0 border-t border-slate-800 bg-slate-900/95">
+        <div className="flex items-center gap-2 px-2.5 py-2 overflow-x-auto">
+          {orderedSceneLayers.map((scene, idx) => {
+            const isActive =
+              selectedLayerIds.includes(scene.id) ||
+              (currentFrame / (project.fps || 30) >= scene.startSec &&
+                currentFrame / (project.fps || 30) < scene.endSec);
+            return (
+              <button
+                key={scene.id}
+                type="button"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setSelectedLayerIds([scene.id]);
+                  setCurrentFrame(Math.round(scene.startSec * (project.fps || 30)));
+                  setMobileSheetTab('scenes');
+                }}
+                className={`shrink-0 w-28 rounded-lg border overflow-hidden text-left transition cursor-pointer ${
+                  isActive
+                    ? 'border-orange-500 ring-2 ring-orange-500/40 bg-slate-800'
+                    : 'border-slate-700 bg-slate-950'
+                }`}
+              >
+                <div className="h-14 w-full bg-slate-800 flex items-center justify-center overflow-hidden relative">
+                  {scene.sceneData?.assetUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={scene.sceneData.assetUrl}
+                      alt={scene.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Film className="h-4 w-4 text-slate-400" />
+                  )}
+                  <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold text-white">
+                    {idx + 1}
+                  </span>
+                </div>
+                <div className="px-1.5 py-1 text-[11px] font-semibold text-slate-200 truncate">
+                  {scene.sceneData?.heading || scene.name}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-4 border-t border-slate-800 bg-slate-950">
+          {([
+            { id: 'scenes', label: 'Scenes', Icon: Layers },
+            { id: 'media', label: 'Media', Icon: ImageIcon },
+            { id: 'captions', label: 'Captions', Icon: Subtitles },
+            { id: 'audio', label: 'Audio', Icon: Volume2 },
+          ] as const).map(({ id, label, Icon }) => {
+            const active = mobileSheetTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMobileSheetTab((prev) => (prev === id ? null : id))}
+                className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer ${
+                  active ? 'text-orange-400 bg-slate-900' : 'text-slate-300'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Mobile Bottom Sheet for Editing (< lg) */}
+      {mobileSheetTab ? (
+        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/50" onClick={() => setMobileSheetTab(null)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[72dvh] rounded-t-2xl bg-slate-900 border-t border-slate-700 shadow-2xl flex flex-col overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+              <span className="text-sm font-bold text-white capitalize">{mobileSheetTab}</span>
+              <button
+                type="button"
+                onClick={() => setMobileSheetTab(null)}
+                className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              {mobileSheetTab === 'scenes' ? (
+                <VideoInspectorPanel
+                  project={project}
+                  selectedLayer={selectedLayer}
+                  userId={userId}
+                  onUpdateLayer={handleUpdateLayer}
+                  onUpdateGlobalStyle={(patch) =>
+                    commitProject((prev) => ({ ...prev, globalStyle: { ...prev.globalStyle, ...patch } }))
+                  }
+                  onUpdateBackground={(patch) =>
+                    commitProject((prev) => ({ ...prev, background: { ...prev.background, ...patch } }))
+                  }
+                />
+              ) : mobileSheetTab === 'media' ? (
+                <VideoAssetsPanel
+                  project={project}
+                  selectedLayer={selectedLayer}
+                  userId={userId}
+                  onSelectAndSeek={(layerId, startSec) => {
+                    setSelectedLayerIds([layerId]);
+                    setIsPlaying(false);
+                    setCurrentFrame(Math.round(startSec * (project.fps || 30)));
+                  }}
+                  onAddUploadedMedia={(item) =>
+                    commitProject((prev) => ({
+                      ...prev,
+                      uploadedMedia: [item, ...(prev.uploadedMedia || [])],
+                    }))
+                  }
+                  onOpenMusicStep={() => onOpenStep?.(2)}
+                  onAssignMediaUrl={(url, mediaType, targetLayerId, storageKey) => {
+                    if (targetLayerId) {
+                      commitProject((prev) => ({
+                        ...prev,
+                        layers: prev.layers.map((layer) =>
+                          layer.id === targetLayerId
+                            ? layer.kind === 'scene'
+                              ? { ...layer, sceneData: { ...(layer.sceneData || ({} as any)), assetUrl: url, brollUrl: url } }
+                              : { ...layer, media: { src: url, storageKey: storageKey || layer.media?.storageKey, mediaType, objectFit: layer.media?.objectFit || 'cover', crop: layer.media?.crop || { zoom: 1, panX: 0, panY: 0 } } }
+                            : layer
+                        ),
+                      }));
+                    }
+                  }}
+                  onAddTextOverlay={handleAddTextOverlay}
+                  onUpdateCaptionsConfig={(patch) =>
+                    commitProject((prev) => ({ ...prev, captions: { ...prev.captions, ...patch } }))
+                  }
+                />
+              ) : mobileSheetTab === 'captions' ? (
+                <div className="p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-slate-200">Show Captions</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        commitProject((prev) => ({
+                          ...prev,
+                          captions: { ...prev.captions, enabled: !prev.captions.enabled },
+                        }))
+                      }
+                      className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${
+                        project.captions.enabled ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {project.captions.enabled ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                  {onOpenStep ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileSheetTab(null);
+                        onOpenStep(3);
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white cursor-pointer"
+                    >
+                      Change Caption Style
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="p-4 space-y-2.5">
+                  {onOpenStep ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileSheetTab(null);
+                          onOpenStep(1);
+                        }}
+                        className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white cursor-pointer"
+                      >
+                        Manage Voiceover
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileSheetTab(null);
+                          onOpenStep(2);
+                        }}
+                        className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white cursor-pointer"
+                      >
+                        Manage Music & SFX
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Bottom Multitrack Timeline (Desktop Only, Full Width) */}
+      <div className="hidden lg:block h-64 xl:h-68 px-2 pb-2 shrink-0">
         <VideoTimeline
           project={project}
           currentFrame={currentFrame}

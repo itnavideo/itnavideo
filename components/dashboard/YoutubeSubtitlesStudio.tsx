@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
@@ -38,15 +38,15 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
-import { AudioDucking } from "@/UILibrary/AudioDucking";
+import { BackgroundMusic } from "@/components/studio/BackgroundMusic";
+import { AudioDucking } from "@/components/studio/AudioDucking";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/UILibrary/BackgroundMusic";
-import { renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
-import { UniversalCaptionLiveRenderer } from "@/UILibrary/UniversalCaptionLiveRenderer";
+} from "@/components/studio/BackgroundMusic";
+import { renderPreviewCaptionWords } from "@/components/studio/CaptionPreviewWords";
+import { UniversalCaptionLiveRenderer } from "@/components/studio/UniversalCaptionLiveRenderer";
 
 import {
   YOUTUBE_SUBTITLE_STYLES,
@@ -64,7 +64,7 @@ export const YOUTUBE_SUBTITLES_STEPS = [
   { step: 4, title: "Preview", desc: "16:9 Cinema Monitor" },
 ] as const;
 
-import { WAVE_BARS } from "@/UILibrary/waveformBars";
+import { WAVE_BARS } from "@/components/studio/waveformBars";
 
 
 export interface YoutubeSubtitlesStudioProps {

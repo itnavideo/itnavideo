@@ -13,8 +13,27 @@ import {
 } from 'lucide-react';
 import { EngineContext } from '@/services/engine/runtime';
 import { FacelessLongVideoTemplate } from '@/VideoTypes/FACELESS_LONG_VIDEO/VideoBuilder';
+import { safeResolveMediaSrc } from '@/VideoTypes/utils/safeMedia';
+import { detectIntentionalSilenceWindows } from '@/services/ai/sfxEngine';
 import type { EditorLayer, FacelessEditorProject } from '@/lib/editor/facelessProjectTypes';
 import { projectToFacelessProps } from '@/lib/editor/facelessProjectCompiler';
+
+function resolvePreviewSfxUrl(rawUrl?: string): string {
+  const clean = String(rawUrl || '').trim().replace(/\\/g, '/');
+  if (!clean || clean.includes('reusable/sound-effects')) return '';
+  if (/^https?:\/\//i.test(clean) || /^blob:/i.test(clean)) return clean;
+  const normalized = clean.replace(/^\/+/, '');
+  if (normalized.startsWith('assets/sound-effects/')) return `/${normalized}`;
+  return safeResolveMediaSrc(clean, '16:9');
+}
+
+function resolvePreviewAudioUrl(rawUrl?: string): string {
+  const clean = String(rawUrl || '').trim();
+  if (!clean || clean === 'none') return '';
+  if (/^(https?:|blob:|data:)/i.test(clean)) return clean;
+  if (clean.startsWith('/')) return clean;
+  return safeResolveMediaSrc(clean, '16:9');
+}
 
 interface FacelessMonitorProps {
   project: FacelessEditorProject;
@@ -24,6 +43,7 @@ interface FacelessMonitorProps {
   onFrameChange: (frame: number) => void;
   onTogglePlay: () => void;
   onSelectLayer: (layerId: string) => void;
+  onRefreshAudioSrc?: () => Promise<string | null>;
   onUpdateLayerTransform: (
     layerId: string,
     patch: Partial<{ x: number; y: number; scale: number; rotation: number }>,
@@ -47,6 +67,7 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
   onFrameChange,
   onTogglePlay,
   onSelectLayer,
+  onRefreshAudioSrc,
   onUpdateLayerTransform,
 }) => {
   const monitorRootRef = useRef<HTMLDivElement | null>(null);
@@ -55,11 +76,16 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
 
   const [scale, setScale] = useState<number>(0.45);
   const [monitorMuted, setMonitorMuted] = useState<boolean>(false);
+  const [monitorVolume, setMonitorVolume] = useState<number>(1);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
 
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
   const triggeredSfxRef = useRef<Set<string>>(new Set());
+  const sfxPoolRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const prevFrameRef = useRef<number>(currentFrame);
+  const autoRefreshAttemptedRef = useRef<string>('');
 
   // Refs for seamless seeking during playback
   const frameAccRef = useRef<number>(currentFrame);
@@ -70,9 +96,15 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
   const fps = project.fps || 30;
   const totalFrames = Math.max(30, Math.round(project.durationSeconds * fps));
   const compiledProps = useMemo(() => projectToFacelessProps(project), [project]);
+  const resolvedVoiceSrc = useMemo(() => resolvePreviewAudioUrl(compiledProps.audioSrc), [compiledProps.audioSrc]);
+  const resolvedBgmSrc = useMemo(() => resolvePreviewAudioUrl(compiledProps.bgmUrl), [compiledProps.bgmUrl]);
+  const silenceDropWindows = useMemo(
+    () => detectIntentionalSilenceWindows(compiledProps.sceneBlueprint || []),
+    [compiledProps.sceneBlueprint]
+  );
   const engineContextValue = useMemo(
     () => ({
-      frame: currentFrame,
+      frame: currentFrame === 0 ? Math.min(12, Math.max(0, totalFrames - 1)) : currentFrame,
       fps,
       width: 1920,
       height: 1080,
@@ -195,7 +227,30 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
     return merged;
   }, [compiledProps]);
 
-  // Compute BGM volume with fade-in/out & speech auto-ducking matching AudioRenderer.tsx
+  // Preload SFX audio elements so playback triggers immediately without network delay
+  useEffect(() => {
+    const events = Array.isArray(compiledProps.sfxEvents) ? compiledProps.sfxEvents : [];
+    const pool = sfxPoolRef.current;
+    const activeUrls = new Set<string>();
+    for (const ev of events) {
+      const url = resolvePreviewSfxUrl(ev?.sfxUrl);
+      if (!url) continue;
+      activeUrls.add(url);
+      if (!pool.has(url)) {
+        const audio = new Audio(url);
+        audio.preload = 'auto';
+        pool.set(url, audio);
+      }
+    }
+    for (const [url, audio] of pool.entries()) {
+      if (!activeUrls.has(url)) {
+        audio.pause();
+        pool.delete(url);
+      }
+    }
+  }, [compiledProps.sfxEvents]);
+
+  // Compute BGM volume with fade-in/out, speech auto-ducking, & dramatic silence drops matching AudioRenderer.tsx
   const computeDuckedBgmVolume = (frame: number, baseVol: number): number => {
     if (baseVol <= 0) return 0;
     const currentSec = frame / fps;
@@ -204,54 +259,83 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
     const fadeEnvelope = Math.max(0, Math.min(1, inGain, outGain));
 
     let speechDuckDb = 0;
-    if (compiledProps.autoDucking !== false && mergedSpeechIntervals.length > 0) {
+    let isSpeechActiveNow = false;
+    if (mergedSpeechIntervals.length > 0) {
       let minDist = Infinity;
       for (const s of mergedSpeechIntervals) {
         if (currentSec >= s.start && currentSec <= s.end) {
+          isSpeechActiveNow = true;
           minDist = 0;
           break;
         }
         const d = Math.max(s.start - currentSec, currentSec - s.end, 0);
         if (d < minDist) minDist = d;
       }
-      const clampedDuckDb = Math.min(-3, Math.max(-24, Number(compiledProps.duckingDb ?? -14)));
-      const duckFactor = 1 - Math.min(1, minDist / 0.4);
-      speechDuckDb = clampedDuckDb * duckFactor;
+      if (compiledProps.autoDucking !== false) {
+        const clampedDuckDb = Math.min(-3, Math.max(-24, Number(compiledProps.duckingDb ?? -14)));
+        const duckFactor = 1 - Math.min(1, minDist / 0.4);
+        speechDuckDb = clampedDuckDb * duckFactor;
+      }
     }
 
-    return fadeEnvelope * Math.max(0, Math.min(1, baseVol * Math.pow(10, speechDuckDb / 20)));
+    let silenceDropFactor = 0;
+    if (!isSpeechActiveNow) {
+      for (const w of silenceDropWindows) {
+        const dist = Math.max(w.startSec - currentSec, currentSec - w.endSec, 0);
+        const factor = 1 - Math.min(1, dist / 0.25);
+        if (factor > silenceDropFactor) silenceDropFactor = factor;
+      }
+    }
+    const effectiveDuckDb = Math.min(speechDuckDb, -28 * silenceDropFactor);
+
+    return fadeEnvelope * Math.max(0, Math.min(1, baseVol * Math.pow(10, effectiveDuckDb / 20)));
   };
 
   // Synchronize Voiceover, Looping BGM (with auto-ducking), & SFX playback
   useEffect(() => {
     const currentSec = currentFrame / fps;
+    const prevSec = prevFrameRef.current / fps;
+    prevFrameRef.current = currentFrame;
+
+    // Reset triggered SFX when seeking backwards or looping
+    if (currentSec + 0.25 < prevSec) {
+      triggeredSfxRef.current.clear();
+    }
+
     const syncEl = (
       el: HTMLAudioElement | null,
       src: string | undefined,
       vol: number,
       trimStart = 0,
-      loopAudio = false
+      loopAudio = false,
+      isVoice = false
     ) => {
       if (!el) return;
       if (!src || monitorMuted || vol <= 0) {
         if (!el.paused) el.pause();
         return;
       }
+      el.muted = false;
       el.volume = Math.max(0, Math.min(1, vol));
       const rawTime = Math.max(0, currentSec + trimStart);
       const targetTime =
         loopAudio && Number.isFinite(el.duration) && el.duration > 0
           ? rawTime % el.duration
           : rawTime;
-      if (Math.abs(el.currentTime - targetTime) > 0.28) {
+      const driftThreshold = isPlaying ? 0.45 : 0.12;
+      if (el.readyState >= 1 && !el.seeking && Math.abs(el.currentTime - targetTime) > driftThreshold) {
         try {
           el.currentTime = targetTime;
         } catch {
           // Ignore seek before metadata ready
         }
       }
-      if (isPlaying && el.paused) {
-        el.play().catch(() => {});
+      if (isPlaying && el.paused && el.readyState >= 2) {
+        el.play().catch((err) => {
+          if (isVoice && err?.name === 'NotAllowedError') {
+            setAudioError('Click Play to enable preview audio');
+          }
+        });
       } else if (!isPlaying && !el.paused) {
         el.pause();
       }
@@ -259,35 +343,46 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
 
     syncEl(
       voiceAudioRef.current,
-      compiledProps.audioSrc,
-      compiledProps.sourceAudioVolume ?? 1,
+      resolvedVoiceSrc,
+      (compiledProps.sourceAudioVolume ?? 1) * monitorVolume,
       compiledProps.mediaTrimStartSeconds ?? 0,
-      false
+      false,
+      true
     );
 
     const baseBgmVol = compiledProps.bgmVolume ?? 0.22;
     const duckedBgmVol = computeDuckedBgmVolume(currentFrame, baseBgmVol);
-    syncEl(bgmAudioRef.current, compiledProps.bgmUrl, duckedBgmVol, 0, true);
+    syncEl(bgmAudioRef.current, resolvedBgmSrc, duckedBgmVol * monitorVolume, 0, true, false);
 
     if (!isPlaying) {
       triggeredSfxRef.current.clear();
-    } else if (!monitorMuted && Array.isArray(compiledProps.sfxEvents)) {
+    } else if (!monitorMuted && Array.isArray(compiledProps.sfxEvents) && compiledProps.enableSfx !== false && compiledProps.facelessEnableSfx !== false) {
       for (const sfx of compiledProps.sfxEvents) {
         const sfxSec = (sfx.startFrame || 0) / fps;
+        const sfxId = sfx.id || `${sfx.startFrame}-${sfx.sfxUrl}`;
+        const url = resolvePreviewSfxUrl(sfx.sfxUrl);
         if (
-          sfx.sfxUrl &&
-          Math.abs(currentSec - sfxSec) < 0.12 &&
-          !triggeredSfxRef.current.has(sfx.id)
+          url &&
+          currentSec >= sfxSec - 0.05 &&
+          currentSec <= sfxSec + 0.25 &&
+          !triggeredSfxRef.current.has(sfxId)
         ) {
-          triggeredSfxRef.current.add(sfx.id);
-          const a = new Audio(sfx.sfxUrl);
-          a.volume = Math.max(0, Math.min(1, sfx.volume ?? 0.45));
-          a.play().catch(() => {});
+          triggeredSfxRef.current.add(sfxId);
+          const pooled = sfxPoolRef.current.get(url);
+          const player = pooled ? (pooled.paused ? pooled : (pooled.cloneNode(true) as HTMLAudioElement)) : new Audio(url);
+          player.muted = false;
+          player.volume = Math.max(0, Math.min(1, (sfx.volume ?? 0.45) * monitorVolume));
+          try {
+            player.currentTime = 0;
+          } catch {
+            // Ignore seek before ready
+          }
+          player.play().catch(() => {});
         }
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentFrame, isPlaying, monitorMuted, compiledProps, fps, mergedSpeechIntervals]);
+  }, [currentFrame, isPlaying, monitorMuted, monitorVolume, compiledProps, resolvedVoiceSrc, resolvedBgmSrc, fps, mergedSpeechIntervals, silenceDropWindows]);
 
   const currentSec = currentFrame / fps;
   const activeTransformLayer: EditorLayer | undefined = useMemo(() => {
@@ -367,6 +462,32 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
     window.addEventListener('pointercancel', onUp);
   };
 
+  const handlePlayToggleWithGesture = () => {
+    if (!isPlaying && !monitorMuted) {
+      setAudioError(null);
+      if (voiceAudioRef.current && resolvedVoiceSrc) {
+        voiceAudioRef.current.muted = false;
+        voiceAudioRef.current.volume = Math.max(0, Math.min(1, (compiledProps.sourceAudioVolume ?? 1) * monitorVolume));
+        voiceAudioRef.current.play().catch((err) => {
+          if (err?.name === 'NotAllowedError') {
+            setAudioError('Click Play to enable preview audio');
+          }
+        });
+      }
+      if (bgmAudioRef.current && resolvedBgmSrc) {
+        bgmAudioRef.current.muted = false;
+        bgmAudioRef.current.play().catch(() => {});
+      }
+      // Prime preloaded SFX elements inside user gesture
+      for (const audio of sfxPoolRef.current.values()) {
+        if (audio.readyState === 0) {
+          audio.load();
+        }
+      }
+    }
+    onTogglePlay();
+  };
+
   const scaledW = Math.round(1920 * scale);
   const scaledH = Math.round(1080 * scale);
   const progressPct = totalFrames > 0 ? Math.min(100, Math.max(0, (currentFrame / totalFrames) * 100)) : 0;
@@ -377,11 +498,43 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
       className="flex flex-col h-full bg-[#0B0D12] border border-zinc-800/80 rounded-xl overflow-hidden select-none"
     >
       {/* Hidden synchronized audio elements */}
-      {compiledProps.audioSrc ? (
-        <audio ref={voiceAudioRef} src={compiledProps.audioSrc} preload="auto" />
+      {resolvedVoiceSrc ? (
+        <audio
+          ref={voiceAudioRef}
+          src={resolvedVoiceSrc}
+          preload="auto"
+          onCanPlay={() => {
+            setAudioError(null);
+            if (isPlaying && !monitorMuted && voiceAudioRef.current?.paused) {
+              voiceAudioRef.current.play().catch(() => {});
+            }
+          }}
+          onError={() => {
+            if (onRefreshAudioSrc && autoRefreshAttemptedRef.current !== resolvedVoiceSrc) {
+              autoRefreshAttemptedRef.current = resolvedVoiceSrc;
+              void onRefreshAudioSrc().then((freshUrl) => {
+                if (!freshUrl) {
+                  setAudioError('Voiceover audio failed to load');
+                }
+              });
+            } else {
+              setAudioError('Voiceover audio failed to load');
+            }
+          }}
+        />
       ) : null}
-      {compiledProps.bgmUrl ? (
-        <audio ref={bgmAudioRef} src={compiledProps.bgmUrl} loop preload="auto" />
+      {resolvedBgmSrc ? (
+        <audio
+          ref={bgmAudioRef}
+          src={resolvedBgmSrc}
+          loop
+          preload="auto"
+          onCanPlay={() => {
+            if (isPlaying && !monitorMuted && bgmAudioRef.current?.paused) {
+              bgmAudioRef.current.play().catch(() => {});
+            }
+          }}
+        />
       ) : null}
 
       {/* Simplified Top Monitor Header */}
@@ -389,6 +542,9 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           Preview
+          {!compiledProps.audioSrc ? (
+            <span className="ml-2 text-xs font-medium text-amber-300">No voiceover source</span>
+          ) : null}
         </span>
         <div className="flex items-center gap-1.5">
           <button
@@ -399,6 +555,19 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
           >
             {monitorMuted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
           </button>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={monitorMuted ? 0 : Math.round(monitorVolume * 100)}
+            onChange={(e) => {
+              const v = Number(e.target.value) / 100;
+              setMonitorVolume(v);
+              if (v > 0 && monitorMuted) setMonitorMuted(false);
+            }}
+            title="Preview Volume"
+            className="w-16 accent-orange-500 cursor-pointer"
+          />
           <button
             type="button"
             onClick={toggleFullscreen}
@@ -414,7 +583,7 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
       <div
         ref={viewportRef}
         className="flex-1 flex items-center justify-center bg-[#07090D] p-2 overflow-hidden relative"
-        onClick={onTogglePlay}
+        onClick={handlePlayToggleWithGesture}
       >
         <div
           className="relative rounded-md overflow-hidden shadow-2xl ring-1 ring-white/10 bg-black cursor-pointer"
@@ -430,10 +599,47 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
               overflow: 'hidden',
             }}
           >
-            <EngineContext.Provider value={engineContextValue}>
-              <FacelessLongVideoTemplate {...compiledProps} />
-            </EngineContext.Provider>
+            {compiledProps.sceneBlueprint && compiledProps.sceneBlueprint.length > 0 ? (
+              <EngineContext.Provider value={engineContextValue}>
+                <FacelessLongVideoTemplate {...compiledProps} />
+              </EngineContext.Provider>
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-950 text-slate-300 gap-4">
+                <div className="h-14 w-14 rounded-full border-4 border-slate-700 border-t-orange-500 animate-spin" />
+                <p className="text-3xl font-bold tracking-tight">Loading preview...</p>
+              </div>
+            )}
           </div>
+
+          {/* Clear Audio Error Banner with Retry on Preview */}
+          {audioError ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950/95 border border-rose-500/50 shadow-2xl backdrop-blur-sm max-w-[92%]"
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shrink-0" />
+              <span className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
+                {audioError}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAudioError(null);
+                  if (onRefreshAudioSrc) {
+                    autoRefreshAttemptedRef.current = '';
+                    void onRefreshAudioSrc().then(() => {
+                      voiceAudioRef.current?.load();
+                    });
+                  } else if (voiceAudioRef.current) {
+                    voiceAudioRef.current.load();
+                  }
+                }}
+                className="px-3 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
 
           {/* Interactive Transform Box — ONLY the selected box is draggable */}
           {activeTransformLayer ? (
@@ -493,7 +699,7 @@ export const VideoMonitor: React.FC<FacelessMonitorProps> = ({
 
             <button
               type="button"
-              onClick={onTogglePlay}
+              onClick={handlePlayToggleWithGesture}
               title="Play / Pause (Space)"
               className="flex items-center justify-center h-10 w-10 rounded-full bg-orange-600 hover:bg-orange-500 text-white shadow-md cursor-pointer transition-colors"
             >

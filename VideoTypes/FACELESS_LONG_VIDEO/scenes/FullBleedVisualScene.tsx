@@ -181,7 +181,7 @@ export function FullBleedVisualScene({
           position: 'absolute',
           inset: 0,
           background: isLight
-            ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(255, 255, 255, 0.90) 100%)'
+            ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.0) 28%, rgba(255, 255, 255, 0.0) 72%, rgba(255, 255, 255, 0.78) 100%)'
             : (placementMode === 2
                 ? 'linear-gradient(180deg, rgba(2, 6, 23, 0.45) 0%, rgba(2, 6, 23, 0.2) 40%, rgba(2, 6, 23, 0.92) 100%)'
                 : 'linear-gradient(180deg, rgba(2, 6, 23, 0.82) 0%, rgba(2, 6, 23, 0.15) 45%, rgba(2, 6, 23, 0.88) 100%)'),

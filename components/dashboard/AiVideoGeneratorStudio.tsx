@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
@@ -44,9 +44,9 @@ import { BorderBeam } from '@/components/dashboard/BorderBeam';
 import { WatermarkRemoverToggle } from '@/components/dashboard/WatermarkRemoverToggle';
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
-import { AudioDucking } from "@/UILibrary/AudioDucking";
-import { VideoCaptionStylePicker } from "@/UILibrary/VideoCaptionStylePicker";
+import { BackgroundMusic } from "@/components/studio/BackgroundMusic";
+import { AudioDucking } from "@/components/studio/AudioDucking";
+import { VideoCaptionStylePicker } from "@/components/studio/VideoCaptionStylePicker";
 import {
   AiVideoGeneratorPlan,
   AiVideoGeneratorScene,
@@ -56,11 +56,11 @@ import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from '@/UILibrary/BackgroundMusic';
+} from '@/components/studio/BackgroundMusic';
 import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
-} from '@/UILibrary/CaptionPreviewWords';
+} from '@/components/studio/CaptionPreviewWords';
 import type { CaptionStyleItem } from '@/video-components/captions/captionStyles';
 
 export const AI_VIDEO_STEPS = [

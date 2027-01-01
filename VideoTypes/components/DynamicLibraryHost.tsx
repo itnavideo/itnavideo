@@ -1,19 +1,19 @@
-import React from 'react';
+﻿import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 // Direct suite imports for 100% deterministic, zero-circularity resolution
-import * as Charts from '@/video-components/16x9/library/charts';
-import * as Diagrams from '@/video-components/16x9/library/diagrams';
-import * as Timelines from '@/video-components/16x9/library/timelines';
-import * as Comparisons from '@/video-components/16x9/library/comparisons';
-import * as Radial from '@/video-components/16x9/library/radial';
-import * as Business from '@/video-components/16x9/library/business';
-import * as Network from '@/video-components/16x9/library/network';
-import * as Statistics from '@/video-components/16x9/library/statistics';
-import * as UiMockups from '@/video-components/16x9/library/ui-mockups';
-import * as Graphics from '@/video-components/16x9/library/graphics';
-import * as Editorial from '@/video-components/16x9/library/editorial';
-import { REMOTION_COMPONENT_REGISTRY } from '@/video-components/16x9/library/registry';
+import * as Charts from '@/svg-hub/charts/charts';
+import * as Diagrams from '@/svg-hub/charts/diagrams';
+import * as Timelines from '@/svg-hub/charts/timelines';
+import * as Comparisons from '@/svg-hub/charts/comparisons';
+import * as Radial from '@/svg-hub/charts/radial';
+import * as Business from '@/svg-hub/charts/business';
+import * as Network from '@/svg-hub/charts/network';
+import * as Statistics from '@/svg-hub/charts/statistics';
+import * as UiMockups from '@/svg-hub/charts/ui-mockups';
+import * as Graphics from '@/svg-hub/charts/graphics';
+import * as Editorial from '@/svg-hub/charts/editorial';
+import { REMOTION_COMPONENT_REGISTRY } from '@/svg-hub/charts/registry';
 
 export interface DynamicLibraryHostProps {
   componentId: string;

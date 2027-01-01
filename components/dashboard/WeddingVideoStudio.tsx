@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useRef, useState } from "react";
 import {
@@ -32,7 +32,7 @@ import { OptionCardGrid } from "@/components/dashboard/design/OptionCardGrid";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
-} from "@/UILibrary/BackgroundMusic";
+} from "@/components/studio/BackgroundMusic";
 import { useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { resolveRenderTarget } from "@/services/render-routing/renderRouter";
 import {

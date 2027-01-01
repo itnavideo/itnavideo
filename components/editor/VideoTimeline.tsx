@@ -48,33 +48,33 @@ interface FacelessTimelineProps {
 }
 
 const CLIP_COLORS: Record<EditorLayer['kind'], string> = {
-  text: 'bg-amber-600/90 border-amber-400/75 text-white',
-  media: 'bg-sky-600/90 border-sky-400/75 text-white',
-  scene: 'bg-orange-600/90 border-orange-400/75 text-white',
-  graphic: 'bg-violet-600/90 border-violet-400/75 text-white',
-  webgl: 'bg-fuchsia-600/90 border-fuchsia-400/75 text-white',
-  caption: 'bg-emerald-600/90 border-emerald-400/75 text-white',
-  effect: 'bg-indigo-600/90 border-indigo-400/75 text-white',
-  transition: 'bg-pink-600/90 border-pink-400/75 text-white',
-  background: 'bg-slate-700/90 border-slate-500/75 text-slate-100',
-  voiceover: 'bg-teal-600/90 border-teal-400/75 text-white',
-  music: 'bg-cyan-700/90 border-cyan-400/75 text-white',
-  sfx: 'bg-lime-700/90 border-lime-400/75 text-white',
+  text: 'bg-slate-800/95 border-amber-500/40 text-slate-100',
+  media: 'bg-slate-800/95 border-sky-500/40 text-slate-100',
+  scene: 'bg-slate-800/95 border-slate-600/80 text-slate-100',
+  graphic: 'bg-slate-800/95 border-slate-600/80 text-slate-200',
+  webgl: 'bg-slate-800/95 border-slate-600/80 text-slate-200',
+  caption: 'bg-slate-800/95 border-emerald-500/40 text-slate-100',
+  effect: 'bg-slate-800/95 border-slate-600/80 text-slate-200',
+  transition: 'bg-slate-800/95 border-slate-600/80 text-slate-200',
+  background: 'bg-slate-900/95 border-slate-700/80 text-slate-300',
+  voiceover: 'bg-slate-800/95 border-teal-500/40 text-slate-100',
+  music: 'bg-slate-800/95 border-cyan-500/40 text-slate-100',
+  sfx: 'bg-slate-800/90 border-slate-600/75 text-slate-200',
 };
 
 const TRACK_STYLE_MAP: Record<string, { dot: string; iconColor: string; Icon: React.ElementType }> = {
-  text: { dot: 'bg-amber-500', iconColor: 'text-amber-400', Icon: Type },
-  media: { dot: 'bg-sky-500', iconColor: 'text-sky-400', Icon: ImageIcon },
-  'video-scene': { dot: 'bg-orange-500', iconColor: 'text-orange-400', Icon: Film },
-  scene: { dot: 'bg-orange-500', iconColor: 'text-orange-400', Icon: Film },
-  graphic: { dot: 'bg-violet-500', iconColor: 'text-violet-400', Icon: Sparkles },
-  caption: { dot: 'bg-emerald-500', iconColor: 'text-emerald-400', Icon: Subtitles },
-  effects: { dot: 'bg-indigo-500', iconColor: 'text-indigo-400', Icon: Sparkles },
-  effect: { dot: 'bg-indigo-500', iconColor: 'text-indigo-400', Icon: Sparkles },
+  text: { dot: 'bg-slate-400', iconColor: 'text-slate-300', Icon: Type },
+  media: { dot: 'bg-sky-400', iconColor: 'text-sky-400', Icon: ImageIcon },
+  'video-scene': { dot: 'bg-slate-300', iconColor: 'text-slate-200', Icon: Film },
+  scene: { dot: 'bg-slate-300', iconColor: 'text-slate-200', Icon: Film },
+  graphic: { dot: 'bg-slate-400', iconColor: 'text-slate-300', Icon: Sparkles },
+  caption: { dot: 'bg-emerald-400', iconColor: 'text-emerald-400', Icon: Subtitles },
+  effects: { dot: 'bg-slate-400', iconColor: 'text-slate-300', Icon: Sparkles },
+  effect: { dot: 'bg-slate-400', iconColor: 'text-slate-300', Icon: Sparkles },
   background: { dot: 'bg-slate-500', iconColor: 'text-slate-400', Icon: Layers },
-  voiceover: { dot: 'bg-teal-500', iconColor: 'text-teal-400', Icon: Mic },
-  music: { dot: 'bg-cyan-500', iconColor: 'text-cyan-400', Icon: Music },
-  sfx: { dot: 'bg-lime-500', iconColor: 'text-lime-400', Icon: Volume2 },
+  voiceover: { dot: 'bg-teal-400', iconColor: 'text-teal-400', Icon: Mic },
+  music: { dot: 'bg-cyan-400', iconColor: 'text-cyan-400', Icon: Music },
+  sfx: { dot: 'bg-slate-400', iconColor: 'text-slate-300', Icon: Volume2 },
 };
 
 function formatTick(sec: number): string {
@@ -103,6 +103,7 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
   const [pxPerSec, setPxPerSec] = useState<number>(28);
   const [addTrackKind, setAddTrackKind] = useState<EditorTrackKind>('text');
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
+  const [showAdvancedTracks, setShowAdvancedTracks] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -243,7 +244,21 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
     ticks.push(s);
   }
 
-  const orderedTracks: EditorTrack[] = [...project.tracks].sort((a, b) => a.order - b.order);
+  const allOrderedTracks: EditorTrack[] = [...project.tracks].sort((a, b) => a.order - b.order);
+  const defaultTrackKinds = new Set(['scene', 'video-scene', 'caption', 'voiceover']);
+  const isDefaultVisibleTrack = (tr: EditorTrack): boolean => {
+    const trLayers = project.layers.filter((l) => l.trackId === tr.id);
+    if (trLayers.some((l) => selectedLayerIds.includes(l.id))) return true;
+    if (defaultTrackKinds.has(tr.kind)) return trLayers.length > 0 || tr.kind === 'video-scene' || tr.kind === 'voiceover' || tr.kind === 'caption';
+    if (tr.kind === 'music') {
+      return trLayers.some((l) => l.visible !== false && Boolean(l.audio?.src));
+    }
+    return false;
+  };
+  const orderedTracks: EditorTrack[] = showAdvancedTracks
+    ? allOrderedTracks
+    : allOrderedTracks.filter(isDefaultVisibleTrack);
+  const hiddenTrackCount = Math.max(0, allOrderedTracks.length - allOrderedTracks.filter(isDefaultVisibleTrack).length);
   const sceneLayers = [...project.layers]
     .filter((l) => l.kind === 'scene')
     .sort((a, b) => a.startSec - b.startSec);
@@ -267,8 +282,8 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#0E1117] border border-zinc-800/80 rounded-xl overflow-hidden select-none">
       {/* Timeline Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-zinc-800/80 bg-[#131720] text-xs">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zinc-800/80 bg-[#131720] text-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 shrink-0">
           {sceneLayers.length > 0 && (
             <div className="inline-flex items-center rounded-lg border border-zinc-700/80 bg-zinc-900/80 overflow-hidden">
               <button
@@ -294,12 +309,27 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
           <button
             type="button"
             onClick={onAddTextLayer}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
             <Type className="h-3.5 w-3.5" />
             <span>Add Text</span>
           </button>
+
+          {hiddenTrackCount > 0 || showAdvancedTracks ? (
+            <button
+              type="button"
+              onClick={() => setShowAdvancedTracks((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap transition ${
+                showAdvancedTracks
+                  ? 'bg-zinc-700 border-zinc-500 text-white'
+                  : 'bg-zinc-900/90 hover:bg-zinc-800 border-zinc-700/80 text-zinc-300'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>{showAdvancedTracks ? 'Hide Advanced' : `Advanced (${hiddenTrackCount})`}</span>
+            </button>
+          ) : null}
 
           {/* More Menu (+ Track moved inside) */}
           <div ref={moreMenuRef} className="relative">
@@ -336,7 +366,7 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
                       onAddTrack(addTrackKind);
                       setShowMoreMenu(false);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-700 hover:bg-zinc-600 text-white text-xs font-bold cursor-pointer shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add
@@ -399,13 +429,13 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
               </button>
             </>
           ) : (
-            <span className="text-xs text-zinc-400 ml-1 hidden sm:inline">
+            <span className="text-xs text-zinc-300 ml-1 hidden md:inline whitespace-nowrap">
               Click a clip to edit · Shift/Ctrl+Click for multi-select
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleFitZoom}
@@ -552,8 +582,8 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
                           onPointerDown={(e) => startClipDrag(e, layer, 'move')}
                           onClick={(e) => e.stopPropagation()}
                           style={{ left, width }}
-                          className={`absolute top-1.5 bottom-1.5 rounded-lg border px-2.5 flex items-center justify-between text-xs font-semibold truncate transition-shadow touch-none ${colorClass} ${
-                            isSelected ? 'ring-2 ring-white ring-offset-1 ring-offset-[#0E1117] shadow-xl z-10' : 'opacity-90 hover:opacity-100'
+                          className={`absolute top-1.5 bottom-1.5 rounded-lg border px-2 flex items-center justify-between gap-1.5 text-xs font-semibold overflow-hidden transition-shadow touch-none ${colorClass} ${
+                            isSelected ? 'ring-2 ring-orange-500 border-orange-500 bg-orange-600/25 text-white shadow-xl z-10' : 'opacity-95 hover:opacity-100'
                           } ${!layer.visible ? 'opacity-40 saturate-50' : ''} ${
                             layer.locked || tr.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'
                           }`}
@@ -567,10 +597,45 @@ export const VideoTimeline: React.FC<FacelessTimelineProps> = ({
                             />
                           ) : null}
 
-                          <span className="truncate pointer-events-none">
-                            {layer.locked ? '🔒 ' : ''}
-                            {layer.name}
-                          </span>
+                          {layer.kind === 'sfx' ? (
+                            <span className="flex items-center justify-center w-full pointer-events-none">
+                              <Volume2 className="h-3.5 w-3.5 text-zinc-200 shrink-0" />
+                            </span>
+                          ) : layer.kind === 'media' && layer.media?.src ? (
+                            <span className="flex items-center gap-1.5 min-w-0 pointer-events-none">
+                              {layer.media.mediaType === 'video' ? (
+                                <Film className="h-3.5 w-3.5 text-sky-300 shrink-0" />
+                              ) : (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={layer.media.src}
+                                  alt={layer.name}
+                                  className="h-6 w-9 rounded object-cover shrink-0 border border-white/15"
+                                />
+                              )}
+                              {width > 72 ? (
+                                <span className="truncate text-[11px] text-slate-200">{layer.name}</span>
+                              ) : null}
+                            </span>
+                          ) : layer.kind === 'scene' && layer.sceneData?.assetUrl ? (
+                            <span className="flex items-center gap-1.5 min-w-0 pointer-events-none">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={layer.sceneData.assetUrl}
+                                alt={layer.name}
+                                className="h-6 w-9 rounded object-cover shrink-0 border border-white/15"
+                              />
+                              <span className="truncate">
+                                {layer.locked ? '🔒 ' : ''}
+                                {layer.name}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="truncate pointer-events-none">
+                              {layer.locked ? '🔒 ' : ''}
+                              {layer.name}
+                            </span>
+                          )}
 
                           {/* Right Trim Handle */}
                           {layer.capabilities.canTrim && !layer.locked && !tr.locked ? (

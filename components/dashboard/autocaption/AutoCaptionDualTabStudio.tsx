@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
-import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
-import { THIRTY_TWO_CAPTION_STYLES, STYLE_PREVIEW_WORDS, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/components/studio/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, STYLE_PREVIEW_WORDS, renderPreviewCaptionWords } from "@/components/studio/CaptionPreviewWords";
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
-import { VideoBackgroundColorPicker } from "@/UILibrary/VideoBackgroundColorPicker";
+import { VideoBackgroundColorPicker } from "@/components/studio/VideoBackgroundColorPicker";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -14,9 +14,9 @@ import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/St
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
 import {
   KINETIC_STYLES, getKineticStyle, isKineticCaptionStyle, type KineticStyleDefinition, } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/studio/KineticCaptionLiveRenderer";
 import { AutoCaptionTimeline, CaptionWordItem } from "@/components/dashboard/AutoCaptionTimeline";
-import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/components/studio/BackgroundMusic";
 import type { CaptionStyleItem } from "@/video-components/captions/captionStyles";
 
 import {
@@ -35,7 +35,7 @@ export const AUTO_CAPTION_STEPS = [
   { step: 4, title: "Preview", desc: "Studio Monitor & Timeline" },
 ] as const;
 
-import { WAVE_BARS } from "@/UILibrary/waveformBars";
+import { WAVE_BARS } from "@/components/studio/waveformBars";
 
 function generateSrt(words: Array<{ word?: string; text?: string; start: number; end: number }>): string {
   if (!words || words.length === 0) return '';

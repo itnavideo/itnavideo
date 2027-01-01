@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/UILibrary/BackgroundMusic";
-import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
+import { getBgmTrackAudioUrl, type LibraryBgmTrack } from "@/components/studio/BackgroundMusic";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/components/studio/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import {
@@ -11,7 +11,7 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/components/studio/BackgroundMusic";
 
 export const CLIPS_STEPS = [
   { step: 0, title: "Overview", desc: "Process & Time" },
@@ -19,7 +19,7 @@ export const CLIPS_STEPS = [
   { step: 2, title: "Settings", desc: "Clip Count & Duration" },
 ] as const;
 
-import { WAVE_BARS } from "@/UILibrary/waveformBars";
+import { WAVE_BARS } from "@/components/studio/waveformBars";
 
 export interface LongVideoClipsStudioProps {
   selectedFile: File | null;

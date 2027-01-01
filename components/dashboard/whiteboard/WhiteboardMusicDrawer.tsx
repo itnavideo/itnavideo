@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { toAssetUrl } from "@/lib/assets/assetBaseUrl";
@@ -14,7 +14,7 @@ import {
   ChevronDown,
   Sparkles,
 } from "lucide-react";
-import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/components/studio/BackgroundMusic";
 
 interface WhiteboardMusicDrawerProps {
   selectedTrackId: string;

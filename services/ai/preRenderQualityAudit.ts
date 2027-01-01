@@ -13,7 +13,7 @@ import {
 } from './scenePlanner';
 import { deriveSceneComposition } from './compositionDeriver';
 import { matchStructuredMotionReference } from './structuredMotionReferences';
-import { planSceneCinematography } from './video-planner/cinematographyPlanner';
+import { planSceneCinematography } from '@/services/workforce/teams/faceless16x9/motionDirector';
 import { planCustomComponentsForScenes } from './narrationComponentSync';
 import { getBackgroundPalette } from '@/video-components/backgrounds/BackgroundCatalog';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';

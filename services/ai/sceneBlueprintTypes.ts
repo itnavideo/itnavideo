@@ -82,6 +82,7 @@ export type FacelessGraphicPlan = {
   title: string;
   sourceText: string;
   items: FacelessGraphicItem[];
+  svgAssetId?: string;
 };
 export type MotionAnimationPreset =
   | 'slow_zoom_in'
@@ -239,6 +240,17 @@ export type SceneBlueprintItem = {
   layoutMode?: string;
   /** Deterministic visual variant index (0, 1, 2) for arrangement, entry direction, and easing */
   variant?: number;
+
+  // AI Workforce Creative & Motion Directives
+  visualApproach?: string;
+  cameraMotion?: string;
+  cinematography?: {
+    shotType?: string;
+    focalPoint?: { xPct?: number; yPct?: number };
+    cameraMovement?: string;
+    storytellingBeat?: string;
+    recommendedCutType?: string;
+  };
 
   // Autonomous Motion Graphic Library Component Overlay
   overlayComponent?: {

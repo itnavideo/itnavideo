@@ -194,7 +194,9 @@ function ApprovedTemplateCard({
 
 export default function MicroTemplatesPreviewClient() {
   const approvedTemplates = useMemo(() => listApprovedMicroTemplates(), []);
-  const [filterMode, setFilterMode] = useState<'batch2' | 'all' | MicroTemplateCategory>('batch2');
+  const [filterMode, setFilterMode] = useState<'batch2' | 'all' | MicroTemplateCategory>('all');
+  const [viewMode, setViewMode] = useState<'single' | 'grid'>('single');
+  const [singleIdx, setSingleIdx] = useState<number>(0);
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
 
   const visibleTemplates = useMemo(() => {
@@ -203,6 +205,25 @@ export default function MicroTemplatesPreviewClient() {
     if (filterMode === 'batch2') return safeList.filter((t) => t.batch === 2);
     return safeList.filter((t) => t.category === filterMode);
   }, [approvedTemplates, filterMode]);
+
+  useEffect(() => {
+    setSingleIdx(0);
+  }, [filterMode]);
+
+  useEffect(() => {
+    if (viewMode !== 'single' || visibleTemplates.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') {
+        setSingleIdx((p) => (p < visibleTemplates.length - 1 ? p + 1 : 0));
+      }
+      if (e.key === 'ArrowLeft') {
+        setSingleIdx((p) => (p > 0 ? p - 1 : visibleTemplates.length - 1));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewMode, visibleTemplates.length]);
   const [fontFamily, setFontFamily] = useState<string>('Montserrat');
   const [bgTheme, setBgTheme] = useState<'transparent' | 'solid-white' | 'warm-cream' | 'dark-studio'>('transparent');
   const [scale, setScale] = useState<number>(1);
@@ -320,6 +341,13 @@ export default function MicroTemplatesPreviewClient() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setViewMode((v) => (v === 'single' ? 'grid' : 'single'))}
+              className="px-3 py-1.5 rounded-lg font-semibold bg-zinc-900 border border-white/10 text-slate-200 hover:bg-zinc-800 transition"
+            >
+              {viewMode === 'single' ? 'Grid View' : '1-by-1 View'}
+            </button>
+            <button
+              type="button"
               onClick={() => setAspectRatio('16:9')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition ${
                 aspectRatio === '16:9'
@@ -344,11 +372,32 @@ export default function MicroTemplatesPreviewClient() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {visibleTemplates.map((def) => (
+      {viewMode === 'single' && visibleTemplates[singleIdx] ? (
+        <main className="flex-1 max-w-4xl w-full mx-auto p-6 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="rounded-md bg-orange-600/20 border border-orange-500/30 px-2.5 py-1 text-xs font-bold text-orange-400">
+              #{singleIdx + 1} / {visibleTemplates.length} · {visibleTemplates[singleIdx].name}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSingleIdx((p) => (p > 0 ? p - 1 : visibleTemplates.length - 1))}
+                className="px-3 py-1.5 rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-white transition cursor-pointer"
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                onClick={() => setSingleIdx((p) => (p < visibleTemplates.length - 1 ? p + 1 : 0))}
+                className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-semibold text-white transition cursor-pointer"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
           <ApprovedTemplateCard
-            key={def.id}
-            def={def}
+            key={visibleTemplates[singleIdx].id}
+            def={visibleTemplates[singleIdx]}
             aspectRatio={aspectRatio}
             visualContext={visualContext}
             fontFamily={fontFamily}
@@ -365,8 +414,32 @@ export default function MicroTemplatesPreviewClient() {
             respectUserTheme={bgTheme !== 'transparent'}
             globalPlaySignal={globalPlaySignal}
           />
-        ))}
-      </main>
+        </main>
+      ) : (
+        <main className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {visibleTemplates.map((def) => (
+            <ApprovedTemplateCard
+              key={def.id}
+              def={def}
+              aspectRatio={aspectRatio}
+              visualContext={visualContext}
+              fontFamily={fontFamily}
+              scale={scale}
+              backgroundColor={
+                bgTheme === 'solid-white'
+                  ? '#FFFFFF'
+                  : bgTheme === 'warm-cream'
+                    ? '#FFFBEB'
+                    : bgTheme === 'dark-studio'
+                      ? '#09090B'
+                      : undefined
+              }
+              respectUserTheme={bgTheme !== 'transparent'}
+              globalPlaySignal={globalPlaySignal}
+            />
+          ))}
+        </main>
+      )}
     </div>
   );
 }

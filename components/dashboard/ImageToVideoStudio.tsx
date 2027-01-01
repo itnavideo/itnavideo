@@ -1,10 +1,10 @@
-'use client';
+﻿'use client';
 import { toast } from "sonner";
 
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { WAVE_BARS } from "@/UILibrary/waveformBars";
+import { WAVE_BARS } from "@/components/studio/waveformBars";
 import { EditorialTranscriptPanel } from "@/components/dashboard/script-and-scenes/EditorialTranscriptPanel";
 import { DEFAULT_16X9_BGM_PATH } from "@/Media/defaults16x9";
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -68,7 +68,7 @@ import {
   ITNAVIDEO_LIBRARY_BGM,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/UILibrary/BackgroundMusic";
+} from "@/components/studio/BackgroundMusic";
 
 export interface CaptionTrackItem {
   id: string;

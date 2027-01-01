@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
@@ -7,7 +7,7 @@ import { SUBTITLE_PRESETS } from '@/VideoTypes/types/subtitles';
 import {
   CaptionPreviewText,
   PREVIEW_CONFIG,
-} from '@/UILibrary/SubtitleStylePicker';
+} from '@/components/studio/SubtitleStylePicker';
 import previewTranscripts from '@/lib/cloudinary/autocaption-transcripts.json';
 import {
   getPreviewCaptionAtTime,

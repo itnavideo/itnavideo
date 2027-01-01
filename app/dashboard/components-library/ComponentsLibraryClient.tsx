@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { Player } from '@/components/preview/PreviewComingSoon';
+import { NativeLivePlayer as Player } from '@/components/preview/NativeLivePlayer';
 import {
   Search,
   SlidersHorizontal,
@@ -18,7 +18,7 @@ import {
   REMOTION_COMPONENT_REGISTRY,
   type VideoComponentMeta,
   type ComponentCategory,
-} from '@/video-components/16x9/library/registry';
+} from '@/svg-hub/charts/registry';
 import { DynamicLibraryHost } from '@/VideoTypes/components/DynamicLibraryHost';
 
 const CATEGORIES: Array<{ id: string; label: string; count?: number }> = [
@@ -81,6 +81,33 @@ export default function ComponentsLibraryClient() {
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
+
+  const activeIndex = useMemo(() => {
+    const idx = filteredList.findIndex((c) => c.id === selectedComponent.id);
+    return idx >= 0 ? idx : 0;
+  }, [filteredList, selectedComponent.id]);
+
+  const goPrevComponent = useCallback(() => {
+    if (filteredList.length === 0) return;
+    const prevIdx = activeIndex > 0 ? activeIndex - 1 : filteredList.length - 1;
+    setSelectedComponent(filteredList[prevIdx]);
+  }, [filteredList, activeIndex]);
+
+  const goNextComponent = useCallback(() => {
+    if (filteredList.length === 0) return;
+    const nextIdx = activeIndex < filteredList.length - 1 ? activeIndex + 1 : 0;
+    setSelectedComponent(filteredList[nextIdx]);
+  }, [filteredList, activeIndex]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') goNextComponent();
+      if (e.key === 'ArrowLeft') goPrevComponent();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goNextComponent, goPrevComponent]);
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white flex flex-col">
@@ -223,12 +250,33 @@ export default function ComponentsLibraryClient() {
           {/* Preview Inspector Header */}
           <div className="p-4 border-b border-zinc-800 bg-zinc-900/40 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-orange-400 uppercase tracking-wider">
-                ACTIVE COMPONENT INSPECTOR
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-orange-400 uppercase tracking-wider">
+                  ACTIVE COMPONENT INSPECTOR
+                </span>
+                <span className="rounded bg-orange-600/20 border border-orange-500/30 px-1.5 py-0.5 text-[10px] font-bold text-orange-300">
+                  #{activeIndex + 1} / {filteredList.length}
+                </span>
+              </div>
               <h2 className="text-base font-bold text-white mt-0.5">{selectedComponent.name}</h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={goPrevComponent}
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 hover:bg-zinc-700 text-xs font-semibold text-white transition cursor-pointer"
+                >
+                  ← Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={goNextComponent}
+                  className="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-semibold text-white transition cursor-pointer"
+                >
+                  Next →
+                </button>
+              </div>
               {/* Canvas Theme Toggle */}
               <div className="flex items-center bg-zinc-800/80 p-0.5 rounded-lg border border-zinc-700">
                 <button

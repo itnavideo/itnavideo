@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState, useRef } from "react";
 import Link from "next/link";
@@ -23,7 +23,7 @@ import {
   SHORTS_PRESET_ORDER,
   LONG_FORM_PRESET_ORDER,
   PREVIEW_CONFIG,
-} from "@/UILibrary/SubtitleStylePicker";
+} from "@/components/studio/SubtitleStylePicker";
 import previewTranscripts from "@/lib/cloudinary/autocaption-transcripts.json";
 import { getCaptionStyleCatalogItem } from "@/lib/cloudinary/captionCatalog";
 

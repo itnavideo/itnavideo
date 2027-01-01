@@ -8,13 +8,14 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { supabase } from "@/lib/supabase/client";
-import { AWS_BGM_TRACKS } from "@/UILibrary/BackgroundMusic";
+import { AWS_BGM_TRACKS } from "@/components/studio/BackgroundMusic";
 import { FacelessVideoStudio } from "@/components/dashboard/FacelessVideoStudio";
 import InteractiveRenderEngine from "@/components/render/InteractiveRenderEngine";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { FeaturePaywall } from "@/components/dashboard/FeaturePaywall";
 import { MainPipelineCancelModal, MainPipelineDraftBanner, useMainPipeline } from "@/components/dashboard/main-pipeline";
 import { trackEvent } from "@/components/analytics/PostHogProvider";
+import { FacelessWorkforceToggleBar, FacelessRenderInspectorCard, type WorkforceSummaryView, type InspectionResultView } from "@/components/dashboard/workforce/FacelessWorkforcePanel";
 
 
 type JobStatus = {
@@ -151,6 +152,10 @@ export default function FacelessVideoPageClient() {
   const [isPlanningAudio, setIsPlanningAudio] = useState(false);
   const [planningMessage, setPlanningMessage] = useState<string>("");
   const [planningError, setPlanningError] = useState<string | null>(null);
+  const [useAutonomousWorkforce, setUseAutonomousWorkforce] = useState<boolean>(true);
+  const [workforceSummary, setWorkforceSummary] = useState<WorkforceSummaryView | null>(null);
+  const [isInspectingRender, setIsInspectingRender] = useState(false);
+  const [inspectionResult, setInspectionResult] = useState<InspectionResultView | null>(null);
   const cachedAudioKeyRef = useRef<string>("");
   const cachedUploadedImagesRef = useRef<Map<string, { key: string; url: string }>>(new Map());
   const lastStoryboardPayloadRef = useRef<any>(null);
@@ -314,6 +319,7 @@ export default function FacelessVideoPageClient() {
           fontFamily,
           accentFont,
           brandNamesHint,
+          useAutonomousWorkforce,
         }),
       });
 
@@ -329,6 +335,28 @@ export default function FacelessVideoPageClient() {
       setPlanningMessage("");
       setPlannedBlueprint(planPayload.sceneBlueprint || []);
       setPlannedBrollUrls(planPayload.brollUrls || {});
+      setWorkforceSummary(planPayload.workforceSummary || null);
+      setInspectionResult(null);
+
+      // Apply AI Creative Director's Visual Bible recommendations when returned
+      const stylePatch: Record<string, any> = {};
+      if (typeof planPayload.recommendedVisualTheme === "string" && planPayload.recommendedVisualTheme) {
+        stylePatch.visualTheme = planPayload.recommendedVisualTheme;
+      }
+      if (typeof planPayload.recommendedBackgroundTheme === "string" && planPayload.recommendedBackgroundTheme) {
+        stylePatch.backgroundTheme = planPayload.recommendedBackgroundTheme;
+      }
+      if (planPayload.recommendedTypography && typeof planPayload.recommendedTypography === "object") {
+        if (planPayload.recommendedTypography.headingFont) {
+          stylePatch.fontFamily = planPayload.recommendedTypography.headingFont;
+        }
+        if (planPayload.recommendedTypography.accentFont) {
+          stylePatch.accentFont = planPayload.recommendedTypography.accentFont;
+        }
+      }
+      if (Object.keys(stylePatch).length > 0) {
+        updateVisualStyle(stylePatch);
+      }
 
       return {
         transcript: planPayload.transcript,
@@ -648,6 +676,7 @@ export default function FacelessVideoPageClient() {
       setJobStatus({
         state: "rendering",
         message: "Initializing render cluster and aligning scene timelines...",
+        progress: 0.03,
         renderId,
         bucketName,
         title: plannedTitle,
@@ -865,9 +894,9 @@ export default function FacelessVideoPageClient() {
       {/* Top Navigation Bar (Clean White Surface - Full Bleed, matching Image to Video AI) */}
       <StudioHeader
         studioName="Faceless Video"
-        aspectRatioLabel="16:9 Cinema"
+        aspectRatioLabel="16:9 Wide"
         alternateFormat={{
-          label: "Switch to 9:16 Shorts",
+          label: "9:16 Shorts",
           href: "/dashboard/faceless-shorts",
         }}
         userRemainingCredits={billingEntitlement?.usage?.remaining ?? 0}
@@ -876,64 +905,14 @@ export default function FacelessVideoPageClient() {
 
       {/* Main Canvas - Full Screen Fluid Workspace */}
       <main className="flex-1 w-full overflow-hidden flex flex-col">
-        {draft.pendingDraft && jobStatus.state === "idle" && !isLocked && (
-          <div className="px-3 sm:px-4 pt-2.5">
-            <MainPipelineDraftBanner
-              pendingDraft={draft.pendingDraft}
-              saveStatus={draft.saveStatus}
-              lastSavedAt={draft.lastSavedAt}
-              onRestore={(d) => {
-                const s = d.state as Record<string, unknown>;
-                if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
-                if (typeof s.assetSourceMode === "string") updateVisualStyle({ assetSourceMode: s.assetSourceMode as "library" | "upload" | "mix" });
-                if (typeof s.facelessBgmMood === "string") setFacelessBgmMood(s.facelessBgmMood as "lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none");
-                if (typeof s.selectedBgmTrackId === "string") updateAudio({ bgmTrackId: s.selectedBgmTrackId });
-                if (typeof s.selectedBgmUrl === "string") updateAudio({ bgmUrl: s.selectedBgmUrl });
-                if (typeof s.facelessBgmVolume === "number") updateAudio({ bgmVolume: s.facelessBgmVolume });
-                if (typeof s.facelessPacingStyle === "string") setFacelessPacingStyle(s.facelessPacingStyle as "clean" | "cinematic" | "documentary" | "dynamic");
-                if (typeof s.facelessEnableSfx === "boolean") updateAudio({ enableSfx: s.facelessEnableSfx });
-                if (typeof s.subtitleStyle === "string") updateCaptions({ captionStyle: s.subtitleStyle });
-                if (typeof s.showCaptions === "boolean") updateCaptions({ captionsEnabled: s.showCaptions });
-                if (typeof s.captionAnimationStyle === "string") updateCaptions({ captionAnimationStyle: s.captionAnimationStyle as "mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt" });
-                if (typeof s.captionPosition === "string") updateCaptions({ captionPosition: s.captionPosition as "bottom" | "center" | "top" });
-                if (typeof s.visualTheme === "string") updateVisualStyle({ visualTheme: s.visualTheme });
-                if (typeof s.backgroundTheme === "string") updateVisualStyle({ backgroundTheme: s.backgroundTheme });
-                if (typeof s.customBgUrl === "string") updateVisualStyle({ customBgUrl: s.customBgUrl });
-                if (typeof s.fontFamily === "string") updateVisualStyle({ fontFamily: s.fontFamily });
-                if (typeof s.accentFont === "string") updateVisualStyle({ accentFont: s.accentFont });
-                if (typeof s.bgmEnabled === "boolean") updateAudio({ bgmEnabled: s.bgmEnabled });
-                if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
-                if (typeof s.mediaKey === "string" && s.mediaKey) {
-                  cachedAudioKeyRef.current = s.mediaKey;
-                }
-                if (s.brollUrls && typeof s.brollUrls === "object") {
-                  setPlannedBrollUrls(s.brollUrls as Record<number, string>);
-                }
-                setRestoredStudioDraft({
-                  step: typeof d.step === "number" ? d.step : undefined,
-                  sceneBlueprint: Array.isArray(s.sceneBlueprint) ? s.sceneBlueprint : undefined,
-                  brollUrls: s.brollUrls && typeof s.brollUrls === "object" ? (s.brollUrls as Record<number, string>) : undefined,
-                  transcriptText: typeof s.transcriptText === "string" ? s.transcriptText : undefined,
-                  transcriptSegments: Array.isArray(s.transcriptSegments) ? s.transcriptSegments : undefined,
-                  originalWords: Array.isArray(s.originalWords) ? s.originalWords : undefined,
-                  audioDurationSec: typeof s.audioDurationSec === "number" ? s.audioDurationSec : undefined,
-                  audioUrl: typeof s.audioUrl === "string" ? s.audioUrl : undefined,
-                  mediaKey: typeof s.mediaKey === "string" ? s.mediaKey : undefined,
-                });
-                draft.dismissDraftPrompt();
-                toast.success("Resumed your saved draft.");
-              }}
-              onDiscard={draft.clearDraft}
-            />
-          </div>
-        )}
         {billingEntitlement && isLocked ? (
           <FeaturePaywall
             featureName="Faceless Video"
             description="Turn voiceover narration into 16:9 documentary-style faceless videos. Free accounts can use Auto Captions and the YouTube Subtitles Generator — upgrade to render faceless videos in 1080p on the cloud."
           />
         ) : jobStatus.state !== "idle" ? (
-          <div className="max-w-4xl mx-auto py-6 px-4 overflow-y-auto w-full space-y-3">
+          <div className="flex-1 min-h-0 w-full overflow-y-auto bg-[#0A0B0F] px-4 sm:px-8 py-6">
+            <div className="max-w-7xl mx-auto w-full min-h-full flex flex-col justify-center space-y-4">
             {jobStatus.state === "rendering" && pollRecovery.isReconnecting && (
               <div
                 className={`rounded-xl border px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2 ${
@@ -990,6 +969,44 @@ export default function FacelessVideoPageClient() {
               }}
               onCancel={() => setShowCancelModal(true)}
             />
+            {jobStatus.state === "ready" && workforceSummary?.runId && jobStatus.outputFile && (
+              <FacelessRenderInspectorCard
+                isInspecting={isInspectingRender}
+                result={inspectionResult}
+                onRunInspect={async () => {
+                  setIsInspectingRender(true);
+                  try {
+                    const { data: sessionData } = await supabase.auth.getSession();
+                    const token = sessionData?.session?.access_token;
+                    const res = await fetch("/api/videos/workforce/inspect", {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                      },
+                      body: JSON.stringify({
+                        runId: workforceSummary.runId,
+                        mp4Url: jobStatus.outputFile,
+                        durationSeconds: lastStoryboardPayloadRef.current?.durationSeconds || 60,
+                        scenes: lastStoryboardPayloadRef.current?.sceneBlueprint || [],
+                        brollUrls: lastStoryboardPayloadRef.current?.brollUrls || {},
+                        cycleNumber: 0,
+                      }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data?.ok) {
+                      throw new Error(data?.error || "Inspection failed.");
+                    }
+                    setInspectionResult(data.inspection);
+                    toast.success(`Inspection complete: ${data.inspection?.overallScore ?? 0}/100`);
+                  } catch (err: any) {
+                    toast.error(err?.message || "Could not run MP4 inspection.");
+                  } finally {
+                    setIsInspectingRender(false);
+                  }
+                }}
+              />
+            )}
 
             {jobStatus.state === "ready" &&
               Array.isArray(lastStoryboardPayloadRef.current?.sceneBlueprint) &&
@@ -1038,10 +1055,75 @@ export default function FacelessVideoPageClient() {
                   </div>
                 );
               })()}
+            </div>
           </div>
         ) : (
-          <FacelessVideoStudio
-            userId={user?.id}
+          <div className="flex-1 min-h-0 flex flex-col">
+            <FacelessVideoStudio
+              draftPrompt={
+                draft.pendingDraft
+                  ? {
+                      title: typeof (draft.pendingDraft.state as Record<string, unknown>)?.topicTitle === "string"
+                        ? String((draft.pendingDraft.state as Record<string, unknown>).topicTitle)
+                        : undefined,
+                      savedAtLabel: draft.lastSavedAt
+                        ? `Saved ${new Date(draft.lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                        : undefined,
+                      onResume: () => {
+                        const d = draft.pendingDraft;
+                        if (!d) return;
+                        const s = d.state as Record<string, unknown>;
+                        if (typeof s.topicTitle === "string") setTopicTitle(s.topicTitle);
+                        if (typeof s.assetSourceMode === "string") updateVisualStyle({ assetSourceMode: s.assetSourceMode as "library" | "upload" | "mix" });
+                        if (typeof s.facelessBgmMood === "string") setFacelessBgmMood(s.facelessBgmMood as "lofi" | "tech" | "mystery" | "acoustic" | "upbeat" | "dynamic" | "none");
+                        if (typeof s.selectedBgmTrackId === "string") updateAudio({ bgmTrackId: s.selectedBgmTrackId });
+                        if (typeof s.selectedBgmUrl === "string") updateAudio({ bgmUrl: s.selectedBgmUrl });
+                        if (typeof s.facelessBgmVolume === "number") updateAudio({ bgmVolume: s.facelessBgmVolume });
+                        if (typeof s.facelessPacingStyle === "string") setFacelessPacingStyle(s.facelessPacingStyle as "clean" | "cinematic" | "documentary" | "dynamic");
+                        if (typeof s.facelessEnableSfx === "boolean") updateAudio({ enableSfx: s.facelessEnableSfx });
+                        if (typeof s.subtitleStyle === "string") updateCaptions({ captionStyle: s.subtitleStyle });
+                        if (typeof s.showCaptions === "boolean") updateCaptions({ captionsEnabled: s.showCaptions });
+                        if (typeof s.captionAnimationStyle === "string") updateCaptions({ captionAnimationStyle: s.captionAnimationStyle as "mrbeast" | "handwriting" | "bouncy" | "smooth" | "capsule" | "decodingyt" });
+                        if (typeof s.captionPosition === "string") updateCaptions({ captionPosition: s.captionPosition as "bottom" | "center" | "top" });
+                        if (typeof s.visualTheme === "string") updateVisualStyle({ visualTheme: s.visualTheme });
+                        if (typeof s.backgroundTheme === "string") updateVisualStyle({ backgroundTheme: s.backgroundTheme });
+                        if (typeof s.customBgUrl === "string") updateVisualStyle({ customBgUrl: s.customBgUrl });
+                        if (typeof s.fontFamily === "string") updateVisualStyle({ fontFamily: s.fontFamily });
+                        if (typeof s.accentFont === "string") updateVisualStyle({ accentFont: s.accentFont });
+                        if (typeof s.bgmEnabled === "boolean") updateAudio({ bgmEnabled: s.bgmEnabled });
+                        if (typeof s.removeAiWatermark === "boolean") setRemoveAiWatermark(s.removeAiWatermark);
+                        if (typeof s.mediaKey === "string" && s.mediaKey) {
+                          cachedAudioKeyRef.current = s.mediaKey;
+                        }
+                        if (s.brollUrls && typeof s.brollUrls === "object") {
+                          setPlannedBrollUrls(s.brollUrls as Record<number, string>);
+                        }
+                        setRestoredStudioDraft({
+                          step: typeof d.step === "number" ? d.step : undefined,
+                          sceneBlueprint: Array.isArray(s.sceneBlueprint) ? s.sceneBlueprint : undefined,
+                          brollUrls: s.brollUrls && typeof s.brollUrls === "object" ? (s.brollUrls as Record<number, string>) : undefined,
+                          transcriptText: typeof s.transcriptText === "string" ? s.transcriptText : undefined,
+                          transcriptSegments: Array.isArray(s.transcriptSegments) ? s.transcriptSegments : undefined,
+                          originalWords: Array.isArray(s.originalWords) ? s.originalWords : undefined,
+                          audioDurationSec: typeof s.audioDurationSec === "number" ? s.audioDurationSec : undefined,
+                          audioUrl: typeof s.audioUrl === "string" ? s.audioUrl : undefined,
+                          mediaKey: typeof s.mediaKey === "string" ? s.mediaKey : undefined,
+                        });
+                        draft.dismissDraftPrompt();
+                        toast.success("Resumed your saved draft.");
+                      },
+                      onDiscard: draft.clearDraft,
+                    }
+                  : null
+              }
+              workforceBar={
+                <FacelessWorkforceToggleBar
+                  enabled={useAutonomousWorkforce}
+                  onToggle={setUseAutonomousWorkforce}
+                  summary={workforceSummary}
+                />
+              }
+              userId={user?.id}
             selectedFile={selectedFile}
             onSelectFile={(file: File | null) => {
               setSelectedFile(file);
@@ -1112,6 +1194,7 @@ export default function FacelessVideoPageClient() {
             removeAiWatermark={removeAiWatermark}
             onRemoveAiWatermarkChange={setRemoveAiWatermark}
           />
+          </div>
         )}
       </main>
 

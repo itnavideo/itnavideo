@@ -9,7 +9,7 @@ import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import { listRecentRenderJobsForUser, settleRenderJobAtomically } from '@/services/supabase/renderJobsLedger';
 import { getGcp16x9RenderProgress } from '@/lib/gcp-renderer/client';
 import { getAwsNative9x16RenderProgress } from '@/lib/aws-renderer/client';
-import { createReadUrl } from '@/lib/aws/mediaStorage';
+import { createReadUrl, isR2StorageConfigured, mirrorS3RenderToR2 } from '@/lib/aws/mediaStorage';
 import { isJobCancelled } from '@/lib/jobs/cancellationRegistry';
 
 export const runtime = 'nodejs';
@@ -31,18 +31,42 @@ function isLandscapeMode(mode: string): boolean {
   );
 }
 
+function extractR2ObjectKey(urlOrKey: string): string {
+  const clean = String(urlOrKey || '').trim();
+  if (!/^https?:\/\//i.test(clean)) return clean.replace(/^\/+/, '');
+  try {
+    const parsed = new URL(clean);
+    const decoded = decodeURIComponent(parsed.pathname).replace(/^\/+/, '');
+    if (decoded.startsWith('outputs/') || decoded.startsWith('temp-media/')) {
+      return decoded;
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
 async function resolveDownloadUrlForOutput(outputKeyOrUrl: string): Promise<string> {
   const clean = String(outputKeyOrUrl || '').trim();
   if (!clean) return '';
-  if (/^https?:\/\//i.test(clean)) return clean;
   try {
-    return await createReadUrl(clean, 48 * 60 * 60);
-  } catch {
-    try {
-      return await createReadUrl(clean, 48 * 60 * 60, { preferS3: true });
-    } catch {
-      return clean;
+    const primaryUrl = /^https?:\/\//i.test(clean) ? clean : await createReadUrl(clean, 48 * 60 * 60);
+    if (primaryUrl && /^https?:\/\//i.test(primaryUrl)) {
+      const head = await fetch(primaryUrl, { method: 'HEAD', signal: AbortSignal.timeout(2500) }).catch(() => null);
+      if (head?.ok) return primaryUrl;
     }
+    const objectKey = extractR2ObjectKey(clean);
+    if (objectKey) {
+      if (isR2StorageConfigured()) {
+        const bucket = (process.env.REMOTION_LAMBDA_BUCKET_NAME || process.env.AWS_ASSET_BUCKET || 'remotionlambda-useast1-2zq6twaok1').trim();
+        const mirrored = await mirrorS3RenderToR2(bucket, objectKey);
+        if (mirrored) return mirrored;
+      }
+      return await createReadUrl(objectKey, 48 * 60 * 60, { preferS3: true });
+    }
+    return primaryUrl || clean;
+  } catch {
+    return clean;
   }
 }
 

@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
 import {
   VideoBackgroundColorPicker,
   type SupportedAspectRatio,
-} from "@/UILibrary/VideoBackgroundColorPicker";
+} from "@/components/studio/VideoBackgroundColorPicker";
 import { CREATOR_STYLE_BUNDLES } from "@/video-components/16x9/catalogs/facelessVideoCatalog";
 
 const ASPECT_RATIOS: { id: SupportedAspectRatio; label: string }[] = [

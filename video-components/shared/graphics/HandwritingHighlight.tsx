@@ -25,7 +25,7 @@ export const HandwritingHighlight: React.FC<HandwritingHighlightProps> = ({
   text,
   variant = 'underline',
   color,
-  fontFamily = 'Caveat, cursive',
+  fontFamily = 'var(--font-accent, Caveat, cursive)',
   delayFrames = 5,
   drawDurationFrames = 18,
   style,
@@ -61,17 +61,13 @@ export const HandwritingHighlight: React.FC<HandwritingHighlightProps> = ({
         ...style,
       }}
     >
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Kalam:wght@700&display=swap');
-      `}</style>
-
       {/* Text layer */}
       {text && (
         <span
           style={{
             position: 'relative',
             zIndex: 2,
-            fontFamily: variant === 'text_kalam' ? 'Kalam, cursive' : undefined,
+            fontFamily: variant === 'text_kalam' ? (fontFamily || 'Kalam, cursive') : undefined,
           }}
         >
           {text}
@@ -83,10 +79,10 @@ export const HandwritingHighlight: React.FC<HandwritingHighlightProps> = ({
         className="absolute inset-0 pointer-events-none"
         style={{
           position: 'absolute',
-          top: variant === 'marker_box' || variant === 'circle' ? '-8%' : 0,
-          left: variant === 'marker_box' || variant === 'circle' ? '-3%' : 0,
-          width: variant === 'marker_box' || variant === 'circle' ? '106%' : '100%',
-          height: variant === 'marker_box' || variant === 'circle' ? '116%' : '100%',
+          top: variant === 'marker_box' ? '-10%' : variant === 'circle' ? '-22%' : 0,
+          left: variant === 'marker_box' ? '-3%' : variant === 'circle' ? '-6%' : 0,
+          width: variant === 'marker_box' ? '106%' : variant === 'circle' ? '112%' : '100%',
+          height: variant === 'marker_box' ? '120%' : variant === 'circle' ? '144%' : '100%',
           overflow: 'visible',
           zIndex: 1,
         }}
@@ -113,8 +109,8 @@ export const HandwritingHighlight: React.FC<HandwritingHighlightProps> = ({
           <ellipse
             cx="50"
             cy="20"
-            rx="48"
-            ry="18"
+            rx="46"
+            ry="17.5"
             fill="none"
             stroke={resolvedColor}
             strokeWidth="3.5"

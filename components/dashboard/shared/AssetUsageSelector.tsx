@@ -30,28 +30,24 @@ const ASSET_USAGE_OPTIONS: Array<{
   id: AssetUsageMode;
   title: string;
   description: string;
-  badge: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
 }> = [
   {
     id: "platform",
-    title: "Platform Assets Only",
-    description: "Use only Itnavideo's built-in assets (images, video clips, etc.).",
-    badge: "Built-In",
+    title: "Itnavideo library",
+    description: "Built-in images and video clips.",
     icon: Sparkles,
   },
   {
     id: "custom",
-    title: "Custom Assets Only",
-    description: "Disable Itnavideo assets and use only user-uploaded images and video clips.",
-    badge: "Your Media",
+    title: "My uploads",
+    description: "Only your own images and clips.",
     icon: Upload,
   },
   {
     id: "hybrid",
-    title: "Hybrid Mode",
-    description: "Use both Itnavideo's built-in assets and user-uploaded assets.",
-    badge: "Best Mix",
+    title: "Mix both",
+    description: "Blend your uploads with our library.",
     icon: Layers,
   },
 ];
@@ -113,13 +109,13 @@ export function AssetUsageSelector({
   };
 
   return (
-    <div ref={containerRef} className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs space-y-3">
+    <div ref={containerRef} className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs space-y-2.5">
       <div>
-        <h3 className="text-sm sm:text-base font-black text-slate-900">{title}</h3>
-        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">{subtitle}</p>
+        <h3 className="text-sm font-black text-slate-900">{title}</h3>
+        <p className="text-[11px] sm:text-xs text-slate-500">{subtitle}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup" aria-label={title}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5" role="radiogroup" aria-label={title}>
         {ASSET_USAGE_OPTIONS.map((opt) => {
           const Icon = opt.icon;
           const isSelected = activeValue === opt.id;
@@ -138,60 +134,60 @@ export function AssetUsageSelector({
               role="radio"
               aria-checked={isSelected}
               onClick={(e) => handleSelect(opt.id, e.currentTarget)}
-              className={`asset-usage-card group relative text-left rounded-xl border p-3 sm:p-4 sm:min-h-[104px] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2 sm:gap-3 touch-manipulation active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+              className={`asset-usage-card group relative text-left rounded-xl border px-3 py-2.5 sm:p-3 transition-all duration-200 cursor-pointer flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-3 sm:gap-2 touch-manipulation active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                 isSelected
                   ? "border-orange-500 bg-orange-50/75 ring-2 ring-orange-500/20 shadow-sm"
-                  : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50/60 hover:shadow-md shadow-2xs"
+                  : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs"
               }`}
             >
-              {/* Top row: Icon container + top-right animated checkmark */}
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center sm:justify-between gap-2.5 min-w-0 flex-1 sm:flex-initial">
                 <div
-                  className={`asset-usage-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                  className={`asset-usage-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                     isSelected
                       ? "bg-orange-600 border-orange-600 text-white shadow-xs"
                       : "bg-slate-50 border-slate-200 text-slate-700 group-hover:border-orange-300 group-hover:text-orange-600"
                   }`}
                 >
-                  <Icon size={18} />
+                  <Icon size={15} />
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-                      isSelected
-                        ? "bg-orange-100 text-orange-800 border border-orange-200"
-                        : "bg-slate-100 border border-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {opt.badge}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${
-                      isSelected
-                        ? "asset-usage-check border-orange-600 bg-orange-600 text-white shadow-xs"
-                        : "border-slate-300 bg-white group-hover:border-orange-300"
-                    }`}
-                  >
-                    {isSelected && <Check size={12} strokeWidth={3} />}
+                <div className="min-w-0 sm:hidden">
+                  <span className="block text-xs font-bold text-slate-900 truncate">
+                    {displayTitle}
                   </span>
                 </div>
-              </div>
 
-              {/* Content */}
-              <div className="min-w-0">
                 <span
-                  className={`block text-xs sm:text-sm font-black truncate ${
-                    isSelected ? "text-slate-950" : "text-slate-900"
+                  aria-hidden="true"
+                  className={`hidden sm:flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-all ${
+                    isSelected
+                      ? "asset-usage-check border-orange-600 bg-orange-600 text-white shadow-xs"
+                      : "border-slate-300 bg-white group-hover:border-orange-300"
                   }`}
                 >
+                  {isSelected && <Check size={10} strokeWidth={3} />}
+                </span>
+              </div>
+
+              <div className="hidden sm:block min-w-0">
+                <span className="block text-xs font-black text-slate-900 truncate">
                   {displayTitle}
                 </span>
-                <p className="text-xs text-slate-600 leading-snug mt-1">
+                <p className="text-[11px] text-slate-600 leading-snug mt-0.5 line-clamp-1">
                   {opt.description}
                 </p>
               </div>
+
+              <span
+                aria-hidden="true"
+                className={`sm:hidden flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-all ${
+                  isSelected
+                    ? "asset-usage-check border-orange-600 bg-orange-600 text-white"
+                    : "border-slate-300 bg-white"
+                }`}
+              >
+                {isSelected && <Check size={10} strokeWidth={3} />}
+              </span>
             </button>
           );
         })}

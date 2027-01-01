@@ -293,6 +293,17 @@ async function main() {
     assetServer = prefetched.server;
     const prefetchMs = Date.now() - prefetchStart;
 
+    lastProgress = Math.max(lastProgress, 0.12);
+    lastProgressAt = Date.now();
+    await reportStatus({
+      overallProgress: lastProgress,
+      done: false,
+      outputFile: null,
+      errors: [],
+      fatalErrorTimestamp: null,
+      lambdasInvoked: 1,
+    });
+
     const glRenderer = process.env.NATIVE_GL || 'swangle';
     const selectMs = 0;
     const renderStart = Date.now();
@@ -326,9 +337,9 @@ async function main() {
       x264Preset: isDraftQuality ? 'ultrafast' : 'superfast',
       onProgress: (frac) => {
         const clamped = Math.max(0, Math.min(1, Number(frac) || 0));
-        if (clamped - lastReportedFrameFrac >= 0.03 || clamped >= 0.99) {
+        if (clamped - lastReportedFrameFrac >= 0.02 || clamped >= 0.99) {
           lastReportedFrameFrac = clamped;
-          lastProgress = Math.max(lastProgress, Math.min(0.95, 0.05 + clamped * 0.90));
+          lastProgress = Math.max(lastProgress, Math.min(0.95, 0.14 + clamped * 0.81));
           lastProgressAt = Date.now();
           void reportStatus({
             overallProgress: Number(lastProgress.toFixed(3)),

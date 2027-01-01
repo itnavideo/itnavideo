@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CREATIVE ASSETS
  * Unified programmable visual asset library & scene composition engine.
  * This is the single source of truth for ALL visual components across every
@@ -44,7 +44,7 @@ export * from '@/video-components/core/canvas2dPrimitives';
 export * from '@/video-components/core/mainPipelineBridge';
 export * from '@/video-components/core/alphaImagePrimitives';
 export * from '@/video-components/3d';
-export * from '@/video-components/scenes/microTemplatesIndex';
+export * from '@/svg-hub/scenes/microTemplatesIndex';
 export * from './fonts/fontCatalog';
 export * from './text/Headings';
 export * from './text/Subheadings';
@@ -60,12 +60,12 @@ export * from './graphics/ProgressIndicators';
 export * from './graphics/Subscribe';
 export * from './graphics/Follow';
 export * from './graphics/QuestionMarks';
-export * from './16x9/library/charts';
-export * from './16x9/library/comparisons';
-export * from './16x9/library/statistics';
-export * from './16x9/library/timelines';
-export * from './16x9/library/diagrams';
-export * from './16x9/library/business';
+export * from '@/svg-hub/charts/charts';
+export * from '@/svg-hub/charts/comparisons';
+export * from '@/svg-hub/charts/statistics';
+export * from '@/svg-hub/charts/timelines';
+export * from '@/svg-hub/charts/diagrams';
+export * from '@/svg-hub/charts/business';
 export * from './animations/VideoAnimation';
 export * from './animations/VideoMotionGraphics';
 export * from './animations/transitions';

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { ChangeEvent, useMemo, useEffect, useState, useRef } from "react";
 import { transcribeViaMainPipeline } from "@/lib/main-pipeline";
@@ -139,7 +139,7 @@ import {
   isKineticCaptionStyle,
   KINETIC_DEMO_WORDS,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/studio/KineticCaptionLiveRenderer";
 
 export interface StyleTemplateItem {
   id: string;

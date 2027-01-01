@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Reusable Brand & Motion Presets
  *
  * Persists brand colors (60-30-10), typography/layout constraints,
@@ -7,7 +7,7 @@
  */
 
 import type { CanvasTexture } from "@/video-components/backgrounds/backgroundColors";
-import type { SceneTransitionStyle } from "@/UILibrary/videoscenes";
+import type { SceneTransitionStyle } from "@/components/studio/videoscenes";
 import type { ReferencePacingStyle } from "@/lib/tasteReferences";
 
 export interface BrandMotionPreset {

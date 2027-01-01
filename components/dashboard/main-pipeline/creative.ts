@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /**
  * Single centralized Creative Assets, Music, SFX, Fonts, Colors, and Captions exports
@@ -11,17 +11,17 @@ export {
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
   type BackgroundMusicProps,
-} from "@/UILibrary/BackgroundMusic";
-export { SoundEffects, type SoundEffectsProps } from "@/UILibrary/SoundEffects";
-export { VideoFontPicker, type VideoFontPickerProps } from "@/UILibrary/VideoFontPicker";
+} from "@/components/studio/BackgroundMusic";
+export { SoundEffects, type SoundEffectsProps } from "@/components/studio/SoundEffects";
+export { VideoFontPicker, type VideoFontPickerProps } from "@/components/studio/VideoFontPicker";
 export {
   VideoBackgroundColorPicker,
   type VideoBackgroundColorPickerProps,
-} from "@/UILibrary/VideoBackgroundColorPicker";
+} from "@/components/studio/VideoBackgroundColorPicker";
 export {
   VideoCaptionStylePicker,
   type VideoCaptionStylePickerProps,
-} from "@/UILibrary/VideoCaptionStylePicker";
+} from "@/components/studio/VideoCaptionStylePicker";
 export { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 export {
   DurationWindowModal,

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useMemo, useEffect } from "react";
 import {
@@ -20,7 +20,7 @@ import {
   KineticCaptionWord,
   KINETIC_DEMO_WORDS,
 } from "@/lib/captions/kineticStyles";
-import { KineticCaptionLiveRenderer } from "@/UILibrary/KineticCaptionLiveRenderer";
+import { KineticCaptionLiveRenderer } from "@/components/studio/KineticCaptionLiveRenderer";
 import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import {
   ALL_STYLES_MASTER,

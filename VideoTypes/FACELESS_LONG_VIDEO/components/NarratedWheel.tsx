@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, spring, useCurrentFrame, useVideoConfig } from "@/services/engine/runtime";
 
 export type Step = { title: string; text: string; start: number }; // start in seconds
-type Props = { steps?: Step[]; audioSrc?: string };
+type Props = { steps?: Step[]; audioSrc?: string; background?: string; textColor?: string };
 
 const colors = ["#F6B81A", "#F58220", "#EA4B35", "#D62F4B", "#AD2559", "#7D2A7E",
   "#51389A", "#2458A6", "#1689C4", "#16AFC0", "#1FB58A", "#8DBF2E"];
@@ -18,7 +18,12 @@ const pt = (r: number, deg: number) => {
   return `${r * Math.cos(a)},${r * Math.sin(a)}`;
 };
 
-export const NarratedWheel: React.FC<Props> = ({ steps = sample, audioSrc }) => {
+export const NarratedWheel: React.FC<Props> = ({
+  steps = sample,
+  audioSrc,
+  background = "#F4F6F8",
+  textColor,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -27,7 +32,7 @@ export const NarratedWheel: React.FC<Props> = ({ steps = sample, audioSrc }) => 
   steps.forEach((s, i) => { if (t >= s.start) active = i; });
 
   return (
-    <AbsoluteFill style={{ background: "#F4F6F8", fontFamily: "Poppins, sans-serif" }}>
+    <AbsoluteFill style={{ background, color: textColor, fontFamily: "Poppins, sans-serif" }}>
       {audioSrc ? <Audio src={audioSrc} /> : null}
       <svg viewBox="-960 -540 1920 1080">
         <g transform="translate(-360,0)">

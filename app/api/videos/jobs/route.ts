@@ -2892,7 +2892,7 @@ export async function POST(request: Request) {
 
           // %% Autonomous Pre-Render Quality Assurance & Self-Healing Ecosystem %%
           const {
-            healedScenes,
+            healedScenes: rawHealedScenes,
             healedBrollUrls,
             auditReport,
           } = auditAndSelfHealVideoBlueprint({
@@ -2905,6 +2905,24 @@ export async function POST(request: Request) {
             sfxEvents: [],
             assetMode: (readString(body.assetMode) as 'library' | 'upload' | 'mix') || 'mix',
           });
+
+          // Preserve AI Workforce & user-directed layout/cinematography when userProvidedScenes was supplied
+          const hasDirectedScenes = Array.isArray(userProvidedScenes) && userProvidedScenes.length > 0;
+          const healedScenes = hasDirectedScenes
+            ? rawHealedScenes.map((healedSc, idx) => {
+                const orig = blueprint.scenes[idx] as any;
+                if (!orig) return healedSc;
+                return {
+                  ...healedSc,
+                  layoutType: orig.layoutType || healedSc.layoutType,
+                  cinematography: orig.cinematography || healedSc.cinematography,
+                  cameraMotion: orig.cameraMotion || (healedSc as any).cameraMotion,
+                  visualApproach: orig.visualApproach || (healedSc as any).visualApproach,
+                  graphicPlan: orig.graphicPlan || healedSc.graphicPlan,
+                  heading: orig.heading || healedSc.heading,
+                };
+              })
+            : rawHealedScenes;
 
           const approvedLocalSfxEvents = Array.isArray(body.sfxEvents)
             ? body.sfxEvents.filter(

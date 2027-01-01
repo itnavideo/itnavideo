@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+﻿/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
@@ -7,9 +7,9 @@ import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/UILibrary/BackgroundMusic";
-import { VisualSourceSelector } from "@/UILibrary/VisualSourceSelector";
-import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/UILibrary/CaptionPreviewWords";
+} from "@/components/studio/BackgroundMusic";
+import { VisualSourceSelector } from "@/components/studio/VisualSourceSelector";
+import { THIRTY_TWO_CAPTION_STYLES, renderPreviewCaptionWords } from "@/components/studio/CaptionPreviewWords";
 import { EditorialTranscriptPanel } from "@/components/dashboard";
 import Image from "next/image";
 import type { PlayerRef } from "@/components/preview/PreviewComingSoon";
@@ -20,9 +20,9 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { AudioDucking } from "@/UILibrary/AudioDucking";
-import { SoundEffects } from "@/UILibrary/SoundEffects";
-import { VideoBackgroundColorPicker } from "@/UILibrary/VideoBackgroundColorPicker";
+import { AudioDucking } from "@/components/studio/AudioDucking";
+import { SoundEffects } from "@/components/studio/SoundEffects";
+import { VideoBackgroundColorPicker } from "@/components/studio/VideoBackgroundColorPicker";
 import { resolveCanvasDetails } from "@/video-components/backgrounds/backgroundColors";
 import { FacelessStoryboardTimeline } from "@/components/dashboard/FacelessStoryboardTimeline";
 import type { DynamicTextLayer } from "@/video-components/shared/overlays/MultiLayerTextOverlay";

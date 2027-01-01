@@ -126,29 +126,14 @@ itnavideo-project/
 │   │   └── design/                     # StudioTheme tokens & layout blueprints (HeroIntroCard, SplitWorkspaceLayout, etc.)
 │   ├── landing/                        # Landing page hero, interactive studios, pricing cards
 │   ├── layout/                         # Global Navbar, Mobile Navigation Drawer, Footer
+│   ├── studio/                         # Shared studio UI pickers (BGM, SFX, fonts, captions, background colors, live preview renderers)
 │   └── ui/                             # Buttons, inputs, modals, toasts, progress bars
 ├── docs/                               # Master Project Documentation
 │   ├── AWS_S3.md                       # Live AWS S3 asset inventory, alpha stats & storage usage (sync via scripts/sync-aws-s3-doc.mjs)
 │   ├── BLOG_POSTS.md                   # Complete 156-post inventory, word counts & SEO audit
 │   ├── ANALYTICS_TRACKER.md            # Live PostHog 30d vs prev 30d video-type traffic & render funnel
 │   ├── homepage.md                     # Dedicated Homepage Master Specification
-│   └── video-types/                    # Exactly 15 Dedicated Video Type Specifications
-│       ├── README.md                   # Video Types Master Registry
-│       ├── faceless-video.md           # 16:9 Faceless Video Generator
-│       ├── book-summary.md             # 16:9 Book Summary Video
-│       ├── image-to-video-ai.md        # 16:9 Image to Video AI
-│       ├── youtube-subtitles-generator.md # 16:9 YouTube Subtitles Generator
-│       ├── ai-video-generator.md       # 16:9 AI Video Generator
-│       ├── talking-head-video.md       # 16:9 Talking Head Video
-│       ├── auto-caption-generator.md   # 9:16 Auto Caption Reel
-│       ├── faceless-shorts.md          # 9:16 Faceless Shorts
-│       ├── compare-explainer.md        # 9:16 Compare Explainer
-│       ├── whiteboard-video.md         # 9:16 Whiteboard Animation
-│       ├── long-video-clips.md         # 9:16 Long Video to Clips
-│       ├── long-video-promo.md         # 9:16 Long Video Promo
-│       ├── split-screen-explainer.md   # 9:16 Split Screen Explainer
-│       ├── talking-head-shorts.md      # 9:16 Talking Head Video (Shorts)
-│       └── ai-audio-cleaner.md         # Audio Studio Utility
+│   └── pdfs/                           # 15 Dedicated Internal Video Type PDFs (01-*.pdf to 15-*.pdf, restricted internal only)
 ├── lib/                                # Core Utilities & Service Integrations
 │   ├── remotion/                       # Lambda dispatching client and composition helpers
 │   ├── seo/                            # Canonical URL collector and JSON-LD structured schemas
@@ -164,7 +149,9 @@ itnavideo-project/
 │   └── templates/                      # Compositions matching active video tools
 ├── services/                           # Business Logic & Backend Services
 │   ├── ai/                             # Reel planner, scene direction, prompt engineering
-│   └── transcriber/                    # Groq Whisper integration and Gemini fallback logic
+│   ├── transcriber/                    # Groq Whisper integration and Gemini fallback logic
+│   └── workforce/                      # Autonomous AI Workforce teams (Faceless 16:9 Creative/Visual/Motion Directors & MP4 Inspector)
+├── svg-hub/                            # Single unified SVG hub (elements/, scenes/, charts/, employee.ts) — 100% independent of studio UI
 ├── AGENTS.md                           # Master Architecture & Agent Rules (This Document)
 ├── package.json                        # Dependencies, scripts, and engine specifications
 └── tsconfig.json                       # Strict TypeScript compiler configuration
@@ -518,29 +505,29 @@ All video operations are handled by secure serverless route handlers:
 
 ---
 
-## 17. Video Type Documentation Index (15 Active Studios)
+## 17. Video Type Documentation Index (15 Active Studios — Internal PDFs)
 
-Detailed technical specifications, Remotion composition props, pipeline diagrams, and UI state references for each individual video type are maintained in their respective dedicated specifications:
+> [!IMPORTANT]
+> **PDF-First Documentation Policy**: All video-type Markdown files in `docs/video-types/` have been retired. The **primary, verified internal documentation** for every video type is its dedicated PDF in `docs/pdfs/`. Never expose these PDFs in `public/` or via public URLs.
 
-- **Master Registry**: [`docs/video-types/README.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/README.md)
-- **16:9 Long-Form Specifications**:
-  1. [`docs/video-types/faceless-video.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/faceless-video.md)
-  2. [`docs/video-types/book-summary.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/book-summary.md)
-  3. [`docs/video-types/image-to-video-ai.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/image-to-video-ai.md)
-  4. [`docs/video-types/youtube-subtitles-generator.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/youtube-subtitles-generator.md)
-  5. [`docs/video-types/ai-video-generator.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/ai-video-generator.md)
-  6. [`docs/video-types/talking-head-video.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/talking-head-video.md)
-- **9:16 Short-Form Specifications**:
-  7. [`docs/video-types/auto-caption-generator.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/auto-caption-generator.md)
-  8. [`docs/video-types/faceless-shorts.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/faceless-shorts.md)
-  9. [`docs/video-types/compare-explainer.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/compare-explainer.md)
-  10. [`docs/video-types/whiteboard-video.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/whiteboard-video.md)
-  11. [`docs/video-types/long-video-clips.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/long-video-clips.md)
-  12. [`docs/video-types/long-video-promo.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/long-video-promo.md)
-  13. [`docs/video-types/split-screen-explainer.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/split-screen-explainer.md)
-  14. [`docs/video-types/talking-head-shorts.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/talking-head-shorts.md)
-- **Audio Utility Specification**:
-  15. [`docs/video-types/ai-audio-cleaner.md`](file:///c:/Users/user/Downloads/itnavideo-project/docs/video-types/ai-audio-cleaner.md)
+- **16:9 Long-Form Specifications (`docs/pdfs/`)**:
+  1. [`docs/pdfs/01-ai-video-generator.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/01-ai-video-generator.pdf)
+  2. [`docs/pdfs/02-faceless-video.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/02-faceless-video.pdf)
+  3. [`docs/pdfs/03-talking-head-video.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/03-talking-head-video.pdf)
+  4. [`docs/pdfs/04-youtube-subtitles-generator.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/04-youtube-subtitles-generator.pdf)
+  8. [`docs/pdfs/08-book-summary.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/08-book-summary.pdf)
+  9. [`docs/pdfs/09-image-to-video-ai.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/09-image-to-video-ai.pdf)
+- **9:16 Short-Form Specifications (`docs/pdfs/`)**:
+  5. [`docs/pdfs/05-auto-caption-generator.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/05-auto-caption-generator.pdf)
+  6. [`docs/pdfs/06-faceless-shorts.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/06-faceless-shorts.pdf)
+  7. [`docs/pdfs/07-talking-head-shorts.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/07-talking-head-shorts.pdf)
+  10. [`docs/pdfs/10-compare-explainer.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/10-compare-explainer.pdf)
+  11. [`docs/pdfs/11-whiteboard-video.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/11-whiteboard-video.pdf)
+  12. [`docs/pdfs/12-long-video-clips.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/12-long-video-clips.pdf)
+  13. [`docs/pdfs/13-long-video-promo.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/13-long-video-promo.pdf)
+  14. [`docs/pdfs/14-split-screen-explainer.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/14-split-screen-explainer.pdf)
+- **Audio Utility Specification (`docs/pdfs/`)**:
+  15. [`docs/pdfs/15-ai-audio-cleaner.pdf`](file:///c:/Itnavideo%20Company/docs/pdfs/15-ai-audio-cleaner.pdf)
 
 ---
 
@@ -575,10 +562,10 @@ Always inspect background processes using `manage_task` (action: `list`). Never 
 
 ## 20. Documentation Maintenance Guidelines
 
-Follow the **"Check First, Update After"** policy:
-1. **Check First**: Before modifying any video template or studio component, open and read its dedicated specification in `docs/video-types/`.
-2. **Implement**: Perform the visual, algorithmic, or pipeline update.
-3. **Update After**: Immediately update the corresponding specification file with any new props, parameters, or UI controls so that documentation never lags behind production code.
+Follow the **"Check First, Update Dedicated PDF After"** policy:
+1. **Check First**: Before modifying any video type, studio component, API route, or composition, inspect its dedicated internal PDF in `docs/pdfs/` (`01-ai-video-generator.pdf` – `15-ai-audio-cleaner.pdf`).
+2. **Implement**: Perform the visual, algorithmic, AI workforce, or pipeline update.
+3. **Update Dedicated PDF After (Mandatory)**: Whenever any work is done on a video type, **you MUST update that video type's dedicated PDF in `docs/pdfs/`** with the updated workflows, files, AI agents, props, render targets, and quality gates so documentation never lags behind production code. Keep all PDFs strictly internal inside `docs/pdfs/` — never copy them to `public/` or expose public URLs.
 4. **Maintain Simplicity**: All documentation must be written in simple, clear, professional English without colloquialisms or historical changelog noise.
 5. **Blog Inventory & SEO Tracking (`docs/BLOG_POSTS.md`)**: Whenever working on blog posts (`lib/blogPosts.ts`, `lib/conversionBlogPosts.ts`, `lib/newExpandedBlogPosts.ts`, `app/blog/`) or conducting SEO audits, always check and update `docs/BLOG_POSTS.md` (total count, publication dates, indexing status, word count, internal links, featured image, and pending SEO improvements). Target **1,500–2,500 words** for comprehensive new or expanded blog posts.
 6. **Video-Type Analytics & Performance (`docs/ANALYTICS_TRACKER.md`)**: Before prioritizing improvements across video types, check `docs/ANALYTICS_TRACKER.md` (and refresh it via `node scripts/sync-analytics-tracker.mjs`) to see Previous 30d vs. Current 30d visitor traffic and render success/failure rates per video type.
@@ -705,6 +692,30 @@ flowchart TD
 3. **Role-Locked Fonts**: Display/Headings (`Plus Jakarta Sans` / `Montserrat` or `Lora` editorial), Body/Data (`Inter` / `DM Sans`), Handwriting (`Caveat` / `Kalam` annotations only).
 4. **Surface & Contrast Discipline**: Strictly Dark Cinema or Light Editorial (`>= 4.5:1` contrast); avoid heavy PPT card borders on transparent/editorial canvases.
 5. **Safe-Zone & Motion Budget**: Respect caption safe-zones (`128px` 16:9 / `360px` 9:16), max 1 hero per scene, `>= 30%` breathing room, and max 2 simultaneous animations.
+
+---
+
+## 22. Unified SVG Hub, Studio UI & Faceless 16:9 AI Workforce
+
+### 22.1 Independent SVG Hub (`svg-hub/`)
+- **Single Source for All Video SVGs**: `svg-hub/` consolidates all video-renderable SVGs under one roof and is **100% independent** of `components/studio/` (legacy `UILibrary/` has been completely removed):
+  - `svg-hub/elements/`: 101+ individually filed, `pathLength={100}` curated SVG elements (`registry.ts`, `draft.tsx`, `assets/`).
+  - `svg-hub/scenes/`: Animated SVG micro-template scenes (`microTemplatesIndex.ts`, `MicroTemplateRenderer.tsx`).
+  - `svg-hub/charts/`: Charts, diagrams, comparisons, UI mockups, and editorial SVG components (`registry.ts`).
+  - `svg-hub/employee.ts` (`SvgEmployee`): Unified AI employee API (`getSvgSummary`, `searchSvgs`, `pickSvgForScene`, `getElementSvgById`) covering elements, scenes, charts/diagrams, and shared graphics.
+- **Individual SVG File Rule**: Every curated SVG element must live in its own separate file under `svg-hub/elements/assets/<category>/<id>.tsx`.
+
+### 22.2 Studio UI (`components/studio/`)
+- All user-facing studio UI pickers (`BackgroundMusic`, `SoundEffects`, `AudioDucking`, `VideoFontPicker`, `VideoBackgroundColorPicker`, `VideoCaptionStylePicker`, `KineticCaptionLiveRenderer`, `SvgAssetPicker`) live in `components/studio/`. Never recreate a separate `UILibrary/` root directory.
+
+### 22.3 Faceless 16:9 AI Workforce & Deduplicated Shared Components
+- **Autonomous Workforce Enabled by Default**: `FacelessVideoPageClient.tsx` enables `useAutonomousWorkforce = true` by default, routing through `planFaceless16x9Autonomous()` (`services/workforce/teams/faceless16x9/faceless16x9Team.ts`):
+  - `creativeDirector.ts`: Authors bespoke `CreativeBrief` (tone, theme, typography pairing).
+  - `sceneAndVisualDirector.ts`: Enforces layout diversity, zero duplicate S3 B-roll, and assigns non-repeating `svgAssetId`s via `SvgEmployee`.
+  - `motionDirector.ts`: Assigns narrative transitions (`transition` + `transitionType`), camera motions, and Rule-of-Thirds cinematography (`planSceneCinematography`).
+  - Pre-Render Critic Gate: Audits consecutive layout repeats, heading lengths, and duplicate `svgAssetId`s before Cloud Run dispatch.
+- **Shared Video Components**: `VideoTypes/FACELESS_LONG_VIDEO/` re-exports identical shared graphics/overlays directly from `video-components/shared/` so fixes (e.g., `HandwritingHighlight`, `CurvedRoadmapInfographic`, `WatercolorMap`) apply across 16:9, Shorts, and Whiteboard simultaneously.
+
 
 
 

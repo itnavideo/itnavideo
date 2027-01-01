@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
@@ -18,7 +18,7 @@ import {
 import { SUBTITLE_PRESETS } from "@/VideoTypes/types/subtitles";
 import {
   SHORTS_PRESET_ORDER,
-} from "@/UILibrary/SubtitleStylePicker";
+} from "@/components/studio/SubtitleStylePicker";
 import {
   ALL_STYLES_MASTER,
   CATEGORY_TABS,

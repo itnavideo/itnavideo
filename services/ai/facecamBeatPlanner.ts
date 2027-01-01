@@ -2,7 +2,7 @@ import {
   resolveApprovedMicroTemplateForBeat,
   type MicroTemplateId,
   type MicroTemplateSfxHint,
-} from '@/video-components/scenes/microTemplatesIndex';
+} from '@/svg-hub/scenes/microTemplatesIndex';
 
 export type FaceSafePlacement =
   | 'lower-third'

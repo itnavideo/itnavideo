@@ -49,6 +49,10 @@ export const CurvedRoadmapInfographic: React.FC<CurvedRoadmapInfographicProps> =
     extrapolateRight: 'clamp',
   });
 
+  const svgUid = React.useId().replace(/:/g, '');
+  const roadGradId = `roadmapPathGrad-${svgUid}`;
+  const roadGlowId = `roadGlow-${svgUid}`;
+
   const strokeDashoffset = interpolate(pathProgress, [0, 1], [1600, 0]);
 
   // Color palette
@@ -141,12 +145,12 @@ export const CurvedRoadmapInfographic: React.FC<CurvedRoadmapInfographicProps> =
           }}
         >
           <defs>
-            <linearGradient id="roadmapPathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id={roadGradId} x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor={accentColor} />
               <stop offset="50%" stopColor="#3B82F6" />
               <stop offset="100%" stopColor="#10B981" />
             </linearGradient>
-            <filter id="roadGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <filter id={roadGlowId} x="-20%" y="-20%" width="140%" height="140%">
               <feGaussianBlur stdDeviation="8" result="blur" />
               <feComposite in="SourceGraphic" in2="blur" operator="over" />
             </filter>
@@ -177,12 +181,12 @@ export const CurvedRoadmapInfographic: React.FC<CurvedRoadmapInfographicProps> =
           <path
             d="M 120 400 C 450 150, 550 780, 950 520 C 1300 280, 1420 750, 1750 480"
             fill="none"
-            stroke="url(#roadmapPathGrad)"
+            stroke={`url(#${roadGradId})`}
             strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray="1600"
             strokeDashoffset={strokeDashoffset}
-            filter="url(#roadGlow)"
+            filter={`url(#${roadGlowId})`}
           />
 
           {/* Milestone Vertical Poles & Flags */}

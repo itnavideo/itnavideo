@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+﻿/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
@@ -48,10 +48,10 @@ import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverT
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
-import { AudioDucking } from "@/UILibrary/AudioDucking";
-import { SoundEffects } from "@/UILibrary/SoundEffects";
-import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/UILibrary/BackgroundMusic";
+import { BackgroundMusic } from "@/components/studio/BackgroundMusic";
+import { AudioDucking } from "@/components/studio/AudioDucking";
+import { SoundEffects } from "@/components/studio/SoundEffects";
+import { AWS_BGM_TRACKS, getBgmTrackAudioUrl } from "@/components/studio/BackgroundMusic";
 import type { WhiteboardScene } from "@/services/ai/whiteboardPlanner";
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
@@ -70,7 +70,7 @@ export const WHITEBOARD_STEPS = [
   { step: 4, title: "Preview", desc: "Review & Render" },
 ] as const;
 
-import { WAVE_BARS } from "@/UILibrary/waveformBars";
+import { WAVE_BARS } from "@/components/studio/waveformBars";
 
 export interface WhiteboardStudioProps {
   selectedFile: File | null;

@@ -3,6 +3,7 @@ import type {
   FacelessGraphicPlan,
   SceneBlueprintItem,
 } from '../sceneBlueprintTypes';
+import { SvgEmployee } from '@/svg-hub';
 
 const EXPLICIT_MEASURE =
   /(?:[$\u20B9\u20AC\u00A3]\s*)?\d[\d,]*(?:\.\d+)?\s*(?:%|percent|x\b|times\b|crore\b|lakhs?\b|million\b|billion\b|rupees?\b|rupaye\b|dollars?\b|usd\b|inr\b|rs\.?\b|[kmb]\b)?/gi;
@@ -101,11 +102,17 @@ function makePlan(
   items: FacelessGraphicItem[],
   sourceText: string
 ): FacelessGraphicPlan {
+  const matchedSvg = SvgEmployee.searchSvgs(`${scene.heading || ''} ${sourceText}`, {
+    groups: ['elements'],
+    limit: 1,
+  })[0];
+
   return {
     kind,
     title: cleanLabel(scene.heading || '', 7) || cleanLabel(sourceText, 7) || 'Key idea',
     sourceText,
     items,
+    svgAssetId: matchedSvg?.id,
   };
 }
 

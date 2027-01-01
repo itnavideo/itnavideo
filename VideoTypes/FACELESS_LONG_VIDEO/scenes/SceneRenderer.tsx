@@ -340,6 +340,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             width={width}
             height={height}
             durationInFrames={sceneTotalFrames}
+            palette={palette}
           />
         </div>
       );
@@ -1314,7 +1315,8 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         />
       );
     }
-    if (layout === 'full_bleed_visual' && Boolean(resolvedAssetUrl)) {
+    const visualApproach = (scene as { visualApproach?: string }).visualApproach;
+    if ((layout === 'full_bleed_visual' || visualApproach === 'cinematic_broll') && Boolean(resolvedAssetUrl)) {
       return (
         <FullBleedVisualScene
           scene={scene}

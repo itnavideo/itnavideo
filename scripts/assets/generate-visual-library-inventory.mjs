@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Automatically generates video-components/CREATIVE_ASSETS.md
  * from the live Creative Assets codebase & S3 asset manifests.
@@ -34,7 +34,7 @@ function listTsxFiles(relDir) {
 }
 
 // 1. Curated Components from 16x9/library/registry.ts
-const registrySrc = readText('video-components/16x9/library/registry.ts');
+const registrySrc = readText('svg-hub/charts/registry.ts');
 const registryEntries = [];
 for (const m of registrySrc.matchAll(/\{\s*id:\s*'([^']+)',\s*name:\s*'([^']+)',\s*category:\s*'([^']+)'/g)) {
   registryEntries.push({ id: m[1], name: m[2], category: m[3] });
@@ -180,7 +180,7 @@ const md = `# CREATIVE ASSETS — Master Inventory
 
 | Category | Total Count | Primary Source |
 | :--- | ---: | :--- |
-| **Visual Components (Registry)** | ${registryEntries.length} | \`video-components/16x9/library/registry.ts\` |
+| **Visual Components (Registry)** | ${registryEntries.length} | \`svg-hub/charts/registry.ts\` |
 | **Text Elements** | ${textFiles.length} | \`video-components/text/\`, \`16x9/text/\`, \`16x9/callouts/\` |
 | **Graphics & Icons** | ${graphicsFiles.length} | \`video-components/graphics/\`, \`shared/graphics/\` |
 | **Infographics** | ${infographicFiles.length} | \`video-components/shared/infographics/\` |

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { transcribeViaMainPipeline } from '@/lib/main-pipeline';
@@ -50,19 +50,19 @@ import {
 import { WatermarkRemoverToggle } from "@/components/dashboard/WatermarkRemoverToggle";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
-import { AudioDucking } from "@/UILibrary/AudioDucking";
-import { VideoCaptionStylePicker } from "@/UILibrary/VideoCaptionStylePicker";
+import { BackgroundMusic } from "@/components/studio/BackgroundMusic";
+import { AudioDucking } from "@/components/studio/AudioDucking";
+import { VideoCaptionStylePicker } from "@/components/studio/VideoCaptionStylePicker";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/UILibrary/BackgroundMusic";
+} from "@/components/studio/BackgroundMusic";
 import {
   THIRTY_TWO_CAPTION_STYLES,
   STYLE_PREVIEW_WORDS,
   renderPreviewCaptionWords,
-} from "@/UILibrary/CaptionPreviewWords";
+} from "@/components/studio/CaptionPreviewWords";
 import { BookSummaryPlan, BookSummaryScene } from '@/services/ai/bookSummaryPlanner';
 import { MASTER_THEMES, type VideoVisualTheme } from "@/services/design/visualDesignSystem";
 
@@ -91,7 +91,7 @@ export const BOOK_SUMMARY_STEPS = [
   { step: 3, title: 'Style', desc: 'Captions & Theme' },
 ] as const;
 
-import { WAVE_BARS } from "@/UILibrary/waveformBars";
+import { WAVE_BARS } from "@/components/studio/waveformBars";
 
 export const BookSummaryStudio: React.FC<BookSummaryStudioProps> = ({
   onStartRender,

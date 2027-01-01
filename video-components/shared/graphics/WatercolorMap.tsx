@@ -186,6 +186,9 @@ export const WatercolorMap: React.FC<WatercolorMapProps> = ({
         <Img
           key={tile.key}
           src={tile.src}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).style.display = 'none';
+          }}
           style={{
             height: TILE_SIZE + 1,
             left: tile.left,

@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+﻿/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
@@ -56,19 +56,19 @@ import StudioHeader from "@/components/dashboard/shared/StudioHeader";
 import { StudioStepper, StudioBottomBar } from "@/components/dashboard/shared/StudioStepper";
 import StudioSfxToggle from "@/components/dashboard/shared/StudioSfxToggle";
 import { StudioOverviewStep } from "@/components/dashboard/shared/StudioOverviewStep";
-import { BackgroundMusic } from "@/UILibrary/BackgroundMusic";
-import { AudioDucking } from "@/UILibrary/AudioDucking";
-import { SoundEffects } from "@/UILibrary/SoundEffects";
+import { BackgroundMusic } from "@/components/studio/BackgroundMusic";
+import { AudioDucking } from "@/components/studio/AudioDucking";
+import { SoundEffects } from "@/components/studio/SoundEffects";
 import { KINETIC_ANIMATION_CATALOG } from "@/services/ai/aiPolisherDirector";
 import {
   AWS_BGM_TRACKS,
   getBgmTrackAudioUrl,
   type LibraryBgmTrack,
-} from "@/UILibrary/BackgroundMusic";
+} from "@/components/studio/BackgroundMusic";
 import {
   THIRTY_TWO_CAPTION_STYLES,
   renderPreviewCaptionWords,
-} from "@/UILibrary/CaptionPreviewWords";
+} from "@/components/studio/CaptionPreviewWords";
 import {
   CREATOR_STYLE_BUNDLES,
   type CreatorStyleBundle,

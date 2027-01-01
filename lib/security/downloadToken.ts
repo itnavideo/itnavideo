@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { createReadUrl } from '@/lib/aws/mediaStorage';
+import { createReadUrl, isR2StorageConfigured, mirrorS3RenderToR2 } from '@/lib/aws/mediaStorage';
 import { createSupabaseServerClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { getRenderJobByRenderId } from '@/services/supabase/renderJobsLedger';
 
@@ -153,12 +153,31 @@ export async function resolveServerOwnedVideo(
     return { status: 'not_found' };
   }
 
+  const rawOutputRef = String(job?.output_key || historyRow?.output_file || '').trim();
   let outputUrl = '';
-  if (job?.output_key) {
-    outputUrl = await createReadUrl(job.output_key, 900, { preferS3: true });
-  }
-  if (!outputUrl && historyRow?.output_file) {
-    outputUrl = String(historyRow.output_file).trim();
+  if (rawOutputRef) {
+    const primaryUrl = /^https?:\/\//i.test(rawOutputRef) ? rawOutputRef : await createReadUrl(rawOutputRef, 900);
+    const head = primaryUrl ? await fetch(primaryUrl, { method: 'HEAD', signal: AbortSignal.timeout(2500) }).catch(() => null) : null;
+    if (head?.ok) {
+      outputUrl = primaryUrl;
+    } else {
+      let objectKey = rawOutputRef.replace(/^\/+/, '');
+      if (/^https?:\/\//i.test(rawOutputRef)) {
+        try {
+          objectKey = decodeURIComponent(new URL(rawOutputRef).pathname).replace(/^\/+/, '');
+        } catch {
+          objectKey = '';
+        }
+      }
+      if (objectKey) {
+        const bucket = (process.env.REMOTION_LAMBDA_BUCKET_NAME || process.env.AWS_ASSET_BUCKET || 'remotionlambda-useast1-2zq6twaok1').trim();
+        outputUrl =
+          (isR2StorageConfigured() ? await mirrorS3RenderToR2(bucket, objectKey) : null) ||
+          (await createReadUrl(objectKey, 900, { preferS3: true }));
+      } else {
+        outputUrl = primaryUrl;
+      }
+    }
   }
 
   if (!outputUrl) {

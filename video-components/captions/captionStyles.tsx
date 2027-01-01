@@ -92,9 +92,13 @@ export function renderPreviewCaptionWords(
   styleId: string,
   styleColor: string = '#f59e0b',
   styleFont: string = 'Inter, sans-serif',
-  activeWordIdx: number = 1
+  activeWordIdx: number = 1,
+  customWords?: string[]
 ) {
-  const words = STYLE_PREVIEW_WORDS[styleId] || ['CINEMA', 'MOTION', 'CAPTIONS'];
+  const words =
+    customWords && customWords.length >= 2
+      ? customWords
+      : STYLE_PREVIEW_WORDS[styleId] || ['CINEMA', 'MOTION', 'CAPTIONS'];
 
   return (
     <div className="flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap px-2 text-center select-none w-full">

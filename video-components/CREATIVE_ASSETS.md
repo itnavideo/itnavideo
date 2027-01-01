@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Auto-Generated Single Source of Truth**: This file is automatically maintained by `scripts/generate-visual-library-inventory.mjs`.
 > Run `npm run visual-library:sync` after adding, modifying, or removing any asset (also runs automatically on build and git commit).
-> **Last Synced:** 2026-12-24
+> **Last Synced:** 2027-01-01
 
 ---
 
@@ -13,12 +13,12 @@
 | :--- | ---: | :--- |
 | **Visual Components (Registry)** | 76 | `video-components/16x9/library/registry.ts` |
 | **Text Elements** | 8 | `video-components/text/`, `16x9/text/`, `16x9/callouts/` |
-| **Graphics & Icons** | 31 | `video-components/graphics/`, `shared/graphics/` |
+| **Graphics & Icons** | 32 | `video-components/graphics/`, `shared/graphics/` |
 | **Infographics** | 8 | `video-components/shared/infographics/` |
 | **Overlays & Layer Effects** | 21 | `video-components/shared/overlays/` |
 | **Animations & Transitions** | 5 | `video-components/animations/` |
 | **Caption Presets** | 12 | `video-components/captions/captionStyles.ts` |
-| **Curated Google Fonts** | 26 | `video-components/fonts/fontCatalog.ts` |
+| **Curated Google Fonts** | 21 | `video-components/fonts/fontCatalog.ts` |
 | **S3 Font Files** | 0 | `public/assets/assets.json` |
 | **Background Colors & Swatches** | 1 | `video-components/backgrounds/backgroundColors.ts` |
 | **Background Themes (Catalog)** | 1 | `video-components/backgrounds/BackgroundCatalog.ts` |
@@ -154,7 +154,7 @@
 
 ---
 
-## 3. Graphics & Icons (31)
+## 3. Graphics & Icons (32)
 
 - `Arrows`
 - `BadgesAndPills`
@@ -171,6 +171,7 @@
 - `DynamicCurvedArrow`
 - `EditorialCards`
 - `HandwritingHighlight`
+- `LocalIconSvg`
 - `MapFlyover`
 - `MockupFrames`
 - `NewsArticleHighlight`
@@ -263,32 +264,27 @@
 
 ---
 
-## 8. Fonts (26 Curated Google Fonts + 0 S3 Fonts)
+## 8. Fonts (21 Curated Google Fonts + 0 S3 Fonts)
 
-### Curated Google Fonts (26)
-- Montserrat
+### Curated Google Fonts (21)
 - Inter
-- Plus Jakarta Sans
 - Poppins
-- DM Sans
+- Mukta
+- Noto Sans Devanagari
+- Montserrat
+- Anton
+- Bebas Neue
 - Lora
+- Playfair Display
+- Plus Jakarta Sans
+- DM Sans
+- Oswald
 - Space Grotesk
 - Outfit
-- Playfair Display
-- Merriweather
-- Nunito
-- Raleway
-- Work Sans
-- Manrope
-- Bricolage Grotesque
-- Rubik
-- Source Sans 3
-- Lato
 - Roboto
-- Open Sans
+- Kalam
 - Caveat
 - Patrick Hand
-- Kalam
 - Shadows Into Light
 - Architects Daughter
 - Indie Flower

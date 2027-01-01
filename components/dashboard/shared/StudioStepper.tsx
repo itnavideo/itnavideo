@@ -59,13 +59,43 @@ export function StudioStepper({
     }
   };
 
+  const workflowSteps = steps.filter((s) => s.step > 0);
+  const totalWorkflowSteps = workflowSteps.length || totalSteps;
+  const activeStepDef = steps.find((s) => s.step === currentStep) || steps[0];
+  const progressPct =
+    currentStep <= 0
+      ? 0
+      : Math.min(100, Math.round((currentStep / Math.max(1, totalWorkflowSteps)) * 100));
+
   return (
-    <div
-      ref={scrollContainerRef}
-      className={`flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none ${className}`}
-      role="tablist"
-      aria-label="Studio steps"
-    >
+    <div className={`w-full ${className}`}>
+      {/* Mobile Compact Step Indicator + Thin Progress Bar */}
+      <div className="sm:hidden flex flex-col gap-1.5 px-1 py-0.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold text-slate-900">
+            {currentStep === 0
+              ? "Overview"
+              : `Step ${currentStep} of ${totalWorkflowSteps}: ${activeStepDef?.title || ""}`}
+          </span>
+          {currentStep > 0 && (
+            <span className="text-[11px] font-semibold text-slate-600">{progressPct}%</span>
+          )}
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-orange-600 transition-all duration-300"
+            style={{ width: `${currentStep === 0 ? 8 : progressPct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Desktop Stepper */}
+      <div
+        ref={scrollContainerRef}
+        className="hidden sm:flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none"
+        role="tablist"
+        aria-label="Studio steps"
+      >
       {steps.map((s, idx) => {
         const isActive = currentStep === s.step;
         const isOverview = s.step === 0;
@@ -121,7 +151,7 @@ export function StudioStepper({
                   ? "bg-white text-orange-600 font-extrabold shadow-sm border border-orange-300 ring-2 ring-orange-500/20"
                   : isCompleted
                   ? "bg-emerald-50/80 text-emerald-800 font-bold border border-emerald-200/80 hover:bg-emerald-100/70"
-                  : "text-slate-500 font-semibold hover:text-slate-800 hover:bg-slate-100/70",
+                  : "text-slate-700 font-semibold hover:text-slate-900 hover:bg-slate-100/80",
               ].join(" ")}
             >
               {/* Circle indicator or Overview icon */}
@@ -135,7 +165,7 @@ export function StudioStepper({
                       ? "bg-orange-600 text-white shadow-xs shadow-orange-500/40"
                       : isCompleted
                       ? "bg-emerald-600 text-white"
-                      : "bg-slate-100 border border-slate-300 text-slate-600",
+                      : "bg-slate-100 border border-slate-400 text-slate-700",
                   ].join(" ")}
                   aria-hidden="true"
                 >
@@ -175,6 +205,7 @@ export function StudioStepper({
           </React.Fragment>
         );
       })}
+      </div>
     </div>
   );
 }

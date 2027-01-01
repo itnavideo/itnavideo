@@ -20,7 +20,7 @@ import { EquationFormulaCard, type EquationStep } from '@/video-components/16x9/
 import { SideBySideComparisonBanner, type ComparisonSide } from '@/video-components/16x9/polisher-callouts/SideBySideComparisonBanner';
 import { KineticTypographyEngine } from '@/video-components/shared/overlays/KineticTypographyEngine';
 import { MOTION_CURVES } from '@/video-components/16x9/designSystem';
-import { MicroTemplateRenderer } from '@/video-components/scenes/MicroTemplateRenderer';
+import { MicroTemplateRenderer } from '@/svg-hub/scenes/MicroTemplateRenderer';
 import { resolveVisualTokensFromMainPipeline } from '@/video-components/core/mainPipelineBridge';
 import type { FacecamVisualBeat, FaceSafePlacement } from '../../services/ai/facecamBeatPlanner';
 import {

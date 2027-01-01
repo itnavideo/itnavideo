@@ -2,6 +2,7 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 import type { FacelessGraphicItem, SceneBlueprintItem } from '@/services/ai/sceneBlueprintTypes';
 import type { BackgroundColorPalette } from '../backgrounds/BackgroundCatalog';
+import { SvgEmployee } from '@/svg-hub';
 
 type Props = {
   scene: SceneBlueprintItem;
@@ -174,24 +175,54 @@ export function FacelessGraphicScene({
           </g>;
         })()}
 
-        {kind === 'concept' && <g>
-          <ellipse cx="860" cy="338" rx="560" ry="225" fill="none" stroke={hairline} strokeWidth="2" strokeDasharray="7 12" />
-          {items.map((item, index) => {
-            const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(1, items.length);
-            const x = 860 + Math.cos(angle) * 560;
-            const y = 338 + Math.sin(angle) * 225;
-            const entered = spring({ frame: Math.max(0, localFrame - index * 5), fps, config: { damping: 18, mass: 0.75, stiffness: 115 } });
-            return <g key={index} opacity={entered}>
-              <circle cx={x} cy={y} r="106" fill={surface} stroke={index % 2 ? emerald : orange} strokeWidth="3" />
-              <circle cx={x} cy={y} r="94" fill={index % 2 ? emerald : orange} fillOpacity=".08" />
-              <Label item={item} x={x} y={y - 8} color={ink} font={bodyFont} anchor="middle" />
-            </g>;
-          })}
-          <circle cx="860" cy="338" r="136" fill={ink} />
-          <text x="860" y="330" textAnchor="middle" fill={isDark ? '#070B14' : '#FFFFFF'} fontFamily={headingFont} fontSize="25" fontWeight="900">
-            {linesFor(title, 16).map((line, index) => <tspan key={index} x="860" dy={index ? 32 : 0}>{line}</tspan>)}
-          </text>
-        </g>}
+        {kind === 'concept' && (() => {
+          const curatedSvg = plan?.svgAssetId ? SvgEmployee.getElementSvgById(plan.svgAssetId) : undefined;
+          if (curatedSvg) {
+            const SvgComp = curatedSvg.component;
+            return (
+              <g>
+                <g
+                  transform={`translate(240, 120) scale(${interpolate(reveal, [0, 1], [0.9, 1])})`}
+                  opacity={reveal}
+                >
+                  <SvgComp size={460} color={orange} strokeWidth={2.2} />
+                </g>
+                {items.slice(0, 4).map((item, index) => {
+                  const y = 140 + index * 116;
+                  const entered = spring({ frame: Math.max(0, localFrame - 6 - index * 5), fps, config: { damping: 18, mass: 0.75, stiffness: 115 } });
+                  return (
+                    <g key={index} opacity={entered} transform={`translate(${interpolate(entered, [0, 1], [24, 0])}, 0)`}>
+                      <rect x={820} y={y} width={760} height={86} rx={18} fill={surface} stroke={hairline} strokeWidth={2} />
+                      <circle cx={868} cy={y + 43} r={10} fill={index % 2 ? emerald : orange} />
+                      <Label item={item} x={902} y={y + 52} color={ink} font={bodyFont} />
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          }
+
+          return (
+            <g>
+              <ellipse cx="860" cy="338" rx="560" ry="225" fill="none" stroke={hairline} strokeWidth="2" strokeDasharray="7 12" />
+              {items.map((item, index) => {
+                const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(1, items.length);
+                const x = 860 + Math.cos(angle) * 560;
+                const y = 338 + Math.sin(angle) * 225;
+                const entered = spring({ frame: Math.max(0, localFrame - index * 5), fps, config: { damping: 18, mass: 0.75, stiffness: 115 } });
+                return <g key={index} opacity={entered}>
+                  <circle cx={x} cy={y} r="106" fill={surface} stroke={index % 2 ? emerald : orange} strokeWidth="3" />
+                  <circle cx={x} cy={y} r="94" fill={index % 2 ? emerald : orange} fillOpacity=".08" />
+                  <Label item={item} x={x} y={y - 8} color={ink} font={bodyFont} anchor="middle" />
+                </g>;
+              })}
+              <circle cx="860" cy="338" r="136" fill={ink} />
+              <text x="860" y="330" textAnchor="middle" fill={isDark ? '#070B14' : '#FFFFFF'} fontFamily={headingFont} fontSize="25" fontWeight="900">
+                {linesFor(title, 16).map((line, index) => <tspan key={index} x="860" dy={index ? 32 : 0}>{line}</tspan>)}
+              </text>
+            </g>
+          );
+        })()}
       </svg>
     </div>
   );

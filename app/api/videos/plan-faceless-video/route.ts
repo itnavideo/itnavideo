@@ -23,6 +23,8 @@ import { validateAndEnforceSceneContract } from '@/services/ai/scenePlanningCont
 import { cleanAndRomanizeTranscriptWithAI } from '@/services/ai/hinglishTranscript';
 import { buildFacelessCreativeAssetsPlan } from '@/services/ai/visualLibraryBridge';
 import { toAbsoluteCloudAssetUrl } from '@/constants/itnavideoStockAssets';
+import { routeToStudioTeam } from '@/services/workforce/teamRouter';
+import { planFaceless16x9Autonomous } from '@/services/workforce/teams/faceless16x9/faceless16x9Team';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -517,7 +519,30 @@ export async function POST(req: Request) {
     const librosaInsights = await analyzeAudioWithLibrosa(
       audioUrl || undefined
     );
-    const rhythmAlignedScenes = applyAudioDrivenPacing(contractResult.scenes as any[], librosaInsights);
+    let rhythmAlignedScenes = applyAudioDrivenPacing(contractResult.scenes as any[], librosaInsights);
+    let finalBrollUrls = cloudBrollUrls;
+    let workforceSummary: Awaited<ReturnType<typeof planFaceless16x9Autonomous>>['workforceSummary'] | undefined;
+
+    const useAutonomousWorkforce =
+      body.useAutonomousWorkforce === true || process.env.FACELESS_16X9_AUTONOMOUS_ENABLED === 'true';
+
+    if (useAutonomousWorkforce) {
+      const routeDecision = routeToStudioTeam(targetVideoType);
+      if (routeDecision.autonomousTeamEnabled) {
+        const autonomousResult = await planFaceless16x9Autonomous({
+          userId: authenticatedUserId || undefined,
+          topicTitle: videoTitle,
+          transcript,
+          durationSeconds,
+          scenes: rhythmAlignedScenes as any,
+          brollUrls: finalBrollUrls,
+          userBackgroundTheme: backgroundTheme,
+        });
+        rhythmAlignedScenes = autonomousResult.scenes as any;
+        finalBrollUrls = autonomousResult.brollUrls;
+        workforceSummary = autonomousResult.workforceSummary;
+      }
+    }
     const syncedSfxEvents = await planAiDirectorSfxEvents(
       rhythmAlignedScenes as any,
       30,
@@ -604,7 +629,7 @@ export async function POST(req: Request) {
       speechTokens,
       durationSeconds,
       sceneBlueprint: rhythmAlignedScenes,
-      brollUrls: cloudBrollUrls,
+      brollUrls: finalBrollUrls,
       librosaInsights,
       creativeAssetsPlan,
       uploadedAssets: analyzedUploadedAssets,
@@ -612,6 +637,11 @@ export async function POST(req: Request) {
       sfxEvents: finalSfxEvents,
       stickerEvents,
       auditReport,
+      workforceSummary,
+      appliedCreativeBrief: workforceSummary?.creativeBrief,
+      recommendedBackgroundTheme: workforceSummary?.creativeBrief?.recommendedBackgroundTheme,
+      recommendedVisualTheme: workforceSummary?.creativeBrief?.recommendedVisualTheme,
+      recommendedTypography: workforceSummary?.creativeBrief?.typographyPairing,
       warnings,
       videoTitle,
       aspectRatio: targetAspectRatio,
