@@ -73,9 +73,11 @@ async function checkSingleActiveJob(job: RenderJobRecord): Promise<ActiveJobMoni
   const agent = getDedicatedAuditAgent(job.mode);
   const bucketName =
     (job.bucket_name || '').trim() ||
+    process.env.REMOTION_BUCKET_NAME ||
     process.env.REMOTION_S3_BUCKET ||
+    process.env.S3_BUCKET_NAME ||
     process.env.AWS_S3_BUCKET ||
-    'itnavideo-media-assets';
+    'remotionlambda-useast1-2zq6twaok1';
   const prevProgress = Number(job.overall_progress || 0);
   const updatedMs = Date.parse(job.updated_at || job.created_at || '');
   const stalledForSec = Number.isFinite(updatedMs) ? Math.max(0, Math.round((Date.now() - updatedMs) / 1000)) : 0;
