@@ -501,7 +501,7 @@ All video operations are handled by secure serverless route handlers:
 | **9:16 Short-Form** | **Long Video Promo Generator** | `long-video-promo` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
 | **9:16 Short-Form** | **Split Screen Explainer** | `split-screen-explainer` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
 | **9:16 Short-Form** | **Talking Head Video (9:16)** | `talking-head-shorts` | 9:16 | 90 Seconds | 1 Credit Flat | 1080p Vertical MP4 |
-| **Audio Utility** | **AI Audio Cleaner & Enhancer** | `ai-audio-cleaner` | Audio | 5 Minutes | 1 Credit Flat | Enhanced WAV / MP3 |
+| **Audio Utility** | **AI Audio Cleaner & Enhancer** | `ai-audio-cleaner` | Audio | 15 Minutes | 1 Credit Flat | Enhanced WAV / MP3 |
 
 ---
 
@@ -709,12 +709,22 @@ flowchart TD
 - All user-facing studio UI pickers (`BackgroundMusic`, `SoundEffects`, `AudioDucking`, `VideoFontPicker`, `VideoBackgroundColorPicker`, `VideoCaptionStylePicker`, `KineticCaptionLiveRenderer`, `SvgAssetPicker`) live in `components/studio/`. Never recreate a separate `UILibrary/` root directory.
 
 ### 22.3 Faceless 16:9 AI Workforce & Deduplicated Shared Components
-- **Autonomous Workforce Enabled by Default**: `FacelessVideoPageClient.tsx` enables `useAutonomousWorkforce = true` by default, routing through `planFaceless16x9Autonomous()` (`services/workforce/teams/faceless16x9/faceless16x9Team.ts`):
-  - `creativeDirector.ts`: Authors bespoke `CreativeBrief` (tone, theme, typography pairing).
-  - `sceneAndVisualDirector.ts`: Enforces layout diversity, zero duplicate S3 B-roll, and assigns non-repeating `svgAssetId`s via `SvgEmployee`.
-  - `motionDirector.ts`: Assigns narrative transitions (`transition` + `transitionType`), camera motions, and Rule-of-Thirds cinematography (`planSceneCinematography`).
+- **Autonomous Workforce Enabled by Default**: `FacelessVideoPageClient.tsx` enables `useAutonomousWorkforce = true` by default (including single-scene & transcript re-plans), routing through `planFaceless16x9Autonomous()` (`services/workforce/teams/faceless16x9/faceless16x9Team.ts`):
+  - `creativeDirector.ts`: Authors bespoke `CreativeBrief` (tone, recommended background/visual theme, typography pairing — auto-applied in `FacelessVideoPageClient.tsx`).
+  - `sceneAndVisualDirector.ts`: LLM-directed per-scene `layoutType`, `visualApproach` (`cinematic_broll`, `editorial_split`, `data_focal`, `svg_explainer`), concrete `brollSearchQuery`, zero duplicate S3 B-roll, and non-repeating `svgAssetId`s via `SvgEmployee`.
+  - `motionDirector.ts`: LLM-directed narrative transitions, `cameraMotion`, `shotType`, and `cinematography` (preserved through `jobs/route.ts` when `userProvidedScenes` is supplied).
   - Pre-Render Critic Gate: Audits consecutive layout repeats, heading lengths, and duplicate `svgAssetId`s before Cloud Run dispatch.
+- **Editor & Renderer Guarantees**: `CustomComponentRenderer.tsx` inherits user `palette` (`BackgroundColorPalette`) for all 7 custom components; `VideoMonitor.tsx` preloads SFX, mirrors `AudioRenderer.tsx` ducking/silence drops, and auto-refreshes expired S3 voiceover URLs via `/api/media/presign`; `InteractiveRenderEngine.tsx` uses a `3%` initial rendering fallback (preventing `35%` progress locks).
 - **Shared Video Components**: `VideoTypes/FACELESS_LONG_VIDEO/` re-exports identical shared graphics/overlays directly from `video-components/shared/` so fixes (e.g., `HandwritingHighlight`, `CurvedRoadmapInfographic`, `WatercolorMap`) apply across 16:9, Shorts, and Whiteboard simultaneously.
+
+---
+
+## 23. Automated CI/CD, 15 Dedicated Audit Agents & 48h R2 Export Auditor
+
+- **GitHub Actions Auto-Deploy (`.github/workflows/deploy.yml`)**: Every push to `main` runs `npx tsc --noEmit` and automatically deploys `itnavideo-web` to Google Cloud Run (`us-central1`, project `geometric-hull-501707-m2`) via `GCP_SA_KEY` secret — zero manual local `gcloud` login required.
+- **15 Dedicated Per-Video-Type Audit Agents (`services/workforce/auditAgents.ts`)**: Every active studio (`facelessVideo`, `aiVideoGenerator`, `talkingHeadVideo`, `youtubeSubtitleGenerator`, `autoCaption`, `facelessShorts`, `talkingHeadShorts`, `bookSummary`, `imageToVideoAi`, `compare`, `whiteboardVideo`, `longVideoClips`, `longVideoPromo`, `splitScreenExplainer`, `audioClean`) has its own specialized `VideoTypeAuditSpec` with tailored aspect ratio, max duration, stall threshold (`50s–120s`), target render speed, and quality checks.
+- **Global Progress Watchdog (`services/supabase/renderJobsLedger.ts`)**: `detectStalledRenderJobs()` checks active `render_jobs` across all 15 studios against each studio's dedicated `stallThresholdSec` to catch frozen or fake progress.
+- **48-Hour Cloudflare R2 Export Auditor (`app/api/cron/audit-r2-exports/route.ts`)**: Protected by `CRON_SECRET` and scheduled every 2 hours (`0 */2 * * *`) via Google Cloud Scheduler (`itnavideo-audit-r2-exports`). Audits exported MP4s within the 48h R2 retention window via `runDedicatedVideoTypeAudit()` + `inspectRenderedMp4()`, logging audio/frame/duration/speed findings into `workforceStore`.
 
 
 

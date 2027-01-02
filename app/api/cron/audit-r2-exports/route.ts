@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createReadUrl, isR2StorageConfigured } from '@/lib/aws/mediaStorage';
+import { recordAuditRunToMongo } from '@/services/mongodb/auditTelemetryStore';
 import { detectStalledRenderJobs, listRecentRenderJobs } from '@/services/supabase/renderJobsLedger';
 import {
   getDedicatedAuditAgent,
@@ -79,9 +80,16 @@ async function handleAudit(req: NextRequest) {
     }
   }
 
+  const mongoLogged = await recordAuditRunToMongo({
+    stalledAlerts,
+    reports,
+    skippedCount: skipped.length,
+  });
+
   return NextResponse.json({
     ok: true,
     retentionWindowHours: 48,
+    mongoLogged,
     stalledJobsCount: stalledAlerts.length,
     stalledAlerts,
     auditedCount: reports.length,
@@ -99,3 +107,4 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   return handleAudit(req);
 }
+
