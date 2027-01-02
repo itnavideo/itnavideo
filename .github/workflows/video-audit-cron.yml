@@ -1,0 +1,25 @@
+name: Autonomous 48h Video Export & Stall Audit
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  audit-r2-exports:
+    name: Run 15 Video-Type Audit Agents
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger 48h R2 Export & Stall Watchdog
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.ITNAVIDEO_APP_URL || 'https://itnavideo.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret not set in GitHub repo settings — skipping live call."
+            exit 0
+          fi
+          curl -fsSL -X POST "${APP_URL}/api/cron/audit-r2-exports?limit=12" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json"
+

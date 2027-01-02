@@ -11,7 +11,7 @@
 
 | Category | Total Count | Primary Source |
 | :--- | ---: | :--- |
-| **Visual Components (Registry)** | 76 | `video-components/16x9/library/registry.ts` |
+| **Visual Components (Registry)** | 76 | `svg-hub/charts/registry.ts` |
 | **Text Elements** | 8 | `video-components/text/`, `16x9/text/`, `16x9/callouts/` |
 | **Graphics & Icons** | 32 | `video-components/graphics/`, `shared/graphics/` |
 | **Infographics** | 8 | `video-components/shared/infographics/` |

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
@@ -19,9 +19,25 @@ import {
   type VideoComponentMeta,
   type ComponentCategory,
 } from '@/svg-hub/charts/registry';
+import { HTML_HUB_REGISTRY } from '@/html-hub/registry';
 import { DynamicLibraryHost } from '@/VideoTypes/components/DynamicLibraryHost';
 
+const HTML_LIBRARY_META: VideoComponentMeta[] = HTML_HUB_REGISTRY.map((item) => ({
+  id: item.id,
+  name: item.name,
+  category: 'html-ui' as ComponentCategory,
+  description: item.description,
+  tags: item.tags,
+  aspectRatio: 'both',
+}));
+
+const ALL_LIBRARY_COMPONENTS: VideoComponentMeta[] = [
+  ...HTML_LIBRARY_META,
+  ...REMOTION_COMPONENT_REGISTRY,
+];
+
 const CATEGORIES: Array<{ id: string; label: string; count?: number }> = [
+  { id: 'html-ui', label: `HTML / Tailwind UI (${HTML_HUB_REGISTRY.length})` },
   { id: 'all', label: 'All Components' },
   { id: 'charts', label: 'Charts & Data' },
   { id: 'timelines', label: 'Timelines & History' },
@@ -40,9 +56,9 @@ const CATEGORIES: Array<{ id: string; label: string; count?: number }> = [
 
 export default function ComponentsLibraryClient() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('html-ui');
   const [selectedComponent, setSelectedComponent] = useState<VideoComponentMeta>(
-    REMOTION_COMPONENT_REGISTRY[0] || {
+    ALL_LIBRARY_COMPONENTS[0] || {
       id: 'barchart-classic',
       name: 'Classic Bar Chart',
       category: 'charts',
@@ -56,7 +72,7 @@ export default function ComponentsLibraryClient() {
 
   // Filtered list
   const filteredList = useMemo(() => {
-    let list = REMOTION_COMPONENT_REGISTRY;
+    let list = ALL_LIBRARY_COMPONENTS;
 
     if (selectedCategory !== 'all') {
       list = list.filter((item) => item.category === selectedCategory);
@@ -160,7 +176,7 @@ export default function ComponentsLibraryClient() {
             </div>
 
             {/* Category Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            <div className="flex flex-wrap items-center gap-1.5 pb-1">
               {CATEGORIES.map((cat) => {
                 const isActive = selectedCategory === cat.id;
                 return (
@@ -180,7 +196,7 @@ export default function ComponentsLibraryClient() {
             </div>
 
             <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
-              <span>Showing {filteredList.length} of {REMOTION_COMPONENT_REGISTRY.length} components</span>
+              <span>Showing {filteredList.length} of {ALL_LIBRARY_COMPONENTS.length} components</span>
               <span>Click any card to preview in 1080p</span>
             </div>
           </div>
@@ -201,9 +217,16 @@ export default function ComponentsLibraryClient() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-xs font-semibold text-orange-400 uppercase tracking-wide">
-                        {comp.category}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-orange-400 uppercase tracking-wide">
+                          {comp.category}
+                        </span>
+                        {comp.id.startsWith('html:') ? (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            NEW · HTML/CSS
+                          </span>
+                        ) : null}
+                      </div>
                       <span className="text-[10px] text-zinc-500 font-mono bg-zinc-800/80 px-1.5 py-0.5 rounded">
                         {comp.aspectRatio === 'both' ? '16:9 & 9:16' : comp.aspectRatio}
                       </span>

@@ -68,3 +68,43 @@ export async function recordWorkforceEventToMongo(event: {
     return false;
   }
 }
+
+/**
+ * Fetches recent failed render events and failed/slow audit reports from MongoDB
+ * so automated diagnosis agents or GitHub workflows can inspect live issues.
+ */
+export async function listRecentFailedAuditsFromMongo(limit = 25): Promise<{
+  failedEvents: Array<Record<string, unknown>>;
+  failedAuditRuns: Array<Record<string, unknown>>;
+}> {
+  const db = await getMongoDb();
+  if (!db) return { failedEvents: [], failedAuditRuns: [] };
+
+  try {
+    const [failedEvents, failedAuditRuns] = await Promise.all([
+      db
+        .collection('workforce_telemetry')
+        .find({ eventType: { $in: ['render_failed', 'render_audit_failed'] } })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .toArray(),
+      db
+        .collection('video_audit_reports')
+        .find({
+          $or: [
+            { stalledJobsCount: { $gt: 0 } },
+            { slowRendersCount: { $gt: 0 } },
+            { 'reports.passed': false },
+          ],
+        })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .toArray(),
+    ]);
+    return { failedEvents, failedAuditRuns };
+  } catch (err) {
+    console.warn('[MONGODB] listRecentFailedAuditsFromMongo failed:', err instanceof Error ? err.message : err);
+    return { failedEvents: [], failedAuditRuns: [] };
+  }
+}
+

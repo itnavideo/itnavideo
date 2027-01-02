@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from '@/services/engine/runtime';
 
 // Direct suite imports for 100% deterministic, zero-circularity resolution
@@ -14,6 +14,7 @@ import * as UiMockups from '@/svg-hub/charts/ui-mockups';
 import * as Graphics from '@/svg-hub/charts/graphics';
 import * as Editorial from '@/svg-hub/charts/editorial';
 import { REMOTION_COMPONENT_REGISTRY } from '@/svg-hub/charts/registry';
+import { getHtmlComponentById } from '@/html-hub/registry';
 
 export interface DynamicLibraryHostProps {
   componentId: string;
@@ -52,6 +53,12 @@ export function getComponentById(componentId: string): React.FC<any> | null {
 
   if (COMPONENT_CACHE.has(normalized)) {
     return COMPONENT_CACHE.get(normalized)!;
+  }
+
+  const htmlComp = getHtmlComponentById(raw);
+  if (htmlComp) {
+    COMPONENT_CACHE.set(normalized, htmlComp);
+    return htmlComp;
   }
 
   // Registry lookup
@@ -261,11 +268,17 @@ export const DynamicLibraryHost: React.FC<DynamicLibraryHostProps> = ({
   // Resolve component dynamically
   const TargetComponent = React.useMemo(() => getComponentById(componentId), [componentId]);
 
+  const entranceDelayFrames = Math.max(0, Number(props?.entranceDelayFrames || 0));
+  const delayedFrame = Math.max(0, currentFrame - entranceDelayFrames);
+  const isBeforeEntrance = currentFrame < entranceDelayFrames;
+
   // Entrance physics: scale down smoothly from 1.15 -> 1.0 on entrance, fade out cleanly at exit
   const isInspectorMode = !cinematic;
   const enterSpring = isInspectorMode
     ? 1.0
-    : spring({ frame: currentFrame, fps, config: { damping: 16, stiffness: 110 } });
+    : isBeforeEntrance
+      ? 0
+      : spring({ frame: delayedFrame, fps, config: { damping: 16, stiffness: 110 } });
 
   const entranceScale = isInspectorMode ? 1.0 : interpolate(enterSpring, [0, 1], [1.15, 1.0]);
   const exitProgress = isInspectorMode
@@ -275,15 +288,18 @@ export const DynamicLibraryHost: React.FC<DynamicLibraryHostProps> = ({
         extrapolateRight: 'clamp',
       });
   const exitScale = isInspectorMode ? 1.0 : interpolate(exitProgress, [0, 1], [0.96, 1.0]);
-  const combinedOpacity = isInspectorMode ? 1.0 : Math.min(enterSpring, exitProgress);
-  const baseScale = isVertical ? 1.25 : 1.32;
+  const combinedOpacity = isInspectorMode ? 1.0 : isBeforeEntrance ? 0 : Math.min(enterSpring, exitProgress);
+  const placementScale =
+    placement === 'lower-third' ? 0.82 : placement === 'split-left' || placement === 'split-right' ? 0.88 : 1.0;
+  const baseScale = (isVertical ? 1.25 : 1.32) * placementScale;
   const effectiveScale = (scale || 1.0) * baseScale * entranceScale * exitScale;
 
   const isDark = palette?.isDark === true;
 
   // Broadcast safe canvas sizing divided by baseScale so scaled output fills 1920x1080 / 1080x1920 safely
-  const containerWidth = Math.round((isVertical ? 960 : 1680) / baseScale);
-  const containerHeight = Math.round((isVertical ? 1720 : 900) / baseScale);
+  const isSplit = !isVertical && (placement === 'split-left' || placement === 'split-right');
+  const containerWidth = Math.round((isVertical ? 960 : isSplit ? 1040 : 1680) / baseScale);
+  const containerHeight = Math.round((isVertical ? 1720 : placement === 'lower-third' ? 420 : 900) / baseScale);
 
   // Generate sample props if none were passed
   const sampleProps = React.useMemo(
@@ -294,9 +310,22 @@ export const DynamicLibraryHost: React.FC<DynamicLibraryHostProps> = ({
   const mergedProps = {
     ...sampleProps,
     ...props,
+    sceneFrame: delayedFrame,
     theme: isDark ? 'dark' : 'light',
-    palette: { isDark },
+    palette: { ...(palette || {}), isDark },
   };
+
+  const justifyPlacement =
+    placement === 'split-left' ? 'flex-start' : placement === 'split-right' ? 'flex-end' : 'center';
+  const alignPlacement = placement === 'lower-third' ? 'flex-end' : 'center';
+  const stagePadding =
+    placement === 'split-left'
+      ? '0 0 0 56px'
+      : placement === 'split-right'
+        ? '0 56px 0 0'
+        : placement === 'lower-third'
+          ? '0 40px 44px 40px'
+          : '0';
 
   return (
     <div
@@ -304,10 +333,12 @@ export const DynamicLibraryHost: React.FC<DynamicLibraryHostProps> = ({
         position: 'absolute',
         inset: 0,
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: alignPlacement,
+        justifyContent: justifyPlacement,
+        padding: stagePadding,
         zIndex: 15,
         backgroundColor: 'transparent',
+        pointerEvents: 'none',
       }}
     >
       {/* Broadcast Canvas Stage — Clean, Seamless, Larger & Animated */}

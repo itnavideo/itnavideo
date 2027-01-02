@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createReadUrl, isR2StorageConfigured } from '@/lib/aws/mediaStorage';
-import { recordAuditRunToMongo } from '@/services/mongodb/auditTelemetryStore';
+import { listRecentFailedAuditsFromMongo, recordAuditRunToMongo } from '@/services/mongodb/auditTelemetryStore';
 import { detectStalledRenderJobs, listRecentRenderJobs } from '@/services/supabase/renderJobsLedger';
 import {
   getDedicatedAuditAgent,
@@ -28,6 +28,11 @@ function isAuthorizedCron(req: NextRequest): boolean {
 async function handleAudit(req: NextRequest) {
   if (!isAuthorizedCron(req)) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (req.nextUrl.searchParams.get('summary') === '1') {
+    const summary = await listRecentFailedAuditsFromMongo(25);
+    return NextResponse.json({ ok: true, ...summary });
   }
 
   const maxToAudit = Math.min(20, Math.max(1, Number(req.nextUrl.searchParams.get('limit') || 8)));

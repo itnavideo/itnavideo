@@ -7,6 +7,8 @@ import {getRenderJobByRenderId, settleRenderJobAtomically, updateRenderJobProgre
 import {createSupabaseServerClient, isSupabaseServerConfigured} from '@/lib/supabase/server';
 import {createReadUrl, isR2StorageConfigured, mirrorS3RenderToR2} from '@/lib/aws/mediaStorage';
 import {isJobCancelled} from '@/lib/jobs/cancellationRegistry';
+import {recordWorkforceEventToMongo} from '@/services/mongodb/auditTelemetryStore';
+import {runDedicatedVideoTypeAudit} from '@/services/workforce/auditAgents';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -166,6 +168,7 @@ export async function GET(request: Request) {
       missingOutput ? 'Raw error: render completed without an output file' : '',
     ].filter(Boolean);
     let usageWarning = '';
+    let settledCompletedFirstTime = false;
     if (progress.done && trustedUserId && !hasFatalError && hasOutput) {
       try {
         const settlement = await settleRenderJobAtomically({
@@ -174,6 +177,7 @@ export async function GET(request: Request) {
           nextCreditState: 'committed',
           outputKey: progress.outKey || progress.outputFile || undefined,
         });
+        settledCompletedFirstTime = settlement.shouldApplyLegacySettlement;
         if (settlement.shouldApplyLegacySettlement) {
           await recordRenderUsageFromServer({
             userId: trustedUserId,
@@ -189,14 +193,25 @@ export async function GET(request: Request) {
       }
     } else if (isTerminalFailure) {
       try {
+        const errorMsg = renderErrors[0]?.message || (missingOutput ? 'MISSING_OUTPUT_FILE' : 'Render failed');
         const settlement = await settleRenderJobAtomically({
           renderId,
           nextState: 'failed',
           nextCreditState: 'released',
-          errorMessage: renderErrors[0]?.message || (missingOutput ? 'MISSING_OUTPUT_FILE' : 'Render failed'),
+          errorMessage: errorMsg,
         });
         if (settlement.shouldApplyLegacySettlement) {
           await releaseReservedRenderUsageFromServer({userId: trustedUserId, renderId});
+          void recordWorkforceEventToMongo({
+            studioType: mode || 'facelessVideo',
+            eventType: 'render_failed',
+            renderId,
+            metadata: {
+              errorMessage: errorMsg,
+              progress: progress.overallProgress || 0,
+              userId: trustedUserId,
+            },
+          }).catch(() => {});
         }
       } catch (error) {
         usageWarning = error instanceof Error ? error.message : 'Could not release reserved usage.';
@@ -234,6 +249,34 @@ export async function GET(request: Request) {
     }
 
     const isCompleteAndVerified = Boolean(progress.done && hasOutput && !hasFatalError);
+    if (settledCompletedFirstTime && isCompleteAndVerified && outputFile) {
+      const createdMs = Date.parse(jobRecord?.created_at || '');
+      const renderElapsedSec = Number.isFinite(createdMs) ? Math.max(1, Math.round((Date.now() - createdMs) / 1000)) : undefined;
+      void runDedicatedVideoTypeAudit({
+        renderId,
+        mode,
+        mp4Url: String(outputFile),
+        userId: trustedUserId,
+        renderElapsedSec,
+      })
+        .then((report) =>
+          recordWorkforceEventToMongo({
+            studioType: report.mode,
+            eventType: report.passed ? 'render_audit_passed' : 'render_audit_failed',
+            renderId,
+            metadata: {
+              agentName: report.agentName,
+              overallScore: report.overallScore,
+              isSlowRender: report.isSlowRender,
+              renderElapsedSec: report.renderElapsedSec,
+              findings: report.reverseEngineeredFindings,
+              hasAudioStream: report.inspection.audioMetrics.hasAudioStream,
+              durationSec: report.inspection.audioMetrics.durationSec,
+            },
+          })
+        )
+        .catch((auditErr) => console.warn('[AUTO_AUDIT] Background export audit error:', auditErr));
+    }
     const rawWorkerProgress = Math.max(0, Math.min(1, Number(progress.overallProgress || 0)));
     // Report accurate worker progress (0% -> 99% until final output is verified)
     const weightedCandidate = isCompleteAndVerified

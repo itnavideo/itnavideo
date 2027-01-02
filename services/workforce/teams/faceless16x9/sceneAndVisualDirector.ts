@@ -3,6 +3,12 @@ import { searchS3AssetCatalog } from '@/services/ai/assetCatalogMatcher';
 import { rerankAssetsWithVoyage } from '@/services/ai/voyageAssetReranker';
 import { callWorkforceJson } from '@/services/workforce/modelRouter';
 import type { CreativeBrief, RunScratchpad } from '@/services/workforce/types';
+import {
+  getHtmlComponentById,
+  getVisualComponentCatalog,
+  selectHtmlComponentsForScene,
+} from '@/html-hub/registry';
+import type { HtmlSceneType } from '@/html-hub/types';
 import { SvgEmployee } from '@/svg-hub';
 
 const DIVERSE_16X9_LAYOUT_POOL: VisualLayoutType[] = [
@@ -24,10 +30,58 @@ interface AiSceneDirectionItem {
   sceneNumber: number;
   layoutType?: VisualLayoutType;
   visualApproach?: 'cinematic_broll' | 'editorial_split' | 'data_focal' | 'svg_explainer';
+  visualModality?: 'broll_text_only' | 'html_focal' | 'svg_focal' | 'split_editorial';
   brollSearchQuery?: string;
   svgConcept?: string;
+  htmlComponentId?: string;
+  htmlComponentProps?: Record<string, unknown>;
+  animationPreset?: string;
+  placement?: 'center' | 'lower-third' | 'split-right' | 'split-left';
+  entranceDelaySec?: number;
+  progressiveBeats?: string[];
   focalPoint?: { xPct: number; yPct: number };
   heading?: string;
+}
+
+const ANIMATION_ROTATION_POOL = [
+  'scale',
+  'slide',
+  'reveal',
+  'fade',
+  'bounce',
+  'float',
+  'rotate',
+  'pulse',
+] as const;
+
+const PLACEMENT_ROTATION_POOL: Array<'center' | 'split-right' | 'split-left' | 'lower-third'> = [
+  'split-right',
+  'center',
+  'split-left',
+  'lower-third',
+];
+
+const VALID_HTML_SCENE_TYPES = new Set<HtmlSceneType>([
+  'hook',
+  'explanation',
+  'statistic',
+  'comparison',
+  'story',
+  'timeline',
+  'process',
+  'cta',
+  'highlight',
+]);
+
+function mapToHtmlSceneType(sceneType?: string, layoutType?: string): HtmlSceneType {
+  const norm = (sceneType || '').toLowerCase() as HtmlSceneType;
+  if (VALID_HTML_SCENE_TYPES.has(norm)) return norm;
+  if (layoutType === 'stat_card' || layoutType === 'scorecard_dashboard') return 'statistic';
+  if (layoutType === 'comparison') return 'comparison';
+  if (layoutType === 'timeline' || layoutType === 'roadmap') return 'timeline';
+  if (layoutType === 'horizontal_process' || layoutType === 'workflow') return 'process';
+  if (layoutType === 'quote') return 'highlight';
+  return 'explanation';
 }
 
 const ALLOWED_DIRECTED_LAYOUTS = new Set<VisualLayoutType>(DIVERSE_16X9_LAYOUT_POOL);
@@ -77,6 +131,14 @@ export async function runFaceless16x9SceneAndVisualDirector(params: {
     currentLayout: s.layoutType,
   }));
 
+  const visualCatalog = getVisualComponentCatalog();
+  const compactHtmlCatalog = visualCatalog
+    .map(
+      (c) =>
+        `${c.id} [${c.category}; scenes:${c.suitableSceneTypes.join('/')}; props:${c.supportedProps.slice(0, 5).join(',')}]`
+    )
+    .join('\n');
+
   const aiDirection = await callWorkforceJson<{ scenes?: AiSceneDirectionItem[] }>({
     systemInstruction: `You are an elite 16:9 Documentary & YouTube Visual Director.
 Your mission is to make the video look like a professionally directed film/documentary — NOT a repetitive PowerPoint slide deck.
@@ -87,15 +149,24 @@ Creative Brief:
 - Pacing: ${params.creativeBrief.pacingStrategy}
 - Avoid: ${params.creativeBrief.avoidPatterns.join(', ')}
 
+Available HTML Motion Graphic Component Catalog (select semantically when a scene benefits from a rich visual card, chart, diagram, HUD, or illustration; never repeat the same componentId):
+${compactHtmlCatalog}
+
 Rules:
-1. NEVER use the same layoutType on two consecutive scenes.
-2. Favor cinematic, varied visual approaches ("full_bleed_visual", "split_screen", "stat_card", "comparison", "timeline", "quote", "horizontal_process", "checklist") over generic "card_concept" slides.
-3. For each scene, write a concrete, filmable "brollSearchQuery" (3-6 descriptive words of a real visual/photo/video, not abstract buzzwords).
-4. Set "visualApproach": "cinematic_broll" (full-bleed visual with kinetic text), "editorial_split" (asymmetrical editorial composition), "data_focal" (metric/chart/comparison), or "svg_explainer" (custom diagram centerpiece).
-5. Optionally tighten "heading" (max 52 chars, punchy, no trailing "...").`,
-    prompt: `Direct these ${sceneSummaries.length} scenes:\n${JSON.stringify(sceneSummaries)}\n\nReturn JSON: { "scenes": [{ "sceneNumber": number, "layoutType": string, "visualApproach": string, "brollSearchQuery": string, "svgConcept": string, "focalPoint": { "xPct": number, "yPct": number }, "heading": string }] }`,
+1. NEVER use the same layoutType, visualModality, placement, or animationPreset on two consecutive scenes.
+2. Vary "visualModality" intentionally across the video so it feels like directed storytelling, NOT a repetitive slide deck:
+   - "broll_text_only": pure cinematic B-roll + clean text only (NO HTML or SVG overlay — leave intentional empty space).
+   - "split_editorial": asymmetrical split with B-roll on one side and a compact HTML component on the other ("placement": "split-right" or "split-left").
+   - "html_focal": focused HTML motion graphic centerpiece ("placement": "center" or "lower-third") when explaining data, finance, science, travel, sports, or UI concepts.
+   - "svg_focal": custom SVG diagram centerpiece.
+3. Favor cinematic, varied visual approaches ("full_bleed_visual", "split_screen", "stat_card", "comparison", "timeline", "quote", "horizontal_process", "checklist") over generic "card_concept" slides.
+4. For each scene, write a concrete, filmable "brollSearchQuery" (3-6 descriptive words of a real visual/photo/video, not abstract buzzwords).
+5. Content-Driven Progressive Timing: set "entranceDelaySec" (0 to 1.8s) to match when the visual concept is actually spoken in the narration, and list 2-4 ordered "progressiveBeats" phrases from the narration so elements reveal step-by-step instead of all appearing at once.
+6. When "visualModality" is "html_focal" or "split_editorial", set "htmlComponentId" from the catalog above, "placement" ("center"|"lower-third"|"split-right"|"split-left"), "animationPreset" (fade|slide|scale|bounce|reveal|rotate|pulse|morph|float|spin|glow), and populate "htmlComponentProps" with accurate values from the narration.
+7. Optionally tighten "heading" (max 52 chars, punchy, no trailing "...").`,
+    prompt: `Direct these ${sceneSummaries.length} scenes:\n${JSON.stringify(sceneSummaries)}\n\nReturn JSON: { "scenes": [{ "sceneNumber": number, "layoutType": string, "visualApproach": string, "visualModality": string, "brollSearchQuery": string, "svgConcept": string, "htmlComponentId": string, "placement": string, "animationPreset": string, "entranceDelaySec": number, "progressiveBeats": string[], "htmlComponentProps": object, "focalPoint": { "xPct": number, "yPct": number }, "heading": string }] }`,
     temperature: 0.45,
-    maxOutputTokens: 3200,
+    maxOutputTokens: 3600,
   });
 
   const aiBySceneNum = new Map<number, AiSceneDirectionItem>();
@@ -106,6 +177,10 @@ Rules:
       }
     }
   }
+
+  let prevModality: string | undefined;
+  let prevAnimationPreset: string | undefined;
+  let prevPlacement: string | undefined;
 
   for (let i = 0; i < params.scenes.length; i++) {
     const scene = { ...params.scenes[i] } as SceneBlueprintItem & {
@@ -174,21 +249,102 @@ Rules:
     }
     params.scratchpad.usedLayouts.push(chosenLayout);
 
-    // 1b. Attach a unique, script-matched curated SVG from SvgEmployee
+    // Determine visual modality with anti-repetition & breathing room
+    let modality = directed?.visualModality;
+    if (!modality) {
+      if (directed?.htmlComponentId) modality = i % 2 === 0 ? 'split_editorial' : 'html_focal';
+      else if (scene.visualApproach === 'cinematic_broll' || chosenLayout === 'full_bleed_visual') modality = 'broll_text_only';
+      else if (scene.visualApproach === 'svg_explainer') modality = 'svg_focal';
+      else if (scene.visualApproach === 'data_focal') modality = 'html_focal';
+      else modality = i % 4 === 0 ? 'broll_text_only' : i % 4 === 1 ? 'split_editorial' : i % 4 === 2 ? 'html_focal' : 'svg_focal';
+    }
+    if (modality === prevModality && modality === 'html_focal') {
+      modality = 'split_editorial';
+    }
+    prevModality = modality;
+
     const svgQuery = `${directed?.svgConcept || ''} ${scene.heading || ''} ${scene.supportingText || ''} ${scene.narrationSegment?.text || ''}`.trim();
-    const svgCandidates = SvgEmployee.searchSvgs(svgQuery, { groups: ['elements'], limit: 10 });
-    const freshSvg = svgCandidates.find((c) => !params.scratchpad.usedComponentIds.includes(c.id)) || svgCandidates[0];
-    if (freshSvg) {
-      params.scratchpad.usedComponentIds.push(freshSvg.id);
-      if (scene.graphicPlan) {
-        scene.graphicPlan = { ...scene.graphicPlan, svgAssetId: freshSvg.id };
-      } else {
-        scene.graphicPlan = {
-          kind: 'concept',
-          title: scene.heading || 'Key insight',
-          sourceText: scene.narrationSegment?.text || scene.supportingText || '',
-          items: [{ label: scene.heading || 'Key insight' }],
-          svgAssetId: freshSvg.id,
+
+    // 1b. Attach curated SVG only when modality calls for SVG (never clutter broll_text_only scenes)
+    if (modality === 'svg_focal') {
+      const svgCandidates = SvgEmployee.searchSvgs(svgQuery, { groups: ['elements'], limit: 10 });
+      const freshSvg = svgCandidates.find((c) => !params.scratchpad.usedComponentIds.includes(c.id)) || svgCandidates[0];
+      if (freshSvg) {
+        params.scratchpad.usedComponentIds.push(freshSvg.id);
+        if (scene.graphicPlan) {
+          scene.graphicPlan = { ...scene.graphicPlan, svgAssetId: freshSvg.id };
+        } else {
+          scene.graphicPlan = {
+            kind: 'concept',
+            title: scene.heading || 'Key insight',
+            sourceText: scene.narrationSegment?.text || scene.supportingText || '',
+            items: [{ label: scene.heading || 'Key insight' }],
+            svgAssetId: freshSvg.id,
+          };
+        }
+      }
+    }
+
+    // 1c. Attach progressive HTML/Tailwind component only for html_focal / split_editorial (leave broll_text_only clean)
+    if (!scene.overlayComponent?.componentId && (modality === 'html_focal' || modality === 'split_editorial')) {
+      const targetSceneType = mapToHtmlSceneType(scene.sceneType, chosenLayout);
+      const aiRequestedId = directed?.htmlComponentId?.trim();
+      const aiRequestedValid = aiRequestedId && getHtmlComponentById(aiRequestedId) ? aiRequestedId : null;
+
+      let selectedMeta =
+        aiRequestedValid && !params.scratchpad.usedComponentIds.includes(aiRequestedValid)
+          ? visualCatalog.find((c) => c.id === aiRequestedValid)
+          : undefined;
+
+      if (!selectedMeta) {
+        const semanticMatches = selectHtmlComponentsForScene({
+          sceneType: targetSceneType,
+          query: svgQuery,
+          limit: 6,
+        });
+        selectedMeta = semanticMatches.find((h) => !params.scratchpad.usedComponentIds.includes(h.id));
+      }
+
+      if (selectedMeta) {
+        params.scratchpad.usedComponentIds.push(selectedMeta.id);
+
+        // Non-repeating placement (leaves empty space for B-roll / typography in split_editorial)
+        let chosenPlacement: 'center' | 'lower-third' | 'split-right' | 'split-left' =
+          directed?.placement ||
+          (modality === 'split_editorial' ? (i % 2 === 0 ? 'split-right' : 'split-left') : 'center');
+        if (chosenPlacement === prevPlacement) {
+          chosenPlacement =
+            PLACEMENT_ROTATION_POOL.find((pl) => pl !== prevPlacement) || 'center';
+        }
+        prevPlacement = chosenPlacement;
+
+        // Non-repeating animation preset
+        let chosenAnim = directed?.animationPreset || ANIMATION_ROTATION_POOL[i % ANIMATION_ROTATION_POOL.length];
+        if (chosenAnim === prevAnimationPreset) {
+          chosenAnim = ANIMATION_ROTATION_POOL[(i + 1) % ANIMATION_ROTATION_POOL.length];
+        }
+        prevAnimationPreset = chosenAnim;
+
+        // Narration-synced entrance delay (clamped to <= 40% of scene duration)
+        const sceneDurationFrames = Math.max(30, Math.round((scene.duration || 4) * 30));
+        const requestedDelayFrames = Math.round((directed?.entranceDelaySec ?? (modality === 'split_editorial' ? 0.45 : 0.2)) * 30);
+        const entranceDelayFrames = Math.max(0, Math.min(Math.round(sceneDurationFrames * 0.4), requestedDelayFrames));
+
+        scene.overlayComponent = {
+          componentId: selectedMeta.id,
+          name: selectedMeta.name,
+          category: selectedMeta.category,
+          cinematic: true,
+          scale: chosenPlacement === 'center' ? 0.88 : 0.82,
+          placement: chosenPlacement,
+          props: {
+            title: scene.heading || undefined,
+            heading: scene.heading || undefined,
+            animationPreset: chosenAnim,
+            entranceDelayFrames,
+            ...(directed?.progressiveBeats?.length ? { progressiveBeats: directed.progressiveBeats } : {}),
+            ...(directed?.htmlComponentProps || {}),
+          },
         };
       }
     }
