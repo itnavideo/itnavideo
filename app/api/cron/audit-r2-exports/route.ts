@@ -7,6 +7,7 @@ import {
   runDedicatedVideoTypeAudit,
   type VideoTypeAuditReport,
 } from '@/services/workforce/auditAgents';
+import { monitorActiveVideoJobs } from '@/services/workforce/continuousVideoMonitor';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,9 @@ async function handleAudit(req: NextRequest) {
   }
 
   const maxToAudit = Math.min(20, Math.max(1, Number(req.nextUrl.searchParams.get('limit') || 8)));
+
+  // 0. Continuous 60-second Active Job Monitor (checks progress, verifies output, recovers/escalates)
+  const activeMonitorResults = await monitorActiveVideoJobs(40);
 
   // 1. Progress Truth Watchdog across all active jobs (all 15 video types)
   const stalledAlerts = await detectStalledRenderJobs((mode) => getDedicatedAuditAgent(mode).stallThresholdSec);
@@ -95,6 +99,8 @@ async function handleAudit(req: NextRequest) {
     ok: true,
     retentionWindowHours: 48,
     mongoLogged,
+    activeJobsMonitored: activeMonitorResults.length,
+    activeMonitorResults,
     stalledJobsCount: stalledAlerts.length,
     stalledAlerts,
     auditedCount: reports.length,

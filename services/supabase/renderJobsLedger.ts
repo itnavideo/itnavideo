@@ -265,6 +265,29 @@ export async function listRecentRenderJobs(
 }
 
 /**
+ * Lists all currently active (non-terminal) render jobs for 60-second continuous monitoring.
+ */
+export async function listActiveRenderJobs(limit = 50): Promise<RenderJobRecord[]> {
+  if (!isSupabaseServerConfigured()) return [];
+  try {
+    const supabase = createSupabaseServerClient();
+    const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('render_jobs')
+      .select('*')
+      .in('state', ['reserved', 'dispatching', 'rendering', 'uploading'])
+      .gte('created_at', cutoffIso)
+      .order('created_at', { ascending: true })
+      .limit(limit);
+    if (error || !Array.isArray(data)) return [];
+    return data as RenderJobRecord[];
+  } catch (err) {
+    console.warn('[RENDER_JOBS_LEDGER] listActiveRenderJobs error:', err);
+    return [];
+  }
+}
+
+/**
  * Checks all active (non-terminal) render jobs across all 15 video types to detect
  * frozen/fake progress based on each video type's dedicated stall threshold.
  */

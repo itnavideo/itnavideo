@@ -10,21 +10,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  typecheck:
-    name: TypeScript Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-      - run: npm ci --legacy-peer-deps
-      - run: npx tsc --noEmit
-
   deploy:
-    name: Deploy itnavideo-web (Cloud Run)
-    needs: typecheck
+    name: Typecheck & Fast Deploy (itnavideo-web)
     if: ${{ vars.GCP_DEPLOY_ENABLED != 'false' }}
     runs-on: ubuntu-latest
     permissions:
@@ -32,6 +19,14 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
 
       - id: auth
         name: Authenticate to Google Cloud
@@ -42,13 +37,12 @@ jobs:
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Deploy to Cloud Run
+      - name: Fast Deploy to Cloud Run
         run: |
           gcloud run deploy itnavideo-web \
             --region us-central1 \
             --project geometric-hull-501707-m2 \
             --source . \
-            --clear-base-image \
             --allow-unauthenticated \
             --quiet
 

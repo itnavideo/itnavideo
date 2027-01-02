@@ -1,16 +1,16 @@
-name: Autonomous 48h Video Export & Stall Audit
+name: Autonomous 48h Video Export & Continuous Monitor
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
   audit-r2-exports:
-    name: Run 15 Video-Type Audit Agents
+    name: Monitor Active Renders & Audit 48h Exports
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger 48h R2 Export & Stall Watchdog
+      - name: Trigger Continuous Monitor & 48h Export Watchdog
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           APP_URL: ${{ vars.ITNAVIDEO_APP_URL || 'https://itnavideo.com' }}
@@ -22,4 +22,3 @@ jobs:
           curl -fsSL -X POST "${APP_URL}/api/cron/audit-r2-exports?limit=12" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             -H "Content-Type: application/json"
-
