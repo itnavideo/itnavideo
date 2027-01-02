@@ -55,7 +55,8 @@ COPY gcp-renderer ./gcp-renderer
 COPY components ./components
 COPY video-components ./video-components
 COPY Media ./Media
-COPY UILibrary ./UILibrary
+COPY html-hub ./html-hub
+COPY svg-hub ./svg-hub
 
 ENV NODE_OPTIONS="--max-old-space-size=6144"
 ENV NODE_ENV=production

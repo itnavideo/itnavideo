@@ -2934,13 +2934,22 @@ export async function POST(request: Request) {
               )
             : [];
 
-          const healedSfxEvents = isSfxExplicitlyDisabled
+          const rawSfxEvents = isSfxExplicitlyDisabled
             ? []
             : approvedLocalSfxEvents.length > 0
               ? approvedLocalSfxEvents
               : targetVideoType === 'facelessVideo'
                 ? await planAiDirectorSfxEvents(healedScenes as any, 30, renderWindow.durationSeconds)
                 : generateSFXEvents(healedScenes as any, 30, renderWindow.durationSeconds, targetAspectRatio);
+
+          const sfxOrigin = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.itnavideo.com').replace(/\/+$/, '');
+          const healedSfxEvents = rawSfxEvents.map((ev: any) => ({
+            ...ev,
+            sfxUrl:
+              typeof ev?.sfxUrl === 'string' && ev.sfxUrl.startsWith('/assets/sound-effects/')
+                ? `${sfxOrigin}${ev.sfxUrl}`
+                : ev?.sfxUrl,
+          }));
 
           console.log('[FACELESS_VIDEO_PRE_RENDER_AUDIT]', {
             totalScenes: healedScenes.length,
